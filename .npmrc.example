@@ -1,0 +1,4 @@
+# Template for installing / publishing Tyrell packages from a private Nexus npm repository.
+# Copy to .npmrc (git-ignored) or configure the same values in CI. Never commit tokens.
+@tyrell:registry=https://nexus.example.com/repository/npm-private/
+//nexus.example.com/repository/npm-private/:_authToken=${NEXUS_TOKEN}

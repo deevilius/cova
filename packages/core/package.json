@@ -1,8 +1,21 @@
 {
   "name": "@tyrell/core",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Tyrell core: Screenplay building blocks, multi-environment config and Oracle DB ability for Serenity/JS + Playwright Test",
+  "keywords": [
+    "testing",
+    "serenity-js",
+    "playwright",
+    "screenplay",
+    "e2e",
+    "api-testing",
+    "accessibility",
+    "oracle"
+  ],
   "license": "UNLICENSED",
+  "engines": {
+    "node": "^22.12.0 || ^24.0.0"
+  },
   "type": "commonjs",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -17,7 +30,9 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "README.md",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",

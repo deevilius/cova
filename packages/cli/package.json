@@ -1,8 +1,18 @@
 {
   "name": "@tyrell/cli",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Command line interface for Tyrell: scaffold projects, environments and specs, check set-up, run tests",
+  "keywords": [
+    "testing",
+    "cli",
+    "serenity-js",
+    "playwright",
+    "scaffolding"
+  ],
   "license": "UNLICENSED",
+  "engines": {
+    "node": "^22.12.0 || ^24.0.0"
+  },
   "type": "commonjs",
   "bin": {
     "tyrell": "dist/cli.js"
@@ -10,7 +20,9 @@
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "files": [
-    "dist"
+    "dist",
+    "README.md",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
@@ -18,7 +30,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@tyrell/core": "0.1.0",
+    "@tyrell/core": "^0.2.0",
     "dotenv": "^18.0.10",
     "jiti": "^2.7.0"
   },

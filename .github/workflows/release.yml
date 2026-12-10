@@ -1,0 +1,82 @@
+name: release
+
+# Versioning with Changesets:
+# 1. Pull requests add changesets (npm run changeset).
+# 2. On main, this workflow opens/updates the "Version packages" PR (versions + CHANGELOG.md).
+# 3. Merging that PR tags the release, creates GitHub Releases and attaches the package tarballs.
+# Publishing to a private Nexus registry is prepared but only runs once NEXUS_REGISTRY_URL is configured.
+
+on:
+  push:
+    branches: [main]
+
+concurrency: ${{ github.workflow }}-${{ github.ref }}
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    outputs:
+      published: ${{ steps.changesets.outputs.published }}
+      publishedPackages: ${{ steps.changesets.outputs.publishedPackages }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run test:unit
+
+      - name: Create version PR or tag release
+        id: changesets
+        uses: changesets/action@v1
+        with:
+          version: npm run version-packages
+          publish: npm run release
+          title: 'chore: version packages'
+          commit: 'chore: version packages'
+          createGithubReleases: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Attach package tarballs to the GitHub Releases
+        if: steps.changesets.outputs.published == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PUBLISHED: ${{ steps.changesets.outputs.publishedPackages }}
+        run: |
+          mkdir -p tarballs
+          echo "$PUBLISHED" | jq -c '.[]' | while read -r package; do
+            name=$(echo "$package" | jq -r '.name')
+            version=$(echo "$package" | jq -r '.version')
+            tarball=$(npm pack --workspace "$name" --pack-destination tarballs --silent | tail -1)
+            gh release upload "$name@$version" "tarballs/$tarball" --clobber
+          done
+
+  # Prepared for the private Nexus registry: set the repository variable NEXUS_REGISTRY_URL
+  # (e.g. https://nexus.example.com/repository/npm-private/) and the secret NEXUS_TOKEN to enable it.
+  publish-nexus:
+    needs: release
+    if: needs.release.outputs.published == 'true' && vars.NEXUS_REGISTRY_URL != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          registry-url: ${{ vars.NEXUS_REGISTRY_URL }}
+          scope: '@tyrell'
+      - run: npm ci
+      - run: npm run build
+      - name: Publish released packages
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NEXUS_TOKEN }}
+          PUBLISHED: ${{ needs.release.outputs.publishedPackages }}
+        run: |
+          echo "$PUBLISHED" | jq -r '.[].name' | while read -r name; do
+            npm publish --workspace "$name" --registry "${{ vars.NEXUS_REGISTRY_URL }}"
+          done

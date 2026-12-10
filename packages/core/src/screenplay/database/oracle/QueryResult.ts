@@ -2,21 +2,22 @@ import { Question, type QuestionAdapter } from '@serenity-js/core';
 
 import { QueryOracleDatabase } from './QueryOracleDatabase';
 
-type Row = Record<string, unknown>;
+/** A row of a query result, keyed by (upper-case) column name. */
+export type QueryResultRow = Record<string, unknown>;
 
 /**
  * Questions about the result of the most recent {@link ExecuteQuery} / {@link ExecuteStatement}.
  * Pass an alias to read the last result of a specific database.
  */
 export class QueryResult {
-  static rows(alias?: string): QuestionAdapter<Row[]> {
+  static rows(alias?: string): QuestionAdapter<QueryResultRow[]> {
     return Question.about(
       `the rows returned by the last SQL statement${on(alias)}`,
       (actor) => QueryOracleDatabase.as(actor).lastResult(alias).rows,
     );
   }
 
-  static firstRow(alias?: string): QuestionAdapter<Row> {
+  static firstRow(alias?: string): QuestionAdapter<QueryResultRow> {
     return Question.about(`the first row returned by the last SQL statement${on(alias)}`, (actor) => {
       const [first] = QueryOracleDatabase.as(actor).lastResult(alias).rows;
       if (!first) {

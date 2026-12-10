@@ -9,3 +9,7 @@ blob-report/
 .env
 .env.*
 !.env.example
+.npmrc
+docs/api/
+docs/.vitepress/dist/
+docs/.vitepress/cache/

@@ -25,6 +25,19 @@ jobs:
       - run: npm run build
       - run: npm run typecheck
       - run: npm run test:unit
+      - run: npm run docs:build
+
+  # Every pull request that changes a package needs a changeset (npm run changeset)
+  changeset-status:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npx changeset status --since=origin/${{ github.base_ref }}
 
   e2e:
     needs: unit

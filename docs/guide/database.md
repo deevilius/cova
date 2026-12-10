@@ -1,0 +1,100 @@
+# Oracle database
+
+The `QueryOracleDatabase` ability lets actors run SQL against one or more Oracle databases of the environment.
+It uses [node-oracledb](https://node-oracledb.readthedocs.io/) in Thin mode – no Oracle Instant Client needed.
+
+## Configuration
+
+```ts
+defineEnvironment({
+  name: 'staging',
+  // …
+  databases: {
+    main: {
+      connectString: secret('STAGING_DB_CONNECT_STRING'), // host:port/service or TNS alias
+      user: 'app_test',
+      password: secret('STAGING_DB_PASSWORD'),
+      poolMax: 8,
+    },
+    reporting: {
+      connectString: 'reporting-db:1521/REPORTS',
+      user: 'reader',
+      password: secret('REPORTING_DB_PASSWORD'),
+      readOnly: true,
+    },
+  },
+});
+```
+
+| Option                | Default | Description                                                      |
+| --------------------- | ------- | ---------------------------------------------------------------- |
+| `poolMin` / `poolMax` | 0 / 4   | connection pool size per Playwright worker                       |
+| `readOnly`            | `false` | only `SELECT`/`WITH` allowed, no commits – use it for production |
+| `callTimeout`         | 30000   | statement timeout in ms                                          |
+
+## Queries and statements
+
+```ts
+import { Ensure, equals } from '@serenity-js/assertions';
+import { ExecuteQuery, ExecuteStatement, InTransaction, QueryResult } from '@tyrell/core';
+
+await actor.attemptsTo(
+  ExecuteQuery.of('SELECT status FROM orders WHERE reference = :ref', { ref }),
+  Ensure.that(QueryResult.valueOf('STATUS'), equals('SHIPPED')),
+
+  ExecuteQuery.of('SELECT * FROM daily_report').on('reporting'), // another database
+  Ensure.that(QueryResult.rowCount('reporting'), equals(1)),
+);
+```
+
+Always use bind variables (`:ref`) instead of string concatenation. Oracle returns unquoted column names in upper case.
+
+| Question                                    | Returns                   |
+| ------------------------------------------- | ------------------------- |
+| `QueryResult.rows()`                        | all rows as objects       |
+| `QueryResult.firstRow()`                    | the first row             |
+| `QueryResult.valueOf('COL')`                | a column of the first row |
+| `QueryResult.column('COL')`                 | a column of all rows      |
+| `QueryResult.rowCount()` / `rowsAffected()` | counts                    |
+
+## Transactions
+
+`InTransaction` runs activities in one transaction and **rolls it back** afterwards – test data never leaks into
+the shared database:
+
+```ts
+await actor.attemptsTo(
+  InTransaction.perform(
+    ExecuteStatement.of('INSERT INTO orders (reference, amount) VALUES (:ref, :amount)', { ref, amount: 42 }),
+    ExecuteQuery.of('SELECT amount FROM orders WHERE reference = :ref', { ref }),
+    Ensure.that(QueryResult.valueOf('AMOUNT'), equals(42)),
+  ),
+);
+```
+
+Use `.andCommit()` to commit instead, and `InTransaction.on('alias')` for other databases. Outside a transaction,
+`ExecuteStatement` commits immediately.
+
+## Reports
+
+Every statement is attached to the report: SQL, bind variables (values of binds named like `password`, `token`,
+`secret` or `key` are masked), duration and the first 20 rows.
+
+## Skipping when no database is available
+
+```ts
+import { databaseUnavailable, test } from '@tyrell/core';
+
+test.skip(({ env }) => databaseUnavailable(env) !== undefined, 'Oracle database not available');
+```
+
+## Local database
+
+The example project contains a `docker-compose.yml` with Oracle Database Free and a seed schema:
+
+```sh
+cd projects/example
+npm run db:up                      # docker compose up -d --wait oracle
+echo LOCAL_DB_PASSWORD=tyrell > .env.local
+npx tyrell run -- spec/db
+```

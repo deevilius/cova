@@ -4,7 +4,8 @@
   "description": "Tyrell – Testautomation-Framework auf Basis von Serenity/JS und Playwright Test",
   "workspaces": [
     "packages/*",
-    "projects/*"
+    "projects/*",
+    "docs"
   ],
   "engines": {
     "node": ">=22"
@@ -17,9 +18,16 @@
     "test:unit": "npm test -w @tyrell/core && npm test -w @tyrell/cli",
     "test": "npm run build && npm test -w @tyrell/example",
     "report": "npm run report -w @tyrell/example",
-    "doctor": "npm run doctor -w @tyrell/example"
+    "doctor": "npm run doctor -w @tyrell/example",
+    "changeset": "changeset",
+    "release": "npm run build && changeset tag",
+    "docs": "npm run build && npm run dev -w @tyrell/docs",
+    "docs:build": "npm run build && npm run build -w @tyrell/docs",
+    "docs:preview": "npm run preview -w @tyrell/docs",
+    "version-packages": "changeset version && npm install --package-lock-only --no-audit --no-fund"
   },
   "devDependencies": {
+    "@changesets/cli": "^3.1.0",
     "@eslint/js": "^10.0.0",
     "eslint": "^10.16.0",
     "prettier": "^3.6.0",
