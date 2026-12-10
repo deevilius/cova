@@ -24,6 +24,21 @@ export const oracleDatabaseSchema = z
   })
   .strict();
 
+export const accessibilitySchema = z
+  .object({
+    /** Standard to check against by default. */
+    standard: z
+      .enum(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
+      .default('wcag21aa'),
+    /** Violations below this impact are ignored by default. */
+    minImpact: z.enum(['minor', 'moderate', 'serious', 'critical']).default('minor'),
+    /** CSS selectors never scanned in this environment, e.g. third-party widgets. */
+    exclude: z.array(z.string()).default([]),
+    /** axe rule ids skipped in this environment, e.g. known issues tracked in a ticket. */
+    disableRules: z.array(z.string()).default([]),
+  })
+  .strict();
+
 export const timeoutsSchema = z
   .object({
     /** Playwright test timeout (ms). */
@@ -62,6 +77,13 @@ export const environmentSchema = z
     features: z.record(z.string(), z.boolean()).default({}),
     /** Oracle databases reachable in this environment, keyed by alias. The alias `main` is the default. */
     databases: z.record(z.string(), oracleDatabaseSchema).default({}),
+    /** Default settings of accessibility checks (EnsureAccessible, Accessibility.violations). */
+    accessibility: accessibilitySchema.default({
+      standard: 'wcag21aa',
+      minImpact: 'minor',
+      exclude: [],
+      disableRules: [],
+    }),
     /** Any additional, project-specific values. */
     vars: z.record(z.string(), z.unknown()).default({}),
   })

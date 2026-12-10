@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   defineEnvironment,
   InvalidEnvironmentError,
+  listSecrets,
   MissingSecretError,
   resolveEnvironment,
   secret,
@@ -123,5 +124,14 @@ describe('resolveRelativeTo', () => {
     expect(resolveRelativeTo('https://example.com/app/', 'https://other.test/x')).toBe(
       'https://other.test/x',
     );
+  });
+});
+
+describe('listSecrets', () => {
+  it('lists every secret reference with its path', () => {
+    expect(listSecrets(staging)).toEqual([
+      { path: 'credentials.admin.password', variable: 'STAGING_ADMIN_PASSWORD', optional: false },
+      { path: 'databases.main.password', variable: 'STAGING_DB_PASSWORD', optional: false },
+    ]);
   });
 });

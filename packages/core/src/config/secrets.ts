@@ -109,3 +109,24 @@ export function resolveSecrets<T>(
 
   return result as Resolved<T>;
 }
+
+export interface SecretUsage {
+  /** Path within the environment definition, e.g. `databases.main.password`. */
+  path: string;
+  variable: string;
+  optional: boolean;
+}
+
+/** Lists all secret references of a definition, e.g. to check which variables a CI job must provide. */
+export function listSecrets(value: unknown, path = ''): SecretUsage[] {
+  if (isSecretRef(value)) {
+    return [{ path, variable: value.$secret, optional: Boolean(value.optional) }];
+  }
+  if (Array.isArray(value)) {
+    return value.flatMap((item, index) => listSecrets(item, `${path}[${index}]`));
+  }
+  if (typeof value === 'object' && value !== null) {
+    return Object.entries(value).flatMap(([key, item]) => listSecrets(item, path ? `${path}.${key}` : key));
+  }
+  return [];
+}

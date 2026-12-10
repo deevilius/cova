@@ -1,0 +1,157 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { init } from '../src/commands/init';
+import { newEnvironment, registerEnvironment } from '../src/commands/newEnvironment';
+import { newSpec } from '../src/commands/newSpec';
+import { playwrightInvocation } from '../src/commands/run';
+import { main } from '../src/cli';
+import { CliError } from '../src/output';
+import { identifier, secretPrefix } from '../src/project';
+
+let dir: string;
+
+beforeEach(() => {
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tyrell-cli-'));
+  vi.spyOn(console, 'log').mockImplementation(() => undefined);
+});
+
+afterEach(() => {
+  fs.rmSync(dir, { recursive: true, force: true });
+  vi.restoreAllMocks();
+});
+
+const read = (file: string) => fs.readFileSync(path.join(dir, file), 'utf8');
+
+describe('tyrell init', () => {
+  it('scaffolds a complete project', () => {
+    const files = init({
+      dir,
+      name: 'shop-tests',
+      baseUrl: 'https://shop.test/',
+      apiUrl: 'https://api.shop.test/',
+    });
+
+    expect(files).toEqual(
+      expect.arrayContaining([
+        'package.json',
+        'playwright.config.ts',
+        'environments/index.ts',
+        'environments/local.ts',
+        'spec/web/home.spec.ts',
+        'spec/api/health.spec.ts',
+        'spec/web/accessibility.spec.ts',
+      ]),
+    );
+    expect(JSON.parse(read('package.json')).name).toBe('shop-tests');
+    expect(read('environments/local.ts')).toContain(`apiUrl: 'https://api.shop.test/'`);
+  });
+
+  it('refuses to overwrite a non-empty directory and invalid input', () => {
+    fs.writeFileSync(path.join(dir, 'keep.txt'), '');
+    expect(() => init({ dir })).toThrowError(CliError);
+    expect(() => init({ dir, force: true, name: 'Shop Tests' })).toThrow(/valid npm package name/);
+    expect(() => init({ dir, force: true, name: 'shop', baseUrl: 'shop.test' })).toThrow(
+      /absolute http\(s\) URL/,
+    );
+  });
+});
+
+describe('tyrell new env', () => {
+  beforeEach(() => init({ dir, name: 'shop-tests' }));
+
+  it('creates, registers and documents a new environment', () => {
+    newEnvironment(dir, { name: 'staging-eu', baseUrl: 'https://staging.shop.test/', withDatabase: true });
+
+    expect(read('environments/staging-eu.ts')).toContain(`secret('STAGING_EU_DB_PASSWORD')`);
+    expect(read('environments/index.ts')).toContain(`import stagingEu from './staging-eu';`);
+    expect(read('environments/index.ts')).toContain('export const environments = [local, stagingEu];');
+    expect(read('.env.example')).toContain('STAGING_EU_DB_CONNECT_STRING=');
+  });
+
+  it('does not register an environment twice', () => {
+    newEnvironment(dir, { name: 'qa', baseUrl: 'https://qa.shop.test/' });
+    expect(registerEnvironment(path.join(dir, 'environments/index.ts'), 'qa')).toBe(false);
+    expect(() => newEnvironment(dir, { name: 'qa', baseUrl: 'https://qa.shop.test/' })).toThrow(
+      /already exists/,
+    );
+  });
+
+  it('validates the name', () => {
+    expect(() => newEnvironment(dir, { name: 'Staging EU', baseUrl: 'https://x.test/' })).toThrow(
+      /lowercase/,
+    );
+  });
+});
+
+describe('registerEnvironment', () => {
+  it('keeps multi-line arrays readable', () => {
+    const index = path.join(dir, 'index.ts');
+    fs.writeFileSync(
+      index,
+      `import local from './local';\nimport prod from './prod';\n\nexport const environments = [\n  local,\n  prod,\n];\n`,
+    );
+
+    registerEnvironment(index, 'staging');
+
+    expect(fs.readFileSync(index, 'utf8')).toBe(
+      `import local from './local';\nimport prod from './prod';\nimport staging from './staging';\n\nexport const environments = [\n  local,\n  prod,\n  staging,\n];\n`,
+    );
+  });
+});
+
+describe('tyrell new spec', () => {
+  it('creates specs of every kind in the matching directory', () => {
+    expect(newSpec(dir, 'db', 'orders')).toBe(path.join(dir, 'spec', 'db', 'orders.spec.ts'));
+    expect(newSpec(dir, 'a11y', 'checkout')).toBe(path.join(dir, 'spec', 'web', 'checkout.spec.ts'));
+    expect(read('spec/web/checkout.spec.ts')).toContain('EnsureAccessible.page');
+    expect(() => newSpec(dir, 'ui', 'x')).toThrow(/Unknown spec kind/);
+  });
+});
+
+describe('tyrell run', () => {
+  it('translates options into Playwright arguments and variables', () => {
+    expect(
+      playwrightInvocation({
+        env: 'staging,prod',
+        browsers: 'chromium,firefox',
+        tags: ['@smoke,a11y'],
+        excludeTags: ['@destructive'],
+        extraArgs: ['--headed'],
+      }),
+    ).toEqual({
+      args: [
+        'test',
+        '--grep',
+        '@smoke(?![\\w-])|@a11y(?![\\w-])',
+        '--grep-invert',
+        '@destructive(?![\\w-])',
+        '--headed',
+      ],
+      env: { TEST_ENV: 'staging,prod', TEST_BROWSERS: 'chromium,firefox' },
+    });
+  });
+});
+
+describe('main', () => {
+  it('prints the version and help', async () => {
+    expect(await main(['--version'])).toBe(0);
+    expect(await main([])).toBe(0);
+    expect(console.log).toHaveBeenCalledWith(expect.stringContaining('tyrell new spec'));
+  });
+
+  it('rejects unknown commands', async () => {
+    await expect(main(['deploy'])).rejects.toThrow(/Unknown command "deploy"/);
+  });
+});
+
+describe('naming helpers', () => {
+  it('derives secret prefixes and identifiers', () => {
+    expect(secretPrefix('staging-eu')).toBe('STAGING_EU');
+    expect(identifier('staging-eu')).toBe('stagingEu');
+    expect(identifier('2nd')).toBe('env2nd');
+  });
+});

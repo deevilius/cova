@@ -74,7 +74,10 @@ jobs:
           path: projects/example/target/serenity-report
           key: serenity-report-${{ matrix.environment }}-${{ strategy.job-index }}-${{ github.run_id }}
           restore-keys: serenity-report-${{ matrix.environment }}-${{ strategy.job-index }}-
-      - run: npx playwright test --shard=${{ matrix.shard }}
+      - name: Check environment and secrets
+        run: npx tyrell doctor --env ${{ matrix.environment }}
+        working-directory: projects/example
+      - run: npx tyrell run --env ${{ matrix.environment }} --browsers ${{ env.TEST_BROWSERS }} -- --shard=${{ matrix.shard }}
         working-directory: projects/example
       - uses: actions/cache/save@v4
         if: ${{ !cancelled() }}

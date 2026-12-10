@@ -10,13 +10,14 @@
     "node": ">=22"
   },
   "scripts": {
-    "build": "npm run build -w @tyrell/core",
+    "build": "npm run build -w @tyrell/core && npm run build -w @tyrell/cli",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "test:unit": "npm test -w @tyrell/core",
+    "test:unit": "npm test -w @tyrell/core && npm test -w @tyrell/cli",
     "test": "npm run build && npm test -w @tyrell/example",
-    "report": "npm run report -w @tyrell/example"
+    "report": "npm run report -w @tyrell/example",
+    "doctor": "npm run doctor -w @tyrell/example"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.0",
