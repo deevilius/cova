@@ -40,8 +40,8 @@ export function projectFiles(options: ProjectOptions): Record<string, string> {
           '@serenity-js/playwright-test': SERENITY_VERSION,
           '@serenity-js/rest': SERENITY_VERSION,
           '@serenity-js/web': SERENITY_VERSION,
-          '@tyrell/cli': `^${cliVersion}`,
-          '@tyrell/core': `^${cliVersion}`,
+          '@comdirect-qa/tyrell-cli': `^${cliVersion}`,
+          '@comdirect-qa/tyrell-core': `^${cliVersion}`,
         },
         devDependencies: {
           '@playwright/test': PLAYWRIGHT_VERSION,
@@ -72,7 +72,7 @@ export function projectFiles(options: ProjectOptions): Record<string, string> {
       2,
     )}\n`,
 
-    'playwright.config.ts': `import { defineTyrellConfig } from '@tyrell/core';
+    'playwright.config.ts': `import { defineTyrellConfig } from '@comdirect-qa/tyrell-core';
 
 import { environments } from './environments';
 
@@ -163,7 +163,7 @@ export function environmentFile(options: EnvironmentOptions): string {
   },`
     : '';
 
-  return `import { defineEnvironment, secret } from '@tyrell/core';
+  return `import { defineEnvironment, secret } from '@comdirect-qa/tyrell-core';
 
 export default defineEnvironment({
   name: '${options.name}',
@@ -202,7 +202,7 @@ export function specFile(kind: SpecKind, name: string): string {
     case 'web':
       return `import { Ensure, includes } from '@serenity-js/assertions';
 import { Page } from '@serenity-js/web';
-import { describe, it, NavigateTo } from '@tyrell/core';
+import { describe, it, NavigateTo } from '@comdirect-qa/tyrell-core';
 
 describe('${title}', () => {
   it('shows the home page', { tag: ['@smoke'] }, async ({ actor }) => {
@@ -216,7 +216,7 @@ describe('${title}', () => {
     case 'api':
       return `import { Ensure, isLessThan } from '@serenity-js/assertions';
 import { GetRequest, LastResponse, Send } from '@serenity-js/rest';
-import { describe, it } from '@tyrell/core';
+import { describe, it } from '@comdirect-qa/tyrell-core';
 
 describe('${title} (API)', () => {
   it('responds', { tag: ['@smoke'] }, async ({ actor }) => {
@@ -231,7 +231,7 @@ describe('${title} (API)', () => {
       return `import { Ensure, includes, isLessThan } from '@serenity-js/assertions';
 import { GetRequest, LastResponse, Send } from '@serenity-js/rest';
 import { Page } from '@serenity-js/web';
-import { describe, it, NavigateTo, SetLocalStorageItem } from '@tyrell/core';
+import { describe, it, NavigateTo, SetLocalStorageItem } from '@comdirect-qa/tyrell-core';
 
 /** Hybrid: prepare state through the API, verify it through the UI. */
 describe('${title} (hybrid)', () => {
@@ -250,7 +250,7 @@ describe('${title} (hybrid)', () => {
 `;
     case 'db':
       return `import { Ensure, equals } from '@serenity-js/assertions';
-import { databaseUnavailable, describe, ExecuteQuery, it, QueryResult, test } from '@tyrell/core';
+import { databaseUnavailable, describe, ExecuteQuery, it, QueryResult, test } from '@comdirect-qa/tyrell-core';
 
 describe('${title} (database)', () => {
   test.skip(({ env }) => databaseUnavailable(env) !== undefined, 'database not available in this environment');
@@ -264,7 +264,7 @@ describe('${title} (database)', () => {
 });
 `;
     case 'a11y':
-      return `import { describe, EnsureAccessible, it, NavigateTo } from '@tyrell/core';
+      return `import { describe, EnsureAccessible, it, NavigateTo } from '@comdirect-qa/tyrell-core';
 
 /** Accessibility checks (axe-core). Defaults come from the "accessibility" section of the environment. */
 describe('${title}', () => {

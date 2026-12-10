@@ -1,4 +1,4 @@
-import { defineEnvironment, secret } from '@tyrell/core';
+import { defineEnvironment, secret } from '@comdirect-qa/tyrell-core';
 
 /**
  * Production: smoke tests only. Destructive tests are excluded and the database is read-only.

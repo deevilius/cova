@@ -1,4 +1,4 @@
-import { defineEnvironment, secret } from '@tyrell/core';
+import { defineEnvironment, secret } from '@comdirect-qa/tyrell-core';
 
 /**
  * Local development. The demo targets are public sandboxes; replace them with your own application.

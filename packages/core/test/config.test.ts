@@ -4,6 +4,7 @@ import {
   defineEnvironment,
   InvalidEnvironmentError,
   listSecrets,
+  tagRestriction,
   MissingSecretError,
   resolveEnvironment,
   secret,
@@ -133,5 +134,30 @@ describe('listSecrets', () => {
       { path: 'credentials.admin.password', variable: 'STAGING_ADMIN_PASSWORD', optional: false },
       { path: 'databases.main.password', variable: 'STAGING_DB_PASSWORD', optional: false },
     ]);
+  });
+});
+
+describe('tagRestriction', () => {
+  const prodEnv = defineEnvironment({
+    name: 'prod',
+    baseUrl: 'https://example.com',
+    onlyTags: ['@prod-safe'],
+    excludeTags: ['@destructive'],
+  });
+
+  it('allows only allow-listed tests', () => {
+    expect(tagRestriction(['@smoke', '@prod-safe'], prodEnv)).toBeUndefined();
+    expect(tagRestriction(['@smoke'], prodEnv)).toBe('environment "prod" only runs tests tagged @prod-safe');
+    expect(tagRestriction([], prodEnv)).toBeDefined();
+  });
+
+  it('lets exclusions win over the allowlist', () => {
+    expect(tagRestriction(['@prod-safe', '@destructive'], prodEnv)).toBe(
+      'tests tagged @destructive are excluded in environment "prod"',
+    );
+  });
+
+  it('allows everything without restrictions', () => {
+    expect(tagRestriction(['@anything'], { name: 'int', onlyTags: [], excludeTags: [] })).toBeUndefined();
   });
 });

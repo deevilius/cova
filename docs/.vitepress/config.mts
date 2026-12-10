@@ -29,6 +29,7 @@ const guide: DefaultTheme.SidebarItem[] = [
       { text: 'Oracle database', link: '/guide/database' },
       { text: 'Accessibility', link: '/guide/accessibility' },
       { text: 'Test data', link: '/guide/test-data' },
+      { text: 'comdirect', link: '/guide/comdirect' },
     ],
   },
   {
@@ -43,6 +44,7 @@ const guide: DefaultTheme.SidebarItem[] = [
     text: 'Contributing',
     items: [
       { text: 'Releasing', link: '/contributing/releasing' },
+      { text: 'Workstation & Jenkins setup', link: '/contributing/workstation-setup' },
       { text: 'Changelog', link: '/changelog' },
     ],
   },
@@ -51,7 +53,7 @@ const guide: DefaultTheme.SidebarItem[] = [
 export default defineConfig({
   title: 'Tyrell',
   description: 'Test automation for any web application and its API – Serenity/JS + Playwright Test',
-  // GitHub Pages serves project sites from /<repository>/; the docs workflow sets DOCS_BASE accordingly.
+  // Served from a sub path (e.g. a Nexus raw repository or web server)? Build with DOCS_BASE=/<path>/.
   base: process.env.DOCS_BASE ?? '/',
   cleanUrls: true,
   lastUpdated: true,

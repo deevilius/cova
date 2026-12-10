@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import type { EnvironmentDefinition } from '@tyrell/core';
+import type { EnvironmentDefinition } from '@comdirect-qa/tyrell-core';
 import { config as loadDotenv } from 'dotenv';
 import { createJiti } from 'jiti';
 

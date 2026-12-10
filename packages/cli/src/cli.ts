@@ -20,7 +20,7 @@ ${bold('Usage')}
   tyrell init <dir> [--name <package>] [--base-url <url>] [--api-url <url>] [--force]
   tyrell new env <name> --base-url <url> [--api-url <url>] [--with-db] [--force]
   tyrell new spec <${specKinds.join('|')}> <name> [--force]
-  tyrell doctor [--env <names>]
+  tyrell doctor [--env <names>] [--setup]
   tyrell run [--env <names>] [--browsers <list>] [--tag <tags>] [--exclude-tag <tags>] [-- <playwright args>]
   tyrell report [--playwright]
 
@@ -34,6 +34,7 @@ ${bold('Examples')}
   tyrell new env staging --base-url https://staging.shop.example.com --with-db
   tyrell new spec a11y checkout
   tyrell doctor --env staging
+  tyrell doctor --setup                  (also checks Node, npm registry/Nexus, proxy, CA certs, browsers, Git remote)
   tyrell run --env staging,prod --browsers chromium,firefox --tag @smoke
   tyrell run --env local -- --headed --workers 1
 `;
@@ -61,6 +62,7 @@ export async function main(argv: string[]): Promise<number> {
       tag: { type: 'string', short: 't', multiple: true },
       'exclude-tag': { type: 'string', multiple: true },
       playwright: { type: 'boolean' },
+      setup: { type: 'boolean' },
     },
   });
 
@@ -121,7 +123,7 @@ export async function main(argv: string[]): Promise<number> {
     }
 
     case 'doctor': {
-      const result = await doctor(projectRoot(), values.env);
+      const result = await doctor(projectRoot(), values.env, { setup: values.setup });
       return result.problems > 0 ? 1 : 0;
     }
 

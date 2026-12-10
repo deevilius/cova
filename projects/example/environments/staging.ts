@@ -1,4 +1,4 @@
-import { defineEnvironment, secret } from '@tyrell/core';
+import { defineEnvironment, secret } from '@comdirect-qa/tyrell-core';
 
 export default defineEnvironment({
   name: 'staging',

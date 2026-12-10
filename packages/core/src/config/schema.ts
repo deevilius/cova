@@ -73,6 +73,11 @@ export const environmentSchema = z
     retries: z.number().int().min(0).optional(),
     /** Tests tagged with one of these tags are not executed in this environment, e.g. `['@destructive']`. */
     excludeTags: z.array(z.string().startsWith('@')).default([]),
+    /**
+     * Allowlist: only tests with one of these tags run in this environment, e.g. `['@prod-safe']` for production.
+     * Enforced at project level and again in a fixture, so `--grep` on the command line can't bypass it.
+     */
+    onlyTags: z.array(z.string().startsWith('@')).default([]),
     /** Feature flags, queried in tests via `environment.features`. */
     features: z.record(z.string(), z.boolean()).default({}),
     /** Oracle databases reachable in this environment, keyed by alias. The alias `main` is the default. */

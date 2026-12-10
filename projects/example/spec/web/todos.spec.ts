@@ -1,5 +1,5 @@
 import { Ensure, equals, includes } from '@serenity-js/assertions';
-import { describe, it } from '@tyrell/core';
+import { describe, it } from '@comdirect-qa/tyrell-core';
 
 import { AddTodos, CompleteTodo, StartWithAnEmptyList, TodoList } from '../../src/screenplay/todos';
 

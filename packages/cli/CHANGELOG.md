@@ -1,4 +1,4 @@
-# @tyrell/cli
+# @comdirect-qa/tyrell-cli
 
 ## 0.2.0
 
@@ -17,4 +17,4 @@
 ### Patch Changes
 
 - Updated dependencies
-  - @tyrell/core@0.2.0
+  - @comdirect-qa/tyrell-core@0.2.0

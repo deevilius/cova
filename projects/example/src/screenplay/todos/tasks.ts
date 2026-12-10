@@ -1,6 +1,6 @@
 import { Task } from '@serenity-js/core';
 import { Click, Enter, Key, Press } from '@serenity-js/web';
-import { NavigateTo, SetLocalStorageItem } from '@tyrell/core';
+import { NavigateTo, SetLocalStorageItem } from '@comdirect-qa/tyrell-core';
 
 import { TodoList } from './TodoList';
 

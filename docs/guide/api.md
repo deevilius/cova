@@ -18,7 +18,7 @@ await actor.attemptsTo(
 ## Authentication
 
 ```ts
-import { Authenticate } from '@tyrell/core';
+import { Authenticate } from '@comdirect-qa/tyrell-core';
 
 Authenticate.withBasicAuthAs('admin'); // credentials of a role in the environment
 Authenticate.withBearerToken(token);
@@ -34,7 +34,7 @@ Authenticate.withOAuth2ClientCredentials({
 `matchesSchema` checks a response against a [Zod](https://zod.dev) schema:
 
 ```ts
-import { matchesSchema } from '@tyrell/core';
+import { matchesSchema } from '@comdirect-qa/tyrell-core';
 import { z } from 'zod';
 
 const BookingSchema = z.object({

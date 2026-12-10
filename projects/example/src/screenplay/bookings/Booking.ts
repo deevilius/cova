@@ -1,4 +1,4 @@
-import { Builder, testData } from '@tyrell/core';
+import { Builder, testData } from '@comdirect-qa/tyrell-core';
 import { z } from 'zod';
 
 /** API contract of a booking in restful-booker. */

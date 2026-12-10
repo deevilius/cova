@@ -1,7 +1,7 @@
 import { Ensure, equals, isGreaterThan } from '@serenity-js/assertions';
 import { notes, q } from '@serenity-js/core';
 import { GetRequest, LastResponse, Send } from '@serenity-js/rest';
-import { describe, it, matchesSchema } from '@tyrell/core';
+import { describe, it, matchesSchema } from '@comdirect-qa/tyrell-core';
 
 import {
   BookingBuilder,

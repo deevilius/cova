@@ -1,0 +1,67 @@
+import {
+  defineEnvironment,
+  type EnvironmentDefinition,
+  type EnvironmentInput,
+} from '@comdirect-qa/tyrell-core';
+
+import { Tags } from './tags';
+
+/** Test stages of the comdirect systems. */
+export const stages = ['dev', 'int', 'abn', 'prod'] as const;
+export type Stage = (typeof stages)[number];
+
+const defaults: Record<Stage, Partial<EnvironmentInput>> = {
+  dev: {
+    description: 'Development',
+    timeouts: { test: 60_000, expect: 10_000, action: 15_000, navigation: 30_000 },
+  },
+  int: {
+    description: 'Integration',
+    timeouts: { test: 60_000, expect: 10_000, action: 15_000, navigation: 30_000 },
+  },
+  abn: {
+    description: 'Acceptance (Abnahme)',
+    timeouts: { test: 60_000, expect: 10_000, action: 15_000, navigation: 30_000 },
+  },
+  prod: { description: 'Production – read-only checks with test customers only', retries: 1 },
+};
+
+export type ComdirectEnvironmentInput = Omit<EnvironmentInput, 'name'> & {
+  /** Stage of the environment; also the environment name unless `name` is given. */
+  stage: Stage;
+  name?: string;
+};
+
+/**
+ * Declares an environment with the comdirect defaults:
+ * - timeouts per stage, accessibility checks against WCAG 2.1 AA (BFSG),
+ * - **production guard rails:** only `@prod-safe` tests, never `@destructive` ones, all databases read-only.
+ *   They can be extended but not switched off.
+ */
+export function comdirectEnvironment(input: ComdirectEnvironmentInput): EnvironmentDefinition {
+  const { stage, name, ...rest } = input;
+  const stageDefaults = defaults[stage];
+  const isProd = stage === 'prod';
+
+  const databases = Object.fromEntries(
+    Object.entries(rest.databases ?? {}).map(([alias, database]) => [
+      alias,
+      isProd ? { ...database, readOnly: true } : database,
+    ]),
+  );
+
+  return defineEnvironment({
+    ...stageDefaults,
+    ...rest,
+    name: name ?? stage,
+    timeouts: { ...stageDefaults.timeouts, ...rest.timeouts },
+    accessibility: { standard: 'wcag21aa', ...rest.accessibility },
+    databases,
+    onlyTags: isProd ? unique([Tags.prodSafe, ...(rest.onlyTags ?? [])]) : rest.onlyTags,
+    excludeTags: isProd ? unique([Tags.destructive, ...(rest.excludeTags ?? [])]) : rest.excludeTags,
+  });
+}
+
+function unique<T>(values: T[]): T[] {
+  return [...new Set(values)];
+}

@@ -4,9 +4,12 @@
   "access": "restricted",
   "changelog": "@changesets/cli/changelog",
   "commit": false,
-  "fixed": [["@tyrell/core", "@tyrell/cli"]],
+  "fixed": [["@comdirect-qa/tyrell-core", "@comdirect-qa/tyrell-comdirect", "@comdirect-qa/tyrell-cli"]],
   "linked": [],
   "ignore": [],
-  "privatePackages": { "version": false, "tag": false },
+  "privatePackages": {
+    "version": false,
+    "tag": false
+  },
   "updateInternalDependencies": "patch"
 }

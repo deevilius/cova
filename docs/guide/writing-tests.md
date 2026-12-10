@@ -5,7 +5,7 @@ Tyrell tests use the [Screenplay Pattern](https://serenity-js.org/handbook/desig
 
 ```ts
 import { Ensure, equals } from '@serenity-js/assertions';
-import { describe, it } from '@tyrell/core';
+import { describe, it } from '@comdirect-qa/tyrell-core';
 
 import { AddTodos, StartWithAnEmptyList, TodoList } from '../../src/screenplay/todos';
 
@@ -20,7 +20,7 @@ describe('Todo list', () => {
 });
 ```
 
-Import `describe`, `it` (or `test`), `beforeEach` etc. from `@tyrell/core` – not from `@playwright/test` – so the
+Import `describe`, `it` (or `test`), `beforeEach` etc. from `@comdirect-qa/tyrell-core` – not from `@playwright/test` – so the
 Tyrell fixtures are available.
 
 ## Fixtures
@@ -46,7 +46,7 @@ Tyrell fixtures are available.
 ## Environment questions
 
 ```ts
-import { Environment } from '@tyrell/core';
+import { Environment } from '@comdirect-qa/tyrell-core';
 
 Environment.url('/login'); // absolute URL relative to baseUrl
 Environment.apiUrl('/orders'); // absolute URL relative to apiUrl

@@ -27,7 +27,27 @@ export default defineTyrellConfig({
 });
 ```
 
-Don't delete `target/serenity-report` between runs; in CI, cache it (see [CI](./ci)).
+Don't delete `target/serenity-report` between runs; in CI, keep it across builds (see [CI](./ci)).
+
+### Sensitive data
+
+Before anything is written to the Serenity/JS report, Tyrell redacts (`***`):
+
+- values of keys such as `password`, `passwort`, `pin`, `tan`, `mTan`, `token`, `access_token`, `secret`, `apiKey`,
+  `sessionId` – in JSON and form bodies of HTTP requests and responses and in other JSON artifacts,
+- the headers `Authorization`, `Proxy-Authorization`, `Cookie`, `Set-Cookie` and `X-Api-Key`,
+- the values of all secrets of the selected environments, wherever they appear.
+
+Add project-specific keys:
+
+```ts
+export default defineTyrellConfig({
+  environments,
+  report: { redactKeys: [/kontonummer/i, 'iban'] },
+});
+```
+
+Screenshots, traces and videos are **not** redacted – use test customers only, never real customer data.
 
 ## Playwright report
 

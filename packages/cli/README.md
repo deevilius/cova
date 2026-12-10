@@ -1,4 +1,4 @@
-# @tyrell/cli
+# @comdirect-qa/tyrell-cli
 
 The `tyrell` command of Tyrell.
 

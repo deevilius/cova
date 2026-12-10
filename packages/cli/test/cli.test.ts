@@ -7,7 +7,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { init } from '../src/commands/init';
 import { newEnvironment, registerEnvironment } from '../src/commands/newEnvironment';
 import { newSpec } from '../src/commands/newSpec';
+import { findPlaceholders } from '../src/commands/doctor';
 import { playwrightInvocation } from '../src/commands/run';
+import { workstationChecks } from '../src/commands/setup';
 import { main } from '../src/cli';
 import { CliError } from '../src/output';
 import { identifier, secretPrefix } from '../src/project';
@@ -153,5 +155,74 @@ describe('naming helpers', () => {
     expect(secretPrefix('staging-eu')).toBe('STAGING_EU');
     expect(identifier('staging-eu')).toBe('stagingEu');
     expect(identifier('2nd')).toBe('env2nd');
+  });
+});
+
+describe('findPlaceholders', () => {
+  const base = {
+    name: 'int',
+    headers: {},
+    timeouts: {},
+    excludeTags: [],
+    onlyTags: [],
+    features: {},
+    vars: {},
+  };
+
+  it('reports placeholder addresses', async () => {
+    const { defineEnvironment } = await import('@comdirect-qa/tyrell-core');
+    const environment = defineEnvironment({
+      ...base,
+      baseUrl: 'https://web.int.placeholder.invalid/',
+      apiUrl: 'https://api.example.com/',
+      databases: { core: { connectString: '<host>:1521/<service>', user: 'u', password: 'p' } },
+    });
+    expect(findPlaceholders(environment)).toEqual([
+      'baseUrl (https://web.int.placeholder.invalid/)',
+      'databases.core.connectString (<host>:1521/<service>)',
+    ]);
+  });
+
+  it('accepts real addresses', async () => {
+    const { defineEnvironment } = await import('@comdirect-qa/tyrell-core');
+    expect(
+      findPlaceholders(defineEnvironment({ ...base, baseUrl: 'https://demo.playwright.dev/todomvc/' })),
+    ).toEqual([]);
+  });
+});
+
+describe('workstationChecks', () => {
+  const facts = {
+    nodeVersion: '24.11.0',
+    npmRegistry: 'https://nexus.corp.example/repository/npm-group/',
+    scopeRegistry: 'https://nexus.corp.example/repository/npm-hosted/',
+    scope: '@comdirect-qa',
+    env: { HTTPS_PROXY: 'http://user:pw@proxy.corp.example:8080' },
+    playwrightBrowsers: ['chromium'],
+    gitRemote: 'https://bitbucket.corp.example/scm/qa/tyrell.git',
+  };
+  const statuses = (checks: Array<{ status: string }>) => checks.map((check) => check.status);
+
+  it('accepts a corporate setup and hides proxy credentials', () => {
+    const checks = workstationChecks(facts);
+    expect(statuses(checks).filter((status) => status === 'fail')).toEqual([]);
+    expect(checks.map((check) => check.message).join('\n')).not.toContain('pw@');
+  });
+
+  it('flags the public registry, missing browsers and public Git hosts', () => {
+    const checks = workstationChecks({
+      ...facts,
+      npmRegistry: 'https://registry.npmjs.org/',
+      scopeRegistry: undefined,
+      playwrightBrowsers: [],
+      gitRemote: 'https://github.com/someone/tyrell.git',
+      env: { NODE_EXTRA_CA_CERTS: path.join(dir, 'missing.pem') },
+    });
+    const text = checks.map((check) => `${check.status} ${check.message}`).join('\n');
+    expect(text).toMatch(/warn npm registry .*public/);
+    expect(text).toMatch(/warn no registry configured for @comdirect-qa/);
+    expect(text).toMatch(/fail no Playwright browsers/);
+    expect(text).toMatch(/fail NODE_EXTRA_CA_CERTS points to a missing file/);
+    expect(text).toMatch(/warn Git remote points to a public host/);
   });
 });

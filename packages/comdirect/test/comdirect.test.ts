@@ -1,0 +1,82 @@
+import { listSecrets } from '@comdirect-qa/tyrell-core';
+import { describe, expect, it } from 'vitest';
+
+import {
+  comdirectEnvironment,
+  credentialVariable,
+  germanIban,
+  isin,
+  isValidIban,
+  isValidIsin,
+  isValidWkn,
+  testCustomers,
+  wkn,
+} from '../src';
+
+describe('comdirectEnvironment', () => {
+  const database = { connectString: 'db.invalid:1521/X', user: 'u', password: 'p' };
+
+  it('applies the production guard rails, which cannot be switched off', () => {
+    const prod = comdirectEnvironment({
+      stage: 'prod',
+      baseUrl: 'https://web.prod.placeholder.invalid/',
+      excludeTags: ['@slow'],
+      databases: { main: { ...database, readOnly: false } },
+    });
+    expect(prod.name).toBe('prod');
+    expect(prod.onlyTags).toEqual(['@prod-safe']);
+    expect(prod.excludeTags).toEqual(['@destructive', '@slow']);
+    expect(prod.databases.main?.readOnly).toBe(true);
+    expect(prod.accessibility.standard).toBe('wcag21aa');
+  });
+
+  it('leaves test stages unrestricted and applies stage timeouts', () => {
+    const int = comdirectEnvironment({
+      stage: 'int',
+      baseUrl: 'https://web.int.placeholder.invalid/',
+      timeouts: { test: 90_000 },
+      databases: { main: database },
+    });
+    expect(int.onlyTags).toEqual([]);
+    expect(int.excludeTags).toEqual([]);
+    expect(int.databases.main?.readOnly).toBe(false);
+    expect(int.timeouts).toMatchObject({ test: 90_000, navigation: 30_000 });
+  });
+});
+
+describe('test customers', () => {
+  it('follows the naming convention of secrets', () => {
+    expect(credentialVariable('int', 'depotkunde', 'password')).toBe('INT_DEPOTKUNDE_PASSWORD');
+    const environment = comdirectEnvironment({
+      stage: 'abn',
+      baseUrl: 'https://web.abn.placeholder.invalid/',
+      credentials: testCustomers('abn', ['kunde']),
+    });
+    expect(listSecrets(environment).map((secret) => secret.variable)).toEqual([
+      'ABN_KUNDE_USERNAME',
+      'ABN_KUNDE_PASSWORD',
+    ]);
+  });
+});
+
+describe('banking test data', () => {
+  it('creates valid German IBANs', () => {
+    expect(germanIban('37040044', '532013000')).toBe('DE89370400440532013000'); // well-known example IBAN
+    for (let i = 0; i < 50; i++) {
+      const iban = germanIban();
+      expect(iban).toMatch(/^DE\d{20}$/);
+      expect(isValidIban(iban)).toBe(true);
+    }
+    expect(isValidIban('DE89370400440532013001')).toBe(false);
+  });
+
+  it('creates valid ISINs and WKNs', () => {
+    expect(isin('US', '037833100')).toBe('US0378331005'); // well-known example ISIN
+    expect(isValidIsin('DE0005140008')).toBe(true);
+    for (let i = 0; i < 50; i++) {
+      expect(isValidIsin(isin())).toBe(true);
+      expect(isValidWkn(wkn())).toBe(true);
+    }
+    expect(isValidIsin('DE0005140009')).toBe(false);
+  });
+});

@@ -1,5 +1,5 @@
 {
-  "name": "@tyrell/cli",
+  "name": "@comdirect-qa/tyrell-cli",
   "version": "0.2.0",
   "description": "Command line interface for Tyrell: scaffold projects, environments and specs, check set-up, run tests",
   "keywords": [
@@ -30,7 +30,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@tyrell/core": "^0.2.0",
+    "@comdirect-qa/tyrell-core": "^0.2.0",
     "dotenv": "^18.0.10",
     "jiti": "^2.7.0"
   },

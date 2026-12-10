@@ -5,7 +5,7 @@ Tests never contain `if (env === 'prod')` – everything that differs between en
 
 ```ts
 // environments/staging.ts
-import { defineEnvironment, secret } from '@tyrell/core';
+import { defineEnvironment, secret } from '@comdirect-qa/tyrell-core';
 
 export default defineEnvironment({
   name: 'staging',
@@ -44,6 +44,23 @@ export const environments = [local, staging, prod];
 ```
 
 `tyrell new env <name> --base-url <url>` creates the file and registers it for you.
+
+## Production guard rails
+
+`excludeTags` (denylist) and `onlyTags` (allowlist) restrict what runs in an environment:
+
+```ts
+export default defineEnvironment({
+  name: 'prod',
+  baseUrl: 'https://www.example.com/',
+  onlyTags: ['@prod-safe'], // only tests explicitly marked as safe for production
+  excludeTags: ['@destructive'], // never tests that change data – wins over onlyTags
+});
+```
+
+Both are applied as `grep`/`grepInvert` of the Playwright projects **and** checked again by an automatic fixture
+before each test, so `--grep` on the command line cannot bypass them: a test that is not allowed is skipped with the
+reason. For comdirect projects, `comdirectEnvironment({ stage: 'prod', ... })` sets both – see [comdirect](./comdirect).
 
 ## Validation
 
@@ -96,6 +113,7 @@ Available browsers: `chromium`, `firefox`, `webkit`, `mobile-chrome`, `mobile-sa
 | `timeouts`      | Playwright defaults      | `test`, `expect`, `action`, `navigation` in ms                      |
 | `retries`       | 0 locally, 2 in CI       | retries of failed tests                                             |
 | `excludeTags`   | `[]`                     | tests with these tags don't run in this environment                 |
+| `onlyTags`      | `[]`                     | allowlist: only tests with one of these tags run, e.g. `@prod-safe` |
 | `features`      | `{}`                     | feature flags, read with `Environment.feature(name)`                |
 | `accessibility` | WCAG 2.1 AA, all impacts | defaults for [accessibility checks](./accessibility)                |
 | `vars`          | `{}`                     | any project-specific values, read with `Environment.variable(name)` |

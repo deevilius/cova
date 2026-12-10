@@ -1,5 +1,5 @@
 {
-  "name": "@tyrell/core",
+  "name": "@comdirect-qa/tyrell-core",
   "version": "0.2.0",
   "description": "Tyrell core: Screenplay building blocks, multi-environment config and Oracle DB ability for Serenity/JS + Playwright Test",
   "keywords": [
@@ -27,6 +27,10 @@
     "./config": {
       "types": "./dist/config/index.d.ts",
       "default": "./dist/config/index.js"
+    },
+    "./reporting": {
+      "types": "./dist/reporting/index.d.ts",
+      "default": "./dist/reporting/index.js"
     }
   },
   "files": [

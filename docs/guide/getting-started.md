@@ -14,8 +14,8 @@ accessibility checks, reports and a CLI.
 ## Repository layout
 
 ```
-packages/core/      @tyrell/core – the framework, independent of any application under test
-packages/cli/       @tyrell/cli  – the tyrell command
+packages/core/      @comdirect-qa/tyrell-core – the framework, independent of any application under test
+packages/cli/       @comdirect-qa/tyrell-cli  – the tyrell command
 projects/example/   example project and template for your own projects
 docs/               this documentation
 ```

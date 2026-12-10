@@ -1,5 +1,5 @@
 import { Ensure, equals } from '@serenity-js/assertions';
-import { Accessibility, describe, EnsureAccessible, it } from '@tyrell/core';
+import { Accessibility, describe, EnsureAccessible, it } from '@comdirect-qa/tyrell-core';
 
 import { AddTodos, StartWithAnEmptyList } from '../../src/screenplay/todos';
 

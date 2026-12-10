@@ -5,3 +5,5 @@ export { newEnvironment, registerEnvironment } from './commands/newEnvironment';
 export { newSpec } from './commands/newSpec';
 export { playwrightInvocation, type RunOptions } from './commands/run';
 export { type EnvironmentOptions, type SpecKind, specKinds } from './templates';
+export { findPlaceholders } from './commands/doctor';
+export { workstationChecks, type Check, type CheckStatus, type WorkstationFacts } from './commands/setup';

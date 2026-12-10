@@ -1,7 +1,8 @@
-import { type EnvironmentDefinition, listSecrets, selectEnvironments } from '@tyrell/core';
+import { type EnvironmentDefinition, listSecrets, selectEnvironments } from '@comdirect-qa/tyrell-core';
 
 import { bold, CliError, dim, fail, ok, warn } from '../output';
 import { loadDotenvFiles, loadEnvironments } from '../project';
+import { gatherWorkstationFacts, printChecks, workstationChecks } from './setup';
 
 export interface DoctorResult {
   problems: number;
@@ -12,20 +13,34 @@ export interface DoctorResult {
  * `tyrell doctor` – validates all environment definitions and checks that the secrets of the selected
  * environments are available (from the shell, CI or .env files).
  */
-export async function doctor(root: string, selector?: string): Promise<DoctorResult> {
+export async function doctor(
+  root: string,
+  selector?: string,
+  options: { setup?: boolean } = {},
+): Promise<DoctorResult> {
   let problems = 0;
   let warnings = 0;
 
-  console.log(bold('Runtime'));
-  const major = Number(process.versions.node.split('.')[0]);
-  if ([22, 24].includes(major)) {
-    ok(`Node.js ${process.versions.node}`);
-  } else {
-    warn(`Node.js ${process.versions.node} – Serenity/JS supports Node.js 22 and 24`);
-    warnings++;
+  if (options.setup) {
+    const result = printChecks('Workstation', workstationChecks(gatherWorkstationFacts(root)));
+    problems += result.problems;
+    warnings += result.warnings;
+    console.log('');
   }
 
-  console.log(bold('\nEnvironments'));
+  if (!options.setup) {
+    console.log(bold('Runtime'));
+    const major = Number(process.versions.node.split('.')[0]);
+    if ([22, 24].includes(major)) {
+      ok(`Node.js ${process.versions.node}`);
+    } else {
+      warn(`Node.js ${process.versions.node} – Serenity/JS supports Node.js 22 and 24`);
+      warnings++;
+    }
+    console.log('');
+  }
+
+  console.log(bold('Environments'));
   let environments: EnvironmentDefinition[];
   try {
     environments = await loadEnvironments(root);
@@ -56,8 +71,16 @@ export async function doctor(root: string, selector?: string): Promise<DoctorRes
     for (const [alias, database] of databases) {
       console.log(dim(`  db  ${alias}${database.readOnly ? ' (read-only)' : ''}`));
     }
+    if (environment.onlyTags.length > 0) {
+      console.log(dim(`  only ${environment.onlyTags.join(', ')}`));
+    }
     if (environment.excludeTags.length > 0) {
       console.log(dim(`  excludes ${environment.excludeTags.join(', ')}`));
+    }
+
+    for (const placeholder of findPlaceholders(environment)) {
+      fail(`${placeholder} is a placeholder – replace it with the real address`, 2);
+      problems++;
     }
 
     const secrets = listSecrets(environment);
@@ -80,10 +103,29 @@ export async function doctor(root: string, selector?: string): Promise<DoctorRes
 
   console.log('');
   if (problems > 0) {
-    fail(`${problems} problem(s) found. Missing secrets: set them in CI or in .env.<environment>.`);
+    fail(
+      `${problems} problem(s) found. Replace placeholders; set missing secrets in CI or in .env.<environment>.`,
+    );
   } else {
     ok(`All set${warnings > 0 ? `, ${warnings} warning(s)` : ''}`);
   }
 
   return { problems, warnings };
+}
+
+const PLACEHOLDER = /(\.invalid(?=[:/]|$)|placeholder|<[^>]+>)/i;
+
+/** Addresses of the environment that are still placeholders (e.g. `https://web.int.placeholder.invalid/`). */
+export function findPlaceholders(environment: EnvironmentDefinition): string[] {
+  const candidates: Array<[string, unknown]> = [
+    ['baseUrl', environment.baseUrl],
+    ['apiUrl', environment.apiUrl],
+    ...Object.entries(environment.databases).map(
+      ([alias, database]) =>
+        [`databases.${alias}.connectString`, database.connectString] as [string, unknown],
+    ),
+  ];
+  return candidates
+    .filter(([, value]) => typeof value === 'string' && PLACEHOLDER.test(value))
+    .map(([key, value]) => `${key} (${String(value)})`);
 }

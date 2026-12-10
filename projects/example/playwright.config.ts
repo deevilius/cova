@@ -1,4 +1,4 @@
-import { defineTyrellConfig } from '@tyrell/core';
+import { defineTyrellConfig } from '@comdirect-qa/tyrell-core';
 
 import { environments } from './environments';
 

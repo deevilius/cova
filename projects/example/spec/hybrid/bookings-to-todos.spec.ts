@@ -1,6 +1,6 @@
 import { Ensure, equals } from '@serenity-js/assertions';
 import { notes } from '@serenity-js/core';
-import { describe, it } from '@tyrell/core';
+import { describe, it } from '@comdirect-qa/tyrell-core';
 
 import { BookingBuilder, type BookingNotes, CreateBooking } from '../../src/screenplay/bookings';
 import { StartWithTodos, TodoList } from '../../src/screenplay/todos';

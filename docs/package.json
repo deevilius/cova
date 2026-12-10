@@ -1,5 +1,5 @@
 {
-  "name": "@tyrell/docs",
+  "name": "@comdirect-qa/tyrell-docs",
   "version": "0.0.0",
   "private": true,
   "description": "Documentation site of Tyrell (VitePress + TypeDoc)",

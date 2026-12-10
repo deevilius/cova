@@ -10,7 +10,7 @@ import {
   Task,
 } from '@serenity-js/core';
 import { CallAnApi, DeleteRequest, LastResponse, PostRequest, Send } from '@serenity-js/rest';
-import { Environment, ManageCleanup, UseEnvironment } from '@tyrell/core';
+import { Environment, ManageCleanup, UseEnvironment } from '@comdirect-qa/tyrell-core';
 
 import type { Booking } from './Booking';
 

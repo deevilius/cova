@@ -6,7 +6,7 @@
 a run with the same data.
 
 ```ts
-import { Builder, testData, uniqueId } from '@tyrell/core';
+import { Builder, testData, uniqueId } from '@comdirect-qa/tyrell-core';
 
 class BookingBuilder extends Builder<Booking> {
   protected defaults(): Booking {
@@ -28,7 +28,7 @@ const reference = uniqueId('order'); // e.g. order-1733839200000-x7k2
 Register clean-up steps right after creating data. They run in reverse order when the test ends – also when it fails:
 
 ```ts
-import { CleanUp } from '@tyrell/core';
+import { CleanUp } from '@comdirect-qa/tyrell-core';
 
 await actor.attemptsTo(
   CreateBooking(booking),

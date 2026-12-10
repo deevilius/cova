@@ -1,4 +1,19 @@
-# Template for installing / publishing Tyrell packages from a private Nexus npm repository.
-# Copy to .npmrc (git-ignored) or configure the same values in CI. Never commit tokens.
-@tyrell:registry=https://nexus.example.com/repository/npm-private/
-//nexus.example.com/repository/npm-private/:_authToken=${NEXUS_TOKEN}
+# npm configuration for the corporate network. Copy to .npmrc (git-ignored) or to your user .npmrc.
+# In Jenkins the same content comes from the Config File Provider (file ids "tyrell-npmrc" / "tyrell-npmrc-publish").
+# Never commit tokens: use ${NEXUS_TOKEN} or `npm login --registry=<url>`.
+
+# all packages through the Nexus npm group (proxy of registry.npmjs.org + hosted repository)
+registry=https://nexus.example.invalid/repository/npm-group/
+
+# the framework packages from the hosted repository (also the publish target)
+@comdirect-qa:registry=https://nexus.example.invalid/repository/npm-hosted/
+
+//nexus.example.invalid/repository/npm-group/:_authToken=${NEXUS_TOKEN}
+//nexus.example.invalid/repository/npm-hosted/:_authToken=${NEXUS_TOKEN}
+
+# corporate TLS inspection: trust the internal root CA (alternatively NODE_EXTRA_CA_CERTS)
+# cafile=/path/to/corporate-root-ca.pem
+
+# proxy, if required
+# proxy=http://proxy.example.invalid:8080
+# https-proxy=http://proxy.example.invalid:8080

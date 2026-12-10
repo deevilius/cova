@@ -11,6 +11,7 @@ import type { SerenityFixtures, SerenityWorkerFixtures } from '@serenity-js/play
 import { config as loadDotenv } from 'dotenv';
 
 import type { EnvironmentDefinition } from '../config/schema';
+import { listSecrets } from '../config/secrets';
 import { selectEnvironments } from '../config/selectEnvironments';
 import type { TyrellWorkerOptions } from './fixtures';
 
@@ -50,6 +51,11 @@ export interface TyrellConfigOptions {
     title?: string;
     /** Number of test runs kept for history and trend analysis. Default: unlimited. */
     maxHistory?: number;
+    /**
+     * Additional key patterns to redact in report artifacts. Passwords, PINs, TANs, tokens, authorization
+     * headers, cookies and the values of all secrets of the selected environments are always redacted.
+     */
+    redactKeys?: Array<RegExp | string>;
   };
   /** Additional `use` options applied to all projects. */
   use?: TyrellUse;
@@ -111,21 +117,22 @@ export function defineTyrellConfig(options: TyrellConfigOptions): PlaywrightTest
       {
         // Serenity/JS HTML report: self-contained, no Java required, keeps history and trends across runs
         crew: [
+          // …with sensitive data (passwords, PINs, TANs, tokens, cookies, secrets) redacted
           [
-            '@serenity-js/html-reporter',
+            `${ownPackageName}:RedactingHtmlReporter`,
             {
-              outputDirectory: path.join(outputDir, 'serenity-report'),
-              specDirectory: path.resolve(rootDir, options.testDir ?? 'spec'),
-              ...(options.report?.title ? { title: options.report.title } : {}),
-              ...(options.report?.maxHistory ? { maxHistory: options.report.maxHistory } : {}),
+              htmlReporter: {
+                outputDirectory: path.join(outputDir, 'serenity-report'),
+                specDirectory: path.resolve(rootDir, options.testDir ?? 'spec'),
+                ...(options.report?.title ? { title: options.report.title } : {}),
+                ...(options.report?.maxHistory ? { maxHistory: options.report.maxHistory } : {}),
+              },
+              redact: { keys: options.report?.redactKeys ?? [], values: secretValues(environments) },
             },
           ],
         ],
       },
     ],
-    ...(isCI
-      ? ([['github'], ['blob', { outputDir: path.join(outputDir, 'blob-report') }]] as ReporterDescription[])
-      : []),
   ];
 
   return defineConfig({
@@ -147,6 +154,17 @@ export function defineTyrellConfig(options: TyrellConfigOptions): PlaywrightTest
   });
 }
 
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const ownPackageName: string = require('../../package.json').name;
+
+/** Values of all secrets of the given environments that are currently set – they must never appear in reports. */
+function secretValues(environments: EnvironmentDefinition[]): string[] {
+  return environments
+    .flatMap((environment) => listSecrets(environment))
+    .map((secret) => process.env[secret.variable])
+    .filter((value): value is string => Boolean(value));
+}
+
 function projectSettings(environment: EnvironmentDefinition, isCI: boolean) {
   const { timeouts } = environment;
 
@@ -154,6 +172,7 @@ function projectSettings(environment: EnvironmentDefinition, isCI: boolean) {
     timeout: timeouts.test,
     retries: environment.retries ?? (isCI ? 2 : 0),
     expect: timeouts.expect ? { timeout: timeouts.expect } : undefined,
+    grep: environment.onlyTags.length > 0 ? tagsPattern(environment.onlyTags) : undefined,
     grepInvert: environment.excludeTags.length > 0 ? tagsPattern(environment.excludeTags) : undefined,
     metadata: { environment: environment.name },
     use: {

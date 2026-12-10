@@ -1,47 +1,47 @@
 # Tyrell
 
-Test automation for any web application and its API – built on [Serenity/JS](https://serenity-js.org)
-(Screenplay Pattern) and [Playwright Test](https://playwright.dev).
+Internal test automation framework of the comdirect QA – built on [Serenity/JS](https://serenity-js.org)
+(Screenplay Pattern) and [Playwright Test](https://playwright.dev). Not for publication.
 
 - **Web, API, Oracle database and hybrid scenarios** with one actor
-- **Any number of test environments** – typed, validated, secrets only from environment variables
-- **Environment × browser matrix** as Playwright projects (`staging-chromium`, `prod-api`, …)
-- **Accessibility checks** (WCAG, axe-core) as Screenplay building blocks
+- **Stages `dev`, `int`, `abn`, `prod`** – typed, validated, secrets only from environment variables or Jenkins
+- **Production guard rails** – only `@prod-safe` tests in production, never `@destructive` ones, read-only databases
+- **Sensitive data redacted** in reports – passwords, PINs, TANs, tokens, cookies, secrets
+- **Accessibility checks** (BFSG, WCAG 2.1 AA, axe-core) as Screenplay building blocks
 - **Living documentation** – Serenity/JS HTML report with history and trends (no Java), Playwright report, JUnit
-- **`tyrell` CLI** – scaffold projects, environments and specs, check secrets, run tests
+- **`tyrell` CLI** – scaffold projects, environments and specs, check setup and secrets, run tests
+- **Jenkins, Bitbucket, Nexus** – pipelines for tests and releases
 
 ## Quick start
 
 ```sh
 npm install
 npx playwright install chromium
-npm test                 # builds the packages and runs projects/example
+npm test                 # builds the packages and runs projects/example against public demo sites
 npm run docs             # documentation at http://localhost:5173
-```
-
-New project for your application:
-
-```sh
-npx tyrell init projects/shop --base-url https://shop.example.com/ --api-url https://api.shop.example.com/
-npm install
-cd projects/shop && npx tyrell doctor && npx tyrell run
 ```
 
 ## Repository
 
-| Path                                   | Content                                                |
-| -------------------------------------- | ------------------------------------------------------ |
-| [`packages/core`](packages/core)       | `@tyrell/core` – the framework                         |
-| [`packages/cli`](packages/cli)         | `@tyrell/cli` – the `tyrell` command                   |
-| [`projects/example`](projects/example) | example project and template                           |
-| [`docs`](docs)                         | documentation site (VitePress + TypeDoc API reference) |
+| Path                                               | Content                                                         |
+| -------------------------------------------------- | --------------------------------------------------------------- |
+| [`packages/core`](packages/core)                   | `@comdirect-qa/tyrell-core` – the framework                     |
+| [`packages/comdirect`](packages/comdirect)         | `@comdirect-qa/tyrell-comdirect` – stages, tags, test customers |
+| [`packages/cli`](packages/cli)                     | `@comdirect-qa/tyrell-cli` – the `tyrell` command               |
+| [`projects/comdirect-web`](projects/comdirect-web) | tests of the comdirect website (skeleton)                       |
+| [`projects/comdirect-api`](projects/comdirect-api) | tests of the comdirect API (skeleton)                           |
+| [`projects/protrader`](projects/protrader)         | tests of Protrader (skeleton)                                   |
+| [`projects/example`](projects/example)             | reference project against public demo sites                     |
+| [`docs`](docs)                                     | documentation site (VitePress + TypeDoc API reference)          |
+| `Jenkinsfile`, `Jenkinsfile.release`               | Jenkins pipelines                                               |
 
-## Documentation
+## Moving to the work PC
 
-Guides, CLI reference and API reference live in [`docs/`](docs) and are published to GitHub Pages by the `docs`
-workflow. Start with [Getting started](docs/guide/getting-started.md).
+`npm run export-bundle` writes the whole repository into one Git bundle file. Importing it, pushing to Bitbucket,
+Nexus, certificates, proxy and Jenkins: [Workstation & Jenkins setup](docs/contributing/workstation-setup.md).
 
-## Versioning
+## Documentation and versioning
 
-Versions and changelogs are managed with [Changesets](https://github.com/changesets/changesets): see
-[CONTRIBUTING.md](CONTRIBUTING.md) and [Releasing](docs/contributing/releasing.md).
+Start with [Getting started](docs/guide/getting-started.md) and [comdirect](docs/guide/comdirect.md). Versions and
+changelogs are managed with Changesets and published to Nexus – see [CONTRIBUTING.md](CONTRIBUTING.md) and
+[Releasing](docs/contributing/releasing.md).

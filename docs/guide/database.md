@@ -36,7 +36,7 @@ defineEnvironment({
 
 ```ts
 import { Ensure, equals } from '@serenity-js/assertions';
-import { ExecuteQuery, ExecuteStatement, InTransaction, QueryResult } from '@tyrell/core';
+import { ExecuteQuery, ExecuteStatement, InTransaction, QueryResult } from '@comdirect-qa/tyrell-core';
 
 await actor.attemptsTo(
   ExecuteQuery.of('SELECT status FROM orders WHERE reference = :ref', { ref }),
@@ -83,7 +83,7 @@ Every statement is attached to the report: SQL, bind variables (values of binds 
 ## Skipping when no database is available
 
 ```ts
-import { databaseUnavailable, test } from '@tyrell/core';
+import { databaseUnavailable, test } from '@comdirect-qa/tyrell-core';
 
 test.skip(({ env }) => databaseUnavailable(env) !== undefined, 'Oracle database not available');
 ```

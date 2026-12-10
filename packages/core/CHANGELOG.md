@@ -1,4 +1,4 @@
-# @tyrell/core
+# @comdirect-qa/tyrell-core
 
 ## 0.2.0
 

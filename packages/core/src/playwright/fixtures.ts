@@ -2,6 +2,7 @@ import { test as serenityTest } from '@serenity-js/playwright-test';
 
 import type { EnvironmentDefinition } from '../config/schema';
 import { type ResolvedEnvironment, resolveEnvironment } from '../config/resolveEnvironment';
+import { tagRestriction } from '../config/tags';
 import { ManageCleanup } from '../data/ManageCleanup';
 import { UseEnvironment } from '../screenplay/abilities/UseEnvironment';
 import { OraclePools } from '../screenplay/database/oracle/OraclePools';
@@ -25,7 +26,12 @@ export interface TyrellWorkerFixtures {
  * - actors who can browse the web, call the API of the environment (`apiUrl`),
  *   query Oracle databases, know the environment and clean up after themselves.
  */
-export const test = serenityTest.extend<object, TyrellWorkerOptions & TyrellWorkerFixtures>({
+export interface TyrellTestFixtures {
+  /** Skips tests that the environment's `onlyTags` / `excludeTags` don't allow – even with `--grep`. */
+  tagGuard: void;
+}
+
+export const test = serenityTest.extend<TyrellTestFixtures, TyrellWorkerOptions & TyrellWorkerFixtures>({
   environment: [undefined as unknown as EnvironmentDefinition, { option: true, scope: 'worker' }],
 
   env: [
@@ -47,6 +53,15 @@ export const test = serenityTest.extend<object, TyrellWorkerOptions & TyrellWork
       await pools.close();
     },
     { scope: 'worker' },
+  ],
+
+  tagGuard: [
+    async ({ env }, use, testInfo) => {
+      const restriction = tagRestriction(testInfo.tags, env);
+      testInfo.skip(restriction !== undefined, restriction);
+      await use();
+    },
+    { auto: true },
   ],
 
   // headers of the environment are sent by both the browser and the API client

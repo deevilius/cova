@@ -13,3 +13,6 @@ blob-report/
 docs/api/
 docs/.vitepress/dist/
 docs/.vitepress/cache/
+
+# repository bundles for moving to another machine
+dist-transfer/

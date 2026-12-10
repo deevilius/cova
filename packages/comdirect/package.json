@@ -1,0 +1,43 @@
+{
+  "name": "@comdirect-qa/tyrell-comdirect",
+  "version": "0.2.0",
+  "description": "comdirect conventions for Tyrell: environment stages, test customer roles, tags, banking test data and shared Screenplay tasks",
+  "keywords": [
+    "testing",
+    "serenity-js",
+    "playwright",
+    "screenplay"
+  ],
+  "license": "UNLICENSED",
+  "engines": {
+    "node": "^22.12.0 || ^24.0.0"
+  },
+  "type": "commonjs",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@comdirect-qa/tyrell-core": "^0.2.0",
+    "@serenity-js/core": "^3.49.1",
+    "@serenity-js/web": "^3.49.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "vitest": "^5.1.2"
+  }
+}

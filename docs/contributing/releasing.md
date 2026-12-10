@@ -1,9 +1,9 @@
 # Releasing
 
-Tyrell is versioned with [Changesets](https://github.com/changesets/changesets). `@tyrell/core` and `@tyrell/cli`
-are released together and always share the same version (`fixed` group in `.changeset/config.json`) – the CLI
-scaffolds projects depending on the core version it belongs to. Private workspaces (`projects/*`, `docs`) are not
-versioned.
+Tyrell is versioned with [Changesets](https://github.com/changesets/changesets) and published to the private
+**Nexus** npm repository. `@comdirect-qa/tyrell-core`, `@comdirect-qa/tyrell-comdirect` and
+`@comdirect-qa/tyrell-cli` are released together and always share the same version (`fixed` group in
+`.changeset/config.json`). Private workspaces (`projects/*`, `docs`) are not versioned.
 
 ## 1. Describe your change
 
@@ -14,7 +14,7 @@ npm run changeset
 ```
 
 Pick the bump type and write one or two sentences for the changelog. This creates a Markdown file in `.changeset/`;
-commit it with your change. A CI check fails pull requests without one. Changes without user impact can use
+commit it with your change. The Jenkins build of a pull request fails without one. Changes without user impact can use
 `npx changeset add --empty`.
 
 | Bump    | When                                                                                         |
@@ -23,46 +23,30 @@ commit it with your change. A CI check fails pull requests without one. Changes 
 | `minor` | new features, new building blocks, new CLI commands – backwards compatible                   |
 | `major` | breaking changes, e.g. renamed exports or changed environment schema (while on 0.x: `minor`) |
 
-## 2. Version packages
+## 2. Release with Jenkins
 
-On every push to `main`, the `release` workflow collects pending changesets into a pull request
-**“chore: version packages”**. It bumps the versions, updates `CHANGELOG.md` of each package and the lock file.
-Review the changelog there.
+Start the job of `Jenkinsfile.release` on `main`. Leave `DRY_RUN` checked first to see the pending changesets, then
+run it again without. The job
 
-Locally, the same is `npm run version-packages`.
+1. collects all pending changesets: bumps the versions, updates the `CHANGELOG.md` files and the lock file, and
+   commits **“chore: version packages”**,
+2. builds the packages and publishes every version that is not yet in Nexus (`changeset publish`),
+3. creates Git tags (`@comdirect-qa/tyrell-core@0.3.0`, …),
+4. pushes the commit and the tags to Bitbucket.
 
-## 3. Release
-
-Merging the version PR triggers the workflow again, now without pending changesets. It
-
-1. builds the packages,
-2. creates Git tags (`@tyrell/core@0.2.0`, `@tyrell/cli@0.2.0`),
-3. creates a GitHub Release per package with the changelog,
-4. attaches the package tarballs (`npm pack`) to the releases.
-
-Until a registry is available, install a release directly from its tarball:
+The same locally (with publish rights in your `.npmrc`):
 
 ```sh
-npm install https://github.com/<owner>/tyrell/releases/download/%40tyrell%2Fcore%400.2.0/tyrell-core-0.2.0.tgz
+npm run version-packages   # step 1, then commit
+npm run release            # steps 2 and 3
+git push --follow-tags
 ```
 
-## Publishing to Nexus
+## Using a release
 
-Publishing to a private Nexus npm repository is prepared but disabled. To enable it:
+Projects outside this repository install the packages from Nexus – with an `.npmrc` as in `.npmrc.example`:
 
-1. Create the repository variable `NEXUS_REGISTRY_URL`, e.g. `https://nexus.example.com/repository/npm-private/`.
-2. Create the secret `NEXUS_TOKEN` with publish rights.
-
-From then on, the `publish-nexus` job of the release workflow publishes every released package. Consumers configure
-the registry with an `.npmrc` – see `.npmrc.example`.
-
-## Changelog with links
-
-Once the repository is on GitHub, switch to changelogs with links to pull requests and authors:
-
-```json
-// .changeset/config.json
-"changelog": ["@changesets/changelog-github", { "repo": "<owner>/tyrell" }]
+```sh
+npm install -D @comdirect-qa/tyrell-cli
+npm install @comdirect-qa/tyrell-core @comdirect-qa/tyrell-comdirect
 ```
-
-and add `@changesets/changelog-github` to the root `devDependencies`.

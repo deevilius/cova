@@ -1,0 +1,28 @@
+{
+  "name": "@comdirect-qa/tyrell-web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Automatisierte Tests: comdirect Webseite",
+  "scripts": {
+    "test": "tyrell run",
+    "test:smoke": "tyrell run --tag @smoke",
+    "test:a11y": "tyrell run --tag @a11y",
+    "doctor": "tyrell doctor",
+    "report": "tyrell report",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@comdirect-qa/tyrell-comdirect": "*",
+    "@comdirect-qa/tyrell-core": "*",
+    "@serenity-js/assertions": "^3.49.1",
+    "@serenity-js/core": "^3.49.1",
+    "@serenity-js/playwright-test": "^3.49.1",
+    "@serenity-js/rest": "^3.49.1",
+    "@serenity-js/web": "^3.49.1"
+  },
+  "devDependencies": {
+    "@comdirect-qa/tyrell-cli": "*",
+    "@playwright/test": "~1.65.2",
+    "@types/node": "^24.0.0"
+  }
+}

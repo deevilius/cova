@@ -1,4 +1,4 @@
-# @tyrell/core
+# @comdirect-qa/tyrell-core
 
 Building blocks of Tyrell, a test automation framework based on
 [Serenity/JS](https://serenity-js.org) (Screenplay Pattern) and [Playwright Test](https://playwright.dev).
@@ -11,7 +11,14 @@ Building blocks of Tyrell, a test automation framework based on
 
 ```ts
 import { Ensure, equals } from '@serenity-js/assertions';
-import { describe, EnsureAccessible, ExecuteQuery, it, NavigateTo, QueryResult } from '@tyrell/core';
+import {
+  describe,
+  EnsureAccessible,
+  ExecuteQuery,
+  it,
+  NavigateTo,
+  QueryResult,
+} from '@comdirect-qa/tyrell-core';
 
 describe('Orders', () => {
   it('shows and stores orders', { tag: ['@smoke'] }, async ({ actor }) => {
