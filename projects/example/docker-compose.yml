@@ -1,0 +1,18 @@
+# Local Oracle Database Free for DB tests:  docker compose up -d oracle
+services:
+  oracle:
+    image: gvenzl/oracle-free:23-slim-faststart
+    ports:
+      - '1521:1521'
+    environment:
+      ORACLE_PASSWORD: tyrell-admin
+      APP_USER: tyrell
+      APP_USER_PASSWORD: tyrell
+    volumes:
+      - ./db/init:/container-entrypoint-initdb.d:ro
+      - ./db/schema:/opt/tyrell/schema:ro
+    healthcheck:
+      test: ['CMD', 'healthcheck.sh']
+      interval: 10s
+      timeout: 5s
+      retries: 30

@@ -1,0 +1,29 @@
+{
+  "name": "@tyrell/example",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Beispiel-Testprojekt für Tyrell (Web, API, Hybrid, Oracle DB)",
+  "scripts": {
+    "test": "playwright test",
+    "test:smoke": "playwright test --grep @smoke",
+    "typecheck": "tsc --noEmit",
+    "report": "html-reporter serve --dir ./target/serenity-report --host 127.0.0.1 --open",
+    "report:playwright": "playwright show-report target/playwright-report",
+    "db:up": "docker compose up -d --wait oracle",
+    "db:down": "docker compose down -v"
+  },
+  "dependencies": {
+    "@serenity-js/assertions": "^3.49.1",
+    "@serenity-js/core": "^3.49.1",
+    "@serenity-js/html-reporter": "^3.49.1",
+    "@serenity-js/playwright-test": "^3.49.1",
+    "@serenity-js/rest": "^3.49.1",
+    "@serenity-js/web": "^3.49.1",
+    "@tyrell/core": "0.1.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "~1.65.2",
+    "@types/node": "^24.0.0"
+  }
+}

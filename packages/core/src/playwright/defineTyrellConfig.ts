@@ -1,0 +1,194 @@
+import path from 'node:path';
+
+import {
+  defineConfig,
+  devices,
+  type PlaywrightTestConfig,
+  type Project,
+  type ReporterDescription,
+} from '@playwright/test';
+import type { SerenityFixtures, SerenityWorkerFixtures } from '@serenity-js/playwright-test';
+import { config as loadDotenv } from 'dotenv';
+
+import type { EnvironmentDefinition } from '../config/schema';
+import { selectEnvironments } from '../config/selectEnvironments';
+import type { TyrellWorkerOptions } from './fixtures';
+
+export const browserDevices = {
+  chromium: devices['Desktop Chrome'],
+  firefox: devices['Desktop Firefox'],
+  webkit: devices['Desktop Safari'],
+  'mobile-chrome': devices['Pixel 7'],
+  'mobile-safari': devices['iPhone 15'],
+} as const;
+
+export type BrowserName = keyof typeof browserDevices;
+
+type TyrellUse = PlaywrightTestConfig<
+  Partial<SerenityFixtures> & Partial<TyrellWorkerOptions>,
+  Partial<SerenityWorkerFixtures>
+>['use'];
+
+export interface TyrellConfigOptions {
+  /** All environments of the project. Which ones run is controlled via `TEST_ENV` (default: the first one). */
+  environments: EnvironmentDefinition[];
+  /** Browsers for web and hybrid tests. Override via `TEST_BROWSERS=chromium,firefox`. Default: chromium. */
+  browsers?: BrowserName[];
+  /** Directory with specs. Default: `./spec`. */
+  testDir?: string;
+  /** Specs that need a browser. Default: `web/**` and `hybrid/**`. */
+  browserTestMatch?: string[];
+  /** Specs that don't interact with a UI (API, DB). Run once per environment in the `<env>-api` project. */
+  apiTestMatch?: string[];
+  /** Directory of the project, used to locate `.env` files. Default: `process.cwd()`. */
+  rootDir?: string;
+  /** Output directory for reports and artifacts. Default: `target`. */
+  outputDir?: string;
+  /** Serenity/JS HTML report settings. */
+  report?: {
+    /** Title in the report header. Default: name of the closest package.json. */
+    title?: string;
+    /** Number of test runs kept for history and trend analysis. Default: unlimited. */
+    maxHistory?: number;
+  };
+  /** Additional `use` options applied to all projects. */
+  use?: TyrellUse;
+  /** Additional Playwright config, merged last. */
+  playwright?: Omit<PlaywrightTestConfig, 'projects' | 'use'>;
+}
+
+/**
+ * Creates a Playwright Test configuration with one project per environment × browser
+ * (`staging-chromium`, `staging-firefox`, …) plus one browser-less `<env>-api` project per environment.
+ *
+ * Environment selection: `TEST_ENV=staging`, `TEST_ENV=staging,prod`, `TEST_ENV=all`.
+ */
+export function defineTyrellConfig(options: TyrellConfigOptions): PlaywrightTestConfig {
+  const rootDir = options.rootDir ?? process.cwd();
+  const outputDir = path.resolve(rootDir, options.outputDir ?? 'target');
+  const isCI = Boolean(process.env.CI);
+
+  const environments = selectEnvironments(options.environments, process.env.TEST_ENV);
+  loadDotenvFiles(rootDir, environments);
+
+  const browsers = selectBrowsers(options.browsers ?? ['chromium'], process.env.TEST_BROWSERS);
+  const browserTestMatch = options.browserTestMatch ?? ['web/**/*.spec.ts', 'hybrid/**/*.spec.ts'];
+  const apiTestMatch = options.apiTestMatch ?? ['api/**/*.spec.ts', 'db/**/*.spec.ts'];
+
+  const projects: Project[] = environments.flatMap((environment) => {
+    const common = projectSettings(environment, isCI);
+
+    return [
+      ...browsers.map((browser) => ({
+        ...common,
+        name: `${environment.name}-${browser}`,
+        testMatch: browserTestMatch,
+        use: {
+          ...browserDevices[browser],
+          ...common.use,
+          baseURL: environment.baseUrl,
+        },
+      })),
+      {
+        ...common,
+        name: `${environment.name}-api`,
+        testMatch: apiTestMatch,
+        use: {
+          ...browserDevices.chromium,
+          ...common.use,
+          baseURL: environment.apiUrl ?? environment.baseUrl,
+        },
+      },
+    ];
+  });
+
+  const reporter: ReporterDescription[] = [
+    [isCI ? 'dot' : 'list'],
+    ['html', { open: 'never', outputFolder: path.join(outputDir, 'playwright-report') }],
+    ['junit', { outputFile: path.join(outputDir, 'junit', 'results.xml') }],
+    [
+      '@serenity-js/playwright-test',
+      {
+        // Serenity/JS HTML report: self-contained, no Java required, keeps history and trends across runs
+        crew: [
+          [
+            '@serenity-js/html-reporter',
+            {
+              outputDirectory: path.join(outputDir, 'serenity-report'),
+              specDirectory: path.resolve(rootDir, options.testDir ?? 'spec'),
+              ...(options.report?.title ? { title: options.report.title } : {}),
+              ...(options.report?.maxHistory ? { maxHistory: options.report.maxHistory } : {}),
+            },
+          ],
+        ],
+      },
+    ],
+    ...(isCI
+      ? ([['github'], ['blob', { outputDir: path.join(outputDir, 'blob-report') }]] as ReporterDescription[])
+      : []),
+  ];
+
+  return defineConfig({
+    testDir: path.resolve(rootDir, options.testDir ?? 'spec'),
+    outputDir: path.join(outputDir, 'test-results'),
+    fullyParallel: true,
+    forbidOnly: isCI,
+    workers: isCI ? 4 : undefined,
+    reporter,
+    ...options.playwright,
+    use: {
+      trace: 'on-first-retry',
+      screenshot: 'only-on-failure',
+      video: 'retain-on-failure',
+      crew: [['@serenity-js/web:Photographer', { strategy: 'TakePhotosOfFailures' }]],
+      ...options.use,
+    } as PlaywrightTestConfig['use'],
+    projects,
+  });
+}
+
+function projectSettings(environment: EnvironmentDefinition, isCI: boolean) {
+  const { timeouts } = environment;
+
+  return {
+    timeout: timeouts.test,
+    retries: environment.retries ?? (isCI ? 2 : 0),
+    expect: timeouts.expect ? { timeout: timeouts.expect } : undefined,
+    grepInvert: environment.excludeTags.length > 0 ? tagsPattern(environment.excludeTags) : undefined,
+    metadata: { environment: environment.name },
+    use: {
+      environment,
+      actionTimeout: timeouts.action,
+      navigationTimeout: timeouts.navigation,
+      ...(timeouts.expect ? { cueTimeout: timeouts.expect } : {}),
+    } as Record<string, unknown>,
+  };
+}
+
+function tagsPattern(tags: string[]): RegExp {
+  const escaped = tags.map((tag) => tag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  return new RegExp(`(${escaped.join('|')})(?![\\w-])`);
+}
+
+function selectBrowsers(configured: BrowserName[], selector: string | undefined): BrowserName[] {
+  const requested = (selector ?? '')
+    .split(',')
+    .map((name) => name.trim())
+    .filter(Boolean);
+  if (requested.length === 0) {
+    return configured;
+  }
+  const unknown = requested.filter((name) => !(name in browserDevices));
+  if (unknown.length > 0) {
+    throw new Error(
+      `Unknown browser(s): ${unknown.join(', ')}. Available: ${Object.keys(browserDevices).join(', ')}`,
+    );
+  }
+  return requested as BrowserName[];
+}
+
+function loadDotenvFiles(rootDir: string, environments: EnvironmentDefinition[]): void {
+  // Variables already set (e.g. by CI) always win over .env files.
+  const files = [...environments.map((environment) => `.env.${environment.name}`), '.env'];
+  loadDotenv({ path: files.map((file) => path.join(rootDir, file)), quiet: true });
+}

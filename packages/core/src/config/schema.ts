@@ -1,0 +1,73 @@
+import { z } from 'zod';
+
+import { stringOrSecret } from './secrets';
+
+export const credentialsSchema = z
+  .object({
+    username: stringOrSecret,
+    password: stringOrSecret,
+  })
+  .strict();
+
+export const oracleDatabaseSchema = z
+  .object({
+    /** Easy Connect string (`host:port/service`) or TNS alias. */
+    connectString: stringOrSecret,
+    user: stringOrSecret,
+    password: stringOrSecret,
+    poolMin: z.number().int().min(0).default(0),
+    poolMax: z.number().int().min(1).default(4),
+    /** Guard rail: only SELECT/WITH statements are allowed and transactions are never committed. */
+    readOnly: z.boolean().default(false),
+    /** Statement call timeout in milliseconds. */
+    callTimeout: z.number().int().positive().default(30_000),
+  })
+  .strict();
+
+export const timeoutsSchema = z
+  .object({
+    /** Playwright test timeout (ms). */
+    test: z.number().int().positive(),
+    /** Playwright expect / Serenity/JS cue timeout (ms). */
+    expect: z.number().int().positive(),
+    /** Single action timeout, e.g. click (ms). */
+    action: z.number().int().positive(),
+    /** Navigation timeout (ms). */
+    navigation: z.number().int().positive(),
+  })
+  .partial()
+  .strict();
+
+export const environmentSchema = z
+  .object({
+    /** Unique, lowercase identifier, e.g. `staging`. Used in project names (`staging-chromium`). */
+    name: z
+      .string()
+      .regex(/^[a-z0-9][a-z0-9-]*$/, 'Use lowercase letters, digits and dashes, e.g. "staging-eu"'),
+    description: z.string().optional(),
+    /** Base URL of the web application under test. */
+    baseUrl: z.url(),
+    /** Base URL of the API under test. Defaults to `baseUrl`. */
+    apiUrl: z.url().optional(),
+    /** Named sets of credentials, e.g. `{ admin: {...}, customer: {...} }`. */
+    credentials: z.record(z.string(), credentialsSchema).default({}),
+    /** Extra HTTP headers sent by the browser and the API client. */
+    headers: z.record(z.string(), stringOrSecret).default({}),
+    timeouts: timeoutsSchema.default({}),
+    /** Number of retries of failed tests in this environment. */
+    retries: z.number().int().min(0).optional(),
+    /** Tests tagged with one of these tags are not executed in this environment, e.g. `['@destructive']`. */
+    excludeTags: z.array(z.string().startsWith('@')).default([]),
+    /** Feature flags, queried in tests via `environment.features`. */
+    features: z.record(z.string(), z.boolean()).default({}),
+    /** Oracle databases reachable in this environment, keyed by alias. The alias `main` is the default. */
+    databases: z.record(z.string(), oracleDatabaseSchema).default({}),
+    /** Any additional, project-specific values. */
+    vars: z.record(z.string(), z.unknown()).default({}),
+  })
+  .strict();
+
+export type EnvironmentInput = z.input<typeof environmentSchema>;
+export type EnvironmentDefinition = z.output<typeof environmentSchema>;
+export type OracleDatabaseDefinition = z.output<typeof oracleDatabaseSchema>;
+export type CredentialsDefinition = z.output<typeof credentialsSchema>;

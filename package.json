@@ -1,0 +1,28 @@
+{
+  "name": "tyrell",
+  "private": true,
+  "description": "Tyrell – Testautomation-Framework auf Basis von Serenity/JS und Playwright Test",
+  "workspaces": [
+    "packages/*",
+    "projects/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "npm run build -w @tyrell/core",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "test:unit": "npm test -w @tyrell/core",
+    "test": "npm run build && npm test -w @tyrell/example",
+    "report": "npm run report -w @tyrell/example"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.0",
+    "eslint": "^10.16.0",
+    "prettier": "^3.6.0",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.75.0"
+  }
+}
