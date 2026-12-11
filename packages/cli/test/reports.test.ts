@@ -14,7 +14,7 @@ import { stripAnsi } from '../src/ui/theme';
 let dir: string;
 
 beforeEach(() => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'voight-reports-'));
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cova-reports-'));
 });
 
 afterEach(() => {
@@ -42,7 +42,7 @@ describe('stage reports', () => {
   it('lists the reports of a project per stage, most recent first', () => {
     fakeReport(dir, 'int', 1_000_000);
     fakeReport(dir, 'abn', 2_000_000);
-    fs.mkdirSync(path.join(dir, 'target', '.voight'), { recursive: true });
+    fs.mkdirSync(path.join(dir, 'target', '.cova'), { recursive: true });
 
     expect(listStageReports(dir).map((report) => report.stage)).toEqual(['abn', 'int']);
     expect(listStageReports(dir, 'playwright')).toEqual([]);
@@ -80,13 +80,13 @@ describe('stage reports', () => {
       ),
     );
 
-    expect(box).toContain('voight report --env int');
-    expect(box).toContain('voight run --env int --last-failed');
-    expect(box).toContain('voight docs reports');
+    expect(box).toContain('cova report --env int');
+    expect(box).toContain('cova run --env int --last-failed');
+    expect(box).toContain('cova docs reports');
   });
 });
 
-describe('voight report --collect', () => {
+describe('cova report --collect', () => {
   it('copies every project × stage and writes an overview without JavaScript', () => {
     const shop = path.join(dir, 'projects', 'shop');
     const api = path.join(dir, 'projects', 'api');
@@ -128,7 +128,7 @@ describe('voight report --collect', () => {
   });
 });
 
-describe('voight docs', () => {
+describe('cova docs', () => {
   beforeEach(() => {
     fs.mkdirSync(path.join(dir, 'guide'), { recursive: true });
     fs.writeFileSync(path.join(dir, 'index.html'), 'home');

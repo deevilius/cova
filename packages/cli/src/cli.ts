@@ -25,7 +25,7 @@ const { version } = require('../package.json') as { version: string };
 const { bold, dim, secondary: c } = style;
 
 export const HELP = `${banner(version)}
-${bold('Usage')}  voight ${dim('[command] [options]')}   ${dim('·')}   short: ${c('vk')} ${dim('[command] [options]')}   ${dim('·')}   ${dim('without a command: interactive menu')}
+${bold('Usage')}  cova ${dim('[command] [options]')}   ${dim('·')}   ${dim('without a command: interactive menu')}
 
 ${bold('Run & debug')}
   ${c('run')}        ${dim('[--env <stages>] [--browsers <list>] [--tag <tags>] [--exclude-tag <tags>] [--last-failed] [-- <playwright args>]')}
@@ -46,7 +46,7 @@ ${bold('Create')}
   ${c('new spec')}   ${dim(`<${specKinds.join('|')}> <name>`)}
 
 ${bold('Help')}
-  ${c('docs')}       ${dim('[<topic>]')}                                              the documentation in your browser – offline, e.g. ${c('vk docs reports')}
+  ${c('docs')}       ${dim('[<topic>]')}                                              the documentation in your browser – offline, e.g. ${c('cova docs reports')}
 
 ${bold('Shell')}
   ${c('completion')} ${dim('<powershell|bash>')}                                      tab completion for commands, projects, stages, tags
@@ -59,23 +59,23 @@ ${bold('Options')}
   -h, --help · -v, --version
 
 ${bold('Examples')}
-  ${dim('$')} vk                                    ${dim('# menu')}
-  ${dim('$')} vk run -p protrader --env int --tag @smoke
-  ${dim('$')} vk run -p all --env abn --browsers chromium
-  ${dim('$')} vk debug spec/web/home.spec.ts:7 --env int
-  ${dim('$')} vk list -p comdirect-web --tests
-  ${dim('$')} vk env -p saucedemo --env test --json
-  ${dim('$')} vk doctor --setup
-  ${dim('$')} vk docs secrets
-  ${dim('$')} npx vk completion powershell | Out-String | Invoke-Expression
+  ${dim('$')} cova                                  ${dim('# menu')}
+  ${dim('$')} cova run -p protrader --env int --tag @smoke
+  ${dim('$')} cova run -p all --env abn --browsers chromium
+  ${dim('$')} cova debug spec/web/home.spec.ts:7 --env int
+  ${dim('$')} cova list -p comdirect-web --tests
+  ${dim('$')} cova env -p saucedemo --env test --json
+  ${dim('$')} cova doctor --setup
+  ${dim('$')} cova docs secrets
+  ${dim('$')} npx cova completion powershell | Out-String | Invoke-Expression
 
-${bold('New here?')}  ${c('vk docs start')} ${dim('– from zero to the first green test in 5 minutes')}
+${bold('New here?')}  ${c('cova docs start')} ${dim('– from zero to the first green test in 5 minutes')}
 `;
 
 export async function main(argv: string[]): Promise<number> {
   if (argv[0] === '__complete') {
     // the shell script signals an empty word being completed (Windows PowerShell drops empty arguments)
-    const words = process.env.VOIGHT_COMPLETE_EMPTY === '1' ? [...argv.slice(1), ''] : argv.slice(1);
+    const words = process.env.COVA_COMPLETE_EMPTY === '1' ? [...argv.slice(1), ''] : argv.slice(1);
     const candidates = await complete(words, fileContext(process.cwd(), words));
     if (candidates.length > 0) {
       console.log(candidates.join('\n'));
@@ -164,7 +164,7 @@ export async function main(argv: string[]): Promise<number> {
         if (interactive) {
           return actions.new(selection());
         }
-        throw new CliError('Usage: voight init <dir> [--base-url <url>] [--api-url <url>]');
+        throw new CliError('Usage: cova init <dir> [--base-url <url>] [--api-url <url>]');
       }
       init({
         dir,
@@ -184,7 +184,7 @@ export async function main(argv: string[]): Promise<number> {
           if (interactive) {
             return actions.new(selection());
           }
-          throw new CliError('Usage: voight new env <name> --base-url <url> [--api-url <url>] [--with-db]');
+          throw new CliError('Usage: cova new env <name> --base-url <url> [--api-url <url>] [--with-db]');
         }
         newEnvironment((await project()).root, {
           name,
@@ -201,7 +201,7 @@ export async function main(argv: string[]): Promise<number> {
           if (interactive) {
             return actions.new(selection());
           }
-          throw new CliError(`Usage: voight new spec <${specKinds.join('|')}> <name>`);
+          throw new CliError(`Usage: cova new spec <${specKinds.join('|')}> <name>`);
         }
         newSpec((await project()).root, kind, name, { force: values.force });
         return 0;
@@ -209,7 +209,7 @@ export async function main(argv: string[]): Promise<number> {
       if (interactive) {
         return actions.new(selection());
       }
-      throw new CliError('Usage: voight new <env|spec> ...');
+      throw new CliError('Usage: cova new <env|spec> ...');
     }
 
     case 'doctor': {
@@ -306,7 +306,7 @@ export async function main(argv: string[]): Promise<number> {
     case 'completion': {
       const [shell] = rest;
       if (!shell) {
-        throw new CliError('Usage: voight completion <powershell|bash>');
+        throw new CliError('Usage: cova completion <powershell|bash>');
       }
       process.stdout.write(completionScript(shell));
       return 0;
@@ -315,7 +315,7 @@ export async function main(argv: string[]): Promise<number> {
     default: {
       const suggestion = commands.find((candidate) => candidate.startsWith(command.slice(0, 2)));
       throw new CliError(
-        `Unknown command "${command}".${suggestion ? ` Did you mean "${suggestion}"?` : ''} Run "voight --help".`,
+        `Unknown command "${command}".${suggestion ? ` Did you mean "${suggestion}"?` : ''} Run "cova --help".`,
       );
     }
   }
@@ -338,7 +338,7 @@ if (require.main === module) {
         String(error.code).startsWith('ERR_PARSE_ARGS')
       ) {
         console.error(style.red(`✘ ${error.message}`));
-        console.error(dim('Run "voight --help" for usage.'));
+        console.error(dim('Run "cova --help" for usage.'));
         process.exitCode = 2;
       } else {
         console.error(error);

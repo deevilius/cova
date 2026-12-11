@@ -1,6 +1,6 @@
-# Voight – rules for AI assistants
+# COVA – rules for AI assistants
 
-Voight is a test automation framework: **Serenity/JS Screenplay on top of Playwright Test**, in an npm-workspace
+COVA is a test automation framework: **Serenity/JS Screenplay on top of Playwright Test**, in an npm-workspace
 monorepo. Most people asking you for help are **testers, not developers**. Explain briefly, write simple code,
 follow the rules below exactly, and reuse what exists instead of inventing new abstractions.
 
@@ -10,9 +10,9 @@ Answer in the language the user writes in (usually German). Code, identifiers, t
 
 | Path                                    | What it is                                                                        |
 | --------------------------------------- | --------------------------------------------------------------------------------- |
-| `packages/core`                         | `@comdirect-qa/voight-core` – fixtures, config, environments, Screenplay blocks   |
-| `packages/comdirect`                    | `@comdirect-qa/voight-comdirect` – `Tags`, roles, stages, comdirect helpers       |
-| `packages/cli`                          | `voight` / `vk` CLI                                                               |
+| `packages/core`                         | `@comdirect-qa/cova-core` – fixtures, config, environments, Screenplay blocks     |
+| `packages/comdirect`                    | `@comdirect-qa/cova-comdirect` – `Tags`, roles, stages, comdirect helpers         |
+| `packages/cli`                          | `cova` CLI                                                                        |
 | `projects/<name>`                       | one test project per application                                                  |
 | `projects/<name>/environments/`         | `defineEnvironment(...)` per environment, `index.ts` lists them (first = default) |
 | `projects/<name>/spec/<kind>/`          | specs; the folder (`web`, `api`, `hybrid`, `db`) decides how they run             |
@@ -22,11 +22,11 @@ Answer in the language the user writes in (usually German). Code, identifiers, t
 
 ## MUST
 
-1. **Imports**: `describe`, `it`, `test`, `beforeEach`, … come from `@comdirect-qa/voight-core`, never from
+1. **Imports**: `describe`, `it`, `test`, `beforeEach`, … come from `@comdirect-qa/cova-core`, never from
    `@playwright/test`. Assertions are `Ensure.that(...)` with matchers from `@serenity-js/assertions`.
 2. **Test shape**: `it('<behaviour in plain English>', { tag: [...] }, async ({ actor }) => { await actor.attemptsTo(...) })`.
    Every test has at least one tag: `@smoke`, `@regression`, `@destructive`, `@a11y`, `@prod-safe`
-   (comdirect projects use `Tags.*` from `@comdirect-qa/voight-comdirect`). Tags go on `it`, not on `describe`.
+   (comdirect projects use `Tags.*` from `@comdirect-qa/cova-comdirect`). Tags go on `it`, not on `describe`.
 3. **Spec location**: `projects/<p>/spec/<web|api|hybrid|db>/<kebab-name>.spec.ts`. Accessibility specs live in `web/`.
 4. **UI access only through Screenplay**: page elements are `PageElement`/`PageElements` factories in
    `src/screenplay/<capability>/<Name>.ts`, actions are `Task.where('#actor …', …)` factories in `tasks.ts`, exported
@@ -50,7 +50,7 @@ Answer in the language the user writes in (usually German). Code, identifiers, t
 10. **Verify before you say “done”** (run in the terminal, from the repo root):
     - `npm run lint`
     - `npm run typecheck`
-    - `npx voight run -p <project> --no-interactive -- <path/to/file.spec.ts>`
+    - `npx cova run -p <project> --no-interactive -- <path/to/file.spec.ts>`
       Report the actual result. A red test is not done.
     - Git hooks (Husky) run ESLint/Prettier on commit and build, typecheck and unit tests on push. Never bypass
       them with `--no-verify` or `HUSKY=0`; fix the reported problem instead.
@@ -70,12 +70,12 @@ Answer in the language the user writes in (usually German). Code, identifiers, t
 - Never weaken an assertion, raise a timeout or add a retry just to make a red test green. If the application is
   wrong, keep the assertion and mark the test `it.fixme(...)` with a comment explaining the suspected bug.
 - Never invent URLs, users, test data or selectors. Base URLs come from the environment
-  (`npx voight env -p <project> --json`).
+  (`npx cova env -p <project> --json`).
 - Never type passwords or other secrets from `.env` files into `playwright-cli` or the chat. For pages behind a
   login, ask the user to log in themselves in the opened browser (public demo logins are fine).
 - Never commit real customer data, internal hostnames or credentials. Never commit or push unless asked.
-- Never change `packages/*` when a project-level change is enough. Framework changes need a changeset
-  (`npm run changeset`) and unit tests.
+- Never change `packages/*` when a project-level change is enough. Framework changes need unit tests and a
+  conventional commit message (`feat(core): …`, `fix(cli): …`), see `docs/contributing/releasing.md`.
 - Never use Playwright MCP or any other MCP browser – it is not allowed here. Use `playwright-cli`.
 
 ## Way of working

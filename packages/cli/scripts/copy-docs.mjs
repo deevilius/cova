@@ -1,5 +1,5 @@
 /* global console, process */
-// Copies the built documentation (docs/.vitepress/dist) into the CLI package, so `voight docs` works offline
+// Copies the built documentation (docs/.vitepress/dist) into the CLI package, so `cova docs` works offline
 // wherever the CLI is installed. Run after `npm run docs:build`, before publishing.
 import fs from 'node:fs';
 import path from 'node:path';

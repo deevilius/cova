@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { defineEnvironment, plaintext, secret } from '@comdirect-qa/voight-core';
+import { defineEnvironment, plaintext, secret } from '@comdirect-qa/cova-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { main } from '../src/cli';
@@ -35,7 +35,7 @@ const prod = defineEnvironment({
 
 const placeholder = defineEnvironment({ name: 'int', baseUrl: 'https://web.int.placeholder.invalid/' });
 
-describe('voight env', () => {
+describe('cova env', () => {
   it('summarizes all environments, the first one as default', () => {
     expect(summarizeEnvironments('shop', [staging, prod])).toEqual([
       {
@@ -99,18 +99,18 @@ describe('voight env', () => {
   });
 });
 
-describe('voight env (end to end, no TTY)', () => {
+describe('cova env (end to end, no TTY)', () => {
   let dir: string;
   let output: string[];
 
   beforeEach(() => {
-    // inside the workspace, so that environments/index.ts can import @comdirect-qa/voight-core
+    // inside the workspace, so that environments/index.ts can import @comdirect-qa/cova-core
     dir = fs.mkdtempSync(path.join(__dirname, '.tmp-env-'));
     fs.writeFileSync(path.join(dir, 'playwright.config.ts'), 'export default {};\n');
     fs.mkdirSync(path.join(dir, 'environments'));
     fs.writeFileSync(
       path.join(dir, 'environments', 'index.ts'),
-      `import { defineEnvironment, secret } from '@comdirect-qa/voight-core';
+      `import { defineEnvironment, secret } from '@comdirect-qa/cova-core';
 export const environments = [
   defineEnvironment({
     name: 'local',

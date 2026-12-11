@@ -52,7 +52,7 @@ export const secretOnly = z.union([secretRefSchema, plaintextSchema], {
 /**
  * Explicitly stores a value in plain text where a secret is required, e.g.
  * `password: plaintext('password123', { reason: 'public credentials of the restful-booker demo' })`.
- * `voight doctor` lists every such value.
+ * `cova doctor` lists every such value.
  */
 export function plaintext(value: string, options: { reason: string }): PlaintextValue {
   return { $plaintext: value, reason: options.reason };
@@ -184,7 +184,7 @@ export interface PlaintextUsage {
   reason: string;
 }
 
-/** Lists all values declared with {@link plaintext}, e.g. for `voight doctor` and report redaction. */
+/** Lists all values declared with {@link plaintext}, e.g. for `cova doctor` and report redaction. */
 export function listPlaintextValues(value: unknown, path = ''): PlaintextUsage[] {
   if (isPlaintext(value)) {
     return [{ path, value: value.$plaintext, reason: value.reason }];

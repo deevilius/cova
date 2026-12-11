@@ -12,13 +12,13 @@ export interface Workspace {
 export interface ProjectInfo {
   /** Folder name, e.g. `protrader`. */
   name: string;
-  /** npm package name, e.g. `@comdirect-qa/voight-protrader`. */
+  /** npm package name, e.g. `@comdirect-qa/cova-protrader`. */
   packageName?: string;
   description?: string;
   root: string;
 }
 
-/** The closest npm workspace root (package.json with "workspaces") and the Voight projects in it. */
+/** The closest npm workspace root (package.json with "workspaces") and the COVA projects in it. */
 export function findWorkspace(dir: string): Workspace | undefined {
   let current = path.resolve(dir);
   while (true) {

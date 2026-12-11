@@ -10,7 +10,7 @@ import {
   test,
   testData,
   uniqueId,
-} from '@comdirect-qa/voight-core';
+} from '@comdirect-qa/cova-core';
 
 /**
  * Oracle DB examples. Start a local database with `docker compose up -d oracle` (see README),

@@ -1,6 +1,6 @@
 import { type Answerable, Task } from '@serenity-js/core';
 import { By, PageElement } from '@serenity-js/web';
-import { DismissIfPresent } from '@comdirect-qa/voight-core';
+import { DismissIfPresent } from '@comdirect-qa/cova-core';
 
 /**
  * Accepts the cookie consent banner if it is shown.

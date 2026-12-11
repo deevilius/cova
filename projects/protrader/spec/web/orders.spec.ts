@@ -1,5 +1,5 @@
-import { describe, it } from '@comdirect-qa/voight-core';
-import { Tags } from '@comdirect-qa/voight-comdirect';
+import { describe, it } from '@comdirect-qa/cova-core';
+import { Tags } from '@comdirect-qa/cova-comdirect';
 
 /**
  * Order flows place orders and therefore are @destructive: they never run in production.

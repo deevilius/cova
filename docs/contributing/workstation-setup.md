@@ -1,6 +1,6 @@
 # Workstation & Jenkins setup
 
-Voight is developed on a private machine first and then moved to the work PC, from where it goes to Bitbucket.
+COVA is developed on a private machine first and then moved to the work PC, from where it goes to Bitbucket.
 This page is the checklist for that move and for setting up Jenkins.
 
 ## 1. Export the repository
@@ -11,18 +11,18 @@ On the current machine, commit everything, then:
 npm run export-bundle
 ```
 
-This writes `dist-transfer/voight-<date>-<commit>.bundle` – the complete history with all branches and tags in a
+This writes `dist-transfer/cova-<date>-<commit>.bundle` – the complete history with all branches and tags in a
 single file – and a `.sha256` checksum next to it. Copy both to the work PC using a channel approved for this.
 The bundle contains no secrets: `.env*` files and `.npmrc` are git-ignored.
 
 ## 2. Import on the work PC
 
 ```sh
-# check the checksum (PowerShell: Get-FileHash voight-….bundle -Algorithm SHA256)
-sha256sum -c voight-….bundle.sha256
+# check the checksum (PowerShell: Get-FileHash cova-….bundle -Algorithm SHA256)
+sha256sum -c cova-….bundle.sha256
 
-git clone voight-….bundle voight
-cd voight
+git clone cova-….bundle cova
+cd cova
 git remote set-url origin <bitbucket url of the new repository>
 git push -u origin --all
 git push origin --tags
@@ -32,8 +32,7 @@ git push origin --tags
 
 1. Install **Node.js 24** (see `.nvmrc`).
 2. Copy `.npmrc.example` to `.npmrc` (or your user `.npmrc`) and fill in the Nexus URLs:
-   - `registry=` – the Nexus **npm group** (proxy of the public npm registry plus the hosted repository),
-   - `@comdirect-qa:registry=` – the Nexus **npm hosted** repository of the framework packages,
+   - `registry=` – the Nexus **npm group** (proxy of the public npm registry),
    - the auth tokens (`npm login --registry=<url>` or `NEXUS_TOKEN`).
 3. Corporate TLS inspection: set `NODE_EXTRA_CA_CERTS` to the internal root CA (`.pem`), and `cafile=` in `.npmrc`.
 4. Proxy, if required: `HTTPS_PROXY`, `HTTP_PROXY`, `NO_PROXY`.
@@ -49,7 +48,7 @@ git push origin --tags
 
    ```sh
    npm run build && npm run test:unit
-   npx voight doctor --setup --dir projects/protrader
+   npx cova doctor --setup --dir projects/protrader
    ```
 
 7. Git hooks: `npm ci` / `npm install` activates them through Husky (`git config core.hooksPath` shows
@@ -60,7 +59,7 @@ git push origin --tags
 
 Search for `placeholder.invalid` and `TODO(work PC)`:
 
-- `projects/*/environments/*.ts` – the real addresses of the stages (`voight doctor` fails until done),
+- `projects/*/environments/*.ts` – the real addresses of the stages (`cova doctor` fails until done),
 - `CookieConsent.selector` in `packages/comdirect`, `LoginPage` of Protrader and the other selectors,
 - the health endpoint of the API in `projects/comdirect-api/spec/api/health.spec.ts`.
 
@@ -89,23 +88,21 @@ history of `main` – no other job can copy its artifacts.
 
 ### Config files (Config File Provider)
 
-| File id                | Type       | Content                                                                   |
-| ---------------------- | ---------- | ------------------------------------------------------------------------- |
-| `voight-npmrc`         | npm config | `registry=` Nexus npm group, `@comdirect-qa:registry=` hosted, read token |
-| `voight-npmrc-publish` | npm config | as above, with a token allowed to publish to the hosted repository        |
+| File id      | Type       | Content                                 |
+| ------------ | ---------- | --------------------------------------- |
+| `cova-npmrc` | npm config | `registry=` Nexus npm group, read token |
 
 ### Credentials
 
-| Id                | Type                        | Used for                                           |
-| ----------------- | --------------------------- | -------------------------------------------------- |
-| `voight-dev-env`  | Secret file (`.env` format) | test customer credentials of stage `dev`           |
-| `voight-int-env`  | Secret file                 | … stage `int`                                      |
-| `voight-abn-env`  | Secret file                 | … stage `abn`                                      |
-| `voight-prod-env` | Secret file                 | … stage `prod` (test customers in production only) |
-| `bitbucket-ssh`   | SSH username with key       | release job: push of the version commit and tags   |
+| Id              | Type                        | Used for                                           |
+| --------------- | --------------------------- | -------------------------------------------------- |
+| `cova-dev-env`  | Secret file (`.env` format) | test customer credentials of stage `dev`           |
+| `cova-int-env`  | Secret file                 | … stage `int`                                      |
+| `cova-abn-env`  | Secret file                 | … stage `abn`                                      |
+| `cova-prod-env` | Secret file                 | … stage `prod` (test customers in production only) |
 
-### Jobs
+### Job
 
-1. **Multibranch pipeline** `voight` – Bitbucket source, script path `Jenkinsfile`, webhook from Bitbucket for
-   pushes and pull requests.
-2. **Pipeline** `voight-release` – branch `main`, script path `Jenkinsfile.release`, started manually.
+**Multibranch pipeline** `cova` – Bitbucket source, script path `Jenkinsfile`, webhook from Bitbucket for pushes and
+pull requests. There is no release job: versions are made locally with `npm run release`, see
+[Releasing](./releasing).

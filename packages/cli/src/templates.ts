@@ -27,10 +27,10 @@ export function projectFiles(options: ProjectOptions): Record<string, string> {
         version: '0.1.0',
         private: true,
         scripts: {
-          test: 'voight run',
-          'test:smoke': 'voight run --tag @smoke',
-          doctor: 'voight doctor',
-          report: 'voight report',
+          test: 'cova run',
+          'test:smoke': 'cova run --tag @smoke',
+          doctor: 'cova doctor',
+          report: 'cova report',
           typecheck: 'tsc --noEmit',
         },
         dependencies: {
@@ -40,8 +40,8 @@ export function projectFiles(options: ProjectOptions): Record<string, string> {
           '@serenity-js/playwright-test': SERENITY_VERSION,
           '@serenity-js/rest': SERENITY_VERSION,
           '@serenity-js/web': SERENITY_VERSION,
-          '@comdirect-qa/voight-cli': `^${cliVersion}`,
-          '@comdirect-qa/voight-core': `^${cliVersion}`,
+          '@comdirect-qa/cova-cli': `^${cliVersion}`,
+          '@comdirect-qa/cova-core': `^${cliVersion}`,
         },
         devDependencies: {
           '@playwright/test': PLAYWRIGHT_VERSION,
@@ -72,15 +72,15 @@ export function projectFiles(options: ProjectOptions): Record<string, string> {
       2,
     )}\n`,
 
-    'playwright.config.ts': `import { defineVoightConfig } from '@comdirect-qa/voight-core';
+    'playwright.config.ts': `import { defineCovaConfig } from '@comdirect-qa/cova-core';
 
 import { environments } from './environments';
 
 /**
  * Projects: <environment>-<browser> for web/hybrid specs, <environment>-api for API/DB specs.
- * Run with: npx voight run --env local [--browsers chromium,firefox] [--tag @smoke]
+ * Run with: npx cova run --env local [--browsers chromium,firefox] [--tag @smoke]
  */
-export default defineVoightConfig({
+export default defineCovaConfig({
   environments,
   browsers: ['chromium'],
   rootDir: __dirname,
@@ -90,7 +90,7 @@ export default defineVoightConfig({
 
     'environments/index.ts': `import local from './local';
 
-/** All environments of this project. The first one is the default. Add more with: npx voight new env <name> */
+/** All environments of this project. The first one is the default. Add more with: npx cova new env <name> */
 export const environments = [local];
 `,
 
@@ -129,25 +129,25 @@ target/
 
     'README.md': `# ${options.packageName}
 
-Automated tests based on Voight (Serenity/JS + Playwright Test).
+Automated tests based on COVA (Serenity/JS + Playwright Test).
 
-**New here?** \`npx vk\` opens a menu for everything, \`npx vk docs start\` the documentation (offline).
+**New here?** \`npx cova\` opens a menu for everything, \`npx cova docs start\` the documentation (offline).
 
 \`\`\`sh
 npm install
 npx playwright install chromium
-npx voight doctor          # check environments and secrets
-npx voight run             # run all tests against the default environment
-npx voight run --env local --tag @smoke
-npx voight report          # open the Serenity/JS report (one per stage, with history)
-npx voight docs            # documentation in your browser
+npx cova doctor          # check environments and secrets
+npx cova run             # run all tests against the default environment
+npx cova run --env local --tag @smoke
+npx cova report          # open the Serenity/JS report (one per stage, with history)
+npx cova docs            # documentation in your browser
 \`\`\`
 
 Scaffold more:
 
 \`\`\`sh
-npx voight new env staging --base-url https://staging.example.com
-npx voight new spec web checkout
+npx cova new env staging --base-url https://staging.example.com
+npx cova new spec web checkout
 \`\`\`
 `,
   };
@@ -166,7 +166,7 @@ export function environmentFile(options: EnvironmentOptions): string {
   },`
     : '';
 
-  return `import { defineEnvironment, secret } from '@comdirect-qa/voight-core';
+  return `import { defineEnvironment, secret } from '@comdirect-qa/cova-core';
 
 export default defineEnvironment({
   name: '${options.name}',
@@ -205,7 +205,7 @@ export function specFile(kind: SpecKind, name: string): string {
     case 'web':
       return `import { Ensure, includes } from '@serenity-js/assertions';
 import { Page } from '@serenity-js/web';
-import { describe, it, NavigateTo } from '@comdirect-qa/voight-core';
+import { describe, it, NavigateTo } from '@comdirect-qa/cova-core';
 
 describe('${title}', () => {
   it('shows the home page', { tag: ['@smoke'] }, async ({ actor }) => {
@@ -219,7 +219,7 @@ describe('${title}', () => {
     case 'api':
       return `import { Ensure, isLessThan } from '@serenity-js/assertions';
 import { GetRequest, LastResponse, Send } from '@serenity-js/rest';
-import { describe, it } from '@comdirect-qa/voight-core';
+import { describe, it } from '@comdirect-qa/cova-core';
 
 describe('${title} (API)', () => {
   it('responds', { tag: ['@smoke'] }, async ({ actor }) => {
@@ -234,7 +234,7 @@ describe('${title} (API)', () => {
       return `import { Ensure, includes, isLessThan } from '@serenity-js/assertions';
 import { GetRequest, LastResponse, Send } from '@serenity-js/rest';
 import { Page } from '@serenity-js/web';
-import { describe, it, NavigateTo, SetLocalStorageItem } from '@comdirect-qa/voight-core';
+import { describe, it, NavigateTo, SetLocalStorageItem } from '@comdirect-qa/cova-core';
 
 /** Hybrid: prepare state through the API, verify it through the UI. */
 describe('${title} (hybrid)', () => {
@@ -243,7 +243,7 @@ describe('${title} (hybrid)', () => {
       Send.a(GetRequest.to('/')),
       Ensure.that(LastResponse.status(), isLessThan(400)),
       NavigateTo.homePage(),
-      SetLocalStorageItem.called('voight:last-api-status').to(LastResponse.status()),
+      SetLocalStorageItem.called('cova:last-api-status').to(LastResponse.status()),
       NavigateTo.homePage(),
       // TODO: replace with a check of your UI that relies on the state prepared via the API
       Ensure.that(Page.current().url().href, includes('http')),
@@ -253,7 +253,7 @@ describe('${title} (hybrid)', () => {
 `;
     case 'db':
       return `import { Ensure, equals } from '@serenity-js/assertions';
-import { databaseUnavailable, describe, ExecuteQuery, it, QueryResult, test } from '@comdirect-qa/voight-core';
+import { databaseUnavailable, describe, ExecuteQuery, it, QueryResult, test } from '@comdirect-qa/cova-core';
 
 describe('${title} (database)', () => {
   test.skip(({ env }) => databaseUnavailable(env) !== undefined, 'database not available in this environment');
@@ -267,7 +267,7 @@ describe('${title} (database)', () => {
 });
 `;
     case 'a11y':
-      return `import { describe, EnsureAccessible, it, NavigateTo } from '@comdirect-qa/voight-core';
+      return `import { describe, EnsureAccessible, it, NavigateTo } from '@comdirect-qa/cova-core';
 
 /** Accessibility checks (axe-core). Defaults come from the "accessibility" section of the environment. */
 describe('${title}', () => {

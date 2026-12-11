@@ -4,7 +4,7 @@ import { CliError, ok } from '../output';
 import { writeFile } from '../project';
 import { specDirectory, specFile, type SpecKind, specKinds } from '../templates';
 
-/** `voight new spec <kind> <name>` – creates `spec/<kind>/<name>.spec.ts` from a template. */
+/** `cova new spec <kind> <name>` – creates `spec/<kind>/<name>.spec.ts` from a template. */
 export function newSpec(root: string, kind: string, name: string, { force = false } = {}): string {
   if (!specKinds.includes(kind as SpecKind)) {
     throw new CliError(`Unknown spec kind "${kind}". Use one of: ${specKinds.join(', ')}`);

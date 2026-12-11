@@ -1,6 +1,6 @@
 # API contracts
 
-Zod schemas of the API's requests and responses, checked with `matchesSchema` from `@comdirect-qa/voight-core`:
+Zod schemas of the API's requests and responses, checked with `matchesSchema` from `@comdirect-qa/cova-core`:
 
 ```ts
 Ensure.that(LastResponse.body(), matchesSchema(AccountSchema));

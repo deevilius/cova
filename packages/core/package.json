@@ -1,7 +1,7 @@
 {
-  "name": "@comdirect-qa/voight-core",
-  "version": "0.2.0",
-  "description": "Voight core: Screenplay building blocks, multi-environment config and Oracle DB ability for Serenity/JS + Playwright Test",
+  "name": "@comdirect-qa/cova-core",
+  "version": "0.3.0",
+  "description": "COVA core: Screenplay building blocks, multi-environment config and Oracle DB ability for Serenity/JS + Playwright Test",
   "keywords": [
     "testing",
     "serenity-js",
@@ -35,8 +35,7 @@
   },
   "files": [
     "dist",
-    "README.md",
-    "CHANGELOG.md"
+    "README.md"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",

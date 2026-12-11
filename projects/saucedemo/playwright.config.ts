@@ -1,12 +1,12 @@
-import { defineVoightConfig } from '@comdirect-qa/voight-core';
+import { defineCovaConfig } from '@comdirect-qa/cova-core';
 
 import { environments } from './environments';
 
 /**
  * Projects: <environment>-<browser> for web/hybrid specs, <environment>-api for API/DB specs.
- * Run with: npx voight run --env local [--browsers chromium,firefox] [--tag @smoke]
+ * Run with: npx cova run --env local [--browsers chromium,firefox] [--tag @smoke]
  */
-export default defineVoightConfig({
+export default defineCovaConfig({
   environments,
   browsers: ['chromium'],
   rootDir: __dirname,

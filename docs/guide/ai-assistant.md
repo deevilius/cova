@@ -1,7 +1,7 @@
 # AI assistant (GitHub Copilot)
 
-Voight ships a rulebook and guided workflows for **GitHub Copilot** in VS Code and IntelliJ. Copilot then writes
-tests the Voight way – Screenplay tasks and page elements instead of raw Playwright code – and checks its own work
+COVA ships a rulebook and guided workflows for **GitHub Copilot** in VS Code and IntelliJ. Copilot then writes
+tests the COVA way – Screenplay tasks and page elements instead of raw Playwright code – and checks its own work
 with lint, typecheck and a test run.
 
 ::: warning What the assistant may not do
@@ -20,7 +20,7 @@ with lint, typecheck and a test run.
 | `.github/copilot-instructions.md`        | the rulebook (MUST / SHOULD / WON'T), always loaded                                |
 | `.github/instructions/*.instructions.md` | rules for specs, Screenplay, environments, API, DB, framework (by path)            |
 | `.github/skills/<name>/SKILL.md`         | agent skills: the workflows (`/plan-tests`, `/write-test`, …) and `playwright-cli` |
-| `.github/agents/voight-*.agent.md`       | custom agents (planner, generator, healer, reviewer) with restricted tools         |
+| `.github/agents/cova-*.agent.md`         | custom agents (planner, generator, healer, reviewer) with restricted tools         |
 | `AGENTS.md`                              | pointer for other AI tools                                                         |
 | ESLint rules (`npm run lint`)            | enforces the hard rules – also for code the AI wrote                               |
 
@@ -34,13 +34,13 @@ names the next step at the end instead.
 
 ## Set-up
 
-1. Open the **repository root** (`voight/`) as the workspace, not a single project – otherwise Copilot does not find
+1. Open the **repository root** (`cova/`) as the workspace, not a single project – otherwise Copilot does not find
    `.github/`.
 2. `npm install` and `npx playwright install chromium` (see [Getting started](./getting-started)).
 3. **VS Code**: Copilot Chat with the **Copilot** session target (not the deprecated Local harness). Pick a custom
-   agent from the agent drop-down (`voight-planner`, `voight-generator`, …) or type `/write-test` etc. – type `/` to
+   agent from the agent drop-down (`cova-planner`, `cova-generator`, …) or type `/write-test` etc. – type `/` to
    see all skills. Allow `playwright-cli` in the terminal when asked. `.vscode/settings.json` pre-approves only
-   reading/navigating `playwright-cli` commands and `voight env` / `voight list`; typing into pages and `voight run`
+   reading/navigating `playwright-cli` commands and `cova env` / `cova list`; typing into pages and `cova run`
    still ask. If your VS Code ignores auto-approve rules from workspace settings, copy that block into your
    **user** settings.
 4. **IntelliJ / WebStorm**: GitHub Copilot plugin, chat in **Agent** mode. Instructions are picked up automatically. If your
@@ -59,10 +59,10 @@ user story ──/plan-tests──► test plan (specs-plan/*.md) ──/write-t
 
 | Step    | Skill / agent                       | You give                                   | You get                                                  |
 | ------- | ----------------------------------- | ------------------------------------------ | -------------------------------------------------------- |
-| Plan    | `/plan-tests` · `voight-planner`    | project + user story / acceptance criteria | `projects/<p>/specs-plan/<feature>.md` to review         |
-| Write   | `/write-test` · `voight-generator`  | the plan file or a short description       | page elements, tasks, specs – lint, typecheck, run green |
-| Fix     | `/fix-test` · `voight-healer`       | failing spec or error output               | cause (test / app bug / environment / flaky) and a fix   |
-| Review  | `/review-tests` · `voight-reviewer` | nothing (diff against `main`) or files     | report: must fix / should fix / nice to have             |
+| Plan    | `/plan-tests` · `cova-planner`      | project + user story / acceptance criteria | `projects/<p>/specs-plan/<feature>.md` to review         |
+| Write   | `/write-test` · `cova-generator`    | the plan file or a short description       | page elements, tasks, specs – lint, typecheck, run green |
+| Fix     | `/fix-test` · `cova-healer`         | failing spec or error output               | cause (test / app bug / environment / flaky) and a fix   |
+| Review  | `/review-tests` · `cova-reviewer`   | nothing (diff against `main`) or files     | report: must fix / should fix / nice to have             |
 | Helpers | `/new-environment`, `/explain-test` | environment data / a file                  | a new environment / an explanation in plain words        |
 
 The assistant always **proposes first** (files, tests, selectors, `Confidence: 1–10`, open questions) and asks
@@ -76,14 +76,14 @@ when its confidence is below 5. Read the proposal – this is where you catch mi
 Selectors must come from the real page. The assistant runs `playwright-cli` in the terminal:
 
 ```sh
-npx voight env -p saucedemo --json            # base URL of the environment
+npx cova env -p saucedemo --json            # base URL of the environment
 npx playwright-cli open https://www.saucedemo.com
 npx playwright-cli snapshot                   # accessibility tree with roles, names, test ids
 npx playwright-cli close
 ```
 
 You can run the same commands yourself and paste the snapshot into the chat. Alternatively record a flow with
-`npx voight codegen` and ask `/write-test` to translate the recorded code into Screenplay elements and tasks.
+`npx cova codegen` and ask `/write-test` to translate the recorded code into Screenplay elements and tasks.
 
 ## Rules the tools enforce
 

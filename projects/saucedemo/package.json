@@ -3,10 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "test": "voight run",
-    "test:smoke": "voight run --tag @smoke",
-    "doctor": "voight doctor",
-    "report": "voight report",
+    "test": "cova run",
+    "test:smoke": "cova run --tag @smoke",
+    "doctor": "cova doctor",
+    "report": "cova report",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -16,8 +16,8 @@
     "@serenity-js/playwright-test": "^3.49.1",
     "@serenity-js/rest": "^3.49.1",
     "@serenity-js/web": "^3.49.1",
-    "@comdirect-qa/voight-cli": "^0.2.0",
-    "@comdirect-qa/voight-core": "^0.2.0"
+    "@comdirect-qa/cova-cli": "^0.3.0",
+    "@comdirect-qa/cova-core": "^0.3.0"
   },
   "devDependencies": {
     "@playwright/test": "~1.65.2",

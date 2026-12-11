@@ -1,5 +1,5 @@
 import { Ensure, equals, includes } from '@serenity-js/assertions';
-import { describe, it } from '@comdirect-qa/voight-core';
+import { describe, it } from '@comdirect-qa/cova-core';
 
 import { InventoryPage } from '../../src/screenplay/inventory';
 import { LoginPage, LogInAs } from '../../src/screenplay/login';

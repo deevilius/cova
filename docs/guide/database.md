@@ -36,7 +36,7 @@ defineEnvironment({
 
 ```ts
 import { Ensure, equals } from '@serenity-js/assertions';
-import { ExecuteQuery, ExecuteStatement, InTransaction, QueryResult } from '@comdirect-qa/voight-core';
+import { ExecuteQuery, ExecuteStatement, InTransaction, QueryResult } from '@comdirect-qa/cova-core';
 
 await actor.attemptsTo(
   ExecuteQuery.of('SELECT status FROM orders WHERE reference = :ref', { ref }),
@@ -83,7 +83,7 @@ Every statement is attached to the report: SQL, bind variables (values of binds 
 ## Skipping when no database is available
 
 ```ts
-import { databaseUnavailable, test } from '@comdirect-qa/voight-core';
+import { databaseUnavailable, test } from '@comdirect-qa/cova-core';
 
 test.skip(({ env }) => databaseUnavailable(env) !== undefined, 'Oracle database not available');
 ```
@@ -95,6 +95,6 @@ The example project contains a `docker-compose.yml` with Oracle Database Free an
 ```sh
 cd projects/example
 npm run db:up                      # docker compose up -d --wait oracle
-echo LOCAL_DB_PASSWORD=voight > .env.local
-npx voight run -- spec/db
+echo LOCAL_DB_PASSWORD=cova > .env.local
+npx cova run -- spec/db
 ```

@@ -40,7 +40,7 @@ const BINARY_ARTIFACTS = new Set(['Photo']);
  * authorization headers, session cookies and the secrets of the environment – from every artifact
  * (HTTP requests and responses, SQL statements, JSON and text attachments) before it is written to the report.
  *
- * Used by {@link defineVoightConfig} instead of the plain HTML reporter.
+ * Used by {@link defineCovaConfig} instead of the plain HTML reporter.
  */
 export class RedactingHtmlReporter implements StageCrewMember {
   static fromJSON(config: RedactingHtmlReporterConfig = {}): StageCrewMemberBuilder<RedactingHtmlReporter> {

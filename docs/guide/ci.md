@@ -1,11 +1,10 @@
 # Continuous integration (Jenkins)
 
-Voight is built and run by Jenkins from the internal Bitbucket. Two pipelines live in the repository root:
+COVA is built and run by Jenkins from the internal Bitbucket. The pipeline lives in the repository root:
 
-| File                  | Job type                                 | Does                                                                                    |
-| --------------------- | ---------------------------------------- | --------------------------------------------------------------------------------------- |
-| `Jenkinsfile`         | Multibranch pipeline (Bitbucket webhook) | lint, build, typecheck, unit tests, docs, changeset check on PRs, end-to-end tests      |
-| `Jenkinsfile.release` | Pipeline on `main`, triggered manually   | versions, publish to Nexus, Git tags, push – see [Releasing](../contributing/releasing) |
+| File          | Job type                                 | Does                                                       |
+| ------------- | ---------------------------------------- | ---------------------------------------------------------- |
+| `Jenkinsfile` | Multibranch pipeline (Bitbucket webhook) | lint, build, typecheck, unit tests, docs, end-to-end tests |
 
 Setting up the jobs, plugins and credentials: [Workstation & Jenkins setup](../contributing/workstation-setup#jenkins).
 
@@ -27,16 +26,16 @@ Projects run in parallel; within a project the stages run one after another, eac
 the pipeline runs
 
 ```sh
-npx voight doctor --env int     # fails fast on placeholders and missing secrets
-npx voight run --env int [--browsers ...] [--tag ...]
+npx cova doctor --env int     # fails fast on placeholders and missing secrets
+npx cova run --env int [--browsers ...] [--tag ...]
 ```
 
-With `CI=true` (set by the pipeline) Voight uses the `dot` reporter, forbids `test.only`, uses 4 workers and retries
+With `CI=true` (set by the pipeline) COVA uses the `dot` reporter, forbids `test.only`, uses 4 workers and retries
 failed tests twice (unless the environment says otherwise).
 
 ## Secrets
 
-One Jenkins credential of type **Secret file** per stage, id `voight-<stage>-env` (e.g. `voight-int-env`), holds the
+One Jenkins credential of type **Secret file** per stage, id `cova-<stage>-env` (e.g. `cova-int-env`), holds the
 variables of all projects in `.env` format:
 
 ```sh
@@ -49,14 +48,14 @@ INT_ADMIN_PASSWORD=...
 ```
 
 The pipeline copies it to `projects/<project>/.env.<stage>` for the run and deletes it afterwards. Jenkins masks the
-values in the console log; Voight redacts them in the Serenity/JS report ([Reports](./reports#sensitive-data)).
-`npx voight doctor --env <stage>` lists all variables a project needs.
+values in the console log; COVA redacts them in the Serenity/JS report ([Reports](./reports#sensitive-data)).
+`npx cova doctor --env <stage>` lists all variables a project needs.
 
 ## Reports and history
 
 ![Jenkins keeps the history of every project and stage](./images/jenkins-history.svg)
 
-- **Voight Reports** – one _HTML Publisher_ link on the build page. It opens an overview with a tile per project ×
+- **COVA Reports** – one _HTML Publisher_ link on the build page. It opens an overview with a tile per project ×
   stage (pass rate, failed and flaky tests, last run, length of the history); each tile opens the Serenity/JS report
   of that project and stage. The overview itself needs no JavaScript.
 - **Serenity/JS report per project and stage** – with the history of exactly that project and stage: trends, flaky,
@@ -74,7 +73,7 @@ The history of all projects and stages travels from build to build in one artifa
    has `serenity-history.tar.gz` (_Copy Artifact_ plugin) and unpacks it. A branch or pull request without history of
    its own starts from the history of `main` – its report shows the trend of `main` plus its own runs, `main` stays
    untouched.
-2. **End-to-end**: `voight run --env int,abn` runs each stage on its own and adds one run to the history of each
+2. **End-to-end**: `cova run --env int,abn` runs each stage on its own and adds one run to the history of each
    project and stage that ran. The history keeps the last 30 runs (`report.maxHistory`).
 3. **post › always**: the pipeline packs the history of _every_ project and stage in the workspace – also those not
    run in this build – and archives it again. So a quick build with `PROJECTS=protrader`, `RUN_E2E=false` or an

@@ -1,6 +1,6 @@
 ---
 applyTo: 'projects/**/spec/db/**/*.ts'
-description: 'How to write Voight Oracle database tests'
+description: 'How to write COVA Oracle database tests'
 ---
 
 # Database specs

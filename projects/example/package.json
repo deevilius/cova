@@ -1,18 +1,18 @@
 {
-  "name": "@comdirect-qa/voight-example",
+  "name": "@comdirect-qa/cova-example",
   "version": "0.1.0",
   "private": true,
-  "description": "Beispiel-Testprojekt für Voight (Web, API, Hybrid, Oracle DB)",
+  "description": "Beispiel-Testprojekt für COVA (Web, API, Hybrid, Oracle DB)",
   "scripts": {
-    "test": "voight run",
-    "test:smoke": "voight run --tag @smoke",
+    "test": "cova run",
+    "test:smoke": "cova run --tag @smoke",
     "typecheck": "tsc --noEmit",
-    "report": "voight report",
-    "report:playwright": "voight report --playwright",
+    "report": "cova report",
+    "report:playwright": "cova report --playwright",
     "db:up": "docker compose up -d --wait oracle",
     "db:down": "docker compose down -v",
-    "test:a11y": "voight run --tag @a11y",
-    "doctor": "voight doctor"
+    "test:a11y": "cova run --tag @a11y",
+    "doctor": "cova doctor"
   },
   "dependencies": {
     "@serenity-js/assertions": "^3.49.1",
@@ -21,12 +21,12 @@
     "@serenity-js/playwright-test": "^3.49.1",
     "@serenity-js/rest": "^3.49.1",
     "@serenity-js/web": "^3.49.1",
-    "@comdirect-qa/voight-core": "*",
+    "@comdirect-qa/cova-core": "*",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@playwright/test": "~1.65.2",
     "@types/node": "^24.0.0",
-    "@comdirect-qa/voight-cli": "*"
+    "@comdirect-qa/cova-cli": "*"
   }
 }

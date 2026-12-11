@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import path from 'node:path';
 
-import type { EnvironmentDefinition } from '@comdirect-qa/voight-core';
+import type { EnvironmentDefinition } from '@comdirect-qa/cova-core';
 
 import { CliError } from '../output';
 import { loadEnvironments } from '../project';
@@ -129,7 +129,7 @@ export async function projectOverview(project: ProjectInfo): Promise<ProjectOver
   return { project, environments, browsers: browsersOf(catalog, environments), catalog };
 }
 
-/** `voight list` – projects with environments, browsers, tags and tests. */
+/** `cova list` – projects with environments, browsers, tags and tests. */
 export function printOverview(overview: ProjectOverview, { tests = false } = {}): void {
   const { project, environments, browsers, catalog } = overview;
 
@@ -150,7 +150,7 @@ export function printOverview(overview: ProjectOverview, { tests = false } = {})
     `${style.dim('Tests       ')}  ${style.bold(String(catalog.tests.length))} in ${plural(new Set(catalog.tests.map((test) => test.file)).size, 'file')}`,
     `${style.dim('Tags        ')}  ${tags.length > 0 ? tags.map(([tag, count]) => `${style.secondary(tag)} ${style.dim(String(count))}`).join('  ') : style.dim('–')}`,
     ...(hasPlaceholders
-      ? ['', style.yellow(`${symbols.warn} placeholder addresses – see "voight doctor"`)]
+      ? ['', style.yellow(`${symbols.warn} placeholder addresses – see "cova doctor"`)]
       : []),
   ];
 

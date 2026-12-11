@@ -1,5 +1,5 @@
 import { Ensure, equals } from '@serenity-js/assertions';
-import { Accessibility, describe, EnsureAccessible, it } from '@comdirect-qa/voight-core';
+import { Accessibility, describe, EnsureAccessible, it } from '@comdirect-qa/cova-core';
 
 import { AddTodos, StartWithAnEmptyList } from '../../src/screenplay/todos';
 

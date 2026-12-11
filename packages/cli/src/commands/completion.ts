@@ -56,7 +56,7 @@ export interface CompletionContext {
 }
 
 /**
- * Completion candidates for the words typed after `voight`; the last word is the one being completed (may be empty).
+ * Completion candidates for the words typed after `cova`; the last word is the one being completed (may be empty).
  * Comma-separated lists (`--env int,a`) complete their last item.
  */
 export async function complete(words: string[], context: CompletionContext): Promise<string[]> {
@@ -168,7 +168,7 @@ export function fileContext(cwd: string, words: string[]): CompletionContext {
   };
 }
 
-/** Tags used in a project: literal '@tag' strings in specs and sources, plus tags of the last `voight list`. */
+/** Tags used in a project: literal '@tag' strings in specs and sources, plus tags of the last `cova list`. */
 export function scanTags(root: string): string[] {
   const files = [...listFiles(path.join(root, 'spec')), ...listFiles(path.join(root, 'src'))];
   const tags = new Set<string>();
@@ -186,8 +186,8 @@ export function scanTags(root: string): string[] {
   return [...tags];
 }
 
-/** Written by `voight list` and the interactive mode, read by completion (tags behind constants like `Tags.smoke`). */
-export const TAGS_CACHE = path.join('target', '.voight', 'tags.json');
+/** Written by `cova list` and the interactive mode, read by completion (tags behind constants like `Tags.smoke`). */
+export const TAGS_CACHE = path.join('target', '.cova', 'tags.json');
 
 export function writeTagsCache(root: string, tags: string[]): void {
   try {
@@ -218,41 +218,38 @@ function listFiles(dir: string): string[] {
   });
 }
 
-/** Shell scripts registering the completion of `voight` and its short form `vk`; they call the hidden `voight __complete` command. */
+/** Shell scripts registering the completion of `cova`; they call the hidden `cova __complete` command. */
 export function completionScript(shell: string): string {
   switch (shell) {
     case 'powershell':
     case 'pwsh':
-      return `# Voight completion for PowerShell (voight and vk) – add to your profile:
-#   npx voight completion powershell | Out-String | Invoke-Expression
-foreach ($name in 'voight', 'vk') {
-  if (-not (Get-Command $name -CommandType Application -ErrorAction SilentlyContinue)) {
-    Set-Item -Path "function:global:$name" -Value { npx --no-install voight @args }
-  }
+      return `# COVA completion for PowerShell – add to your profile:
+#   npx cova completion powershell | Out-String | Invoke-Expression
+if (-not (Get-Command cova -CommandType Application -ErrorAction SilentlyContinue)) {
+  Set-Item -Path 'function:global:cova' -Value { npx --no-install cova @args }
 }
-Register-ArgumentCompleter -Native -CommandName voight, vk -ScriptBlock {
+Register-ArgumentCompleter -Native -CommandName cova -ScriptBlock {
   param($wordToComplete, $commandAst, $cursorPosition)
   $words = @($commandAst.CommandElements | Select-Object -Skip 1 | Where-Object { $_.Extent.StartOffset -lt $cursorPosition } | ForEach-Object { $_.ToString() })
   # Windows PowerShell drops empty arguments to programs, so an empty current word is passed as a variable
-  $env:VOIGHT_COMPLETE_EMPTY = if ($wordToComplete -eq '') { '1' } else { '' }
-  $env:VOIGHT_NO_INTERACTIVE = '1'
-  npx --no-install voight __complete @words 2>$null | Where-Object { $_ } | ForEach-Object {
+  $env:COVA_COMPLETE_EMPTY = if ($wordToComplete -eq '') { '1' } else { '' }
+  $env:COVA_NO_INTERACTIVE = '1'
+  npx --no-install cova __complete @words 2>$null | Where-Object { $_ } | ForEach-Object {
     [System.Management.Automation.CompletionResult]::new($_, $_, 'ParameterValue', $_)
   }
-  Remove-Item Env:VOIGHT_NO_INTERACTIVE, Env:VOIGHT_COMPLETE_EMPTY -ErrorAction SilentlyContinue
+  Remove-Item Env:COVA_NO_INTERACTIVE, Env:COVA_COMPLETE_EMPTY -ErrorAction SilentlyContinue
 }
 `;
     case 'bash':
-      return `# Voight completion for bash (voight and vk) – add to ~/.bashrc:  source <(npx voight completion bash)
-command -v voight >/dev/null 2>&1 || voight() { npx --no-install voight "$@"; }
-command -v vk >/dev/null 2>&1 || vk() { npx --no-install voight "$@"; }
-_voight_complete() {
+      return `# COVA completion for bash – add to ~/.bashrc:  source <(npx cova completion bash)
+command -v cova >/dev/null 2>&1 || cova() { npx --no-install cova "$@"; }
+_cova_complete() {
   local IFS=$'\\n'
-  COMPREPLY=($(VOIGHT_NO_INTERACTIVE=1 npx --no-install voight __complete "\${COMP_WORDS[@]:1:COMP_CWORD}" 2>/dev/null))
+  COMPREPLY=($(COVA_NO_INTERACTIVE=1 npx --no-install cova __complete "\${COMP_WORDS[@]:1:COMP_CWORD}" 2>/dev/null))
 }
-complete -o default -F _voight_complete voight vk
+complete -o default -F _cova_complete cova
 `;
     default:
-      throw new CliError(`Unknown shell "${shell}". Use: voight completion powershell | bash`);
+      throw new CliError(`Unknown shell "${shell}". Use: cova completion powershell | bash`);
   }
 }

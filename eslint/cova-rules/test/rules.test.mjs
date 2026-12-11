@@ -12,21 +12,21 @@ import { describe, expect, it } from 'vitest';
 describe('plugin', () => {
   it('exports all rules in the recommended config', () => {
     expect(Object.keys(plugin.configs.recommended.rules)).toEqual(
-      Object.keys(plugin.rules).map((name) => `voight/${name}`),
+      Object.keys(plugin.rules).map((name) => `cova/${name}`),
     );
   });
 });
 
 ruleTester.run('no-playwright-test-import', noPlaywrightTestImport, {
   valid: [
-    { code: "import { describe, it } from '@comdirect-qa/voight-core';", filename: SPEC },
+    { code: "import { describe, it } from '@comdirect-qa/cova-core';", filename: SPEC },
     {
       code: "import { defineConfig } from '@playwright/test';",
       filename: 'projects/example/playwright.config.ts',
     },
     {
       code: "import { defineConfig } from '@playwright/test';",
-      filename: 'C:\\dev\\voight\\projects\\x\\playwright.config.ts',
+      filename: 'C:\\dev\\cova\\projects\\x\\playwright.config.ts',
     },
     { code: "import { chromium } from 'playwright';", filename: SPEC },
   ],
@@ -111,7 +111,7 @@ ruleTester.run('no-page-in-spec', noPageInSpec, {
     { code: 'const { page } = fixtures;', filename: SPEC, errors: [{ messageId: 'noPage' }] },
     {
       code: "it('x', {}, async ({ page: p }) => {});",
-      filename: 'C:\\dev\\voight\\projects\\x\\spec\\web\\a.spec.ts',
+      filename: 'C:\\dev\\cova\\projects\\x\\spec\\web\\a.spec.ts',
       errors: [{ messageId: 'noPage' }],
     },
   ],

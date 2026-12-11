@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { OUTPUT_DIR, selectEnvironments, stageOutput } from '@comdirect-qa/voight-core/config';
+import { OUTPUT_DIR, selectEnvironments, stageOutput } from '@comdirect-qa/cova-core/config';
 
 import { CliError } from '../output';
 import { loadEnvironments } from '../project';
@@ -18,7 +18,7 @@ export interface RunOptions {
   extraArgs?: string[];
 }
 
-/** Builds the Playwright Test arguments and environment variables for `voight run`. */
+/** Builds the Playwright Test arguments and environment variables for `cova run`. */
 export function playwrightInvocation(options: RunOptions): { args: string[]; env: Record<string, string> } {
   const args = ['test'];
   const env: Record<string, string> = {};
@@ -62,7 +62,7 @@ export async function resolveStages(root: string, selector: string | undefined):
 }
 
 /**
- * `voight run` – runs Playwright Test once per selected stage, one after another, so every stage gets its own
+ * `cova run` – runs Playwright Test once per selected stage, one after another, so every stage gets its own
  * reports and history in `target/<stage>/`. No shell-specific syntax.
  */
 export async function run(

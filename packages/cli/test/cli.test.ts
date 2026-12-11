@@ -17,7 +17,7 @@ import { identifier, secretPrefix } from '../src/project';
 let dir: string;
 
 beforeEach(() => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'voight-cli-'));
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cova-cli-'));
   vi.spyOn(console, 'log').mockImplementation(() => undefined);
 });
 
@@ -28,7 +28,7 @@ afterEach(() => {
 
 const read = (file: string) => fs.readFileSync(path.join(dir, file), 'utf8');
 
-describe('voight init', () => {
+describe('cova init', () => {
   it('scaffolds a complete project', () => {
     const files = init({
       dir,
@@ -62,7 +62,7 @@ describe('voight init', () => {
   });
 });
 
-describe('voight new env', () => {
+describe('cova new env', () => {
   beforeEach(() => init({ dir, name: 'shop-tests' }));
 
   it('creates, registers and documents a new environment', () => {
@@ -105,7 +105,7 @@ describe('registerEnvironment', () => {
   });
 });
 
-describe('voight new spec', () => {
+describe('cova new spec', () => {
   it('creates specs of every kind in the matching directory', () => {
     expect(newSpec(dir, 'db', 'orders')).toBe(path.join(dir, 'spec', 'db', 'orders.spec.ts'));
     expect(newSpec(dir, 'a11y', 'checkout')).toBe(path.join(dir, 'spec', 'web', 'checkout.spec.ts'));
@@ -114,7 +114,7 @@ describe('voight new spec', () => {
   });
 });
 
-describe('voight run', () => {
+describe('cova run', () => {
   it('translates options into Playwright arguments and variables', () => {
     expect(
       playwrightInvocation({
@@ -170,7 +170,7 @@ describe('findPlaceholders', () => {
   };
 
   it('reports placeholder addresses', async () => {
-    const { defineEnvironment } = await import('@comdirect-qa/voight-core');
+    const { defineEnvironment } = await import('@comdirect-qa/cova-core');
     const environment = defineEnvironment({
       ...base,
       baseUrl: 'https://web.int.placeholder.invalid/',
@@ -190,7 +190,7 @@ describe('findPlaceholders', () => {
   });
 
   it('accepts real addresses', async () => {
-    const { defineEnvironment } = await import('@comdirect-qa/voight-core');
+    const { defineEnvironment } = await import('@comdirect-qa/cova-core');
     expect(
       findPlaceholders(defineEnvironment({ ...base, baseUrl: 'https://demo.playwright.dev/todomvc/' })),
     ).toEqual([]);
@@ -201,11 +201,9 @@ describe('workstationChecks', () => {
   const facts = {
     nodeVersion: '24.11.0',
     npmRegistry: 'https://nexus.corp.example/repository/npm-group/',
-    scopeRegistry: 'https://nexus.corp.example/repository/npm-hosted/',
-    scope: '@comdirect-qa',
     env: { HTTPS_PROXY: 'http://user:pw@proxy.corp.example:8080' },
     playwrightBrowsers: ['chromium'],
-    gitRemote: 'https://bitbucket.corp.example/scm/qa/voight.git',
+    gitRemote: 'https://bitbucket.corp.example/scm/qa/cova.git',
   };
   const statuses = (checks: Array<{ status: string }>) => checks.map((check) => check.status);
 
@@ -219,14 +217,12 @@ describe('workstationChecks', () => {
     const checks = workstationChecks({
       ...facts,
       npmRegistry: 'https://registry.npmjs.org/',
-      scopeRegistry: undefined,
       playwrightBrowsers: [],
-      gitRemote: 'https://github.com/someone/voight.git',
+      gitRemote: 'https://github.com/someone/cova.git',
       env: { NODE_EXTRA_CA_CERTS: path.join(dir, 'missing.pem') },
     });
     const text = checks.map((check) => `${check.status} ${check.message}`).join('\n');
     expect(text).toMatch(/warn npm registry .*public/);
-    expect(text).toMatch(/warn no registry configured for @comdirect-qa/);
     expect(text).toMatch(/fail no Playwright browsers/);
     expect(text).toMatch(/fail NODE_EXTRA_CA_CERTS points to a missing file/);
     expect(text).toMatch(/warn Git remote points to a public host/);

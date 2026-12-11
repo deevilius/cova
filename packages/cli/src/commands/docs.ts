@@ -7,7 +7,7 @@ import { CliError } from '../output';
 import { style } from '../ui/theme';
 import { findWorkspace } from '../workspace';
 
-/** Short names for `voight docs <topic>` and the page they open. */
+/** Short names for `cova docs <topic>` and the page they open. */
 export const docTopics: Record<string, { page: string; title: string }> = {
   start: { page: 'guide/quick-start', title: 'Quick start – first green test in 5 minutes' },
   'getting-started': { page: 'guide/getting-started', title: 'Getting started' },
@@ -30,7 +30,7 @@ export const docTopics: Record<string, { page: string; title: string }> = {
 };
 
 /**
- * Where the built documentation is: bundled with the CLI package (`<package>/docs`), or – in the Voight
+ * Where the built documentation is: bundled with the CLI package (`<package>/docs`), or – in the COVA
  * repository – `docs/.vitepress/dist`.
  */
 export function findDocs(cwd = process.cwd()): string | undefined {
@@ -74,14 +74,14 @@ export function formatTopics(): string {
 }
 
 /**
- * `voight docs [topic]` – serves the documentation on 127.0.0.1 and opens it in the browser. Nothing is hosted;
+ * `cova docs [topic]` – serves the documentation on 127.0.0.1 and opens it in the browser. Nothing is hosted;
  * the docs come with the CLI. In CI (or with `open: false`) only prints where the docs are.
  */
 export async function docs(topic: string | undefined, { open = !process.env.CI } = {}): Promise<number> {
   const root = findDocs();
   if (!root) {
     throw new CliError(
-      'The documentation is not built. In the Voight repository run "npm run docs:build" (or "npm run docs" for a live preview).',
+      'The documentation is not built. In the COVA repository run "npm run docs:build" (or "npm run docs" for a live preview).',
     );
   }
   const page = topicPage(root, topic);
@@ -98,7 +98,7 @@ export async function docs(topic: string | undefined, { open = !process.env.CI }
   const server = await serveStatic(root);
   const { port } = server.address() as { port: number };
   const url = `http://127.0.0.1:${port}/${page}`;
-  console.log(`${style.green('✔')} Voight docs: ${style.secondary(url)}  ${style.dim('(Ctrl+C to stop)')}`);
+  console.log(`${style.green('✔')} COVA docs: ${style.secondary(url)}  ${style.dim('(Ctrl+C to stop)')}`);
   openInBrowser(url);
 
   return new Promise((resolve) => {

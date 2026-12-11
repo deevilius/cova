@@ -14,7 +14,7 @@ export default {
       noOnly:
         "'{{call}}' darf nicht eingecheckt werden: es schaltet im Jenkins-Lauf alle anderen Tests ab. " +
         "Entferne '.only' und starte einzelne Tests lokal mit 'npx playwright test <datei> -g \"<titel>\"' " +
-        "oder über 'voight run'.",
+        "oder über 'cova run'.",
     },
   },
   create(context) {

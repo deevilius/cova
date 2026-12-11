@@ -17,8 +17,6 @@ export interface Check {
 export interface WorkstationFacts {
   nodeVersion: string;
   npmRegistry?: string;
-  scopeRegistry?: string;
-  scope: string;
   env: NodeJS.ProcessEnv;
   playwrightBrowsers: string[];
   gitRemote?: string;
@@ -53,16 +51,6 @@ export function workstationChecks(facts: WorkstationFacts): Check[] {
     });
   } else {
     checks.push({ status: 'ok', message: `npm registry ${facts.npmRegistry}` });
-  }
-
-  if (facts.scopeRegistry) {
-    checks.push({ status: 'ok', message: `${facts.scope} packages from ${facts.scopeRegistry}` });
-  } else {
-    checks.push({
-      status: 'warn',
-      message: `no registry configured for ${facts.scope}`,
-      hint: `Needed to install or publish the framework packages from Nexus: ${facts.scope}:registry=<nexus npm-hosted url>`,
-    });
   }
 
   const proxy =
@@ -130,12 +118,10 @@ export function redactUrlCredentials(url: string): string {
 }
 
 /** Collects the facts of this machine. */
-export function gatherWorkstationFacts(root: string, scope = '@comdirect-qa'): WorkstationFacts {
+export function gatherWorkstationFacts(root: string): WorkstationFacts {
   return {
     nodeVersion: process.versions.node,
     npmRegistry: npmConfig('registry', root),
-    scopeRegistry: npmConfig(`${scope}:registry`, root),
-    scope,
     env: process.env,
     playwrightBrowsers: installedPlaywrightBrowsers(process.env),
     gitRemote: command('git remote get-url origin', root),

@@ -10,11 +10,11 @@ import {
 import type { SerenityFixtures, SerenityWorkerFixtures } from '@serenity-js/playwright-test';
 import { config as loadDotenv } from 'dotenv';
 
-import { OUTPUT_DIR, stageOutput } from '../config/output';
+import { DEFAULT_TRACE, OUTPUT_DIR, stageOutput } from '../config/output';
 import type { EnvironmentDefinition } from '../config/schema';
 import { listPlaintextValues, listSecrets } from '../config/secrets';
 import { selectEnvironments } from '../config/selectEnvironments';
-import type { VoightWorkerOptions } from './fixtures';
+import type { CovaWorkerOptions } from './fixtures';
 
 export const browserDevices = {
   chromium: devices['Desktop Chrome'],
@@ -26,12 +26,12 @@ export const browserDevices = {
 
 export type BrowserName = keyof typeof browserDevices;
 
-type VoightUse = PlaywrightTestConfig<
-  Partial<SerenityFixtures> & Partial<VoightWorkerOptions>,
+type CovaUse = PlaywrightTestConfig<
+  Partial<SerenityFixtures> & Partial<CovaWorkerOptions>,
   Partial<SerenityWorkerFixtures>
 >['use'];
 
-export interface VoightConfigOptions {
+export interface CovaConfigOptions {
   /** All environments of the project. Which ones run is controlled via `TEST_ENV` (default: the first one). */
   environments: EnvironmentDefinition[];
   /** Browsers for web and hybrid tests. Override via `TEST_BROWSERS=chromium,firefox`. Default: chromium. */
@@ -62,7 +62,7 @@ export interface VoightConfigOptions {
     redactKeys?: Array<RegExp | string>;
   };
   /** Additional `use` options applied to all projects. */
-  use?: VoightUse;
+  use?: CovaUse;
   /** Additional Playwright config, merged last. */
   playwright?: Omit<PlaywrightTestConfig, 'projects' | 'use'>;
 }
@@ -73,7 +73,7 @@ export interface VoightConfigOptions {
  *
  * Environment selection: `TEST_ENV=staging`, `TEST_ENV=staging,prod`, `TEST_ENV=all`.
  */
-export function defineVoightConfig(options: VoightConfigOptions): PlaywrightTestConfig {
+export function defineCovaConfig(options: CovaConfigOptions): PlaywrightTestConfig {
   const rootDir = options.rootDir ?? process.cwd();
   const isCI = Boolean(process.env.CI);
 
@@ -119,7 +119,7 @@ export function defineVoightConfig(options: VoightConfigOptions): PlaywrightTest
     [isCI ? 'dot' : 'list'],
     ['html', { open: 'never', outputFolder: output.playwrightReport }],
     ['junit', { outputFile: output.junit }],
-    // machine-readable results, e.g. for the summary of `voight run`
+    // machine-readable results, e.g. for the summary of `cova run`
     ['json', { outputFile: output.results }],
     [
       '@serenity-js/playwright-test',
@@ -153,7 +153,7 @@ export function defineVoightConfig(options: VoightConfigOptions): PlaywrightTest
     reporter,
     ...options.playwright,
     use: {
-      trace: 'on-first-retry',
+      trace: DEFAULT_TRACE,
       screenshot: 'only-on-failure',
       video: 'retain-on-failure',
       crew: [['@serenity-js/web:Photographer', { strategy: 'TakePhotosOfFailures' }]],

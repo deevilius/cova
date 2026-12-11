@@ -1,4 +1,4 @@
-import { defineEnvironment, secret } from '@comdirect-qa/voight-core';
+import { defineEnvironment, secret } from '@comdirect-qa/cova-core';
 
 /**
  * Production: smoke tests only. Destructive tests are excluded and the database is read-only.
@@ -14,7 +14,7 @@ export default defineEnvironment({
   databases: {
     main: {
       connectString: secret('PROD_DB_CONNECT_STRING'),
-      user: 'voight_readonly',
+      user: 'cova_readonly',
       password: secret('PROD_DB_PASSWORD'),
       readOnly: true,
     },

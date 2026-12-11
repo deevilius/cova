@@ -1,18 +1,18 @@
 {
-  "name": "@comdirect-qa/voight-api",
+  "name": "@comdirect-qa/cova-api",
   "version": "0.1.0",
   "private": true,
   "description": "Automatisierte Tests: comdirect API",
   "scripts": {
-    "test": "voight run",
-    "test:smoke": "voight run --tag @smoke",
-    "doctor": "voight doctor",
-    "report": "voight report",
+    "test": "cova run",
+    "test:smoke": "cova run --tag @smoke",
+    "doctor": "cova doctor",
+    "report": "cova report",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@comdirect-qa/voight-comdirect": "*",
-    "@comdirect-qa/voight-core": "*",
+    "@comdirect-qa/cova-comdirect": "*",
+    "@comdirect-qa/cova-core": "*",
     "@serenity-js/assertions": "^3.49.1",
     "@serenity-js/core": "^3.49.1",
     "@serenity-js/playwright-test": "^3.49.1",
@@ -21,7 +21,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@comdirect-qa/voight-cli": "*",
+    "@comdirect-qa/cova-cli": "*",
     "@playwright/test": "~1.65.2",
     "@types/node": "^24.0.0"
   }

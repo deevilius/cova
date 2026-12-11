@@ -29,7 +29,7 @@ export class ManageCleanup extends Ability implements Discardable {
       }
     }
     if (failures.length > 0) {
-      console.warn(`[voight] ${failures.length} clean-up step(s) failed:\n  ${failures.join('\n  ')}`);
+      console.warn(`[cova] ${failures.length} clean-up step(s) failed:\n  ${failures.join('\n  ')}`);
     }
   }
 }

@@ -1,6 +1,6 @@
 import path from 'node:path';
 
-import { type EnvironmentDefinition } from '@comdirect-qa/voight-core';
+import { type EnvironmentDefinition } from '@comdirect-qa/cova-core';
 
 import { codegen, debug, ui } from './commands/debug';
 import { doctor } from './commands/doctor';
@@ -17,17 +17,17 @@ import { loadEnvironments } from './project';
 import { commandLine, exitCodeOf, runProjects } from './runProjects';
 import { specKinds } from './templates';
 import { answer, loadPrompts } from './ui/prompts';
-import { banner, style, symbols } from './ui/theme';
+import { banner, style, symbols, voice } from './ui/theme';
 import { findWorkspace, type ProjectInfo, type ProjectSelection } from './workspace';
 
 type Action = 'run' | 'debug' | 'ui' | 'codegen' | 'report' | 'list' | 'doctor' | 'new' | 'docs' | 'exit';
 
-/** `voight` without arguments at a terminal: a menu with guided wizards for everything the CLI does. */
+/** `cova` without arguments at a terminal: a menu with guided wizards for everything the CLI does. */
 export async function interactiveMenu(selection: ProjectSelection, version: string): Promise<number> {
   const p = await loadPrompts();
   console.log(banner(version));
-  p.intro(style.bold(' What do you want to do? '));
-  p.log.message(style.dim(`New here? Choose "Read the docs" or run ${style.secondary('vk docs start')}.`));
+  p.intro(style.bold(` ${voice.greeting} `));
+  p.log.message(style.dim(`New here? Choose "Read the docs" or run ${style.secondary('cova docs start')}.`));
 
   let exitCode = 0;
   while (true) {
@@ -133,7 +133,7 @@ export const actions: Record<Exclude<Action, 'exit'>, (selection: ProjectSelecti
         options: Object.entries(docTopics).map(([value, { title }]) => ({
           value,
           label: title,
-          hint: `vk docs ${value}`,
+          hint: `cova docs ${value}`,
         })),
       }),
     );
@@ -200,7 +200,7 @@ export const actions: Record<Exclude<Action, 'exit'>, (selection: ProjectSelecti
       );
       const dir = path.join(workspace?.root ?? process.cwd(), 'projects', name);
       init({ dir, baseUrl, apiUrl: apiUrl || undefined });
-      p.note('npm install\nnpx voight doctor', 'Next steps');
+      p.note('npm install\nnpx cova doctor', 'Next steps');
       return 0;
     }
 

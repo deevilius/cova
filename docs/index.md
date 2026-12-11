@@ -2,7 +2,7 @@
 layout: home
 
 hero:
-  name: Voight
+  name: COVA
   text: Test automation for any web application and its API
   tagline: Serenity/JS Screenplay Pattern + Playwright Test, for as many test environments as you need.
   actions:
@@ -27,6 +27,6 @@ features:
     details: WCAG checks with axe-core as Screenplay building blocks, with per-environment defaults and baselines of known issues.
   - title: Living documentation
     details: Self-contained Serenity/JS HTML report with history and trends per project and stage – no Java required – plus Playwright traces and JUnit.
-  - title: voight CLI
+  - title: cova CLI
     details: Scaffold projects, environments and specs, check secrets with doctor and run tests the same way on every shell.
 ---

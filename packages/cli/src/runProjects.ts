@@ -1,6 +1,7 @@
 import path from 'node:path';
 
-import { heading, style } from './ui/theme';
+import { printRunBanner } from './ui/runContext';
+import { heading, style, voice } from './ui/theme';
 import type { ProjectInfo } from './workspace';
 import { run, type RunOptions } from './commands/run';
 import { formatSummary, type RunSummary } from './commands/summary';
@@ -18,6 +19,11 @@ export interface ProjectRun {
  */
 export async function runProjects(projects: ProjectInfo[], options: RunOptions): Promise<ProjectRun[]> {
   const runs: ProjectRun[] = [];
+  await printRunBanner(
+    projects.map((project) => project.root),
+    options.env,
+    { extraArgs: options.extraArgs },
+  );
   for (const project of projects) {
     if (projects.length > 1) {
       console.log(
@@ -31,7 +37,7 @@ export async function runProjects(projects: ProjectInfo[], options: RunOptions):
           .filter(Boolean)
           .join(' · ');
         console.log(
-          `\n${formatSummary(result.summary, { title: title || 'Result', stage: result.stage })}\n`,
+          `\n${formatSummary(result.summary, { title: title || voice.missionReport, stage: result.stage })}\n`,
         );
       }
     });
@@ -47,7 +53,7 @@ export function exitCodeOf(runs: ProjectRun[]): number {
 export function commandLine(projects: string[], options: RunOptions): string {
   const quote = (value: string) => (/^[\w@,.\-/:]+$/.test(value) ? value : `"${value}"`);
   return [
-    'voight run',
+    'cova run',
     projects.length > 0 ? `-p ${quote(projects.join(','))}` : '',
     options.env ? `--env ${quote(options.env)}` : '',
     options.browsers ? `--browsers ${quote(options.browsers)}` : '',

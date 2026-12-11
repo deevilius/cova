@@ -1,15 +1,11 @@
 # npm configuration for the corporate network. Copy to .npmrc (git-ignored) or to your user .npmrc.
-# In Jenkins the same content comes from the Config File Provider (file ids "voight-npmrc" / "voight-npmrc-publish").
+# In Jenkins the same content comes from the Config File Provider (file id "cova-npmrc").
 # Never commit tokens: use ${NEXUS_TOKEN} or `npm login --registry=<url>`.
 
-# all packages through the Nexus npm group (proxy of registry.npmjs.org + hosted repository)
+# all packages through the Nexus npm group (proxy of registry.npmjs.org)
 registry=https://nexus.example.invalid/repository/npm-group/
 
-# the framework packages from the hosted repository (also the publish target)
-@comdirect-qa:registry=https://nexus.example.invalid/repository/npm-hosted/
-
 //nexus.example.invalid/repository/npm-group/:_authToken=${NEXUS_TOKEN}
-//nexus.example.invalid/repository/npm-hosted/:_authToken=${NEXUS_TOKEN}
 
 # corporate TLS inspection: trust the internal root CA (alternatively NODE_EXTRA_CA_CERTS)
 # cafile=/path/to/corporate-root-ca.pem

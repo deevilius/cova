@@ -1,52 +1,68 @@
 # Releasing
 
-Voight is versioned with [Changesets](https://github.com/changesets/changesets) and published to the private
-**Nexus** npm repository. `@comdirect-qa/voight-core`, `@comdirect-qa/voight-comdirect` and
-`@comdirect-qa/voight-cli` are released together and always share the same version (`fixed` group in
-`.changeset/config.json`). Private workspaces (`projects/*`, `docs`) are not versioned.
+COVA is not published anywhere – **the repository is the release**. A version is a commit
+`chore(release): vX.Y.Z` with a Git tag `vX.Y.Z`. `@comdirect-qa/cova-core`, `@comdirect-qa/cova-comdirect` and
+`@comdirect-qa/cova-cli` always share one version. The projects (`projects/*`) and the docs are not versioned: they use
+the framework straight from the workspace.
 
-## 1. Describe your change
+Versions and the [changelog](../changelog) are generated from the commit messages. Nobody writes a version number or
+a changelog entry by hand.
 
-Every pull request that changes `packages/*` needs a changeset:
+## 1. Write conventional commits
 
-```sh
-npm run changeset
+Every commit message follows [Conventional Commits](https://www.conventionalcommits.org). The `commit-msg` hook rejects
+anything else.
+
+```
+<type>(<scope>): <description>
+
+feat(cli): show the run context in the banner
+fix(core): redact tokens in URL parameters
+feat(core)!: passwords must be secret(…)
+docs: explain stage reports
 ```
 
-Pick the bump type and write one or two sentences for the changelog. This creates a Markdown file in `.changeset/`;
-commit it with your change. The Jenkins build of a pull request fails without one. Changes without user impact can use
-`npx changeset add --empty`.
+Scopes are the package names: `core`, `comdirect`, `cli`; for projects their folder name, e.g. `protrader`.
 
-| Bump    | When                                                                                         |
-| ------- | -------------------------------------------------------------------------------------------- |
-| `patch` | bug fixes, documentation in packages, internal changes                                       |
-| `minor` | new features, new building blocks, new CLI commands – backwards compatible                   |
-| `major` | breaking changes, e.g. renamed exports or changed environment schema (while on 0.x: `minor`) |
+| Type                                                        | Changelog section | Bump (only for commits in `packages/*`) |
+| ----------------------------------------------------------- | ----------------- | --------------------------------------- |
+| `feat`                                                      | Features          | minor                                   |
+| `fix`                                                       | Bug fixes         | patch                                   |
+| `perf`                                                      | Performance       | patch                                   |
+| `revert`                                                    | Reverts           | patch                                   |
+| `!` after the type, or a `BREAKING CHANGE: …` footer        | Breaking changes  | major (minor while on 0.x)              |
+| `docs`, `test`, `refactor`, `chore`, `build`, `ci`, `style` | –                 | none                                    |
 
-## 2. Release with Jenkins
+**Only the framework counts.** Commits that touch only `projects/*`, `docs/`, CI or tooling never make a release and
+never appear in the changelog, whatever their type.
 
-Start the job of `Jenkinsfile.release` on `main`. Leave `DRY_RUN` checked first to see the pending changesets, then
-run it again without. The job
+## 2. Make a release
 
-1. collects all pending changesets: bumps the versions, updates the `CHANGELOG.md` files and the lock file, and
-   commits **“chore: version packages”**,
-2. builds the packages and publishes every version that is not yet in Nexus (`changeset publish`),
-3. creates Git tags (`@comdirect-qa/voight-core@0.3.0`, …),
-4. pushes the commit and the tags to Bitbucket.
-
-The same locally (with publish rights in your `.npmrc`):
+On an up-to-date `main` with no uncommitted changes:
 
 ```sh
-npm run version-packages   # step 1, then commit
-npm run release            # steps 2 and 3
+npm run release -- --dry-run   # shows the next version and its changelog entry, changes nothing
+npm run release                # bumps the versions, writes CHANGELOG.md, commits and tags vX.Y.Z
 git push --follow-tags
 ```
 
-## Using a release
+`npm run release` looks at the commits since the tag of the current version that touch `packages/*`. If none of them is
+a `feat`, `fix`, `perf`, `revert` or breaking change, it says "Nothing to release" and changes nothing.
+Otherwise it
 
-Projects outside this repository install the packages from Nexus – with an `.npmrc` as in `.npmrc.example`:
+1. picks the bump from the commits (the biggest wins),
+2. writes the entry into `CHANGELOG.md`, grouped by section, each line with its commit,
+3. sets the new version in the three packages and in every workspace that depends on them, and updates the lock file,
+4. commits `chore(release): vX.Y.Z` and creates the annotated tag `vX.Y.Z`.
+
+Nothing is uploaded; push the commit and the tag like any other change.
+
+## Using a version
+
+Everything lives in this repository: projects are folders in `projects/` and use the packages from the workspace.
+To look at or check out a version, use its tag:
 
 ```sh
-npm install -D @comdirect-qa/voight-cli
-npm install @comdirect-qa/voight-core @comdirect-qa/voight-comdirect
+git tag --list "v*"
+git checkout v0.3.0
 ```

@@ -5,7 +5,7 @@ Tests never contain `if (env === 'prod')` – everything that differs between en
 
 ```ts
 // environments/staging.ts
-import { defineEnvironment, secret } from '@comdirect-qa/voight-core';
+import { defineEnvironment, secret } from '@comdirect-qa/cova-core';
 
 export default defineEnvironment({
   name: 'staging',
@@ -23,7 +23,7 @@ export default defineEnvironment({
       password: secret('STAGING_DB_PASSWORD'),
     },
   },
-  headers: { 'X-Test-Run': 'voight' },
+  headers: { 'X-Test-Run': 'cova' },
   timeouts: { test: 90_000, expect: 10_000, action: 15_000, navigation: 30_000 },
   retries: 1,
   excludeTags: ['@destructive'],
@@ -43,7 +43,7 @@ import staging from './staging';
 export const environments = [local, staging, prod];
 ```
 
-`voight new env <name> --base-url <url>` creates the file and registers it for you.
+`cova new env <name> --base-url <url>` creates the file and registers it for you.
 
 ## Production guard rails
 
@@ -86,11 +86,11 @@ Values come from, in this order:
 3. `.env`
 
 `.env*` files are git-ignored; `.env.example` documents the names. `secret('NAME', { optional: true })` resolves to
-`undefined` instead of failing. `voight doctor` lists every secret of every environment and whether it is set.
+`undefined` instead of failing. `cova doctor` lists every secret of every environment and whether it is set.
 
 Passwords (`credentials.*.password`, `databases.*.password`) **must** be secrets – a plain string fails validation.
 For a value that is public anyway, e.g. the documented password of a demo application, opt out explicitly and give a
-reason; `voight doctor` warns about every such value, and it is redacted in the report like a secret:
+reason; `cova doctor` warns about every such value, and it is redacted in the report like a secret:
 
 ```ts
 credentials: {
@@ -106,14 +106,14 @@ credentials: {
 ![Stage × browser matrix](./images/stage-matrix.svg)
 
 ```sh
-npx voight run --env staging
-npx voight run --env staging,prod --browsers chromium,firefox
-npx voight run --env all
+npx cova run --env staging
+npx cova run --env staging,prod --browsers chromium,firefox
+npx cova run --env all
 ```
 
 Without the CLI, set `TEST_ENV` and `TEST_BROWSERS` and run `npx playwright test`.
 
-Voight creates one Playwright project per environment and browser plus one browser-less project per environment:
+COVA creates one Playwright project per environment and browser plus one browser-less project per environment:
 
 | Project                                  | Runs                            |
 | ---------------------------------------- | ------------------------------- |

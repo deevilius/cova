@@ -1,7 +1,7 @@
 # Quick start
 
 From zero to the first green test in 5 minutes. Every step has a command you can copy. If something goes wrong,
-`npx vk doctor` says what is missing.
+`npx cova doctor` says what is missing.
 
 ![One actor – web, API and database in one scenario](./images/architecture.svg)
 
@@ -16,24 +16,24 @@ npm run build
 ## 2. Run the tests of a project
 
 ```sh
-npx vk
+npx cova
 ```
 
-`vk` without a command opens a menu. Choose **Run tests**, then a project, a stage and – if you like – browsers and
+`cova` without a command opens a menu. Choose **Run tests**, then a project, a stage and – if you like – browsers and
 tags. Finally the menu shows the same run as a command line, so you can repeat it next time without questions:
 
 ```sh
-npx vk run -p saucedemo --env test --tag @smoke
+npx cova run -p saucedemo --env test --tag @smoke
 ```
 
 After the run a result box shows passed, failed and flaky tests and what to do next.
 
-![What vk run does](./images/run-flow.svg)
+![What cova run does](./images/run-flow.svg)
 
 ## 3. Look at the report
 
 ```sh
-npx vk report -p saucedemo
+npx cova report -p saucedemo
 ```
 
 The Serenity/JS report shows every step with screenshots and HTTP requests, plus the **history** of the stage: trends,
@@ -43,7 +43,7 @@ flaky tests and failures grouped by cause. Every stage has its own report and hi
 ## 4. Write your first test
 
 ```sh
-npx vk new spec web shopping-cart
+npx cova new spec web shopping-cart
 ```
 
 creates `spec/web/shopping-cart.spec.ts` from a template. A test reads like a list of business steps – this one is
@@ -65,10 +65,10 @@ How to find selectors, write tasks and assertions: [Writing tests](./writing-tes
 ## 5. Secrets for your stage
 
 Logins and passwords never go into the repository. Put them into `projects/<project>/.env.<stage>` (git-ignored) –
-`vk doctor` lists exactly which variables are needed:
+`cova doctor` lists exactly which variables are needed:
 
 ```sh
-npx vk doctor -p protrader --env int
+npx cova doctor -p protrader --env int
 ```
 
 ![Secrets flow](./images/secrets-flow.svg)
@@ -77,17 +77,17 @@ In Jenkins the same variables come from a credential – see [Jenkins](./ci).
 
 ## Cheat sheet
 
-| I want to …                          | Command                                         |
-| ------------------------------------ | ----------------------------------------------- |
-| be guided through everything         | `npx vk`                                        |
-| run the smoke tests on int           | `npx vk run -p <project> --env int --tag smoke` |
-| run on two stages                    | `npx vk run -p <project> --env int,abn`         |
-| re-run only the failed tests         | `npx vk run --env int --last-failed`            |
-| step through one test in the browser | `npx vk debug spec/web/login.spec.ts:12`        |
-| record selectors                     | `npx vk codegen --env int`                      |
-| open the report of a stage           | `npx vk report --env int`                       |
-| see projects, stages and tags        | `npx vk list`                                   |
-| check secrets and setup              | `npx vk doctor --env int`                       |
-| read the docs (offline)              | `npx vk docs` · `npx vk docs reports`           |
+| I want to …                          | Command                                           |
+| ------------------------------------ | ------------------------------------------------- |
+| be guided through everything         | `npx cova`                                        |
+| run the smoke tests on int           | `npx cova run -p <project> --env int --tag smoke` |
+| run on two stages                    | `npx cova run -p <project> --env int,abn`         |
+| re-run only the failed tests         | `npx cova run --env int --last-failed`            |
+| step through one test in the browser | `npx cova debug spec/web/login.spec.ts:12`        |
+| record selectors                     | `npx cova codegen --env int`                      |
+| open the report of a stage           | `npx cova report --env int`                       |
+| see projects, stages and tags        | `npx cova list`                                   |
+| check secrets and setup              | `npx cova doctor --env int`                       |
+| read the docs (offline)              | `npx cova docs` · `npx cova docs reports`         |
 
 Tab completion for commands, projects, stages and tags: [CLI › completion](../cli#completion).

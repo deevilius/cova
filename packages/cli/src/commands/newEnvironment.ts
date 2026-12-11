@@ -7,7 +7,7 @@ import { environmentFile, type EnvironmentOptions, environmentSecrets } from '..
 import { validateUrl } from './init';
 
 /**
- * `voight new env <name>` – creates `environments/<name>.ts`, registers it in `environments/index.ts`
+ * `cova new env <name>` – creates `environments/<name>.ts`, registers it in `environments/index.ts`
  * and documents its secrets in `.env.example`.
  */
 export function newEnvironment(root: string, options: EnvironmentOptions & { force?: boolean }): void {
