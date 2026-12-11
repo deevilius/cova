@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="COVA">
+  <title>COVA</title>
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#0b0d12" stroke="#f5c400" stroke-width="3"/>
+  <path d="M41 20.5a15 15 0 1 0 0 23" fill="none" stroke="#f5c400" stroke-width="6" stroke-linecap="round"/>
+  <path d="M44 32l5-5 5 5-5 5z" fill="#ffd21f"/>
+</svg>
