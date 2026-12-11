@@ -52,6 +52,10 @@ git push origin --tags
    npx voight doctor --setup --dir projects/protrader
    ```
 
+7. Git hooks: `npm ci` / `npm install` activates them through Husky (`git config core.hooksPath` shows
+   `.husky/_`). Git GUI clients (Sourcetree, IDEs) run the hooks too – Node.js and `npx` must be on their `PATH`.
+   `CONTRIBUTING.md` in the repository root ("Git hooks") explains what they check.
+
 ## 4. Replace the placeholders
 
 Search for `placeholder.invalid` and `TODO(work PC)`:
