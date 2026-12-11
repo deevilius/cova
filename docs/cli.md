@@ -1,18 +1,152 @@
 # CLI
 
-`@comdirect-qa/tyrell-cli` provides the `tyrell` command. In a workspace, run it with `npx tyrell`.
+`@comdirect-qa/tyrell-cli` provides the `tyrell` command. In the repository, run it with `npx tyrell` – or set up
+[tab completion](#completion), which also makes `tyrell` available without `npx`.
 
 ```
-tyrell init <dir> [--name <package>] [--base-url <url>] [--api-url <url>] [--force]
-tyrell new env <name> --base-url <url> [--api-url <url>] [--with-db] [--force]
-tyrell new spec <web|api|hybrid|db|a11y> <name> [--force]
-tyrell doctor [--env <names>] [--setup]
-tyrell run [--env <names>] [--browsers <list>] [--tag <tags>] [--exclude-tag <tags>] [-- <playwright args>]
-tyrell report [--playwright]
+tyrell                                   interactive menu
+tyrell run      [--env] [--browsers] [--tag] [--exclude-tag] [--last-failed] [-- <playwright args>]
+tyrell debug    [<spec>[:line]] [--env] [--browsers]
+tyrell ui       [--env] [--browsers]
+tyrell codegen  [<path>] [--env] [--browsers]
+tyrell report   [--playwright]
+tyrell list     [--tests] [--json]
+tyrell doctor   [--env] [--setup]
+tyrell init     <dir> [--name] [--base-url] [--api-url]
+tyrell new env  <name> --base-url <url> [--api-url <url>] [--with-db]
+tyrell new spec <web|api|hybrid|db|a11y> <name>
+tyrell completion <powershell|bash>
 ```
 
-Global options: `--dir <path>` (project directory; default: the closest directory with a `playwright.config.ts`),
-`--help`, `--version`.
+## Interactive mode
+
+`tyrell` without a command opens a menu – the easiest start for everyone who doesn't know the options by heart:
+
+```
+ ▀█▀ ▀▄▀ █▀█ █▀▀ █   █
+  █   █  █▀▄ ██▄ █▄▄ █▄▄  v0.3.0
+  Serenity/JS + Playwright Test · comdirect QA
+
+┌   What do you want to do?
+│
+◆  Choose an action
+│  ● Run tests (project, stage, browsers, tags)
+│  ○ Debug a test
+│  ○ Open UI mode
+│  ○ Record selectors
+│  ○ Open a report
+│  ○ Show projects & tests
+│  ○ Check setup
+│  ○ Create …
+│  ○ Exit
+└
+```
+
+**Run tests** asks for projects, stages, browsers and tags – all read from the projects themselves –, warns before
+production, shows the equivalent command line for later and finally offers to open a report or re-run the failed tests.
+Commands called without required arguments (`tyrell new spec`, `tyrell run` at the repository root) ask for them too.
+
+Questions are only asked at a terminal: in Jenkins (`CI` set), when output is piped, with `--no-interactive` or
+`TYRELL_NO_INTERACTIVE=1` the CLI behaves strictly by its options and fails with a clear message instead.
+
+## Choosing projects
+
+Inside a project folder, commands work on that project. From the repository root – or anywhere – choose with
+`--project` (`-p`): folder names, comma-separated, or `all`. `--dir <path>` points to a project directory directly.
+
+```sh
+npx tyrell run -p protrader --env int --tag @smoke
+npx tyrell run -p all --env abn --browsers chromium
+```
+
+## run
+
+Runs Playwright Test with stage, browser and tag selection – the same on PowerShell, bash and Jenkins. Everything
+after `--` is passed to Playwright. Several projects run one after another.
+
+```sh
+npx tyrell run --env int,abn --browsers chromium,firefox --tag @smoke
+npx tyrell run --env int --exclude-tag @destructive -- --headed --workers 1
+npx tyrell run --last-failed          # only the tests that failed last time
+```
+
+Tags may be given with or without `@` and comma-separated: `--tag smoke,a11y`. After the run a summary shows the
+results per Playwright project, every failed test with file, line and the first line of its error, and where to find
+the reports:
+
+```
+╭─ Result ───────────────────────────────────────────────────────╮
+│ ✔ 9 passed   ✘ 1 failed   ○ 3 skipped   13 tests · 12.4s       │
+│                                                                │
+│ ✔ int-chromium  6 passed                                       │
+│ ✘ int-api       3 passed · 1 failed · 3 skipped                │
+│                                                                │
+│ Failed                                                         │
+│ ✘ Bookings API › deletes a booking [int-api]                   │
+│   api/bookings.spec.ts:39                                      │
+│   AssertionError: Expected 404 to equal 200                    │
+│                                                                │
+│ Reports: tyrell report  ·  tyrell report --playwright (traces) │
+│ Re-run failures: tyrell run --last-failed                      │
+╰────────────────────────────────────────────────────────────────╯
+```
+
+## debug
+
+Runs tests in one headed browser with one worker, no retries and no timeout, and opens the Playwright Inspector to
+step through them. Without a spec, all tests of the stage run.
+
+```sh
+npx tyrell debug spec/web/home.spec.ts:7 --env int
+npx tyrell debug --tag @smoke --browsers firefox
+```
+
+## ui
+
+Opens Playwright's UI mode: pick tests, watch them run, time-travel through every step, re-run on file changes.
+
+```sh
+npx tyrell ui --env int
+```
+
+## codegen
+
+Opens a browser on a page of the stage and records interactions as code – the fastest way to find stable selectors.
+Prefer `data-testid` attributes and roles over CSS classes.
+
+```sh
+npx tyrell codegen /login --env int
+```
+
+## list
+
+Shows the projects with their stages (placeholders in yellow, production allowlists), browsers, tags with the number of
+tests and the number of tests – without running anything. `--tests` lists every test with its tags and where it runs;
+`--json` prints the same as JSON, e.g. for scripts.
+
+```sh
+npx tyrell list
+npx tyrell list -p protrader --tests
+```
+
+## completion
+
+Tab completion of commands, options, projects, stages, tags and spec files.
+
+PowerShell – add to your profile (`notepad $PROFILE`):
+
+```powershell
+npx tyrell completion powershell | Out-String | Invoke-Expression
+```
+
+bash – add to `~/.bashrc`:
+
+```sh
+source <(npx tyrell completion bash)
+```
+
+Both also define `tyrell` as a shortcut for `npx tyrell` if it isn't installed globally. Tags behind constants
+(`Tags.smoke`) are completed after `tyrell list` or a run from the menu has seen them.
 
 ## init
 
@@ -60,19 +194,6 @@ npx tyrell doctor --setup
 `--setup` additionally checks the machine – useful on a new workstation or CI agent: npm registry (Nexus instead of
 the public registry), registry of the `@comdirect-qa` scope, proxy variables, `NODE_EXTRA_CA_CERTS`, installed
 Playwright browsers and the Git remote.
-
-## run
-
-Runs Playwright Test with environment, browser and tag selection – the same on PowerShell, bash and CI. Everything
-after `--` is passed to Playwright.
-
-```sh
-npx tyrell run --env staging,prod --browsers chromium,firefox --tag @smoke
-npx tyrell run --env local --exclude-tag @destructive -- --headed --workers 1
-npx tyrell run -- spec/db
-```
-
-Tags may be given with or without `@` and comma-separated: `--tag smoke,a11y`.
 
 ## report
 

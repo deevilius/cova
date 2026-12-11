@@ -1,6 +1,7 @@
 import { type EnvironmentDefinition, listSecrets, selectEnvironments } from '@comdirect-qa/tyrell-core';
 
 import { bold, CliError, dim, fail, ok, warn } from '../output';
+import { box, heading, style, symbols } from '../ui/theme';
 import { loadDotenvFiles, loadEnvironments } from '../project';
 import { gatherWorkstationFacts, printChecks, workstationChecks } from './setup';
 
@@ -29,7 +30,7 @@ export async function doctor(
   }
 
   if (!options.setup) {
-    console.log(bold('Runtime'));
+    console.log(heading('Runtime'));
     const major = Number(process.versions.node.split('.')[0]);
     if ([22, 24].includes(major)) {
       ok(`Node.js ${process.versions.node}`);
@@ -40,7 +41,7 @@ export async function doctor(
     console.log('');
   }
 
-  console.log(bold('Environments'));
+  console.log(heading('Environments'));
   let environments: EnvironmentDefinition[];
   try {
     environments = await loadEnvironments(root);
@@ -62,53 +63,66 @@ export async function doctor(
 
   for (const environment of selected) {
     console.log(
-      `\n${bold(environment.name)}${environment.description ? dim(` – ${environment.description}`) : ''}`,
+      `\n  ${style.accent('▸')} ${bold(environment.name)}${environment.description ? dim(` · ${environment.description}`) : ''}`,
     );
-    console.log(dim(`  web ${environment.baseUrl}`));
-    console.log(dim(`  api ${environment.apiUrl ?? environment.baseUrl}`));
-
-    const databases = Object.entries(environment.databases);
-    for (const [alias, database] of databases) {
-      console.log(dim(`  db  ${alias}${database.readOnly ? ' (read-only)' : ''}`));
-    }
-    if (environment.onlyTags.length > 0) {
-      console.log(dim(`  only ${environment.onlyTags.join(', ')}`));
-    }
-    if (environment.excludeTags.length > 0) {
-      console.log(dim(`  excludes ${environment.excludeTags.join(', ')}`));
+    const facts: Array<[string, string]> = [
+      ['web', environment.baseUrl],
+      ['api', environment.apiUrl ?? environment.baseUrl],
+      ...Object.entries(environment.databases).map(
+        ([alias, database]) =>
+          ['db', `${alias}${database.readOnly ? ' (read-only)' : ''}`] as [string, string],
+      ),
+      ...(environment.onlyTags.length > 0
+        ? [['only', environment.onlyTags.join(', ')] as [string, string]]
+        : []),
+      ...(environment.excludeTags.length > 0
+        ? [['excludes', environment.excludeTags.join(', ')] as [string, string]]
+        : []),
+    ];
+    for (const [label, value] of facts) {
+      console.log(`    ${dim(label.padEnd(8))} ${value}`);
     }
 
     for (const placeholder of findPlaceholders(environment)) {
-      fail(`${placeholder} is a placeholder – replace it with the real address`, 2);
+      fail(`${placeholder} is a placeholder – replace it with the real address`, 4);
       problems++;
     }
 
     const secrets = listSecrets(environment);
     if (secrets.length === 0) {
-      ok('no secrets required', 2);
+      ok('no secrets required', 4);
     }
     for (const secret of secrets) {
       const present = Boolean(process.env[secret.variable]);
       if (present) {
-        ok(`${secret.variable} ${dim(`(${secret.path})`)}`, 2);
+        ok(`${secret.variable} ${dim(`(${secret.path})`)}`, 4);
       } else if (secret.optional) {
-        warn(`${secret.variable} not set, optional ${dim(`(${secret.path})`)}`, 2);
+        warn(`${secret.variable} not set, optional ${dim(`(${secret.path})`)}`, 4);
         warnings++;
       } else {
-        fail(`${secret.variable} not set ${dim(`(${secret.path})`)}`, 2);
+        fail(`${secret.variable} not set ${dim(`(${secret.path})`)}`, 4);
         problems++;
       }
     }
   }
 
   console.log('');
-  if (problems > 0) {
-    fail(
-      `${problems} problem(s) found. Replace placeholders; set missing secrets in CI or in .env.<environment>.`,
-    );
-  } else {
-    ok(`All set${warnings > 0 ? `, ${warnings} warning(s)` : ''}`);
-  }
+  const verdict =
+    problems > 0
+      ? [
+          style.red(`${symbols.fail} ${problems} problem${problems === 1 ? '' : 's'}`) +
+            (warnings > 0
+              ? style.yellow(`  ${symbols.warn} ${warnings} warning${warnings === 1 ? '' : 's'}`)
+              : ''),
+          dim('Replace placeholders; set missing secrets in Jenkins or in .env.<stage>.'),
+        ]
+      : [
+          style.green(`${symbols.ok} All set`) +
+            (warnings > 0
+              ? style.yellow(`  ${symbols.warn} ${warnings} warning${warnings === 1 ? '' : 's'}`)
+              : ''),
+        ];
+  console.log(box(verdict, { title: 'Doctor', color: problems > 0 ? style.red : style.green }));
 
   return { problems, warnings };
 }

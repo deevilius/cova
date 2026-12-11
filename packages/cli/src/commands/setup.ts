@@ -3,7 +3,8 @@ import { existsSync, readdirSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { bold, dim, fail, ok, warn } from '../output';
+import { dim, fail, ok, warn } from '../output';
+import { heading } from '../ui/theme';
 
 export type CheckStatus = 'ok' | 'warn' | 'fail';
 
@@ -176,10 +177,10 @@ function command(commandLine: string, cwd: string): string | undefined {
 
 /** Prints the checks; returns the number of failed checks. */
 export function printChecks(title: string, checks: Check[]): { problems: number; warnings: number } {
-  console.log(bold(title));
+  console.log(heading(title));
   for (const check of checks) {
-    const line = check.hint ? `${check.message}\n    ${dim(check.hint)}` : check.message;
-    ({ ok, warn, fail })[check.status](line, 2);
+    const line = check.hint ? `${check.message}\n      ${dim(check.hint)}` : check.message;
+    ({ ok, warn, fail })[check.status](line, 4);
   }
   return {
     problems: checks.filter((check) => check.status === 'fail').length,

@@ -1,20 +1,14 @@
-import { styleText } from 'node:util';
+import { style, symbols } from './ui/theme';
 
-type Style = Parameters<typeof styleText>[0];
+export const { bold, dim, green, red, yellow, cyan } = style;
 
-const paint = (style: Style) => (text: string) => (process.stdout.isTTY ? styleText(style, text) : text);
+const line = (symbol: string, text: string, indent: number) =>
+  console.log(`${' '.repeat(indent)}${symbol} ${text}`);
 
-export const bold = paint('bold');
-export const dim = paint('dim');
-export const green = paint('green');
-export const red = paint('red');
-export const yellow = paint('yellow');
-export const cyan = paint('cyan');
-
-export const ok = (text: string, indent = 0) => console.log(`${' '.repeat(indent)}${green('✔')} ${text}`);
-export const fail = (text: string, indent = 0) => console.log(`${' '.repeat(indent)}${red('✘')} ${text}`);
-export const warn = (text: string, indent = 0) => console.log(`${' '.repeat(indent)}${yellow('!')} ${text}`);
-export const info = (text: string) => console.log(`${cyan('›')} ${text}`);
+export const ok = (text: string, indent = 0) => line(green(symbols.ok), text, indent);
+export const fail = (text: string, indent = 0) => line(red(symbols.fail), text, indent);
+export const warn = (text: string, indent = 0) => line(yellow(symbols.warn), text, indent);
+export const info = (text: string, indent = 0) => line(cyan(symbols.info), text, indent);
 
 export class CliError extends Error {
   constructor(
@@ -24,4 +18,12 @@ export class CliError extends Error {
     super(message);
     this.name = 'CliError';
   }
+}
+
+/** Interactive prompts only for a person at a terminal – never in CI, pipes or with --no-interactive. */
+export function isInteractive(flag?: boolean, env: NodeJS.ProcessEnv = process.env): boolean {
+  if (flag === false || env.CI || env.TYRELL_NO_INTERACTIVE) {
+    return false;
+  }
+  return Boolean(process.stdin.isTTY && process.stdout.isTTY);
 }

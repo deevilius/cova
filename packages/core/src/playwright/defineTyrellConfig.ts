@@ -112,6 +112,8 @@ export function defineTyrellConfig(options: TyrellConfigOptions): PlaywrightTest
     [isCI ? 'dot' : 'list'],
     ['html', { open: 'never', outputFolder: path.join(outputDir, 'playwright-report') }],
     ['junit', { outputFile: path.join(outputDir, 'junit', 'results.xml') }],
+    // machine-readable results, e.g. for the summary of `tyrell run`
+    ['json', { outputFile: path.join(outputDir, 'results.json') }],
     [
       '@serenity-js/playwright-test',
       {

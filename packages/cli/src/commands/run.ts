@@ -2,12 +2,15 @@ import { spawn } from 'node:child_process';
 import path from 'node:path';
 
 import { CliError } from '../output';
+import { readSummary, type RunSummary } from './summary';
 
 export interface RunOptions {
   env?: string;
   browsers?: string;
   tags?: string[];
   excludeTags?: string[];
+  /** Only the tests that failed in the last run. */
+  lastFailed?: boolean;
   extraArgs?: string[];
 }
 
@@ -28,16 +31,35 @@ export function playwrightInvocation(options: RunOptions): { args: string[]; env
   if (options.excludeTags?.length) {
     args.push('--grep-invert', tagPattern(options.excludeTags));
   }
+  if (options.lastFailed) {
+    args.push('--last-failed');
+  }
   args.push(...(options.extraArgs ?? []));
 
   return { args, env };
 }
 
-/** `tyrell run` – runs Playwright Test with environment, browser and tag selection (no shell-specific syntax). */
-export function run(root: string, options: RunOptions): Promise<number> {
-  const { args, env } = playwrightInvocation(options);
-  const cli = resolvePlaywrightCli(root);
+export interface RunResult {
+  exitCode: number;
+  /** Parsed `target/results.json` of this run, if Playwright wrote one. */
+  summary?: RunSummary;
+}
 
+/** `tyrell run` – runs Playwright Test with environment, browser and tag selection (no shell-specific syntax). */
+export async function run(root: string, options: RunOptions): Promise<RunResult> {
+  const { args, env } = playwrightInvocation(options);
+  const started = Date.now();
+  const exitCode = await spawnPlaywright(root, args, env);
+  return { exitCode, summary: readSummary(root, started) };
+}
+
+/** Runs the Playwright CLI of a project with the terminal attached. */
+export function spawnPlaywright(
+  root: string,
+  args: string[],
+  env: Record<string, string> = {},
+): Promise<number> {
+  const cli = resolvePlaywrightCli(root);
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [cli, ...args], {
       cwd: root,

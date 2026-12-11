@@ -3,12 +3,16 @@
 The `tyrell` command of Tyrell.
 
 ```sh
-tyrell init <dir> --base-url <url> [--api-url <url>]       # new test project
-tyrell new env <name> --base-url <url> [--with-db]         # new environment, registered and documented
-tyrell new spec <web|api|hybrid|db|a11y> <name>            # new spec from a template
-tyrell doctor [--env <names>]                              # validate environments, check secrets
-tyrell run [--env <names>] [--browsers <list>] [--tag @smoke] [-- <playwright args>]
-tyrell report [--playwright]                               # open the Serenity/JS or Playwright report
+tyrell                                          # interactive menu: run, debug, record, reports, setup, create
+tyrell run -p protrader --env int --tag @smoke  # run tests, then a summary of the results
+tyrell debug spec/web/home.spec.ts:7            # headed browser + Playwright Inspector
+tyrell ui --env int                             # Playwright UI mode
+tyrell codegen /login --env int                 # record selectors on a stage
+tyrell list --tests                             # projects, stages, browsers, tags, tests
+tyrell doctor --setup                           # check machine, stages, secrets, placeholders
+tyrell report                                   # open the Serenity/JS report
+tyrell new spec web checkout                    # scaffold specs, stages, projects
+tyrell completion powershell                    # tab completion
 ```
 
-Run `tyrell --help` for all options. See the documentation in `docs/` for details.
+Run `tyrell --help` for all options. See the documentation in `docs/cli.md` for details.

@@ -142,7 +142,7 @@ describe('main', () => {
   it('prints the version and help', async () => {
     expect(await main(['--version'])).toBe(0);
     expect(await main([])).toBe(0);
-    expect(console.log).toHaveBeenCalledWith(expect.stringContaining('tyrell new spec'));
+    expect(console.log).toHaveBeenCalledWith(expect.stringContaining('new spec'));
   });
 
   it('rejects unknown commands', async () => {

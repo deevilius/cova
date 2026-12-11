@@ -1,45 +1,72 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util';
 
+import { codegen, debug, ui } from './commands/debug';
+import { commands, complete, completionScript, fileContext, writeTagsCache } from './commands/completion';
 import { doctor } from './commands/doctor';
 import { init } from './commands/init';
+import { overviewJson, printOverview, projectOverview, tagCounts } from './commands/list';
 import { newEnvironment } from './commands/newEnvironment';
 import { newSpec } from './commands/newSpec';
 import { report } from './commands/report';
-import { run } from './commands/run';
-import { bold, CliError, dim, red } from './output';
-import { findProjectRoot } from './project';
+import { actions, chooseProjects, interactiveMenu } from './interactive';
+import { CliError, isInteractive } from './output';
+import { exitCodeOf, runProjects } from './runProjects';
 import { specKinds } from './templates';
+import { banner, style } from './ui/theme';
+import { type ProjectInfo, selectProjects } from './workspace';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { version } = require('../package.json') as { version: string };
 
-const HELP = `${bold('tyrell')} ${dim(`v${version}`)} – Serenity/JS + Playwright Test automation framework
+const { bold, dim, secondary: c } = style;
 
-${bold('Usage')}
-  tyrell init <dir> [--name <package>] [--base-url <url>] [--api-url <url>] [--force]
-  tyrell new env <name> --base-url <url> [--api-url <url>] [--with-db] [--force]
-  tyrell new spec <${specKinds.join('|')}> <name> [--force]
-  tyrell doctor [--env <names>] [--setup]
-  tyrell run [--env <names>] [--browsers <list>] [--tag <tags>] [--exclude-tag <tags>] [-- <playwright args>]
-  tyrell report [--playwright]
+export const HELP = `${banner(version)}
+${bold('Usage')}  tyrell ${dim('[command] [options]')}      ${dim('without a command: interactive menu')}
+
+${bold('Run & debug')}
+  ${c('run')}        ${dim('[--env <stages>] [--browsers <list>] [--tag <tags>] [--exclude-tag <tags>] [--last-failed] [-- <playwright args>]')}
+  ${c('debug')}      ${dim('[<spec>[:line]] [--env <stage>] [--browsers <browser>]')}   headed browser + Playwright Inspector
+  ${c('ui')}         ${dim('[--env <stages>]')}                                       Playwright UI mode
+  ${c('codegen')}    ${dim('[<path>] [--env <stage>] [--browsers <browser>]')}        record selectors on a stage
+  ${c('report')}     ${dim('[--playwright]')}                                         open the Serenity/JS (or Playwright) report
+
+${bold('Overview & setup')}
+  ${c('list')}       ${dim('[--tests] [--json]')}                                     projects, stages, browsers, tags, tests
+  ${c('doctor')}     ${dim('[--env <stages>] [--setup]')}                             check stages, secrets, placeholders (and the machine)
+
+${bold('Create')}
+  ${c('init')}       ${dim('<dir> [--name <package>] [--base-url <url>] [--api-url <url>]')}
+  ${c('new env')}    ${dim('<name> --base-url <url> [--api-url <url>] [--with-db]')}
+  ${c('new spec')}   ${dim(`<${specKinds.join('|')}> <name>`)}
+
+${bold('Shell')}
+  ${c('completion')} ${dim('<powershell|bash>')}                                      tab completion for commands, projects, stages, tags
 
 ${bold('Options')}
-  --dir <path>   Tyrell project directory (default: closest directory with playwright.config.ts)
-  -h, --help     Show this help
-  -v, --version  Show the version
+  -p, --project <names>   projects of the repository (folder names, comma-separated, or "all")
+  --dir <path>            project directory (default: the project containing the current directory)
+  --no-interactive        never ask questions (automatic in CI and when output is piped)
+  --force                 overwrite existing files (init, new)
+  -h, --help · -v, --version
 
 ${bold('Examples')}
-  tyrell init projects/shop --base-url https://shop.example.com --api-url https://api.shop.example.com
-  tyrell new env staging --base-url https://staging.shop.example.com --with-db
-  tyrell new spec a11y checkout
-  tyrell doctor --env staging
-  tyrell doctor --setup                  (also checks Node, npm registry/Nexus, proxy, CA certs, browsers, Git remote)
-  tyrell run --env staging,prod --browsers chromium,firefox --tag @smoke
-  tyrell run --env local -- --headed --workers 1
+  ${dim('$')} tyrell                                         ${dim('# menu')}
+  ${dim('$')} tyrell run -p protrader --env int --tag @smoke
+  ${dim('$')} tyrell run -p all --env abn --browsers chromium
+  ${dim('$')} tyrell debug spec/web/home.spec.ts:7 --env int
+  ${dim('$')} tyrell list -p comdirect-web --tests
+  ${dim('$')} tyrell doctor --setup
+  ${dim('$')} tyrell completion powershell | Out-String | Invoke-Expression
 `;
 
 export async function main(argv: string[]): Promise<number> {
+  if (argv[0] === '__complete') {
+    const candidates = await complete(argv.slice(1), fileContext(process.cwd(), argv.slice(1)));
+    console.log(candidates.join('\n'));
+    return 0;
+  }
+
   const separator = argv.indexOf('--');
   const ownArgs = separator === -1 ? argv : argv.slice(0, separator);
   const extraArgs = separator === -1 ? [] : argv.slice(separator + 1);
@@ -47,11 +74,14 @@ export async function main(argv: string[]): Promise<number> {
   const { values, positionals } = parseArgs({
     args: ownArgs,
     allowPositionals: true,
+    allowNegative: true,
     strict: true,
     options: {
       help: { type: 'boolean', short: 'h' },
       version: { type: 'boolean', short: 'v' },
       dir: { type: 'string' },
+      project: { type: 'string', short: 'p' },
+      interactive: { type: 'boolean' },
       name: { type: 'string' },
       'base-url': { type: 'string' },
       'api-url': { type: 'string' },
@@ -61,28 +91,62 @@ export async function main(argv: string[]): Promise<number> {
       browsers: { type: 'string', short: 'b' },
       tag: { type: 'string', short: 't', multiple: true },
       'exclude-tag': { type: 'string', multiple: true },
+      'last-failed': { type: 'boolean' },
       playwright: { type: 'boolean' },
       setup: { type: 'boolean' },
+      tests: { type: 'boolean' },
+      json: { type: 'boolean' },
     },
   });
 
   const [command, ...rest] = positionals;
+  const interactive = isInteractive(values.interactive);
 
   if (values.version) {
     console.log(version);
     return 0;
   }
-  if (values.help || !command || command === 'help') {
+  if (values.help || command === 'help') {
     console.log(HELP);
     return 0;
   }
 
-  const projectRoot = () => findProjectRoot(values.dir ?? process.cwd());
+  const selection = () => selectProjects(process.cwd(), { dir: values.dir, project: values.project });
+
+  /** The projects to work on: selected ones, else asked for, else an error listing them. */
+  const projects = async (multiple: boolean, { all = false } = {}): Promise<ProjectInfo[]> => {
+    const current = selection();
+    if (current.projects.length > 0 || current.candidates.length === 1) {
+      return chooseProjects(current, { multiple, message: '' });
+    }
+    if (all) {
+      return current.candidates;
+    }
+    if (interactive) {
+      return chooseProjects(current, { multiple, message: multiple ? 'Which projects?' : 'Which project?' });
+    }
+    throw new CliError(
+      `Several projects found – choose with --project <name>${multiple ? ' (comma-separated or "all")' : ''}: ` +
+        current.candidates.map((project) => project.name).join(', '),
+    );
+  };
+  const project = async () => (await projects(false))[0]!;
+
+  if (!command) {
+    if (interactive) {
+      return interactiveMenu(selection(), version);
+    }
+    console.log(HELP);
+    return 0;
+  }
 
   switch (command) {
     case 'init': {
       const [dir] = rest;
       if (!dir) {
+        if (interactive) {
+          return actions.new(selection());
+        }
         throw new CliError('Usage: tyrell init <dir> [--base-url <url>] [--api-url <url>]');
       }
       init({
@@ -100,9 +164,12 @@ export async function main(argv: string[]): Promise<number> {
       if (what === 'env' || what === 'environment') {
         const [name] = args;
         if (!name || !values['base-url']) {
+          if (interactive) {
+            return actions.new(selection());
+          }
           throw new CliError('Usage: tyrell new env <name> --base-url <url> [--api-url <url>] [--with-db]');
         }
-        newEnvironment(projectRoot(), {
+        newEnvironment((await project()).root, {
           name,
           baseUrl: values['base-url'],
           apiUrl: values['api-url'],
@@ -114,34 +181,97 @@ export async function main(argv: string[]): Promise<number> {
       if (what === 'spec') {
         const [kind, name] = args;
         if (!kind || !name) {
+          if (interactive) {
+            return actions.new(selection());
+          }
           throw new CliError(`Usage: tyrell new spec <${specKinds.join('|')}> <name>`);
         }
-        newSpec(projectRoot(), kind, name, { force: values.force });
+        newSpec((await project()).root, kind, name, { force: values.force });
         return 0;
+      }
+      if (interactive) {
+        return actions.new(selection());
       }
       throw new CliError('Usage: tyrell new <env|spec> ...');
     }
 
     case 'doctor': {
-      const result = await doctor(projectRoot(), values.env, { setup: values.setup });
-      return result.problems > 0 ? 1 : 0;
+      let problems = 0;
+      const selected = await projects(true);
+      for (const [index, current] of selected.entries()) {
+        if (selected.length > 1) {
+          console.log(
+            `${index > 0 ? '\n' : ''}${style.accent('━━')} ${bold(current.name)} ${style.accent('━'.repeat(40))}\n`,
+          );
+        }
+        const result = await doctor(current.root, values.env, { setup: values.setup && index === 0 });
+        problems += result.problems;
+      }
+      return problems > 0 ? 1 : 0;
     }
 
     case 'run':
-    case 'test':
-      return run(projectRoot(), {
+    case 'test': {
+      const runs = await runProjects(await projects(true), {
         env: values.env,
         browsers: values.browsers,
         tags: values.tag,
         excludeTags: values['exclude-tag'],
+        lastFailed: values['last-failed'],
         extraArgs,
       });
+      return exitCodeOf(runs);
+    }
+
+    case 'list': {
+      const selected = await projects(true, { all: true });
+      const overviews = await Promise.all(selected.map(projectOverview));
+      for (const overview of overviews) {
+        writeTagsCache(
+          overview.project.root,
+          tagCounts(overview.catalog.tests).map(([tag]) => tag),
+        );
+      }
+      if (values.json) {
+        console.log(JSON.stringify(overviews.map(overviewJson), null, 2));
+      } else {
+        overviews.forEach((overview) => printOverview(overview, { tests: values.tests }));
+      }
+      return 0;
+    }
+
+    case 'debug':
+      return debug((await project()).root, {
+        env: values.env,
+        browsers: values.browsers,
+        target: rest[0],
+        tags: values.tag,
+      });
+
+    case 'ui':
+      return ui((await project()).root, { env: values.env, browsers: values.browsers });
+
+    case 'codegen':
+      return codegen((await project()).root, { env: values.env, path: rest[0], browser: values.browsers });
 
     case 'report':
-      return report(projectRoot(), { playwright: values.playwright });
+      return report((await project()).root, { playwright: values.playwright });
 
-    default:
-      throw new CliError(`Unknown command "${command}". Run "tyrell --help".`);
+    case 'completion': {
+      const [shell] = rest;
+      if (!shell) {
+        throw new CliError('Usage: tyrell completion <powershell|bash>');
+      }
+      process.stdout.write(completionScript(shell));
+      return 0;
+    }
+
+    default: {
+      const suggestion = commands.find((candidate) => candidate.startsWith(command.slice(0, 2)));
+      throw new CliError(
+        `Unknown command "${command}".${suggestion ? ` Did you mean "${suggestion}"?` : ''} Run "tyrell --help".`,
+      );
+    }
   }
 }
 
@@ -152,14 +282,16 @@ if (require.main === module) {
     },
     (error: unknown) => {
       if (error instanceof CliError) {
-        console.error(red(`✘ ${error.message}`));
+        if (error.exitCode !== 130) {
+          console.error(style.red(`✘ ${error.message}`));
+        }
         process.exitCode = error.exitCode;
       } else if (
         error instanceof Error &&
         'code' in error &&
         String(error.code).startsWith('ERR_PARSE_ARGS')
       ) {
-        console.error(red(`✘ ${error.message}`));
+        console.error(style.red(`✘ ${error.message}`));
         console.error(dim('Run "tyrell --help" for usage.'));
         process.exitCode = 2;
       } else {
