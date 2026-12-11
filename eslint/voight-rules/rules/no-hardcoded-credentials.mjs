@@ -17,14 +17,19 @@ const SENSITIVE = new Set([
   'clientsecret',
   'privatekey',
 ]);
-const isSensitive = (name) => typeof name === 'string' && SENSITIVE.has(name.replace(/[_-]/g, '').toLowerCase());
+const isSensitive = (name) =>
+  typeof name === 'string' && SENSITIVE.has(name.replace(/[_-]/g, '').toLowerCase());
 
 const WRAPPERS = new Set(['secret', 'plaintext']);
 
 /** Steht der Knoten (irgendwo) innerhalb eines secret(...)- oder plaintext(...)-Aufrufs? */
 const insideWrapper = (node) => {
   for (let current = node.parent; current; current = current.parent) {
-    if (current.type === 'CallExpression' && current.callee.type === 'Identifier' && WRAPPERS.has(current.callee.name))
+    if (
+      current.type === 'CallExpression' &&
+      current.callee.type === 'Identifier' &&
+      WRAPPERS.has(current.callee.name)
+    )
       return true;
   }
   return false;
@@ -41,7 +46,7 @@ export default {
     messages: {
       hardcoded:
         "Klartext-Zugangsdaten für '{{name}}'. Lies Geheimnisse mit secret('{{envName}}') aus der Umgebung " +
-        "(lokal aus .env.local, in Jenkins aus den Credentials). Nur für öffentlich bekannte Demo-Werte: " +
+        '(lokal aus .env.local, in Jenkins aus den Credentials). Nur für öffentlich bekannte Demo-Werte: ' +
         "plaintext('…', { reason: 'warum das unkritisch ist' }).",
     },
   },
@@ -50,7 +55,10 @@ export default {
       if (!isSensitive(name) || !valueNode) return;
       const value = staticString(valueNode);
       if (!value || insideWrapper(valueNode)) return;
-      const envName = name.replace(/([a-z0-9])([A-Z])/g, '$1_$2').replace(/-/g, '_').toUpperCase();
+      const envName = name
+        .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+        .replace(/-/g, '_')
+        .toUpperCase();
       context.report({ node: valueNode, messageId: 'hardcoded', data: { name, envName } });
     };
 

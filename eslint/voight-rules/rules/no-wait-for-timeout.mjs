@@ -18,7 +18,8 @@ export default {
   create(context) {
     return {
       MemberExpression(node) {
-        if (memberName(node) === 'waitForTimeout') context.report({ node: node.property, messageId: 'noWait' });
+        if (memberName(node) === 'waitForTimeout')
+          context.report({ node: node.property, messageId: 'noWait' });
       },
       CallExpression(node) {
         if (node.callee.type === 'Identifier' && node.callee.name === 'waitForTimeout')

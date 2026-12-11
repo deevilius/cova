@@ -54,7 +54,11 @@ export default {
       const text = staticString(element);
       if (text !== undefined) return known.includes(text);
       // Tags.smoke, Tags['prodSafe']
-      return element.type === 'MemberExpression' && element.object.type === 'Identifier' && element.object.name === 'Tags';
+      return (
+        element.type === 'MemberExpression' &&
+        element.object.type === 'Identifier' &&
+        element.object.name === 'Tags'
+      );
     };
 
     return {
