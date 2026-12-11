@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { OUTPUT_DIR } from '@comdirect-qa/voight-core/config';
+
 import { box, formatDuration, stripAnsi, style, symbols } from '../ui/theme';
 
 export interface FailedTest {
@@ -41,8 +43,6 @@ export interface JsonResults {
   stats: { duration: number; expected: number; unexpected: number; flaky: number; skipped: number };
   suites: JsonResultSuite[];
 }
-
-export const RESULTS_FILE = path.join('target', 'results.json');
 
 /** Counts results per status and project and collects the failures of a Playwright JSON report. */
 export function summarize(results: JsonResults): RunSummary {
@@ -96,9 +96,9 @@ export function summarize(results: JsonResults): RunSummary {
   return summary;
 }
 
-/** Reads `target/results.json` of a project, if written since `since` (ms epoch). */
-export function readSummary(root: string, since = 0): RunSummary | undefined {
-  const file = path.join(root, RESULTS_FILE);
+/** Reads `target/<stage>/results.json` of a project, if written since `since` (ms epoch). */
+export function readSummary(root: string, stage: string, since = 0): RunSummary | undefined {
+  const file = path.join(root, OUTPUT_DIR, stage, 'results.json');
   try {
     if (fs.statSync(file).mtimeMs < since) {
       return undefined;
@@ -112,8 +112,14 @@ export function readSummary(root: string, since = 0): RunSummary | undefined {
 /** The summary box shown after a run. */
 export function formatSummary(
   summary: RunSummary,
-  { title = 'Result', reportHint = true, maxFailures = 10 } = {},
+  {
+    title = 'Result',
+    reportHint = true,
+    maxFailures = 10,
+    stage,
+  }: { title?: string; reportHint?: boolean; maxFailures?: number; stage?: string } = {},
 ): string {
+  const envOption = stage ? ` --env ${stage}` : '';
   const total = summary.passed + summary.failed + summary.flaky + summary.skipped;
   const ok = summary.failed === 0;
   const counts = [
@@ -165,11 +171,16 @@ export function formatSummary(
     lines.push(
       '',
       style.dim(
-        `Reports: ${style.secondary('voight report')}  ·  ${style.secondary('voight report --playwright')} (traces)`,
+        `Reports: ${style.secondary(`voight report${envOption}`)}  ·  ${style.secondary(`voight report${envOption} --playwright`)} (traces)`,
       ),
     );
     if (summary.failures.length > 0) {
-      lines.push(style.dim(`Re-run failures: ${style.secondary('voight run --last-failed')}`));
+      lines.push(
+        style.dim(`Re-run failures: ${style.secondary(`voight run${envOption} --last-failed`)}`),
+        style.dim(
+          `Step through a test: ${style.secondary('voight debug <spec>:<line>')}  ·  help: ${style.secondary('voight docs reports')}`,
+        ),
+      );
     }
   }
 

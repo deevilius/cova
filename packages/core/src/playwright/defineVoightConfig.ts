@@ -10,6 +10,7 @@ import {
 import type { SerenityFixtures, SerenityWorkerFixtures } from '@serenity-js/playwright-test';
 import { config as loadDotenv } from 'dotenv';
 
+import { OUTPUT_DIR, stageOutput } from '../config/output';
 import type { EnvironmentDefinition } from '../config/schema';
 import { listPlaintextValues, listSecrets } from '../config/secrets';
 import { selectEnvironments } from '../config/selectEnvironments';
@@ -43,13 +44,16 @@ export interface VoightConfigOptions {
   apiTestMatch?: string[];
   /** Directory of the project, used to locate `.env` files. Default: `process.cwd()`. */
   rootDir?: string;
-  /** Output directory for reports and artifacts. Default: `target`. */
+  /**
+   * Output directory for reports and artifacts. Default: `target`. Every stage gets its own folder in it
+   * (`target/int/serenity-report`, …), so reports and history of different stages never mix.
+   */
   outputDir?: string;
   /** Serenity/JS HTML report settings. */
   report?: {
     /** Title in the report header. Default: name of the closest package.json. */
     title?: string;
-    /** Number of test runs kept for history and trend analysis. Default: unlimited. */
+    /** Number of test runs kept per stage for history and trend analysis. Default: 30. */
     maxHistory?: number;
     /**
      * Additional key patterns to redact in report artifacts. Passwords, PINs, TANs, tokens, authorization
@@ -71,10 +75,13 @@ export interface VoightConfigOptions {
  */
 export function defineVoightConfig(options: VoightConfigOptions): PlaywrightTestConfig {
   const rootDir = options.rootDir ?? process.cwd();
-  const outputDir = path.resolve(rootDir, options.outputDir ?? 'target');
   const isCI = Boolean(process.env.CI);
 
   const environments = selectEnvironments(options.environments, process.env.TEST_ENV);
+  const output = stageOutput(
+    path.resolve(rootDir, options.outputDir ?? OUTPUT_DIR),
+    environments.map((environment) => environment.name),
+  );
   loadDotenvFiles(rootDir, environments);
 
   const browsers = selectBrowsers(options.browsers ?? ['chromium'], process.env.TEST_BROWSERS);
@@ -110,10 +117,10 @@ export function defineVoightConfig(options: VoightConfigOptions): PlaywrightTest
 
   const reporter: ReporterDescription[] = [
     [isCI ? 'dot' : 'list'],
-    ['html', { open: 'never', outputFolder: path.join(outputDir, 'playwright-report') }],
-    ['junit', { outputFile: path.join(outputDir, 'junit', 'results.xml') }],
+    ['html', { open: 'never', outputFolder: output.playwrightReport }],
+    ['junit', { outputFile: output.junit }],
     // machine-readable results, e.g. for the summary of `voight run`
-    ['json', { outputFile: path.join(outputDir, 'results.json') }],
+    ['json', { outputFile: output.results }],
     [
       '@serenity-js/playwright-test',
       {
@@ -124,10 +131,10 @@ export function defineVoightConfig(options: VoightConfigOptions): PlaywrightTest
             `${ownPackageName}:RedactingHtmlReporter`,
             {
               htmlReporter: {
-                outputDirectory: path.join(outputDir, 'serenity-report'),
+                outputDirectory: output.serenityReport,
                 specDirectory: path.resolve(rootDir, options.testDir ?? 'spec'),
                 ...(options.report?.title ? { title: options.report.title } : {}),
-                ...(options.report?.maxHistory ? { maxHistory: options.report.maxHistory } : {}),
+                maxHistory: options.report?.maxHistory ?? DEFAULT_MAX_HISTORY,
               },
               redact: { keys: options.report?.redactKeys ?? [], values: secretValues(environments) },
             },
@@ -139,7 +146,7 @@ export function defineVoightConfig(options: VoightConfigOptions): PlaywrightTest
 
   return defineConfig({
     testDir: path.resolve(rootDir, options.testDir ?? 'spec'),
-    outputDir: path.join(outputDir, 'test-results'),
+    outputDir: output.testResults,
     fullyParallel: true,
     forbidOnly: isCI,
     workers: isCI ? 4 : undefined,
@@ -155,6 +162,9 @@ export function defineVoightConfig(options: VoightConfigOptions): PlaywrightTest
     projects,
   });
 }
+
+/** Test runs kept per stage in the Serenity/JS report, unless `report.maxHistory` says otherwise. */
+export const DEFAULT_MAX_HISTORY = 30;
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const ownPackageName: string = require('../../package.json').name;

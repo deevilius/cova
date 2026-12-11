@@ -15,6 +15,7 @@ const guide: DefaultTheme.SidebarItem[] = [
   {
     text: 'Introduction',
     items: [
+      { text: 'Quick start', link: '/guide/quick-start' },
       { text: 'Getting started', link: '/guide/getting-started' },
       { text: 'Environments', link: '/guide/environments' },
       { text: 'Writing tests', link: '/guide/writing-tests' },
@@ -61,7 +62,7 @@ export default defineConfig({
   ignoreDeadLinks: false,
   themeConfig: {
     nav: [
-      { text: 'Guide', link: '/guide/getting-started', activeMatch: '/guide/' },
+      { text: 'Guide', link: '/guide/quick-start', activeMatch: '/guide/' },
       { text: 'CLI', link: '/cli' },
       { text: 'API', link: '/api/', activeMatch: '/api/' },
       {

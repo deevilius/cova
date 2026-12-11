@@ -5,6 +5,10 @@ Voight is a test automation framework for web applications and their APIs. It co
 and adds what real projects need on top: multiple test environments, secrets handling, an Oracle database ability,
 accessibility checks, reports and a CLI.
 
+![One actor – web, API and database in one scenario](./images/architecture.svg)
+
+In a hurry? The [Quick start](./quick-start) gets you to a green test in 5 minutes.
+
 ## Requirements
 
 - Node.js 22 or 24 (Serenity/JS does not support other versions yet)

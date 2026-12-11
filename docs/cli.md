@@ -10,7 +10,9 @@ voight run      [--env] [--browsers] [--tag] [--exclude-tag] [--last-failed] [--
 voight debug    [<spec>[:line]] [--env] [--browsers]
 voight ui       [--env] [--browsers]
 voight codegen  [<path>] [--env] [--browsers]
-voight report   [--playwright]
+voight report   [--env <stage>] [--playwright]
+voight report   --collect <dir>
+voight docs     [<topic>]
 voight list     [--tests] [--json]
 voight doctor   [--env] [--setup]
 voight init     <dir> [--name] [--base-url] [--api-url]
@@ -39,6 +41,7 @@ voight completion <powershell|bash>
 │  ○ Show projects & tests
 │  ○ Check setup
 │  ○ Create …
+│  ○ Read the docs
 │  ○ Exit
 └
 ```
@@ -63,7 +66,8 @@ npx voight run -p all --env abn --browsers chromium
 ## run
 
 Runs Playwright Test with stage, browser and tag selection – the same on PowerShell, bash and Jenkins. Everything
-after `--` is passed to Playwright. Several projects run one after another.
+after `--` is passed to Playwright. Several projects run one after another, and so do several stages: every stage is
+its own Playwright run with its own reports and history in `target/<stage>/`, and gets its own result box.
 
 ```sh
 npx voight run --env int,abn --browsers chromium,firefox --tag @smoke
@@ -87,8 +91,9 @@ the reports:
 │   api/bookings.spec.ts:39                                      │
 │   AssertionError: Expected 404 to equal 200                    │
 │                                                                │
-│ Reports: voight report  ·  voight report --playwright (traces) │
-│ Re-run failures: voight run --last-failed                      │
+│ Reports: voight report --env int  ·  … --playwright (traces)   │
+│ Re-run failures: voight run --env int --last-failed            │
+│ Step through a test: voight debug <spec>:<line>                │
 ╰────────────────────────────────────────────────────────────────╯
 ```
 
@@ -198,4 +203,31 @@ Playwright browsers and the Git remote.
 
 ## report
 
-Serves the Serenity/JS HTML report on `127.0.0.1` and opens it; `--playwright` opens the Playwright report instead.
+Serves the Serenity/JS HTML report of a stage on `127.0.0.1` and opens it; `--playwright` opens the Playwright report
+instead. Without `--env` it opens the most recent stage – at a terminal it asks when there are several.
+
+```sh
+npx voight report --env int
+npx voight report --env abn --playwright
+npx voight report --collect target/voight-reports -p all
+```
+
+`--collect <dir>` copies the Serenity/JS reports of all selected projects and stages into `<dir>/<project>/<stage>/`
+and writes `<dir>/index.html`, an overview with one tile per project × stage. Jenkins publishes it as
+**Voight Reports** ([Reports](./guide/reports#all-projects-and-stages-on-one-page)).
+
+## docs
+
+Opens this documentation in your browser – offline, served from `127.0.0.1`. Nothing is hosted: the docs come with
+the CLI package (and, in the Voight repository, from `npm run docs:build`).
+
+```sh
+npx voight docs              # start page
+npx voight docs start        # quick start
+npx voight docs secrets      # a topic
+```
+
+Topics: `start`, `getting-started`, `environments`, `secrets`, `writing-tests`, `web`, `api`, `hybrid`, `database`,
+`accessibility`, `test-data`, `comdirect`, `reports`, `ci`, `ai`, `cli`, `reference`, `changelog` – tab completion
+knows them. Any other page name works too (`voight docs releasing`). The CLI points to the right topic where it
+helps: in `--help`, in the menu, under a failed run and in `doctor`.
