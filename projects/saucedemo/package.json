@@ -1,0 +1,27 @@
+{
+  "name": "saucedemo",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "test": "voight run",
+    "test:smoke": "voight run --tag @smoke",
+    "doctor": "voight doctor",
+    "report": "voight report",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@serenity-js/assertions": "^3.49.1",
+    "@serenity-js/core": "^3.49.1",
+    "@serenity-js/html-reporter": "^3.49.1",
+    "@serenity-js/playwright-test": "^3.49.1",
+    "@serenity-js/rest": "^3.49.1",
+    "@serenity-js/web": "^3.49.1",
+    "@comdirect-qa/voight-cli": "^0.2.0",
+    "@comdirect-qa/voight-core": "^0.2.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "~1.65.2",
+    "@types/node": "^24.0.0",
+    "typescript": "~6.0.3"
+  }
+}
