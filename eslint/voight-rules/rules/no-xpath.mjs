@@ -19,7 +19,7 @@ export default {
     messages: {
       noXPath:
         'Keine XPath-Selektoren: sie brechen bei jeder Layout-Änderung. ' +
-        "Nutze stabile Selektoren in einer PageElement-Fabrik unter src/screenplay/, bevorzugt By.css('[data-testid=\"…\"]'), " +
+        'Nutze stabile Selektoren in einer PageElement-Fabrik unter src/screenplay/, bevorzugt By.css(\'[data-testid="…"]\'), ' +
         'By.role(...) oder By.cssContainingText(...).',
     },
   },

@@ -15,6 +15,7 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "eslint .",
     "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "test:unit": "npm test -w @comdirect-qa/voight-core -w @comdirect-qa/voight-comdirect -w @comdirect-qa/voight-cli && vitest run --config eslint/voight-rules/vitest.config.mjs",
     "test": "npm run build && npm test -w @comdirect-qa/voight-example",
     "report": "npm run report -w @comdirect-qa/voight-example",
@@ -25,13 +26,16 @@
     "docs:build": "npm run build && npm run build -w @comdirect-qa/voight-docs",
     "docs:preview": "npm run preview -w @comdirect-qa/voight-docs",
     "version-packages": "changeset version && npm install --package-lock-only --no-audit --no-fund",
-    "export-bundle": "node scripts/export-bundle.mjs"
+    "export-bundle": "node scripts/export-bundle.mjs",
+    "prepare": "husky"
   },
   "devDependencies": {
     "@changesets/cli": "^3.1.0",
     "@eslint/js": "^10.0.0",
     "@playwright/cli": "0.1.23",
     "eslint": "^10.16.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^16.4.0",
     "prettier": "^3.6.0",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.75.0"
@@ -41,5 +45,12 @@
       "playwright": "1.65.2",
       "playwright-core": "1.65.2"
     }
+  },
+  "lint-staged": {
+    "*.{ts,mts,cts,js,mjs,cjs}": [
+      "eslint --fix --no-warn-ignored",
+      "prettier --write"
+    ],
+    "*.{json,md,yml,yaml,css,vue}": "prettier --write"
   }
 }

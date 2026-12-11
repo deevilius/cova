@@ -23,7 +23,11 @@ export default {
         if (memberName(node) !== 'only') return;
         const root = rootIdentifier(node.object);
         if (!TEST_FUNCTIONS.has(root)) return;
-        context.report({ node: node.property, messageId: 'noOnly', data: { call: context.sourceCode.getText(node) } });
+        context.report({
+          node: node.property,
+          messageId: 'noOnly',
+          data: { call: context.sourceCode.getText(node) },
+        });
       },
     };
   },

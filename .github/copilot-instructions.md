@@ -52,6 +52,8 @@ Answer in the language the user writes in (usually German). Code, identifiers, t
     - `npm run typecheck`
     - `npx voight run -p <project> --no-interactive -- <path/to/file.spec.ts>`
       Report the actual result. A red test is not done.
+    - Git hooks (Husky) run ESLint/Prettier on commit and build, typecheck and unit tests on push. Never bypass
+      them with `--no-verify` or `HUSKY=0`; fix the reported problem instead.
 
 ## SHOULD
 

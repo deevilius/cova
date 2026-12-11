@@ -8,13 +8,26 @@ npm test                             # end-to-end tests of the example project
 npm run docs                         # documentation with live reload
 ```
 
-- Code style: `npm run lint` and `npm run format` (ESLint + Prettier).
+- Code style: `npm run lint` and `npm run format` (ESLint + Prettier); `npm run format:check` checks without writing.
 - **Every change to `packages/*` needs a changeset** – run `npm run changeset` and commit the generated file.
   See [docs/contributing/releasing.md](docs/contributing/releasing.md).
 - Document new public building blocks with TSDoc comments; they appear in the generated API reference.
 - Add or update guides in `docs/guide/` when behaviour changes.
 - **No real customer data, no credentials, no internal addresses in the repository** – credentials only via
   `secret()` and `.env.<stage>` (git-ignored) or Jenkins credentials.
+
+## Git hooks
+
+`npm install` activates the Git hooks in `.husky/` (Husky + lint-staged):
+
+- **pre-commit** – ESLint (`--fix`) and Prettier on the staged files only. Fixes are committed with them; an
+  error that can't be fixed automatically stops the commit.
+- **pre-push** – `npm run build`, `npm run typecheck` and `npm run test:unit`, the same checks as the
+  Jenkins `Verify` stage.
+
+Skip them with `git commit --no-verify` / `git push --no-verify` only in an emergency – Jenkins runs the same
+checks (plus `npm run format:check`) and turns the build red anyway. Set `HUSKY=0` to disable the hooks for a
+shell session.
 
 ## AI assistant rules
 

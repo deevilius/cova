@@ -3,7 +3,8 @@
  */
 
 /** Dateiname mit Vorwärts-Schrägstrichen, damit die Pfad-Prüfungen auch unter Windows greifen. */
-export const normalizedFilename = (context) => (context.filename ?? context.getFilename()).replaceAll('\\', '/');
+export const normalizedFilename = (context) =>
+  (context.filename ?? context.getFilename()).replaceAll('\\', '/');
 
 /** Liegt die Datei in einem `spec/`-Verzeichnis eines Projekts (und nicht in `src/screenplay`)? */
 export const isSpecFile = (context) => {
@@ -36,4 +37,3 @@ export const rootIdentifier = (node) => {
   while (current && current.type === 'MemberExpression') current = current.object;
   return current && current.type === 'Identifier' ? current.name : undefined;
 };
-

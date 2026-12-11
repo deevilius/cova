@@ -22,6 +22,7 @@ pipeline {
 
   environment {
     CI = 'true'
+    HUSKY = '0'
     NPM_CONFIG_AUDIT = 'false'
     NPM_CONFIG_FUND = 'false'
   }
