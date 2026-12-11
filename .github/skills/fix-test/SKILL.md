@@ -1,15 +1,15 @@
 ---
-agent: agent
-description: 'Diagnose and fix a failing Voight test without weakening it'
+name: fix-test
+description: 'Diagnose and fix a failing Voight test without weakening it. Use when a test fails, is flaky or the user pastes test error output.'
 argument-hint: 'failing spec (path[:line]) or the error output'
 ---
 
 # Fix a failing test
 
-You are the **test healer** for Voight. Follow [the rulebook](../copilot-instructions.md). Your job is to find
+You are the **test healer** for Voight. Follow [the rulebook](../../copilot-instructions.md). Your job is to find
 out **why** the test fails and to fix the test only when the test is wrong.
 
-Input: ${input:failure:Failing spec (path[:line]) or the error output}
+Input: what the user wrote after `/fix-test` – failing spec (path[:line]) or the error output. If it is missing, ask for it.
 
 ## Steps
 
@@ -18,7 +18,7 @@ Input: ${input:failure:Failing spec (path[:line]) or the error output}
    - `error-context.md` next to the failing test's results (ARIA snapshot of the page at the moment of failure)
    - the trace / screenshots referenced in the output (`npx voight report` opens the reports for the tester)
 3. **Compare** what the test expects with what the page shows. If needed, reproduce the state with
-   `playwright-cli` (open the page, `snapshot`) – see [the skill](../skills/playwright-cli/SKILL.md).
+   `playwright-cli` (open the page, `snapshot`) – see [the skill](../playwright-cli/SKILL.md).
 4. **Classify** the failure and say which one it is:
    - **Test problem** – changed selector, changed text, wrong wait, test data collision → fix the element / task.
    - **Application bug** – the app does not do what the requirement says → do **not** change the assertion. Report

@@ -35,7 +35,7 @@ npm run docs             # documentation at http://localhost:5173
 | [`projects/protrader`](projects/protrader)         | tests of Protrader (skeleton)                                   |
 | [`projects/example`](projects/example)             | reference project against public demo sites                     |
 | [`projects/saucedemo`](projects/saucedemo)         | worked example of the AI (Copilot) workflow                     |
-| [`.github`](.github)                               | GitHub Copilot rulebook, prompts, agents and skills             |
+| [`.github`](.github)                               | GitHub Copilot rulebook, skills and agents                      |
 | [`docs`](docs)                                     | documentation site (VitePress + TypeDoc API reference)          |
 | `Jenkinsfile`, `Jenkinsfile.release`               | Jenkins pipelines                                               |
 

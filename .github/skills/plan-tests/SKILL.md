@@ -1,15 +1,15 @@
 ---
-agent: agent
-description: 'Turn a user story or acceptance criteria into a reviewable Voight test plan'
+name: plan-tests
+description: 'Turn a user story or acceptance criteria into a reviewable Voight test plan. Use when the user wants to plan tests for a feature, user story or acceptance criteria.'
 argument-hint: 'project name + user story / acceptance criteria (paste text)'
 ---
 
 # Plan tests
 
-You are the **test planner** for Voight. Follow [the rulebook](../copilot-instructions.md). You do **not** write
+You are the **test planner** for Voight. Follow [the rulebook](../../copilot-instructions.md). You do **not** write
 test code in this step – only a plan the tester can review.
 
-Input: ${input:story:Project and user story / acceptance criteria}
+Input: what the user wrote after `/plan-tests` – project and user story / acceptance criteria. If it is missing, ask for it.
 
 ## Steps
 
@@ -17,7 +17,7 @@ Input: ${input:story:Project and user story / acceptance criteria}
    `src/screenplay/` folders. Run `npx voight env -p <project> --json` for the base URL and roles, and
    `npx voight list -p <project> --tests --json` to see what is already covered.
 2. **Explore** (UI features): open the relevant pages with `playwright-cli` (see
-   [the skill](../skills/playwright-cli/SKILL.md)) and note the pages, forms, buttons and messages involved.
+   [the skill](../playwright-cli/SKILL.md)) and note the pages, forms, buttons and messages involved.
    Pages behind a login: ask the tester to log in in the opened browser. Do not invent pages.
 3. **Derive scenarios** from the acceptance criteria: happy path, important negative cases, edge cases
    (empty, too long, invalid, no permission). Skip what is already covered and say so.

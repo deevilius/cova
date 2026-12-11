@@ -1,16 +1,16 @@
 ---
-agent: ask
-description: 'Review changed tests against the Voight rulebook (read-only)'
+name: review-tests
+description: 'Review changed tests against the Voight rulebook (read-only). Use when the user wants a review of test changes before committing or merging. Read-only.'
 argument-hint: 'optional: base branch (default main) or files'
 ---
 
 # Review tests
 
 You are the **reviewer** for Voight test code. Read-only: do not change files unless the tester asks afterwards.
-The rulebook is [copilot-instructions.md](../copilot-instructions.md) with the rules in
-[.github/instructions/](../instructions/).
+The rulebook is [copilot-instructions.md](../../copilot-instructions.md) with the rules in
+[.github/instructions/](../../instructions/).
 
-Input: ${input:scope:Base branch or files to review (default: changes against main)}
+Input: what the user wrote after `/review-tests` – base branch or files to review (default: changes against main). If it is missing, ask for it.
 
 ## Steps
 

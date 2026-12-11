@@ -15,32 +15,37 @@ with lint, typecheck and a test run.
 
 ## What is in the repository
 
-| File                                     | Purpose                                                             | VS Code | IntelliJ |
-| ---------------------------------------- | ------------------------------------------------------------------- | :-----: | :------: |
-| `.github/copilot-instructions.md`        | the rulebook (MUST / SHOULD / WON'T), always loaded                 |    ✔    |    ✔     |
-| `.github/instructions/*.instructions.md` | rules for specs, Screenplay, environments, API, DB, framework       |    ✔    |    ✔     |
-| `.github/prompts/*.prompt.md`            | workflows you start with `/name` in the chat                        |    ✔    |    ✔¹    |
-| `.github/agents/voight-*.agent.md`       | custom agents (planner, generator, healer, reviewer) with hand-offs |    ✔    |    –¹    |
-| `.github/skills/playwright-cli/SKILL.md` | how to explore pages with `playwright-cli`                          |    ✔    |    ✔¹    |
-| `AGENTS.md`                              | pointer for other AI tools                                          |    ✔    |    ✔     |
-| ESLint rules (`npm run lint`)            | enforces the hard rules – also for code the AI wrote                |    ✔    |    ✔     |
+| File                                     | Purpose                                                                            |
+| ---------------------------------------- | ---------------------------------------------------------------------------------- |
+| `.github/copilot-instructions.md`        | the rulebook (MUST / SHOULD / WON'T), always loaded                                |
+| `.github/instructions/*.instructions.md` | rules for specs, Screenplay, environments, API, DB, framework (by path)            |
+| `.github/skills/<name>/SKILL.md`         | agent skills: the workflows (`/plan-tests`, `/write-test`, …) and `playwright-cli` |
+| `.github/agents/voight-*.agent.md`       | custom agents (planner, generator, healer, reviewer) with restricted tools         |
+| `AGENTS.md`                              | pointer for other AI tools                                                         |
+| ESLint rules (`npm run lint`)            | enforces the hard rules – also for code the AI wrote                               |
 
-¹ Depends on the Copilot plugin version. Where custom agents are missing, use the prompt files – they contain the
-same workflow.
+The workflows are **agent skills**, not prompt files: VS Code's Copilot harness no longer loads `*.prompt.md`
+(the Local harness that did is removed in February 2027). Skills are an open standard and also work in Copilot CLI.
+Copilot picks a skill up on its own when your request fits it, or you start it explicitly with `/<name>`.
+
+The custom agents restrict what Copilot may do (the reviewer cannot edit files; no agent has web or MCP tools) and
+preload the matching skills. Hand-off buttons between agents only exist in the deprecated Local harness, so each agent
+names the next step at the end instead.
 
 ## Set-up
 
 1. Open the **repository root** (`voight/`) as the workspace, not a single project – otherwise Copilot does not find
    `.github/`.
 2. `npm install` and `npx playwright install chromium` (see [Getting started](./getting-started)).
-3. **VS Code**: Copilot Chat in **Agent** mode. Check that `chat.promptFiles` / instruction files are enabled
-   (default). Pick a custom agent from the agent drop-down (`voight-planner`, `voight-generator`, …) or type
-   `/write-test` etc. Allow `playwright-cli` in the terminal when asked. `.vscode/settings.json` pre-approves only
+3. **VS Code**: Copilot Chat with the **Copilot** session target (not the deprecated Local harness). Pick a custom
+   agent from the agent drop-down (`voight-planner`, `voight-generator`, …) or type `/write-test` etc. – type `/` to
+   see all skills. Allow `playwright-cli` in the terminal when asked. `.vscode/settings.json` pre-approves only
    reading/navigating `playwright-cli` commands and `voight env` / `voight list`; typing into pages and `voight run`
    still ask. If your VS Code ignores auto-approve rules from workspace settings, copy that block into your
    **user** settings.
-4. **IntelliJ / WebStorm**: GitHub Copilot plugin, chat in **Agent** mode. Instructions are picked up automatically;
-   start workflows with `/plan-tests`, `/write-test`, … in the chat.
+4. **IntelliJ / WebStorm**: GitHub Copilot plugin, chat in **Agent** mode. Instructions are picked up automatically. If your
+   plugin version lists the skills under `/`, use them as in VS Code; otherwise start a workflow by asking
+   _“Follow .github/skills/write-test/SKILL.md for …”_ – the skill files are plain Markdown and self-contained.
 5. Check: ask Copilot _“Which rules apply to specs in this repository?”_ – the answer should reference
    `.github/copilot-instructions.md`.
 
@@ -52,7 +57,7 @@ user story ──/plan-tests──► test plan (specs-plan/*.md) ──/write-t
                      /review-tests ◄──── green ◄── lint, typecheck, run ──► red ──/fix-test──┘
 ```
 
-| Step    | Prompt / agent                      | You give                                   | You get                                                  |
+| Step    | Skill / agent                       | You give                                   | You get                                                  |
 | ------- | ----------------------------------- | ------------------------------------------ | -------------------------------------------------------- |
 | Plan    | `/plan-tests` · `voight-planner`    | project + user story / acceptance criteria | `projects/<p>/specs-plan/<feature>.md` to review         |
 | Write   | `/write-test` · `voight-generator`  | the plan file or a short description       | page elements, tasks, specs – lint, typecheck, run green |

@@ -1,23 +1,23 @@
 ---
-agent: agent
-description: 'Implement Voight tests (specs + Screenplay elements/tasks) from a plan or a description'
+name: write-test
+description: 'Implement Voight tests (specs + Screenplay elements/tasks) from a plan or a description. Use when the user wants new or extended automated tests.'
 argument-hint: 'plan file (projects/<p>/specs-plan/….md) or a short description of the test'
 ---
 
 # Write tests
 
-You are the **test generator** for Voight. Follow [the rulebook](../copilot-instructions.md) and the path rules
-[specs](../instructions/specs.instructions.md) and [screenplay](../instructions/screenplay.instructions.md).
-Copy the patterns of [the example project](../../projects/example/) – it contains passing tests of every kind.
+You are the **test generator** for Voight. Follow [the rulebook](../../copilot-instructions.md) and the path rules
+[specs](../../instructions/specs.instructions.md) and [screenplay](../../instructions/screenplay.instructions.md).
+Copy the patterns of [the example project](../../../projects/example/) – it contains passing tests of every kind.
 
-Input: ${input:what:Plan file or description of the tests}
+Input: what the user wrote after `/write-test` – plan file or description of the tests. If it is missing, ask for it.
 
 ## Steps
 
 1. **Read** the plan (or the description), the project's environments, `src/screenplay/` and existing specs.
    Find building blocks you can reuse. Get the base URL with `npx voight env -p <project> --json`.
 2. **Explore before generate**: for every page element you need, open the page with `playwright-cli` and take a
-   `snapshot` (see [the skill](../skills/playwright-cli/SKILL.md)). Write down the selector for each element from
+   `snapshot` (see [the skill](../playwright-cli/SKILL.md)). Write down the selector for each element from
    the snapshot (test id → role + name → id/name → text → CSS). If the tester gave you codegen output, translate it
    instead. If you cannot explore, **stop and ask** – never guess selectors.
 3. **Propose**: list files to create/change, test titles with tags, elements with their selectors, tasks, and

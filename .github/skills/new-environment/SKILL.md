@@ -1,14 +1,14 @@
 ---
-agent: agent
-description: 'Add a new environment to a Voight project'
+name: new-environment
+description: 'Add a new environment to a Voight project. Use when the user wants to add a stage or environment to a test project.'
 argument-hint: 'project, environment name, base URL, roles'
 ---
 
 # New environment
 
-Follow [the rulebook](../copilot-instructions.md) and [the environment rules](../instructions/environments.instructions.md).
+Follow [the rulebook](../../copilot-instructions.md) and [the environment rules](../../instructions/environments.instructions.md).
 
-Input: ${input:env:Project, environment name, base URL (and API URL, roles)}
+Input: what the user wrote after `/new-environment` – project, environment name, base URL (and API URL, roles). If it is missing, ask for it.
 
 1. Ask for anything missing: project, name, `baseUrl`, `apiUrl`, roles, whether it is production.
 2. Run `npx voight new env <name> --base-url <url> -p <project>` and adjust the generated file.

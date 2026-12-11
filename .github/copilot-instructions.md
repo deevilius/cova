@@ -87,5 +87,6 @@ For anything bigger than a one-line fix:
 3. **Implement** in small steps, following the path-specific rules in `.github/instructions/`.
 4. **Verify** (MUST 10) and report what passed, what failed and what you did not check.
 
-Specialised workflows: `.github/prompts/` (`/plan-tests`, `/write-test`, `/fix-test`, `/review-tests`,
-`/new-environment`, `/explain-test`) and the custom agents in `.github/agents/`.
+Specialised workflows are agent skills in `.github/skills/` (`/plan-tests`, `/write-test`, `/fix-test`,
+`/review-tests`, `/new-environment`, `/explain-test`, `playwright-cli`). Load the matching skill when a request fits
+it, even if the user did not type the slash command. Custom agents with restricted tools are in `.github/agents/`.
