@@ -1,0 +1,141 @@
+import noHardcodedCredentials from '../rules/no-hardcoded-credentials.mjs';
+import noOnly from '../rules/no-only.mjs';
+import noPageInSpec from '../rules/no-page-in-spec.mjs';
+import noPlaywrightTestImport from '../rules/no-playwright-test-import.mjs';
+import noWaitForTimeout from '../rules/no-wait-for-timeout.mjs';
+import noXPath from '../rules/no-xpath.mjs';
+import requireTestTag from '../rules/require-test-tag.mjs';
+import plugin from '../index.mjs';
+import { ruleTester, SCREENPLAY, SPEC } from './rule-tester.mjs';
+import { describe, expect, it } from 'vitest';
+
+describe('plugin', () => {
+  it('exports all rules in the recommended config', () => {
+    expect(Object.keys(plugin.configs.recommended.rules)).toEqual(
+      Object.keys(plugin.rules).map((name) => `voight/${name}`),
+    );
+  });
+});
+
+ruleTester.run('no-playwright-test-import', noPlaywrightTestImport, {
+  valid: [
+    { code: "import { describe, it } from '@comdirect-qa/voight-core';", filename: SPEC },
+    { code: "import { defineConfig } from '@playwright/test';", filename: 'projects/example/playwright.config.ts' },
+    { code: "import { defineConfig } from '@playwright/test';", filename: 'C:\\dev\\voight\\projects\\x\\playwright.config.ts' },
+    { code: "import { chromium } from 'playwright';", filename: SPEC },
+  ],
+  invalid: [
+    { code: "import { test, expect } from '@playwright/test';", filename: SPEC, errors: [{ messageId: 'noImport' }] },
+    { code: "import type { Page } from '@playwright/test';", filename: SCREENPLAY, errors: [{ messageId: 'noImport' }] },
+    { code: "export { expect } from '@playwright/test';", filename: SCREENPLAY, errors: [{ messageId: 'noImport' }] },
+    { code: "const { test } = require('@playwright/test');", filename: SPEC, errors: [{ messageId: 'noImport' }] },
+    { code: "await import('@playwright/test');", filename: SPEC, errors: [{ messageId: 'noImport' }] },
+    { code: "import x from '@playwright/test/reporter';", filename: SPEC, errors: [{ messageId: 'noImport' }] },
+  ],
+});
+
+ruleTester.run('no-wait-for-timeout', noWaitForTimeout, {
+  valid: ['await actor.attemptsTo(Wait.until(LoginPage.submit(), isVisible()));', 'const waitForTimeoutMs = 3;'],
+  invalid: [
+    { code: 'await page.waitForTimeout(1000);', errors: [{ messageId: 'noWait' }] },
+    { code: "await frame['waitForTimeout'](500);", errors: [{ messageId: 'noWait' }] },
+    { code: 'await waitForTimeout(500);', errors: [{ messageId: 'noWait' }] },
+  ],
+});
+
+ruleTester.run('no-xpath', noXPath, {
+  valid: [
+    "By.css('[data-testid=\"login\"]')",
+    "By.role('button', { name: 'Anmelden' })",
+    "const url = 'https://www.comdirect.de/';",
+    "const cdn = '//cdn.example.com/lib.js';",
+    "const comment = 'a // b';",
+    "import x from './foo';",
+  ],
+  invalid: [
+    { code: "By.xpath('//button')", errors: [{ messageId: 'noXPath' }, { messageId: 'noXPath' }] },
+    { code: "By.xpath(selector)", errors: [{ messageId: 'noXPath' }] },
+    { code: "page.locator('xpath=//div[@id=\"x\"]')", errors: [{ messageId: 'noXPath' }] },
+    { code: "By.css('//div[@class=\"login\"]')", errors: [{ messageId: 'noXPath' }] },
+    { code: "const s = '(//li)[2]';", errors: [{ messageId: 'noXPath' }] },
+    { code: 'const s = `//td[text()="${name}"]`;', errors: [{ messageId: 'noXPath' }] },
+  ],
+});
+
+ruleTester.run('no-page-in-spec', noPageInSpec, {
+  valid: [
+    { code: "it('x', { tag: ['@smoke'] }, async ({ actor }) => {});", filename: SPEC },
+    { code: 'Ensure.that(Page.current().url().href, startsWith(Environment.url()));', filename: SPEC },
+    { code: "const go = async ({ page }) => page.goto('/');", filename: SCREENPLAY },
+    { code: "const go = ({ page }) => page.goto('/');", filename: 'projects/x/src/screenplay/spec/helper.ts' },
+    { code: 'const { pageSize } = options; paging.page;', filename: SPEC },
+  ],
+  invalid: [
+    {
+      code: "it('x', { tag: ['@smoke'] }, async ({ actor, page }) => { await page.goto('/'); });",
+      filename: SPEC,
+      errors: [{ messageId: 'noPage' }, { messageId: 'noPage' }],
+    },
+    { code: "const { page } = fixtures;", filename: SPEC, errors: [{ messageId: 'noPage' }] },
+    {
+      code: "it('x', {}, async ({ page: p }) => {});",
+      filename: 'C:\\dev\\voight\\projects\\x\\spec\\web\\a.spec.ts',
+      errors: [{ messageId: 'noPage' }],
+    },
+  ],
+});
+
+ruleTester.run('require-test-tag', requireTestTag, {
+  valid: [
+    { code: "it('a', { tag: ['@smoke'] }, async () => {});", filename: SPEC },
+    { code: "it('a', { tag: '@regression' }, async () => {});", filename: SPEC },
+    { code: "it('a', { tag: ['@custom', '@prod-safe'] }, async () => {});", filename: SPEC },
+    { code: "it('a', { tag: [Tags.smoke, Tags.prodSafe] }, async () => {});", filename: SPEC },
+    { code: "it.fixme('a', { tag: [Tags.regression, Tags.destructive] }, async () => {});", filename: SPEC },
+    { code: 'it(`a ${x}`, { tag: [\'@smoke\'] }, async () => {});', filename: SPEC },
+    { code: "it.fixme(); it.skip(browserName === 'webkit', 'kaputt');", filename: SPEC },
+    { code: "it('a', async () => {});", filename: SCREENPLAY },
+    { code: "it('a', { tag: ['@team'] }, async () => {});", filename: SPEC, options: [{ knownTags: ['@team'] }] },
+  ],
+  invalid: [
+    { code: "it('a', async () => {});", filename: SPEC, errors: [{ messageId: 'missingOptions' }] },
+    { code: "it.fixme('a', async () => {});", filename: SPEC, errors: [{ messageId: 'missingOptions' }] },
+    { code: "it('a', { timeout: 5000 }, async () => {});", filename: SPEC, errors: [{ messageId: 'missingTag' }] },
+    { code: "it('a', { tag: [] }, async () => {});", filename: SPEC, errors: [{ messageId: 'noKnownTag' }] },
+    { code: "it('a', { tag: ['@smok'] }, async () => {});", filename: SPEC, errors: [{ messageId: 'noKnownTag' }] },
+    { code: "it('a', { tag: myTags }, async () => {});", filename: SPEC, errors: [{ messageId: 'noKnownTag' }] },
+  ],
+});
+
+ruleTester.run('no-hardcoded-credentials', noHardcodedCredentials, {
+  valid: [
+    "const c = { password: secret('PROD_ADMIN_PASSWORD') };",
+    "const c = { password: plaintext('password123', { reason: 'öffentliche Demo-Zugangsdaten' }) };",
+    "const c = { username: 'admin', password: Environment.password('admin') };",
+    "const c = { password: LoginPage.password() };",
+    "const c = { password: '' };",
+    "const c = { token: `Bearer ${token}` };",
+    "notes().set('authToken', value);",
+    "type T = { token: string };",
+    "const c = { secret: secret('API_SECRET') };",
+  ],
+  invalid: [
+    { code: "const c = { password: 'geheim' };", errors: [{ messageId: 'hardcoded', data: { name: 'password', envName: 'PASSWORD' } }] },
+    { code: "const c = { apiKey: 'abc' };", errors: [{ messageId: 'hardcoded', data: { name: 'apiKey', envName: 'API_KEY' } }] },
+    { code: "const c = { 'client_secret': 'abc' };", errors: [{ messageId: 'hardcoded' }] },
+    { code: 'const c = { token: `abc` };', errors: [{ messageId: 'hardcoded' }] },
+    { code: "const password = 'geheim';", errors: [{ messageId: 'hardcoded' }] },
+    { code: "options.secret = 'abc';", errors: [{ messageId: 'hardcoded' }] },
+    { code: "class Login { password = 'geheim'; }", errors: [{ messageId: 'hardcoded' }] },
+  ],
+});
+
+ruleTester.run('no-only', noOnly, {
+  valid: ["it('a', async () => {});", "describe('a', () => {});", 'const only = list.only;'],
+  invalid: [
+    { code: "it.only('a', async () => {});", errors: [{ messageId: 'noOnly', data: { call: 'it.only' } }] },
+    { code: "describe.only('a', () => {});", errors: [{ messageId: 'noOnly' }] },
+    { code: "describe.serial.only('a', () => {});", errors: [{ messageId: 'noOnly' }] },
+    { code: "test.only('a', async () => {});", errors: [{ messageId: 'noOnly' }] },
+  ],
+});

@@ -15,3 +15,12 @@ npm run docs                         # documentation with live reload
 - Add or update guides in `docs/guide/` when behaviour changes.
 - **No real customer data, no credentials, no internal addresses in the repository** – credentials only via
   `secret()` and `.env.<stage>` (git-ignored) or Jenkins credentials.
+
+## AI assistant rules
+
+The rules for GitHub Copilot live in `.github/` (see [docs/guide/ai-assistant.md](docs/guide/ai-assistant.md)).
+When you change a convention, change these together so they stay in sync:
+
+- the rulebook `.github/copilot-instructions.md` and the matching `.github/instructions/*.instructions.md`
+- the ESLint rule that enforces it (if it can be checked mechanically)
+- the reference code in `projects/example` or `projects/saucedemo`

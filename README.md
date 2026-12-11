@@ -34,8 +34,16 @@ npm run docs             # documentation at http://localhost:5173
 | [`projects/comdirect-api`](projects/comdirect-api) | tests of the comdirect API (skeleton)                           |
 | [`projects/protrader`](projects/protrader)         | tests of Protrader (skeleton)                                   |
 | [`projects/example`](projects/example)             | reference project against public demo sites                     |
+| [`projects/saucedemo`](projects/saucedemo)         | worked example of the AI (Copilot) workflow                     |
+| [`.github`](.github)                               | GitHub Copilot rulebook, prompts, agents and skills             |
 | [`docs`](docs)                                     | documentation site (VitePress + TypeDoc API reference)          |
 | `Jenkinsfile`, `Jenkinsfile.release`               | Jenkins pipelines                                               |
+
+## AI assistant
+
+GitHub Copilot (VS Code and IntelliJ) follows the Voight rulebook in [`.github/`](.github/copilot-instructions.md) and
+offers guided workflows: `/plan-tests`, `/write-test`, `/fix-test`, `/review-tests`. No MCP – pages are explored with
+`playwright-cli`. See [AI assistant](docs/guide/ai-assistant.md).
 
 ## Moving to the work PC
 

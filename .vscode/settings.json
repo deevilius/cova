@@ -1,0 +1,11 @@
+{
+  // GitHub Copilot agent: run these terminal commands without asking (VS Code checks every sub-command of a
+  // command line separately; anything not listed here still needs a click). Only exploration with playwright-cli
+  // (read / navigate / close) and the read-only Voight overviews. Deliberately NOT auto-approved: eval, run-code,
+  // fill, type, upload, drop, state-load/-save, cookie-*/localstorage-*/sessionstorage-* changes, route, install*, voight run.
+  // If your VS Code ignores workspace rules, copy this block into your User settings.
+  "chat.tools.terminal.autoApprove": {
+    "/^npx (--no-install )?playwright-cli (--raw |--json |-s=[\\w-]+ )*(--help|--version|open|goto|go-back|go-forward|reload|snapshot|find|generate-locator|click|dblclick|hover|press|select|check|uncheck|dialog-accept|dialog-dismiss|resize|tab-list|tab-new|tab-select|tab-close|screenshot|console|requests|request|list|close|close-all)\\b/": true,
+    "/^npx (voight|vk) (env|list)\\b/": true
+  }
+}

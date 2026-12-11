@@ -1,0 +1,44 @@
+---
+applyTo: 'projects/**/spec/**/*.ts'
+description: 'How to write Voight specs (test files)'
+---
+
+# Specs
+
+A spec is a readable list of business steps. Everything technical lives in `src/screenplay/`.
+
+```ts
+import { Ensure, equals } from '@serenity-js/assertions';
+import { describe, it } from '@comdirect-qa/voight-core';
+
+import { AddTodos, StartWithAnEmptyList, TodoList } from '../../src/screenplay/todos';
+
+describe('Todo list (web)', () => {
+  it('lets the user record new todos', { tag: ['@smoke'] }, async ({ actor }) => {
+    await actor.attemptsTo(
+      StartWithAnEmptyList(),
+      AddTodos('Write the test strategy', 'Automate the smoke tests'),
+      Ensure.that(TodoList.itemTitles(), equals(['Write the test strategy', 'Automate the smoke tests'])),
+    );
+  });
+});
+```
+
+Reference specs: `projects/example/spec/web/todos.spec.ts`, `spec/api/bookings.spec.ts`,
+`spec/hybrid/bookings-to-todos.spec.ts`, `spec/db/orders.spec.ts`, `spec/web/accessibility.spec.ts`.
+
+## Rules
+
+- File: `spec/<web|api|hybrid|db>/<kebab-name>.spec.ts`. `web` and `hybrid` run in browsers, `api` and `db`
+  without a browser. New files: `npx voight new spec <web|api|hybrid|db|a11y> <name> -p <project>`.
+- Imports: test functions from `@comdirect-qa/voight-core`, assertions from `@serenity-js/assertions`, project
+  building blocks from `../../src/screenplay/<capability>` (the barrel, not single files).
+- One `describe` per feature, titled with the feature name. `it` titles describe behaviour from the user's view.
+- Tags on every `it` (`{ tag: ['@smoke'] }`, comdirect: `{ tag: [Tags.smoke] }`). Data-changing tests also get
+  `@destructive`. Only read-only tests with dedicated test customers get `@prod-safe`.
+- The test body is `await actor.attemptsTo(...)` with tasks and `Ensure.that(...)`. Use `actorCalled('Name')`
+  for a second actor. No `page`, no selectors, no loops or `if` logic in specs.
+- Assert the outcome the user cares about (texts, counts, status codes, schema) – not implementation details.
+- Not finished or blocked by a known bug: `it.fixme('…', { tag: [...] }, async ({ actor }) => { … })` plus a
+  comment with the reason. Never `it.only`, never `it.skip` without a reason.
+- Preconditions that are not under test: set them up via API, storage or database (see `spec/hybrid`).

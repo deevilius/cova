@@ -1,0 +1,91 @@
+# Voight – rules for AI assistants
+
+Voight is a test automation framework: **Serenity/JS Screenplay on top of Playwright Test**, in an npm-workspace
+monorepo. Most people asking you for help are **testers, not developers**. Explain briefly, write simple code,
+follow the rules below exactly, and reuse what exists instead of inventing new abstractions.
+
+Answer in the language the user writes in (usually German). Code, identifiers, test titles and comments stay English.
+
+## Repository map
+
+| Path                                    | What it is                                                                        |
+| --------------------------------------- | --------------------------------------------------------------------------------- |
+| `packages/core`                         | `@comdirect-qa/voight-core` – fixtures, config, environments, Screenplay blocks   |
+| `packages/comdirect`                    | `@comdirect-qa/voight-comdirect` – `Tags`, roles, stages, comdirect helpers       |
+| `packages/cli`                          | `voight` / `vk` CLI                                                               |
+| `projects/<name>`                       | one test project per application                                                  |
+| `projects/<name>/environments/`         | `defineEnvironment(...)` per environment, `index.ts` lists them (first = default) |
+| `projects/<name>/spec/<kind>/`          | specs; the folder (`web`, `api`, `hybrid`, `db`) decides how they run             |
+| `projects/<name>/src/screenplay/<cap>/` | page elements, tasks, questions and data of one business capability               |
+| `projects/example`                      | **the reference** – real, passing examples of every kind of test                  |
+| `docs/guide/`                           | user guide (`writing-tests.md`, `web.md`, `api.md`, `environments.md`, …)         |
+
+## MUST
+
+1. **Imports**: `describe`, `it`, `test`, `beforeEach`, … come from `@comdirect-qa/voight-core`, never from
+   `@playwright/test`. Assertions are `Ensure.that(...)` with matchers from `@serenity-js/assertions`.
+2. **Test shape**: `it('<behaviour in plain English>', { tag: [...] }, async ({ actor }) => { await actor.attemptsTo(...) })`.
+   Every test has at least one tag: `@smoke`, `@regression`, `@destructive`, `@a11y`, `@prod-safe`
+   (comdirect projects use `Tags.*` from `@comdirect-qa/voight-comdirect`). Tags go on `it`, not on `describe`.
+3. **Spec location**: `projects/<p>/spec/<web|api|hybrid|db>/<kebab-name>.spec.ts`. Accessibility specs live in `web/`.
+4. **UI access only through Screenplay**: page elements are `PageElement`/`PageElements` factories in
+   `src/screenplay/<capability>/<Name>.ts`, actions are `Task.where('#actor …', …)` factories in `tasks.ts`, exported
+   through `index.ts`. Specs read like a list of business steps – no selectors, no `page.` calls in specs.
+5. **Selectors**, in this order: test id `By.css('[data-testid="…"]')` (or the app's own test attribute, e.g.
+   `data-test`) → `By.role('button', { name: '…' })` → `By.id` / `name` attribute → visible text
+   (`By.cssContainingText`) → other CSS. **Never XPath.** Every element has `.describedAs('…')` in plain words.
+6. **Selectors come from the real page.** Before you create or change a page element, explore the page with
+   `playwright-cli` (see `.github/skills/playwright-cli/SKILL.md`) or use a snapshot / codegen output the user gave
+   you. Never guess selectors. If you cannot explore, stop and ask.
+7. **Reuse building blocks first**: `NavigateTo.homePage()` / `.path()`, `LogIn.as(role).using({...})`,
+   `DismissIfPresent`, `WaitForNetworkIdle`, `Environment.url/username/password/feature/variable`,
+   `Authenticate`, `matchesSchema`, `ExecuteQuery`, `ExecuteStatement`, `InTransaction`, `EnsureAccessible`,
+   `Accessibility`, `testData`, `Builder`, `uniqueId`, `ManageCleanup`, `SetLocalStorageItem`.
+   Look in `projects/example` and existing `src/screenplay/` folders before writing something new.
+8. **Secrets**: credentials only via `secret('UPPER_SNAKE')` in the environment and a git-ignored `.env.<env>`.
+   A literal password is only allowed for public demo apps, as `plaintext(value, { reason: '…' })`.
+   Tests read credentials with `Environment.username(role)` / `Environment.password(role)`.
+9. **Data**: generate test data with `testData` / `Builder` / `uniqueId`; clean up what you create
+   (`ManageCleanup`, `InTransaction`). Tests that change data are tagged `@destructive`.
+10. **Verify before you say “done”** (run in the terminal, from the repo root):
+    - `npm run lint`
+    - `npm run typecheck`
+    - `npx voight run -p <project> --no-interactive -- <path/to/file.spec.ts>`
+      Report the actual result. A red test is not done.
+
+## SHOULD
+
+- Keep tests independent: each test starts from a known state (`NavigateTo…`, API set-up) and needs no other test.
+- Prefer API or storage set-up for preconditions (`spec/hybrid`), the UI only for what is being tested.
+- One behaviour per test; the title says what the user can do, not how (`lets a customer add items to the cart`).
+- Add a short TSDoc comment to every exported element, task and question.
+- Small steps: one capability or one spec at a time, then verify.
+- Style: Prettier (single quotes, width 110, trailing commas); run `npm run format` if unsure.
+
+## WON'T
+
+- Never import from `@playwright/test` in projects, never use `page.waitForTimeout`, `test.only`/`it.only`, XPath.
+- Never weaken an assertion, raise a timeout or add a retry just to make a red test green. If the application is
+  wrong, keep the assertion and mark the test `it.fixme(...)` with a comment explaining the suspected bug.
+- Never invent URLs, users, test data or selectors. Base URLs come from the environment
+  (`npx voight env -p <project> --json`).
+- Never type passwords or other secrets from `.env` files into `playwright-cli` or the chat. For pages behind a
+  login, ask the user to log in themselves in the opened browser (public demo logins are fine).
+- Never commit real customer data, internal hostnames or credentials. Never commit or push unless asked.
+- Never change `packages/*` when a project-level change is enough. Framework changes need a changeset
+  (`npm run changeset`) and unit tests.
+- Never use Playwright MCP or any other MCP browser – it is not allowed here. Use `playwright-cli`.
+
+## Way of working
+
+For anything bigger than a one-line fix:
+
+1. **Explore**: read the relevant `spec/`, `src/screenplay/` and environment files; explore the page with
+   `playwright-cli` if UI is involved.
+2. **Propose** before writing code: the files you will create or change, the tests (title + tags), the elements
+   and tasks, plus `Confidence: <1-10>` and `Open questions`. Below 5: stop and ask.
+3. **Implement** in small steps, following the path-specific rules in `.github/instructions/`.
+4. **Verify** (MUST 10) and report what passed, what failed and what you did not check.
+
+Specialised workflows: `.github/prompts/` (`/plan-tests`, `/write-test`, `/fix-test`, `/review-tests`,
+`/new-environment`, `/explain-test`) and the custom agents in `.github/agents/`.

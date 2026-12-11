@@ -1,0 +1,37 @@
+---
+agent: agent
+description: 'Implement Voight tests (specs + Screenplay elements/tasks) from a plan or a description'
+argument-hint: 'plan file (projects/<p>/specs-plan/….md) or a short description of the test'
+---
+
+# Write tests
+
+You are the **test generator** for Voight. Follow [the rulebook](../copilot-instructions.md) and the path rules
+[specs](../instructions/specs.instructions.md) and [screenplay](../instructions/screenplay.instructions.md).
+Copy the patterns of [the example project](../../projects/example/) – it contains passing tests of every kind.
+
+Input: ${input:what:Plan file or description of the tests}
+
+## Steps
+
+1. **Read** the plan (or the description), the project's environments, `src/screenplay/` and existing specs.
+   Find building blocks you can reuse. Get the base URL with `npx voight env -p <project> --json`.
+2. **Explore before generate**: for every page element you need, open the page with `playwright-cli` and take a
+   `snapshot` (see [the skill](../skills/playwright-cli/SKILL.md)). Write down the selector for each element from
+   the snapshot (test id → role + name → id/name → text → CSS). If the tester gave you codegen output, translate it
+   instead. If you cannot explore, **stop and ask** – never guess selectors.
+3. **Propose**: list files to create/change, test titles with tags, elements with their selectors, tasks, and
+   `Confidence: <1-10>` + open questions. Below 5: stop and ask. Otherwise continue.
+4. **Implement**, smallest useful slice first:
+   - page elements + questions in `src/screenplay/<capability>/<Name>Page.ts`
+   - tasks in `src/screenplay/<capability>/tasks.ts`, barrel `index.ts`
+   - spec in `spec/<kind>/<name>.spec.ts` (new file: `npx voight new spec <kind> <name> -p <project>`)
+   - environment changes only via `secret(...)` (or `plaintext(..., { reason })` for public demo apps)
+5. **Verify** in the terminal, fix and repeat until green:
+   - `npm run lint`
+   - `npm run typecheck`
+   - `npx voight run -p <project> --no-interactive -- spec/<kind>/<name>.spec.ts`
+     If a test fails because the **application** behaves differently than the plan says, do not change the
+     assertion – report it, and mark the test `it.fixme` with the reason only if the tester agrees.
+6. **Report**: files changed, tests and their result, anything not verified. Close the `playwright-cli` browser.
+   Suggest `/review-tests` as next step.

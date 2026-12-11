@@ -4,6 +4,7 @@ import { parseArgs } from 'node:util';
 import { codegen, debug, ui } from './commands/debug';
 import { commands, complete, completionScript, fileContext, writeTagsCache } from './commands/completion';
 import { doctor } from './commands/doctor';
+import { printEnvironments, projectEnvironments } from './commands/env';
 import { init } from './commands/init';
 import { overviewJson, printOverview, projectOverview, tagCounts } from './commands/list';
 import { newEnvironment } from './commands/newEnvironment';
@@ -33,6 +34,7 @@ ${bold('Run & debug')}
 
 ${bold('Overview & setup')}
   ${c('list')}       ${dim('[--tests] [--json]')}                                     projects, stages, browsers, tags, tests
+  ${c('env')}        ${dim('[--env <stages>] [--json]')}                              base URL, API URL, roles, tag filters (no secrets)
   ${c('doctor')}     ${dim('[--env <stages>] [--setup]')}                             check stages, secrets, placeholders (and the machine)
 
 ${bold('Create')}
@@ -56,6 +58,7 @@ ${bold('Examples')}
   ${dim('$')} vk run -p all --env abn --browsers chromium
   ${dim('$')} vk debug spec/web/home.spec.ts:7 --env int
   ${dim('$')} vk list -p comdirect-web --tests
+  ${dim('$')} vk env -p saucedemo --env test --json
   ${dim('$')} vk doctor --setup
   ${dim('$')} npx vk completion powershell | Out-String | Invoke-Expression
 `;
@@ -240,6 +243,19 @@ export async function main(argv: string[]): Promise<number> {
         console.log(JSON.stringify(overviews.map(overviewJson), null, 2));
       } else {
         overviews.forEach((overview) => printOverview(overview, { tests: values.tests }));
+      }
+      return 0;
+    }
+
+    case 'env': {
+      const selected = await projects(true, { all: true });
+      const summaries = (
+        await Promise.all(selected.map((current) => projectEnvironments(current, values.env)))
+      ).flat();
+      if (values.json) {
+        console.log(JSON.stringify(summaries, null, 2));
+      } else {
+        printEnvironments(summaries);
       }
       return 0;
     }

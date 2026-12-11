@@ -1,0 +1,14 @@
+{
+  "browser": {
+    "browserName": "chromium",
+    "launchOptions": {
+      "headless": false
+    },
+    "contextOptions": {
+      "viewport": { "width": 1280, "height": 800 }
+    }
+  },
+  "outputDir": "target/playwright-cli",
+  "testIdAttribute": "data-testid",
+  "console": { "level": "warning" }
+}
