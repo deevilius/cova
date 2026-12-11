@@ -1,19 +1,21 @@
 import type { CollectsArtifacts } from '@serenity-js/core';
 import { JSONData, Name } from '@serenity-js/core/model';
 
+import { createRedactor } from '../../../reporting/redact';
 import type { OracleBinds } from './OracleDriver';
 import type { OracleQueryResult } from './QueryOracleDatabase';
 
 const MAX_REPORTED_ROWS = 20;
-const SENSITIVE_BIND = /pass|pwd|secret|token|key/i;
 
+// the report-wide sensitive keys (passwords, PINs, TANs, tokens, …) plus typical PL/SQL bind names (p_pwd, p_key)
+const redactBinds = createRedactor({ keys: [/pass/i, /pwd/i, /key$/i] });
+
+/** Masks binds with sensitive names, e.g. `:password`, `:p_pin`, `:apiToken`. Positional binds are kept. */
 export function maskBinds(binds: OracleBinds): unknown {
   if (Array.isArray(binds)) {
     return binds;
   }
-  return Object.fromEntries(
-    Object.entries(binds).map(([name, value]) => [name, SENSITIVE_BIND.test(name) ? '***' : value]),
-  );
+  return redactBinds(binds);
 }
 
 /** Attaches the statement, its (masked) binds and a truncated result to the Serenity/JS report. */

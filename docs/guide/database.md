@@ -26,11 +26,11 @@ defineEnvironment({
 });
 ```
 
-| Option                | Default | Description                                                      |
-| --------------------- | ------- | ---------------------------------------------------------------- |
-| `poolMin` / `poolMax` | 0 / 4   | connection pool size per Playwright worker                       |
-| `readOnly`            | `false` | only `SELECT`/`WITH` allowed, no commits – use it for production |
-| `callTimeout`         | 30000   | statement timeout in ms                                          |
+| Option                | Default | Description                                                                                                                  |
+| --------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `poolMin` / `poolMax` | 0 / 4   | connection pool size per Playwright worker                                                                                   |
+| `readOnly`            | `false` | only `SELECT`/`WITH` (no `FOR UPDATE`, no PL/SQL in `WITH`), `SET TRANSACTION READ ONLY`, no commits – use it for production |
+| `callTimeout`         | 30000   | statement timeout in ms                                                                                                      |
 
 ## Queries and statements
 
@@ -77,7 +77,7 @@ Use `.andCommit()` to commit instead, and `InTransaction.on('alias')` for other 
 
 ## Reports
 
-Every statement is attached to the report: SQL, bind variables (values of binds named like `password`, `token`,
+Every statement is attached to the report: SQL, bind variables (values of binds named like `password`, `pin`, `tan`, `token`,
 `secret` or `key` are masked), duration and the first 20 rows.
 
 ## Skipping when no database is available

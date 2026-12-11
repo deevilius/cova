@@ -26,7 +26,8 @@ export class SetLocalStorageItem {
 
 export class AddCookie {
   static with(cookie: Answerable<CookieData>): Interaction {
-    return Interaction.where(d`#actor adds cookie ${cookie}`, async (actor) => {
+    // the description never includes the cookie: its value is typically a session id or token
+    return Interaction.where(`#actor adds a cookie`, async (actor) => {
       const page = await actor.answer(Page.current());
       await page.setCookie(await actor.answer(cookie));
     });

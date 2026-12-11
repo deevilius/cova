@@ -53,6 +53,7 @@ export const environments = [local, staging, prod];
 export default defineEnvironment({
   name: 'prod',
   baseUrl: 'https://www.example.com/',
+  production: true, // requires onlyTags, makes all databases read-only
   onlyTags: ['@prod-safe'], // only tests explicitly marked as safe for production
   excludeTags: ['@destructive'], // never tests that change data – wins over onlyTags
 });
@@ -60,7 +61,11 @@ export default defineEnvironment({
 
 Both are applied as `grep`/`grepInvert` of the Playwright projects **and** checked again by an automatic fixture
 before each test, so `--grep` on the command line cannot bypass them: a test that is not allowed is skipped with the
-reason. For comdirect projects, `comdirectEnvironment({ stage: 'prod', ... })` sets both – see [comdirect](./comdirect).
+reason.
+
+`production: true` makes the guard rails mandatory: the definition fails validation without `onlyTags`, and every
+database of the environment is read-only, whatever its own `readOnly` setting. For comdirect projects,
+`comdirectEnvironment({ stage: 'prod', ... })` sets all of this – see [comdirect](./comdirect).
 
 ## Validation
 
@@ -80,6 +85,19 @@ Values come from, in this order:
 
 `.env*` files are git-ignored; `.env.example` documents the names. `secret('NAME', { optional: true })` resolves to
 `undefined` instead of failing. `voight doctor` lists every secret of every environment and whether it is set.
+
+Passwords (`credentials.*.password`, `databases.*.password`) **must** be secrets – a plain string fails validation.
+For a value that is public anyway, e.g. the documented password of a demo application, opt out explicitly and give a
+reason; `voight doctor` warns about every such value, and it is redacted in the report like a secret:
+
+```ts
+credentials: {
+  admin: {
+    username: 'admin',
+    password: plaintext('password123', { reason: 'publicly documented demo credentials' }),
+  },
+},
+```
 
 ## Selecting environments and browsers
 
@@ -107,7 +125,7 @@ Available browsers: `chromium`, `firefox`, `webkit`, `mobile-chrome`, `mobile-sa
 | `name`          | –                        | lowercase id, used in project names                                 |
 | `baseUrl`       | –                        | URL of the web application                                          |
 | `apiUrl`        | `baseUrl`                | URL of the API                                                      |
-| `credentials`   | `{}`                     | named roles with `username` and `password`                          |
+| `credentials`   | `{}`                     | named roles with `username` and `password` (a `secret(…)`)          |
 | `databases`     | `{}`                     | Oracle databases by alias, see [Oracle database](./database)        |
 | `headers`       | `{}`                     | extra HTTP headers for browser and API client                       |
 | `timeouts`      | Playwright defaults      | `test`, `expect`, `action`, `navigation` in ms                      |
@@ -117,3 +135,4 @@ Available browsers: `chromium`, `firefox`, `webkit`, `mobile-chrome`, `mobile-sa
 | `features`      | `{}`                     | feature flags, read with `Environment.feature(name)`                |
 | `accessibility` | WCAG 2.1 AA, all impacts | defaults for [accessibility checks](./accessibility)                |
 | `vars`          | `{}`                     | any project-specific values, read with `Environment.variable(name)` |
+| `production`    | `false`                  | mandatory `onlyTags`, all databases read-only                       |

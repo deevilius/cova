@@ -59,8 +59,20 @@ export function createRedactor(options: RedactionOptions = {}): Redactor {
     for (const value of values) {
       result = result.split(value).join(REDACTED);
     }
-    return redactEmbedded(result);
+    return redactPatterns(redactEmbedded(result));
   };
+
+  // credentials recognisable by their shape, wherever they appear in free text – e.g. tokens
+  // obtained at runtime (OAuth2) that are not among the configured secret values
+  const redactPatterns = (text: string): string =>
+    text
+      .replace(AUTH_SCHEME, (_, scheme: string) => `${scheme} ${REDACTED}`)
+      .replace(JWT, REDACTED)
+      .replace(NAME_VALUE_PAIR, (match, prefix: string, name: string, value: string) =>
+        value !== '' && value !== REDACTED && isSensitiveKey(safeDecode(name))
+          ? `${prefix}${name}=${REDACTED}`
+          : match,
+      );
 
   // JSON or form bodies and header blocks stored as strings, e.g. in HTTP request/response artifacts
   const redactEmbedded = (text: string): string => {
@@ -80,7 +92,7 @@ export function createRedactor(options: RedactionOptions = {}): Redactor {
         .split('&')
         .map((pair) => {
           const [name] = pair.split('=', 1);
-          return isSensitiveKey(decodeURIComponent(name)) ? `${name}=${REDACTED}` : pair;
+          return isSensitiveKey(safeDecode(name)) ? `${name}=${REDACTED}` : pair;
         })
         .join('&');
     }
@@ -105,9 +117,13 @@ export function createRedactor(options: RedactionOptions = {}): Redactor {
       return Object.fromEntries(
         Object.entries(value).map(([key, item]) => [
           key,
-          isSensitiveKey(key) && (typeof item === 'string' || typeof item === 'number')
-            ? REDACTED
-            : redact(item),
+          !isSensitiveKey(key)
+            ? redact(item)
+            : isPrimitive(item)
+              ? REDACTED
+              : Array.isArray(item) && item.every(isPrimitive)
+                ? item.map(() => REDACTED) // e.g. several Set-Cookie headers
+                : redact(item),
         ]),
       );
     }
@@ -115,4 +131,25 @@ export function createRedactor(options: RedactionOptions = {}): Redactor {
   };
 
   return redact;
+}
+
+/** `Bearer <token>`, `Basic <credentials>` and similar authorization schemes. */
+const AUTH_SCHEME = /\b(Bearer|Basic|Digest|Negotiate|Token)\s+(?!\*\*\*)[A-Za-z0-9\-._~+/]+=*/g;
+
+/** JSON Web Tokens (header.payload.signature, base64url-encoded). */
+const JWT = /\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]*/g;
+
+/** `name=value` pairs in URLs, query strings and log lines, e.g. `?access_token=…&password=…`. */
+const NAME_VALUE_PAIR = /(^|[?&;\s])([^\s=&?#;"']+)=([^&#\s;"']*)/g;
+
+function isPrimitive(value: unknown): value is string | number | boolean {
+  return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean';
+}
+
+function safeDecode(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
 }

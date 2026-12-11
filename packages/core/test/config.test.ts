@@ -3,9 +3,11 @@ import { describe, expect, it } from 'vitest';
 import {
   defineEnvironment,
   InvalidEnvironmentError,
+  listPlaintextValues,
   listSecrets,
   tagRestriction,
   MissingSecretError,
+  plaintext,
   resolveEnvironment,
   secret,
   selectEnvironments,
@@ -159,5 +161,79 @@ describe('tagRestriction', () => {
 
   it('allows everything without restrictions', () => {
     expect(tagRestriction(['@anything'], { name: 'int', onlyTags: [], excludeTags: [] })).toBeUndefined();
+  });
+});
+
+describe('plaintext passwords', () => {
+  const base = { name: 'demo', baseUrl: 'https://demo.example.com' };
+
+  it('rejects passwords that are not secrets', () => {
+    expect(() =>
+      defineEnvironment({
+        ...base,
+        credentials: { admin: { username: 'admin', password: 'password123' as never } },
+      }),
+    ).toThrowError(/Must be secret[\s\S]*credentials\.admin\.password/);
+    expect(() =>
+      defineEnvironment({
+        ...base,
+        databases: { main: { connectString: 'db:1521/X', user: 'u', password: 'p' as never } },
+      }),
+    ).toThrowError(InvalidEnvironmentError);
+  });
+
+  it('accepts explicit plaintext values with a reason and resolves them', () => {
+    const environment = defineEnvironment({
+      ...base,
+      credentials: {
+        admin: { username: 'admin', password: plaintext('password123', { reason: 'public demo' }) },
+      },
+    });
+    expect(resolveEnvironment(environment, {}).credentials.admin?.password).toBe('password123');
+    expect(listSecrets(environment)).toEqual([]);
+    expect(listPlaintextValues(environment)).toEqual([
+      { path: 'credentials.admin.password', value: 'password123', reason: 'public demo' },
+    ]);
+  });
+
+  it('requires a reason for plaintext values', () => {
+    expect(() =>
+      defineEnvironment({
+        ...base,
+        credentials: { admin: { username: 'admin', password: plaintext('pw', { reason: '' }) } },
+      }),
+    ).toThrowError(InvalidEnvironmentError);
+  });
+});
+
+describe('production environments', () => {
+  const database = { connectString: 'db:1521/X', user: 'u', password: secret('PROD_DB_PASSWORD') };
+
+  it('require an allowlist of tags', () => {
+    expect(() =>
+      defineEnvironment({ name: 'live', baseUrl: 'https://example.com', production: true }),
+    ).toThrowError(/Production environments must restrict[\s\S]*onlyTags/);
+  });
+
+  it('make all databases read-only', () => {
+    const environment = defineEnvironment({
+      name: 'live',
+      baseUrl: 'https://example.com',
+      production: true,
+      onlyTags: ['@prod-safe'],
+      databases: { main: { ...database, readOnly: false }, reporting: database },
+    });
+    expect(environment.databases.main?.readOnly).toBe(true);
+    expect(environment.databases.reporting?.readOnly).toBe(true);
+  });
+
+  it('leave other environments alone', () => {
+    const environment = defineEnvironment({
+      name: 'int',
+      baseUrl: 'https://example.com',
+      databases: { main: database },
+    });
+    expect(environment.production).toBe(false);
+    expect(environment.databases.main?.readOnly).toBe(false);
   });
 });

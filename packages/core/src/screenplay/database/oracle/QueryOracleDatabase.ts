@@ -24,7 +24,21 @@ export class ReadOnlyDatabaseError extends Error {
   }
 }
 
-const READ_ONLY_STATEMENT = /^\s*(select|with)\b/i;
+const LEADING_COMMENTS = /^(?:\s*(?:--[^\n]*(?:\n|$)|\/\*[\s\S]*?\*\/))*\s*/;
+
+/**
+ * Whether a statement may run on a read-only database: a plain SELECT or WITH query, without
+ * row locks (`FOR UPDATE`) and without PL/SQL declared in the WITH clause (which could write data
+ * via autonomous transactions). Databases are additionally switched to `SET TRANSACTION READ ONLY`.
+ */
+export function isReadOnlyStatement(sql: string): boolean {
+  const statement = sql.replace(LEADING_COMMENTS, '');
+  return (
+    /^(select|with)\b/i.test(statement) &&
+    !/^with\s+(function|procedure)\b/i.test(statement) &&
+    !/\bfor\s+update\b/i.test(statement)
+  );
+}
 
 /**
  * Serenity/JS Ability enabling an actor to query one or more Oracle databases.
@@ -75,7 +89,7 @@ export class QueryOracleDatabase extends Ability implements Discardable {
     binds: OracleBinds = {},
     alias: string = DEFAULT_DATABASE_ALIAS,
   ): Promise<OracleQueryResult> {
-    if (this.isReadOnly(alias) && !READ_ONLY_STATEMENT.test(sql)) {
+    if (this.isReadOnly(alias) && !isReadOnlyStatement(sql)) {
       throw new ReadOnlyDatabaseError(alias, sql);
     }
     return this.run(sql, binds, alias, false);
@@ -175,6 +189,15 @@ export class QueryOracleDatabase extends Ability implements Discardable {
     const config = this.pools.config(alias);
     const connection = await (await this.pools.pool(alias)).getConnection();
     connection.callTimeout = config.callTimeout;
+    if (config.readOnly) {
+      // enforced by the database as well: no DML, no row locks – whatever the statement check lets through
+      try {
+        await connection.execute('SET TRANSACTION READ ONLY', [], {});
+      } catch (error) {
+        await connection.close();
+        throw error;
+      }
+    }
     return connection;
   }
 

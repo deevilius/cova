@@ -1,4 +1,9 @@
-import { type EnvironmentDefinition, listSecrets, selectEnvironments } from '@comdirect-qa/voight-core';
+import {
+  type EnvironmentDefinition,
+  listPlaintextValues,
+  listSecrets,
+  selectEnvironments,
+} from '@comdirect-qa/voight-core';
 
 import { bold, CliError, dim, fail, ok, warn } from '../output';
 import { box, heading, style, symbols } from '../ui/theme';
@@ -72,6 +77,9 @@ export async function doctor(
         ([alias, database]) =>
           ['db', `${alias}${database.readOnly ? ' (read-only)' : ''}`] as [string, string],
       ),
+      ...(environment.production
+        ? [['guard', 'production (read-only databases, onlyTags required)'] as [string, string]]
+        : []),
       ...(environment.onlyTags.length > 0
         ? [['only', environment.onlyTags.join(', ')] as [string, string]]
         : []),
@@ -86,6 +94,11 @@ export async function doctor(
     for (const placeholder of findPlaceholders(environment)) {
       fail(`${placeholder} is a placeholder – replace it with the real address`, 4);
       problems++;
+    }
+
+    for (const usage of listPlaintextValues(environment)) {
+      warn(`${usage.path} is stored in plain text ${dim(`(${usage.reason})`)}`, 4);
+      warnings++;
     }
 
     const secrets = listSecrets(environment);

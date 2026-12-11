@@ -1,11 +1,12 @@
 import { z } from 'zod';
 
-import { stringOrSecret } from './secrets';
+import { secretOnly, stringOrSecret } from './secrets';
 
 export const credentialsSchema = z
   .object({
     username: stringOrSecret,
-    password: stringOrSecret,
+    /** Always `secret(…)`; `plaintext(…, { reason })` only for public demo credentials. */
+    password: secretOnly,
   })
   .strict();
 
@@ -14,7 +15,7 @@ export const oracleDatabaseSchema = z
     /** Easy Connect string (`host:port/service`) or TNS alias. */
     connectString: stringOrSecret,
     user: stringOrSecret,
-    password: stringOrSecret,
+    password: secretOnly,
     poolMin: z.number().int().min(0).default(0),
     poolMax: z.number().int().min(1).default(4),
     /** Guard rail: only SELECT/WITH statements are allowed and transactions are never committed. */
@@ -91,8 +92,35 @@ export const environmentSchema = z
     }),
     /** Any additional, project-specific values. */
     vars: z.record(z.string(), z.unknown()).default({}),
+    /**
+     * Production guard rails: `onlyTags` is required (e.g. `['@prod-safe']`), and all databases are read-only,
+     * whatever their own setting.
+     */
+    production: z.boolean().default(false),
   })
-  .strict();
+  .strict()
+  .superRefine((environment, context) => {
+    if (environment.production && environment.onlyTags.length === 0) {
+      context.addIssue({
+        code: 'custom',
+        path: ['onlyTags'],
+        message: 'Production environments must restrict the tests that run, e.g. onlyTags: ["@prod-safe"]',
+      });
+    }
+  })
+  .transform((environment) =>
+    environment.production
+      ? {
+          ...environment,
+          databases: Object.fromEntries(
+            Object.entries(environment.databases).map(([alias, database]) => [
+              alias,
+              { ...database, readOnly: true },
+            ]),
+          ),
+        }
+      : environment,
+  );
 
 export type EnvironmentInput = z.input<typeof environmentSchema>;
 export type EnvironmentDefinition = z.output<typeof environmentSchema>;

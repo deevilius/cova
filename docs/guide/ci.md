@@ -57,7 +57,12 @@ values in the console log; Voight redacts them in the Serenity/JS report ([Repor
 - **Serenity/JS report** per project – _HTML Publisher_ links on the build page (“Serenity comdirect-web”, …), and
   as build artifacts. The history of the report (`target/serenity-report/test-runs`) is copied from the last build
   (_Copy Artifact_ plugin), so trends and flaky-test detection work across builds.
-- **Playwright report** with traces – build artifacts.
+- **Playwright report** with traces – build artifacts. **Not redacted**: traces contain passwords, tokens and
+  cookies in clear text ([Reports](./reports#sensitive-data)), so restrict who can read the job's artifacts.
+
+Build parameters (`PROJECTS`, `TEST_ENV`, `BROWSERS`, `TAGS`) are validated against allowlists in the first stage and
+only reach shell commands as environment variables – an invalid value fails the build before anything runs.
+`npm audit` marks the build unstable when a runtime dependency has a known high or critical vulnerability.
 
 ::: warning Content Security Policy
 Jenkins serves published HTML with a strict Content Security Policy that blocks JavaScript, which the Serenity/JS

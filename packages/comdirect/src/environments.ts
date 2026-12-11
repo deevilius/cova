@@ -59,6 +59,7 @@ export function comdirectEnvironment(input: ComdirectEnvironmentInput): Environm
     databases,
     onlyTags: isProd ? unique([Tags.prodSafe, ...(rest.onlyTags ?? [])]) : rest.onlyTags,
     excludeTags: isProd ? unique([Tags.destructive, ...(rest.excludeTags ?? [])]) : rest.excludeTags,
+    production: isProd || rest.production,
   });
 }
 

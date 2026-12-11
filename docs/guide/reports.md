@@ -36,7 +36,10 @@ Before anything is written to the Serenity/JS report, Voight redacts (`***`):
 - values of keys such as `password`, `passwort`, `pin`, `tan`, `mTan`, `token`, `access_token`, `secret`, `apiKey`,
   `sessionId` – in JSON and form bodies of HTTP requests and responses and in other JSON artifacts,
 - the headers `Authorization`, `Proxy-Authorization`, `Cookie`, `Set-Cookie` and `X-Api-Key`,
-- the values of all secrets of the selected environments, wherever they appear.
+- the values of all secrets (and `plaintext(…)` passwords) of the selected environments, wherever they appear,
+- credentials recognisable by their shape anywhere in text: `Bearer …`/`Basic …` values, JSON Web Tokens and
+  sensitive `name=value` pairs in URLs and log lines (`?access_token=…`),
+- the same in step descriptions and in error messages and stack traces of failed steps and scenarios.
 
 Add project-specific keys:
 
@@ -48,6 +51,13 @@ export default defineVoightConfig({
 ```
 
 Screenshots, traces and videos are **not** redacted – use test customers only, never real customer data.
+
+::: warning The Playwright report is not redacted
+Only the Serenity/JS report is redacted. The Playwright HTML report, its traces (`trace.zip`, with every network
+request including `Authorization` headers, cookies and form fields), videos, `target/results.json` and the JUnit XML
+contain secrets in clear text. Treat them like credentials: don't share them outside the team, and restrict access to
+the build artifacts in Jenkins.
+:::
 
 ## Playwright report
 

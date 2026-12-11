@@ -140,6 +140,35 @@ describe('QueryOracleDatabase', () => {
     );
   });
 
+  it('rejects statements on read-only databases that could lock or write rows', async () => {
+    for (const sql of [
+      'SELECT * FROM orders FOR UPDATE',
+      'select id from orders where id = 1 for  update nowait',
+      'WITH FUNCTION f RETURN NUMBER IS BEGIN RETURN 1; END; SELECT f FROM dual',
+      '/* report */ DELETE FROM orders',
+      '-- just a query\nUPDATE orders SET status = 1',
+    ]) {
+      await expect(actorCalled('Dana').attemptsTo(ExecuteQuery.of(sql).on('reporting'))).rejects.toThrowError(
+        ReadOnlyDatabaseError,
+      );
+    }
+  });
+
+  it('accepts commented queries and runs read-only databases in read-only transactions', async () => {
+    await actorCalled('Dana').attemptsTo(
+      ExecuteQuery.of('/* status */ -- of all orders\n  SELECT status FROM orders').on('reporting'),
+    );
+    expect(driver.log).toEqual([
+      'SET TRANSACTION READ ONLY',
+      '/* status */ -- of all orders\n  SELECT status FROM orders',
+    ]);
+  });
+
+  it('does not restrict transactions on writable databases', async () => {
+    await actorCalled('Dana').attemptsTo(ExecuteQuery.of('SELECT 1 FROM dual'));
+    expect(driver.log).toEqual(['SELECT 1 FROM dual']);
+  });
+
   it('explains unknown aliases', async () => {
     await expect(
       actorCalled('Dana').attemptsTo(ExecuteQuery.of('SELECT 1 FROM dual').on('crm')),
@@ -147,10 +176,12 @@ describe('QueryOracleDatabase', () => {
   });
 
   it('masks sensitive binds in reports', () => {
-    expect(maskBinds({ id: 1, password: 'x', apiToken: 'y' })).toEqual({
+    expect(maskBinds({ id: 1, password: 'x', apiToken: 'y', p_pin: '1234', p_pwd: 'z' })).toEqual({
       id: 1,
       password: '***',
       apiToken: '***',
+      p_pin: '***',
+      p_pwd: '***',
     });
   });
 });

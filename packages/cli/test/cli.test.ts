@@ -175,7 +175,13 @@ describe('findPlaceholders', () => {
       ...base,
       baseUrl: 'https://web.int.placeholder.invalid/',
       apiUrl: 'https://api.example.com/',
-      databases: { core: { connectString: '<host>:1521/<service>', user: 'u', password: 'p' } },
+      databases: {
+        core: {
+          connectString: '<host>:1521/<service>',
+          user: 'u',
+          password: { $secret: 'CORE_DB_PASSWORD' },
+        },
+      },
     });
     expect(findPlaceholders(environment)).toEqual([
       'baseUrl (https://web.int.placeholder.invalid/)',

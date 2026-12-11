@@ -1,4 +1,4 @@
-import { defineEnvironment, secret } from '@comdirect-qa/voight-core';
+import { defineEnvironment, plaintext, secret } from '@comdirect-qa/voight-core';
 
 /**
  * Local development. The demo targets are public sandboxes; replace them with your own application.
@@ -11,7 +11,10 @@ export default defineEnvironment({
   apiUrl: 'https://restful-booker.herokuapp.com/',
   credentials: {
     // public demo credentials of restful-booker – real credentials always belong in secret(...)
-    admin: { username: 'admin', password: 'password123' },
+    admin: {
+      username: 'admin',
+      password: plaintext('password123', { reason: 'publicly documented restful-booker demo credentials' }),
+    },
   },
   databases: {
     main: {

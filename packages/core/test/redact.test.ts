@@ -1,5 +1,21 @@
-import { ArtifactGenerated } from '@serenity-js/core/events';
-import { CorrelationId, HTTPRequestResponse, JSONData, Name } from '@serenity-js/core/model';
+import { FileSystemLocation, Path } from '@serenity-js/core/io';
+import {
+  ArtifactGenerated,
+  InteractionFinished,
+  InteractionStarts,
+  SceneFinished,
+} from '@serenity-js/core/events';
+import {
+  ActivityDetails,
+  Category,
+  CorrelationId,
+  ExecutionFailedWithError,
+  ExecutionSuccessful,
+  HTTPRequestResponse,
+  JSONData,
+  Name,
+  ScenarioDetails,
+} from '@serenity-js/core/model';
 import { describe, expect, it } from 'vitest';
 
 import { createRedactor, REDACTED } from '../src/reporting/redact';
@@ -90,6 +106,85 @@ describe('redactEvent', () => {
       new CorrelationId('scene'),
       new Name('data'),
       JSONData.fromJSON({ id: 1 }),
+    );
+    expect(redactEvent(event, redact)).toBe(event);
+  });
+});
+
+describe('createRedactor – credentials in free text', () => {
+  const redact = createRedactor();
+  const jwt = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJqYW5lIn0.c2lnbmF0dXJl';
+
+  it('redacts all values of multi-valued sensitive headers', () => {
+    expect(redact({ 'set-cookie': ['session=1; HttpOnly', 'csrf=2'] })).toEqual({
+      'set-cookie': [REDACTED, REDACTED],
+    });
+  });
+
+  it('redacts authorization schemes and JSON Web Tokens anywhere', () => {
+    expect(redact('request failed: headers { Authorization: "Bearer abc.def-ghi" }')).toBe(
+      `request failed: headers { Authorization: "Bearer ${REDACTED}" }`,
+    );
+    expect(redact(`token in log ${jwt} end`)).toBe(`token in log ${REDACTED} end`);
+  });
+
+  it('redacts sensitive parameters in URLs and log lines', () => {
+    expect(redact('GET https://api.test/x?access_token=abc123&page=2 failed')).toBe(
+      `GET https://api.test/x?access_token=${REDACTED}&page=2 failed`,
+    );
+    expect(redact('login with password=hunter2 failed')).toBe(`login with password=${REDACTED} failed`);
+    expect(redact('a=%E0%A4%A&b=1')).toBe('a=%E0%A4%A&b=1');
+  });
+});
+
+describe('redactEvent – activities and errors', () => {
+  const redact = createRedactor({ values: ['S3cr3t-Value'] });
+  const sceneId = new CorrelationId('scene');
+  const activityId = new CorrelationId('activity');
+  const location = new FileSystemLocation(Path.from('spec/x.spec.ts'), 1, 1);
+
+  it('redacts activity descriptions', () => {
+    const event = new InteractionStarts(
+      sceneId,
+      activityId,
+      new ActivityDetails(new Name('Dana adds cookie { value: "S3cr3t-Value" }'), location),
+    );
+    const redacted = redactEvent(event, redact) as InteractionStarts;
+    expect(redacted).toBeInstanceOf(InteractionStarts);
+    expect(redacted.details.name.value).toBe(`Dana adds cookie { value: "${REDACTED}" }`);
+    expect(redacted.details.location).toBe(location);
+  });
+
+  it('redacts error messages and stack traces of failed activities and scenes', () => {
+    const error = new TypeError('Request with Authorization: Bearer abc.def failed');
+    const event = new InteractionFinished(
+      sceneId,
+      activityId,
+      new ActivityDetails(new Name('Dana calls the API'), location),
+      new ExecutionFailedWithError(error),
+    );
+    const redacted = redactEvent(event, redact) as InteractionFinished;
+    const outcome = redacted.outcome as ExecutionFailedWithError;
+    expect(outcome).toBeInstanceOf(ExecutionFailedWithError);
+    expect(outcome.error).toBeInstanceOf(TypeError);
+    expect(outcome.error.message).toBe(`Request with Authorization: Bearer ${REDACTED} failed`);
+    expect(outcome.error.stack).not.toContain('abc.def');
+
+    const scene = new SceneFinished(
+      sceneId,
+      new ScenarioDetails(new Name('scenario'), new Category('c'), location),
+      new ExecutionFailedWithError(new Error('password=S3cr3t-Value')),
+    );
+    const redactedScene = redactEvent(scene, redact) as SceneFinished;
+    expect((redactedScene.outcome as ExecutionFailedWithError).error.message).toBe(`password=${REDACTED}`);
+  });
+
+  it('keeps activities without sensitive data unchanged', () => {
+    const event = new InteractionFinished(
+      sceneId,
+      activityId,
+      new ActivityDetails(new Name('Dana clicks the button'), location),
+      new ExecutionSuccessful(),
     );
     expect(redactEvent(event, redact)).toBe(event);
   });

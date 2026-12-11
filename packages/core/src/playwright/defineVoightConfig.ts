@@ -11,7 +11,7 @@ import type { SerenityFixtures, SerenityWorkerFixtures } from '@serenity-js/play
 import { config as loadDotenv } from 'dotenv';
 
 import type { EnvironmentDefinition } from '../config/schema';
-import { listSecrets } from '../config/secrets';
+import { listPlaintextValues, listSecrets } from '../config/secrets';
 import { selectEnvironments } from '../config/selectEnvironments';
 import type { VoightWorkerOptions } from './fixtures';
 
@@ -159,11 +159,13 @@ export function defineVoightConfig(options: VoightConfigOptions): PlaywrightTest
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const ownPackageName: string = require('../../package.json').name;
 
-/** Values of all secrets of the given environments that are currently set – they must never appear in reports. */
+/** Values of all secrets (and plaintext passwords) of the given environments – they must never appear in reports. */
 function secretValues(environments: EnvironmentDefinition[]): string[] {
   return environments
-    .flatMap((environment) => listSecrets(environment))
-    .map((secret) => process.env[secret.variable])
+    .flatMap((environment) => [
+      ...listSecrets(environment).map((secret) => process.env[secret.variable]),
+      ...listPlaintextValues(environment).map((usage) => usage.value),
+    ])
     .filter((value): value is string => Boolean(value));
 }
 

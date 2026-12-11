@@ -19,6 +19,8 @@ export default defineEnvironment({
       readOnly: true,
     },
   },
+  production: true,
+  onlyTags: ['@smoke'],
   excludeTags: ['@destructive'],
   retries: 2,
   features: { bookingCleanup: false },

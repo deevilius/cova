@@ -1,4 +1,4 @@
-import { listSecrets } from '@comdirect-qa/voight-core';
+import { listSecrets, secret } from '@comdirect-qa/voight-core';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -14,7 +14,7 @@ import {
 } from '../src';
 
 describe('comdirectEnvironment', () => {
-  const database = { connectString: 'db.invalid:1521/X', user: 'u', password: 'p' };
+  const database = { connectString: 'db.invalid:1521/X', user: 'u', password: secret('X_DB_PASSWORD') };
 
   it('applies the production guard rails, which cannot be switched off', () => {
     const prod = comdirectEnvironment({
@@ -27,6 +27,7 @@ describe('comdirectEnvironment', () => {
     expect(prod.onlyTags).toEqual(['@prod-safe']);
     expect(prod.excludeTags).toEqual(['@destructive', '@slow']);
     expect(prod.databases.main?.readOnly).toBe(true);
+    expect(prod.production).toBe(true);
     expect(prod.accessibility.standard).toBe('wcag21aa');
   });
 
