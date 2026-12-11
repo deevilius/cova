@@ -16,3 +16,6 @@ docs/.vitepress/cache/
 
 # repository bundles for moving to another machine
 dist-transfer/
+
+# playwright-cli (agent exploration): artefacts go to target/playwright-cli, this is the fallback outside the repo root
+.playwright-cli/

@@ -1,0 +1,149 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+import { defineEnvironment, plaintext, secret } from '@comdirect-qa/voight-core';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { main } from '../src/cli';
+import { complete, type CompletionContext } from '../src/commands/completion';
+import { summarizeEnvironments } from '../src/commands/env';
+import { CliError } from '../src/output';
+
+const staging = defineEnvironment({
+  name: 'staging',
+  description: 'Shared staging',
+  baseUrl: 'https://web.staging.example.com/',
+  credentials: {
+    customer: { username: 'demo-user', password: secret('STAGING_CUSTOMER_PASSWORD') },
+    admin: {
+      username: secret('STAGING_ADMIN_USER'),
+      password: plaintext('demo-pass', { reason: 'public demo' }),
+    },
+  },
+  headers: { 'x-api-key': secret('STAGING_API_KEY') },
+  vars: { token: 'vars-value' },
+  excludeTags: ['@destructive'],
+});
+
+const prod = defineEnvironment({
+  name: 'prod',
+  baseUrl: 'https://web.example.com/',
+  apiUrl: 'https://api.example.com/',
+  production: true,
+  onlyTags: ['@prod-safe'],
+});
+
+const placeholder = defineEnvironment({ name: 'int', baseUrl: 'https://web.int.placeholder.invalid/' });
+
+describe('voight env', () => {
+  it('summarizes all environments, the first one as default', () => {
+    expect(summarizeEnvironments('shop', [staging, prod])).toEqual([
+      {
+        project: 'shop',
+        name: 'staging',
+        description: 'Shared staging',
+        default: true,
+        baseUrl: 'https://web.staging.example.com/',
+        apiUrl: 'https://web.staging.example.com/',
+        roles: ['customer', 'admin'],
+        onlyTags: [],
+        excludeTags: ['@destructive'],
+        production: false,
+        placeholder: false,
+      },
+      {
+        project: 'shop',
+        name: 'prod',
+        default: false,
+        baseUrl: 'https://web.example.com/',
+        apiUrl: 'https://api.example.com/',
+        roles: [],
+        onlyTags: ['@prod-safe'],
+        excludeTags: [],
+        production: true,
+        placeholder: false,
+      },
+    ]);
+  });
+
+  it('never contains credentials, headers, vars or secret names', () => {
+    const json = JSON.stringify(summarizeEnvironments('shop', [staging]));
+    for (const hidden of ['demo-user', 'demo-pass', 'STAGING_', 'x-api-key', 'vars-value', '$secret']) {
+      expect(json).not.toContain(hidden);
+    }
+  });
+
+  it('selects environments like TEST_ENV and rejects unknown ones', () => {
+    expect(summarizeEnvironments('shop', [staging, prod], 'prod').map((env) => env.name)).toEqual(['prod']);
+    expect(summarizeEnvironments('shop', [staging, prod], 'all')).toHaveLength(2);
+    expect(() => summarizeEnvironments('shop', [staging, prod], 'qa')).toThrowError(CliError);
+    expect(() => summarizeEnvironments('shop', [staging], 'qa')).toThrow(
+      /shop: Unknown environment\(s\): qa/,
+    );
+  });
+
+  it('flags placeholder addresses', () => {
+    expect(summarizeEnvironments('shop', [placeholder])[0]!.placeholder).toBe(true);
+  });
+
+  it('is completed with its options', async () => {
+    const context: CompletionContext = {
+      projects: () => ['shop'],
+      environments: async () => ['staging', 'prod'],
+      tags: () => [],
+      specs: () => [],
+    };
+    expect(await complete(['e'], context)).toEqual(['env']);
+    expect(await complete(['env', '--'], context)).toEqual(['--project', '--env', '--json']);
+    expect(await complete(['env', '--env', 'p'], context)).toEqual(['prod']);
+  });
+});
+
+describe('voight env (end to end, no TTY)', () => {
+  let dir: string;
+  let output: string[];
+
+  beforeEach(() => {
+    // inside the workspace, so that environments/index.ts can import @comdirect-qa/voight-core
+    dir = fs.mkdtempSync(path.join(__dirname, '.tmp-env-'));
+    fs.writeFileSync(path.join(dir, 'playwright.config.ts'), 'export default {};\n');
+    fs.mkdirSync(path.join(dir, 'environments'));
+    fs.writeFileSync(
+      path.join(dir, 'environments', 'index.ts'),
+      `import { defineEnvironment, secret } from '@comdirect-qa/voight-core';
+export const environments = [
+  defineEnvironment({
+    name: 'local',
+    baseUrl: 'https://shop.example.com/',
+    credentials: { customer: { username: 'u', password: secret('LOCAL_CUSTOMER_PASSWORD') } },
+  }),
+  defineEnvironment({ name: 'test', baseUrl: 'https://test.shop.example.com/' }),
+];
+`,
+    );
+    output = [];
+    vi.spyOn(console, 'log').mockImplementation((line: string) => void output.push(line));
+  });
+
+  afterEach(() => {
+    fs.rmSync(dir, { recursive: true, force: true });
+    vi.restoreAllMocks();
+  });
+
+  it('prints JSON and exits with 0', async () => {
+    expect(await main(['env', '--dir', dir, '--json', '--no-interactive'])).toBe(0);
+    const summaries = JSON.parse(output.join('\n')) as Array<{
+      name: string;
+      baseUrl: string;
+      roles: string[];
+    }>;
+    expect(summaries.map(({ name, baseUrl, roles }) => ({ name, baseUrl, roles }))).toEqual([
+      { name: 'local', baseUrl: 'https://shop.example.com/', roles: ['customer'] },
+      { name: 'test', baseUrl: 'https://test.shop.example.com/', roles: [] },
+    ]);
+  });
+
+  it('fails with a CliError for an unknown environment', async () => {
+    await expect(main(['env', '--dir', dir, '--env', 'nope', '--json'])).rejects.toThrowError(CliError);
+  });
+});

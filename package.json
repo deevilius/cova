@@ -15,7 +15,7 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "test:unit": "npm test -w @comdirect-qa/voight-core -w @comdirect-qa/voight-comdirect -w @comdirect-qa/voight-cli",
+    "test:unit": "npm test -w @comdirect-qa/voight-core -w @comdirect-qa/voight-comdirect -w @comdirect-qa/voight-cli && vitest run --config eslint/voight-rules/vitest.config.mjs",
     "test": "npm run build && npm test -w @comdirect-qa/voight-example",
     "report": "npm run report -w @comdirect-qa/voight-example",
     "doctor": "npm run doctor -w @comdirect-qa/voight-example",
@@ -30,9 +30,16 @@
   "devDependencies": {
     "@changesets/cli": "^3.1.0",
     "@eslint/js": "^10.0.0",
+    "@playwright/cli": "0.1.23",
     "eslint": "^10.16.0",
     "prettier": "^3.6.0",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.75.0"
+  },
+  "overrides": {
+    "@playwright/cli": {
+      "playwright": "1.65.2",
+      "playwright-core": "1.65.2"
+    }
   }
 }

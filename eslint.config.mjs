@@ -1,6 +1,8 @@
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 
+import voight from './eslint/voight-rules/index.mjs';
+
 export default tseslint.config(
   {
     ignores: [
@@ -21,5 +23,10 @@ export default tseslint.config(
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
       'no-empty-pattern': 'off',
     },
+  },
+  // Voight-Konventionen der Testprojekte (eslint/voight-rules): mechanisch durchgesetzt statt nur als Prosa-Regel.
+  {
+    files: ['projects/**/*.{ts,mts,cts,js,mjs,cjs}'],
+    ...voight.configs.recommended,
   },
 );

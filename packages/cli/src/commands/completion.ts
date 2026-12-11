@@ -9,6 +9,7 @@ import { findWorkspace, selectProjects } from '../workspace';
 export const commands = [
   'run',
   'list',
+  'env',
   'debug',
   'ui',
   'codegen',
@@ -24,6 +25,7 @@ const commandOptions: Record<string, string[]> = {
   run: ['--project', '--env', '--browsers', '--tag', '--exclude-tag', '--last-failed', '--no-interactive'],
   test: ['--project', '--env', '--browsers', '--tag', '--exclude-tag', '--last-failed', '--no-interactive'],
   list: ['--project', '--tests', '--json'],
+  env: ['--project', '--env', '--json'],
   debug: ['--project', '--env', '--browsers', '--tag'],
   ui: ['--project', '--env', '--browsers'],
   codegen: ['--project', '--env', '--browsers'],
