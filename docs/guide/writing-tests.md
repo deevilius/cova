@@ -1,11 +1,11 @@
 # Writing tests
 
-Voight tests use the [Screenplay Pattern](https://serenity-js.org/handbook/design/screenplay-pattern/):
+COVA tests use the [Screenplay Pattern](https://serenity-js.org/handbook/design/screenplay-pattern/):
 **actors** with **abilities** perform **tasks** made of **interactions** and answer **questions**.
 
 ```ts
 import { Ensure, equals } from '@serenity-js/assertions';
-import { describe, it } from '@comdirect-qa/voight-core';
+import { describe, it } from '@comdirect-qa/cova-core';
 
 import { AddTodos, StartWithAnEmptyList, TodoList } from '../../src/screenplay/todos';
 
@@ -20,8 +20,8 @@ describe('Todo list', () => {
 });
 ```
 
-Import `describe`, `it` (or `test`), `beforeEach` etc. from `@comdirect-qa/voight-core` – not from `@playwright/test` – so the
-Voight fixtures are available.
+Import `describe`, `it` (or `test`), `beforeEach` etc. from `@comdirect-qa/cova-core` – not from `@playwright/test` – so the
+COVA fixtures are available.
 
 ## Fixtures
 
@@ -46,7 +46,7 @@ Voight fixtures are available.
 ## Environment questions
 
 ```ts
-import { Environment } from '@comdirect-qa/voight-core';
+import { Environment } from '@comdirect-qa/cova-core';
 
 Environment.url('/login'); // absolute URL relative to baseUrl
 Environment.apiUrl('/orders'); // absolute URL relative to apiUrl
@@ -71,8 +71,8 @@ Tag tests to select them and to exclude them per environment:
 | `@a11y`        | accessibility checks                                     |
 
 ```sh
-npx voight run --tag @smoke
-npx voight run --exclude-tag @destructive
+npx cova run --tag @smoke
+npx cova run --exclude-tag @destructive
 ```
 
 ## Project structure

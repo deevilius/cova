@@ -8,12 +8,12 @@ import { UseEnvironment } from '../screenplay/abilities/UseEnvironment';
 import { OraclePools } from '../screenplay/database/oracle/OraclePools';
 import { QueryOracleDatabase } from '../screenplay/database/oracle/QueryOracleDatabase';
 
-export interface VoightWorkerOptions {
-  /** The environment definition of the current Playwright project. Set by `defineVoightConfig`. */
+export interface CovaWorkerOptions {
+  /** The environment definition of the current Playwright project. Set by `defineCovaConfig`. */
   environment: EnvironmentDefinition;
 }
 
-export interface VoightWorkerFixtures {
+export interface CovaWorkerFixtures {
   /** The environment under test, with secrets resolved lazily. */
   env: ResolvedEnvironment;
   /** Oracle connection pools shared by all tests of a worker. */
@@ -21,24 +21,24 @@ export interface VoightWorkerFixtures {
 }
 
 /**
- * Voight's Playwright Test API: Serenity/JS fixtures plus
+ * COVA's Playwright Test API: Serenity/JS fixtures plus
  * - `env` – the environment under test,
  * - actors who can browse the web, call the API of the environment (`apiUrl`),
  *   query Oracle databases, know the environment and clean up after themselves.
  */
-export interface VoightTestFixtures {
+export interface CovaTestFixtures {
   /** Skips tests that the environment's `onlyTags` / `excludeTags` don't allow – even with `--grep`. */
   tagGuard: void;
 }
 
-export const test = serenityTest.extend<VoightTestFixtures, VoightWorkerOptions & VoightWorkerFixtures>({
+export const test = serenityTest.extend<CovaTestFixtures, CovaWorkerOptions & CovaWorkerFixtures>({
   environment: [undefined as unknown as EnvironmentDefinition, { option: true, scope: 'worker' }],
 
   env: [
     async ({ environment }, use) => {
       if (!environment) {
         throw new Error(
-          'No Voight environment configured for this project. Use defineVoightConfig() in playwright.config.ts.',
+          'No COVA environment configured for this project. Use defineCovaConfig() in playwright.config.ts.',
         );
       }
       await use(resolveEnvironment(environment));

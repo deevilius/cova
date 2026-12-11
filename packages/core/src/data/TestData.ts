@@ -1,17 +1,17 @@
 import { Faker, de, en, base } from '@faker-js/faker';
 
 /**
- * Faker instance for realistic test data. Set `VOIGHT_SEED` to reproduce a failed run with the same data.
+ * Faker instance for realistic test data. Set `COVA_SEED` to reproduce a failed run with the same data.
  */
 export const testData = new Faker({ locale: [de, en, base] });
 
-const seed = process.env.VOIGHT_SEED ? Number(process.env.VOIGHT_SEED) : undefined;
+const seed = process.env.COVA_SEED ? Number(process.env.COVA_SEED) : undefined;
 if (seed !== undefined && !Number.isNaN(seed)) {
   testData.seed(seed);
 }
 
-/** Unique, readable id for test data, e.g. `voight-1733839200000-x7k2`. */
-export function uniqueId(prefix = 'voight'): string {
+/** Unique, readable id for test data, e.g. `cova-1733839200000-x7k2`. */
+export function uniqueId(prefix = 'cova'): string {
   return `${prefix}-${Date.now()}-${testData.string.alphanumeric(4).toLowerCase()}`;
 }
 

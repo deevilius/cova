@@ -1,4 +1,4 @@
-import { type EnvironmentDefinition, selectEnvironments } from '@comdirect-qa/voight-core';
+import { type EnvironmentDefinition, selectEnvironments } from '@comdirect-qa/cova-core';
 
 import { CliError } from '../output';
 import { loadEnvironments } from '../project';
@@ -7,7 +7,7 @@ import type { ProjectInfo } from '../workspace';
 import { findPlaceholders } from './doctor';
 
 /**
- * What `voight env` shows of an environment: addresses, role names and tag filters.
+ * What `cova env` shows of an environment: addresses, role names and tag filters.
  * Deliberately no credentials, headers, databases or vars – nothing that may hold a secret.
  */
 export interface EnvironmentSummary {
@@ -24,7 +24,7 @@ export interface EnvironmentSummary {
   onlyTags: string[];
   excludeTags: string[];
   production: boolean;
-  /** `baseUrl` / `apiUrl` is still a placeholder address (see `voight doctor`). */
+  /** `baseUrl` / `apiUrl` is still a placeholder address (see `cova doctor`). */
   placeholder: boolean;
 }
 
@@ -72,7 +72,7 @@ export async function projectEnvironments(
   return summarizeEnvironments(project.name, await loadEnvironments(project.root), selector);
 }
 
-/** `voight env` without `--json`: one table per project. */
+/** `cova env` without `--json`: one table per project. */
 export function printEnvironments(summaries: EnvironmentSummary[]): void {
   const projects = [...new Set(summaries.map((summary) => summary.project))];
   for (const project of projects) {

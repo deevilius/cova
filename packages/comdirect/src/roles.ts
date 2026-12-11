@@ -1,4 +1,4 @@
-import { secret } from '@comdirect-qa/voight-core';
+import { secret } from '@comdirect-qa/cova-core';
 
 /**
  * Roles of **test** customers and users. Real customer accounts must never be used in automated tests.

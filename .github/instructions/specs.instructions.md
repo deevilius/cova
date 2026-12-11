@@ -1,6 +1,6 @@
 ---
 applyTo: 'projects/**/spec/**/*.ts'
-description: 'How to write Voight specs (test files)'
+description: 'How to write COVA specs (test files)'
 ---
 
 # Specs
@@ -9,7 +9,7 @@ A spec is a readable list of business steps. Everything technical lives in `src/
 
 ```ts
 import { Ensure, equals } from '@serenity-js/assertions';
-import { describe, it } from '@comdirect-qa/voight-core';
+import { describe, it } from '@comdirect-qa/cova-core';
 
 import { AddTodos, StartWithAnEmptyList, TodoList } from '../../src/screenplay/todos';
 
@@ -30,8 +30,8 @@ Reference specs: `projects/example/spec/web/todos.spec.ts`, `spec/api/bookings.s
 ## Rules
 
 - File: `spec/<web|api|hybrid|db>/<kebab-name>.spec.ts`. `web` and `hybrid` run in browsers, `api` and `db`
-  without a browser. New files: `npx voight new spec <web|api|hybrid|db|a11y> <name> -p <project>`.
-- Imports: test functions from `@comdirect-qa/voight-core`, assertions from `@serenity-js/assertions`, project
+  without a browser. New files: `npx cova new spec <web|api|hybrid|db|a11y> <name> -p <project>`.
+- Imports: test functions from `@comdirect-qa/cova-core`, assertions from `@serenity-js/assertions`, project
   building blocks from `../../src/screenplay/<capability>` (the barrel, not single files).
 - One `describe` per feature, titled with the feature name. `it` titles describe behaviour from the user's view.
 - Tags on every `it` (`{ tag: ['@smoke'] }`, comdirect: `{ tag: [Tags.smoke] }`). Data-changing tests also get

@@ -1,4 +1,4 @@
-import { describe, EnsureAccessible, it, NavigateTo } from '@comdirect-qa/voight-core';
+import { describe, EnsureAccessible, it, NavigateTo } from '@comdirect-qa/cova-core';
 
 /** Accessibility checks (axe-core). Defaults come from the "accessibility" section of the environment. */
 describe('Accessibility', () => {

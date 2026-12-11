@@ -48,17 +48,52 @@ export function pad(text: string, width: number, align: 'left' | 'right' = 'left
   return align === 'left' ? text + fill : fill + text;
 }
 
-const LOGO = [' █ █ █▀█ █ █▀▀ █ █ ▀█▀', ' ▀▄▀ █▄█ █ █▄█ █▀█  █ '];
+const LOGO = String.raw`
+    ______ ____ _    __ ___
+   / ____// __ \ |  / //   |
+  / /    / / / / | / // /| |
+ / /___ / /_/ /| |/ // ___ |
+ \____/ \____/ |___//_/  |_|`
+  .split('\n')
+  .slice(1);
 
-/** The Voight logo with version and tagline. */
-export function banner(version: string): string {
-  return [
+const LOGO_WIDTH = Math.max(...LOGO.map((line) => line.length));
+
+/** Words of COVA, the onboard computer: kept in one place so the tone stays consistent (and light). */
+export const voice = {
+  title: 'COMDIRECT VALIDATION ENGINE',
+  greeting: 'COVA online. What shall we validate?',
+  systemsCheck: 'SYSTEMS CHECK',
+  nominal: 'All systems nominal.',
+  problems: (count: number) => `${count} problem${count === 1 ? '' : 's'} detected.`,
+  missionReport: 'MISSION REPORT',
+};
+
+/**
+ * The COVA logo with a status readout beside it: the title, then `info` lines (e.g. `ENV: int | DB: T00`),
+ * then the version. Without `info` the readout shows the tagline.
+ */
+export function banner(version: string, info: string[] = []): string {
+  const status = [
     '',
-    style.accent(style.bold(LOGO[0])),
-    `${style.accent(style.bold(LOGO[1]))}  ${style.dim(`v${version}`)}`,
-    style.dim('  Serenity/JS + Playwright Test · comdirect QA'),
-    '',
-  ].join('\n');
+    style.accent(style.bold(voice.title)),
+    ...(info.length > 0 ? info : ['Serenity/JS + Playwright Test']).map((line) => style.dim(line)),
+    style.dim(`v${version}`),
+  ];
+  const rows = Math.max(LOGO.length, status.length);
+  const lines = Array.from({ length: rows }, (_, index) => {
+    const text = status[index];
+    const logo = LOGO[index] ?? '';
+    return text
+      ? `${style.accent(style.bold(pad(logo, LOGO_WIDTH)))}   ${text}`
+      : style.accent(style.bold(logo));
+  });
+  return ['', ...lines, ''].join('\n');
+}
+
+/** A status readout line: `ENV: int | DB: T00`. */
+export function readout(pairs: Array<[string, string]>): string {
+  return pairs.map(([key, value]) => `${key.toUpperCase()}: ${value}`).join(' | ');
 }
 
 export interface BoxOptions {

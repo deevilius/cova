@@ -1,7 +1,7 @@
 {
-  "name": "@comdirect-qa/voight-cli",
-  "version": "0.2.0",
-  "description": "Command line interface for Voight: scaffold projects, environments and specs, check set-up, run tests",
+  "name": "@comdirect-qa/cova-cli",
+  "version": "0.3.0",
+  "description": "Command line interface for COVA: scaffold projects, environments and specs, check set-up, run tests",
   "keywords": [
     "testing",
     "cli",
@@ -15,16 +15,14 @@
   },
   "type": "commonjs",
   "bin": {
-    "voight": "dist/cli.js",
-    "vk": "dist/cli.js"
+    "cova": "dist/cli.js"
   },
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "files": [
     "dist",
     "docs",
-    "README.md",
-    "CHANGELOG.md"
+    "README.md"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
@@ -34,7 +32,7 @@
   },
   "dependencies": {
     "@clack/prompts": "^1.9.0",
-    "@comdirect-qa/voight-core": "^0.2.0",
+    "@comdirect-qa/cova-core": "^0.3.0",
     "dotenv": "^18.0.10",
     "jiti": "^2.7.0",
     "picocolors": "^1.1.1"

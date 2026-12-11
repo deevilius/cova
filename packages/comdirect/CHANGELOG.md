@@ -1,1 +1,0 @@
-# @comdirect-qa/voight-comdirect

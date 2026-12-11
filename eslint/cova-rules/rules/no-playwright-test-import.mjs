@@ -13,7 +13,7 @@ export default {
     schema: [],
     messages: {
       noImport:
-        "Kein Import aus '@playwright/test' in Voight-Projekten. Importiere describe/it aus '@comdirect-qa/voight-core' " +
+        "Kein Import aus '@playwright/test' in COVA-Projekten. Importiere describe/it aus '@comdirect-qa/cova-core' " +
         "und prüfe mit Ensure.that(...) aus '@serenity-js/assertions' statt mit expect(...). " +
         'Direkter Seitenzugriff gehört in PageElement-Fabriken und Tasks unter src/screenplay/.',
     },

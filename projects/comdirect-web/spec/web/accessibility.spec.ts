@@ -1,5 +1,5 @@
-import { describe, EnsureAccessible, it, NavigateTo } from '@comdirect-qa/voight-core';
-import { AcceptCookieConsent, Tags } from '@comdirect-qa/voight-comdirect';
+import { describe, EnsureAccessible, it, NavigateTo } from '@comdirect-qa/cova-core';
+import { AcceptCookieConsent, Tags } from '@comdirect-qa/cova-comdirect';
 
 /** BFSG: WCAG 2.1 AA, defaults from the "accessibility" section of the environment. */
 describe('Website: accessibility', () => {

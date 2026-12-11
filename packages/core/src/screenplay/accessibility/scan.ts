@@ -65,6 +65,6 @@ function environmentDefaults(actor: UsesAbilities): AccessibilityOptions | undef
   try {
     return UseEnvironment.as(actor).environment.accessibility;
   } catch {
-    return undefined; // actor without UseEnvironment, e.g. outside of Voight fixtures
+    return undefined; // actor without UseEnvironment, e.g. outside of COVA fixtures
   }
 }

@@ -3,7 +3,7 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { defineEnvironment, stageFolder, stageOutput } from '../src/config';
-import { DEFAULT_MAX_HISTORY, defineVoightConfig } from '../src/playwright/defineVoightConfig';
+import { DEFAULT_MAX_HISTORY, defineCovaConfig } from '../src/playwright/defineCovaConfig';
 
 const environments = [
   defineEnvironment({ name: 'int', baseUrl: 'https://int.example.com' }),
@@ -27,7 +27,7 @@ describe('stageOutput', () => {
   });
 });
 
-describe('defineVoightConfig reports', () => {
+describe('defineCovaConfig reports', () => {
   const previous = process.env.TEST_ENV;
   afterEach(() => {
     if (previous === undefined) {
@@ -37,12 +37,12 @@ describe('defineVoightConfig reports', () => {
     }
   });
 
-  const reporters = (config: ReturnType<typeof defineVoightConfig>) =>
+  const reporters = (config: ReturnType<typeof defineCovaConfig>) =>
     JSON.stringify(config.reporter).replaceAll('\\\\', '/');
 
   it('writes the reports of a stage into target/<stage>', () => {
     process.env.TEST_ENV = 'abn';
-    const config = defineVoightConfig({ environments, rootDir: '/project' });
+    const config = defineCovaConfig({ environments, rootDir: '/project' });
     const json = reporters(config);
 
     expect(json).toContain('/project/target/abn/serenity-report');
@@ -54,11 +54,11 @@ describe('defineVoightConfig reports', () => {
 
   it('uses the first stage by default and a combined folder for several stages', () => {
     delete process.env.TEST_ENV;
-    expect(reporters(defineVoightConfig({ environments, rootDir: '/project' }))).toContain('target/int/');
+    expect(reporters(defineCovaConfig({ environments, rootDir: '/project' }))).toContain('target/int/');
 
     process.env.TEST_ENV = 'int,abn';
     expect(
-      reporters(defineVoightConfig({ environments, rootDir: '/project', report: { maxHistory: 5 } })),
+      reporters(defineCovaConfig({ environments, rootDir: '/project', report: { maxHistory: 5 } })),
     ).toMatch(/target\/int\+abn\/serenity-report.*"maxHistory":5/);
   });
 });

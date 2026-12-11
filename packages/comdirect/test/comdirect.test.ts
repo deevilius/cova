@@ -1,4 +1,4 @@
-import { listSecrets, secret } from '@comdirect-qa/voight-core';
+import { listSecrets, secret } from '@comdirect-qa/cova-core';
 import { describe, expect, it } from 'vitest';
 
 import {

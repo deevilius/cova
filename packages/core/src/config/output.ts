@@ -3,9 +3,12 @@ import path from 'node:path';
 /** Folder of all reports and artifacts of a project, relative to its root: `target`. */
 export const OUTPUT_DIR = 'target';
 
+/** When Playwright records a trace, unless a project's `use.trace` or `--trace` says otherwise. */
+export const DEFAULT_TRACE = 'on-first-retry';
+
 /**
  * Name of the output folder of one run: the stage (`int`), or all stages of the run joined with `+`
- * (`int+abn`) when Playwright runs several stages at once. `voight run` always runs one stage at a time.
+ * (`int+abn`) when Playwright runs several stages at once. `cova run` always runs one stage at a time.
  */
 export function stageFolder(stages: string[]): string {
   if (stages.length === 0) {
@@ -21,7 +24,7 @@ export function stageFolder(stages: string[]): string {
  * target/<stage>/serenity-report/      Serenity/JS HTML report with history (test-runs/)
  * target/<stage>/playwright-report/    Playwright HTML report with traces
  * target/<stage>/junit/results.xml     JUnit XML for CI
- * target/<stage>/results.json          Playwright JSON results (summary of `voight run`)
+ * target/<stage>/results.json          Playwright JSON results (summary of `cova run`)
  * target/<stage>/test-results/         screenshots, videos, traces of single tests
  * ```
  */

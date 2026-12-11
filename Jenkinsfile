@@ -1,4 +1,4 @@
-// Voight – build, unit tests and end-to-end tests of the comdirect projects.
+// COVA – build, unit tests and end-to-end tests of the comdirect projects.
 // Multibranch pipeline on Bitbucket (Bitbucket Branch Source plugin), Linux agents without Docker.
 // Required Jenkins setup: see docs/contributing/workstation-setup.md ("Jenkins").
 
@@ -129,7 +129,7 @@ pipeline {
     stage('Restore report history') {
       steps {
         // reports of earlier builds must not show up again – only their history (test-runs) is restored
-        sh 'rm -rf projects/*/target serenity-history.tar.gz target/voight-reports'
+        sh 'rm -rf projects/*/target serenity-history.tar.gz target/cova-reports'
         script {
           if (restoreSerenityHistory()) {
             sh 'tar -xzf serenity-history.tar.gz && rm -f serenity-history.tar.gz'
@@ -140,8 +140,8 @@ pipeline {
 
     stage('Install') {
       steps {
-        // .npmrc pointing to the Nexus npm group (Config File Provider plugin, file id "voight-npmrc")
-        configFileProvider([configFile(fileId: 'voight-npmrc', variable: 'NPM_CONFIG_USERCONFIG')]) {
+        // .npmrc pointing to the Nexus npm group (Config File Provider plugin, file id "cova-npmrc")
+        configFileProvider([configFile(fileId: 'cova-npmrc', variable: 'NPM_CONFIG_USERCONFIG')]) {
           sh 'node --version && npm --version'
           sh 'npm ci'
         }
@@ -156,7 +156,7 @@ pipeline {
         sh 'npm run typecheck'
         sh 'npm run test:unit'
         // known vulnerabilities in runtime dependencies mark the build unstable, they don't block it
-        configFileProvider([configFile(fileId: 'voight-npmrc', variable: 'NPM_CONFIG_USERCONFIG')]) {
+        configFileProvider([configFile(fileId: 'cova-npmrc', variable: 'NPM_CONFIG_USERCONFIG')]) {
           catchError(buildResult: 'UNSTABLE', stageResult: 'UNSTABLE') {
             sh 'npm audit --omit=dev --audit-level=high'
           }
@@ -164,19 +164,11 @@ pipeline {
       }
     }
 
-    stage('Changeset') {
-      when { changeRequest() }
-      steps {
-        sh 'git fetch --no-tags origin "+refs/heads/$CHANGE_TARGET:refs/remotes/origin/$CHANGE_TARGET"'
-        sh 'npx changeset status --since="origin/$CHANGE_TARGET"'
-      }
-    }
-
     stage('Documentation') {
       steps {
-        sh 'npm run build -w @comdirect-qa/voight-docs'
-        sh 'tar -czf voight-docs.tar.gz -C docs/.vitepress/dist .'
-        archiveArtifacts artifacts: 'voight-docs.tar.gz', fingerprint: true
+        sh 'npm run build -w @comdirect-qa/cova-docs'
+        sh 'tar -czf cova-docs.tar.gz -C docs/.vitepress/dist .'
+        archiveArtifacts artifacts: 'cova-docs.tar.gz', fingerprint: true
       }
     }
 
@@ -184,8 +176,8 @@ pipeline {
       when { expression { params.RUN_E2E } }
       steps {
         // System libraries are installed once per agent by an admin: sudo npx playwright install-deps
-        withEnv(["VOIGHT_BROWSER_INSTALLATIONS=${browserInstallations()}"]) {
-          sh 'npx playwright install $VOIGHT_BROWSER_INSTALLATIONS' // validated names, word splitting intended
+        withEnv(["COVA_BROWSER_INSTALLATIONS=${browserInstallations()}"]) {
+          sh 'npx playwright install $COVA_BROWSER_INSTALLATIONS' // validated names, word splitting intended
         }
       }
     }
@@ -194,41 +186,41 @@ pipeline {
       when { expression { params.RUN_E2E } }
       steps {
         script {
-          // one "Secret file" credential per stage with the variables of all projects: voight-<stage>-env
+          // one "Secret file" credential per stage with the variables of all projects: cova-<stage>-env
           def credentials = stageList().collect { stage ->
-            file(credentialsId: "voight-${stage}-env", variable: "VOIGHT_ENV_FILE_${stage.toUpperCase()}")
+            file(credentialsId: "cova-${stage}-env", variable: "COVA_ENV_FILE_${stage.toUpperCase()}")
           }
 
           withCredentials(credentials) {
             stageList().each { stage ->
               projectList().each { project ->
-                withEnv(["VOIGHT_STAGE=${stage}", "VOIGHT_PROJECT=${project}"]) {
+                withEnv(["COVA_STAGE=${stage}", "COVA_PROJECT=${project}"]) {
                   // readable by the build user only
                   sh '''
                     umask 077
-                    source_file="$(printenv "VOIGHT_ENV_FILE_$(printf '%s' "$VOIGHT_STAGE" | tr '[:lower:]' '[:upper:]')")"
-                    cp "$source_file" "projects/$VOIGHT_PROJECT/.env.$VOIGHT_STAGE"
+                    source_file="$(printenv "COVA_ENV_FILE_$(printf '%s' "$COVA_STAGE" | tr '[:lower:]' '[:upper:]')")"
+                    cp "$source_file" "projects/$COVA_PROJECT/.env.$COVA_STAGE"
                   '''
                 }
               }
             }
 
             def selection = [
-              "VOIGHT_TEST_ENV=${stageList().join(',')}",
-              "VOIGHT_BROWSERS=${browserList().join(',')}",
-              "VOIGHT_TAGS=${tagList().join(',')}",
+              "COVA_TEST_ENV=${stageList().join(',')}",
+              "COVA_BROWSERS=${browserList().join(',')}",
+              "COVA_TAGS=${tagList().join(',')}",
             ]
             def runs = projectList().collectEntries { project ->
               [(project): {
                 dir("projects/${project}") {
                   withEnv(selection) {
-                    sh 'npx voight doctor --env "$VOIGHT_TEST_ENV"'
+                    sh 'npx cova doctor --env "$COVA_TEST_ENV"'
                     // one run per stage, one after another: reports and history in target/<stage>/
                     sh '''
-                      set -- --env "$VOIGHT_TEST_ENV"
-                      if [ -n "$VOIGHT_BROWSERS" ]; then set -- "$@" --browsers "$VOIGHT_BROWSERS"; fi
-                      if [ -n "$VOIGHT_TAGS" ]; then set -- "$@" --tag "$VOIGHT_TAGS"; fi
-                      npx voight run "$@"
+                      set -- --env "$COVA_TEST_ENV"
+                      if [ -n "$COVA_BROWSERS" ]; then set -- "$@" --browsers "$COVA_BROWSERS"; fi
+                      if [ -n "$COVA_TAGS" ]; then set -- "$@" --tag "$COVA_TAGS"; fi
+                      npx cova run "$@"
                     '''
                   }
                 }
@@ -244,10 +236,10 @@ pipeline {
           junit allowEmptyResults: true, testResults: 'projects/*/target/*/junit/*.xml'
           archiveArtifacts allowEmptyArchive: true, artifacts: 'projects/*/target/*/serenity-report/**, projects/*/target/*/playwright-report/**'
           // one overview page with a tile per project × stage, linking to its Serenity/JS report with history
-          sh 'npx voight report --collect target/voight-reports -p all --no-interactive || true'
+          sh 'npx cova report --collect target/cova-reports -p all --no-interactive || true'
           publishHTML(target: [
-            reportName: 'Voight Reports',
-            reportDir: 'target/voight-reports',
+            reportName: 'COVA Reports',
+            reportDir: 'target/cova-reports',
             reportFiles: 'index.html',
             reportTitles: 'Serenity/JS reports per project and stage',
             keepAll: true,

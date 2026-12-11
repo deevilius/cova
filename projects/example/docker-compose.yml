@@ -5,12 +5,12 @@ services:
     ports:
       - '127.0.0.1:1521:1521' # local only: the credentials below are well-known defaults
     environment:
-      ORACLE_PASSWORD: voight-admin
-      APP_USER: voight
-      APP_USER_PASSWORD: voight
+      ORACLE_PASSWORD: cova-admin
+      APP_USER: cova
+      APP_USER_PASSWORD: cova
     volumes:
       - ./db/init:/container-entrypoint-initdb.d:ro
-      - ./db/schema:/opt/voight/schema:ro
+      - ./db/schema:/opt/cova/schema:ro
     healthcheck:
       test: ['CMD', 'healthcheck.sh']
       interval: 10s

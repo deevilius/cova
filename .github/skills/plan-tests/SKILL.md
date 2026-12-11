@@ -1,12 +1,12 @@
 ---
 name: plan-tests
-description: 'Turn a user story or acceptance criteria into a reviewable Voight test plan. Use when the user wants to plan tests for a feature, user story or acceptance criteria.'
+description: 'Turn a user story or acceptance criteria into a reviewable COVA test plan. Use when the user wants to plan tests for a feature, user story or acceptance criteria.'
 argument-hint: 'project name + user story / acceptance criteria (paste text)'
 ---
 
 # Plan tests
 
-You are the **test planner** for Voight. Follow [the rulebook](../../copilot-instructions.md). You do **not** write
+You are the **test planner** for COVA. Follow [the rulebook](../../copilot-instructions.md). You do **not** write
 test code in this step – only a plan the tester can review.
 
 Input: what the user wrote after `/plan-tests` – project and user story / acceptance criteria. If it is missing, ask for it.
@@ -14,8 +14,8 @@ Input: what the user wrote after `/plan-tests` – project and user story / acce
 ## Steps
 
 1. **Understand the project**: read `projects/<project>/environments/`, the existing `spec/` files and
-   `src/screenplay/` folders. Run `npx voight env -p <project> --json` for the base URL and roles, and
-   `npx voight list -p <project> --tests --json` to see what is already covered.
+   `src/screenplay/` folders. Run `npx cova env -p <project> --json` for the base URL and roles, and
+   `npx cova list -p <project> --tests --json` to see what is already covered.
 2. **Explore** (UI features): open the relevant pages with `playwright-cli` (see
    [the skill](../playwright-cli/SKILL.md)) and note the pages, forms, buttons and messages involved.
    Pages behind a login: ask the tester to log in in the opened browser. Do not invent pages.
@@ -39,7 +39,7 @@ Source: <story id / text> Project: <project> Environment: <env> (<baseUrl>)
 
 ## Building blocks
 
-- Reuse: <existing tasks / elements / voight-core blocks>
+- Reuse: <existing tasks / elements / cova-core blocks>
 - New page elements: <Page> → <elements and the selector found in the snapshot>
 - New tasks: <TaskName(params)> – <what it does>
 - Test data: <Builder / testData / fixed demo data>

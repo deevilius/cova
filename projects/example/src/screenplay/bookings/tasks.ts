@@ -10,7 +10,7 @@ import {
   Task,
 } from '@serenity-js/core';
 import { CallAnApi, DeleteRequest, LastResponse, PostRequest, Send } from '@serenity-js/rest';
-import { Environment, ManageCleanup, UseEnvironment } from '@comdirect-qa/voight-core';
+import { Environment, ManageCleanup, UseEnvironment } from '@comdirect-qa/cova-core';
 
 import type { Booking } from './Booking';
 

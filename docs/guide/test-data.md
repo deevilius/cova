@@ -2,11 +2,11 @@
 
 ## Generated data
 
-`testData` is a [Faker](https://fakerjs.dev) instance (German and English locales). Set `VOIGHT_SEED` to reproduce
+`testData` is a [Faker](https://fakerjs.dev) instance (German and English locales). Set `COVA_SEED` to reproduce
 a run with the same data.
 
 ```ts
-import { Builder, testData, uniqueId } from '@comdirect-qa/voight-core';
+import { Builder, testData, uniqueId } from '@comdirect-qa/cova-core';
 
 class BookingBuilder extends Builder<Booking> {
   protected defaults(): Booking {
@@ -28,7 +28,7 @@ const reference = uniqueId('order'); // e.g. order-1733839200000-x7k2
 Register clean-up steps right after creating data. They run in reverse order when the test ends – also when it fails:
 
 ```ts
-import { CleanUp } from '@comdirect-qa/voight-core';
+import { CleanUp } from '@comdirect-qa/cova-core';
 
 await actor.attemptsTo(
   CreateBooking(booking),

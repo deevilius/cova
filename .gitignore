@@ -20,5 +20,5 @@ dist-transfer/
 # playwright-cli (agent exploration): artefacts go to target/playwright-cli, this is the fallback outside the repo root
 .playwright-cli/
 
-# documentation bundled into the CLI package at release time (npm run copy-docs -w @comdirect-qa/voight-cli)
+# documentation bundled into the CLI package at release time (npm run copy-docs -w @comdirect-qa/cova-cli)
 packages/cli/docs/

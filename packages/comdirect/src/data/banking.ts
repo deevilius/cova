@@ -1,4 +1,4 @@
-import { testData } from '@comdirect-qa/voight-core';
+import { testData } from '@comdirect-qa/cova-core';
 
 /**
  * Formally valid, **synthetic** banking identifiers for test data (form validation, API payloads).

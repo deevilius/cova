@@ -1,4 +1,4 @@
-import { LogIn } from '@comdirect-qa/voight-core';
+import { LogIn } from '@comdirect-qa/cova-core';
 
 import { LoginPage } from './LoginPage';
 

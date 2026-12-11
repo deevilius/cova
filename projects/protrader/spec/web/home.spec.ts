@@ -1,7 +1,7 @@
 import { Ensure, startsWith } from '@serenity-js/assertions';
 import { Page } from '@serenity-js/web';
-import { describe, Environment, it, NavigateTo } from '@comdirect-qa/voight-core';
-import { AcceptCookieConsent, Tags } from '@comdirect-qa/voight-comdirect';
+import { describe, Environment, it, NavigateTo } from '@comdirect-qa/cova-core';
+import { AcceptCookieConsent, Tags } from '@comdirect-qa/cova-comdirect';
 
 describe('Protrader: start page', () => {
   it('is reachable', { tag: [Tags.smoke, Tags.prodSafe] }, async ({ actor }) => {

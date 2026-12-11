@@ -1,4 +1,4 @@
-import { defineEnvironment, plaintext, secret } from '@comdirect-qa/voight-core';
+import { defineEnvironment, plaintext, secret } from '@comdirect-qa/cova-core';
 
 /**
  * Local development. The demo targets are public sandboxes; replace them with your own application.
@@ -19,7 +19,7 @@ export default defineEnvironment({
   databases: {
     main: {
       connectString: 'localhost:1521/FREEPDB1',
-      user: 'voight',
+      user: 'cova',
       password: secret('LOCAL_DB_PASSWORD'),
     },
   },

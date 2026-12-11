@@ -2,7 +2,7 @@ import {
   defineEnvironment,
   type EnvironmentDefinition,
   type EnvironmentInput,
-} from '@comdirect-qa/voight-core';
+} from '@comdirect-qa/cova-core';
 
 import { Tags } from './tags';
 

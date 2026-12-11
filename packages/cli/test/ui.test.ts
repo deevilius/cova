@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { defineEnvironment } from '@comdirect-qa/voight-core';
+import { defineEnvironment, secret } from '@comdirect-qa/cova-core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { codegenUrl, debugInvocation, uiInvocation } from '../src/commands/debug';
@@ -11,13 +11,14 @@ import { browsersOf, catalogFromReport, tagCounts } from '../src/commands/list';
 import { formatSummary, summarize, type JsonResults } from '../src/commands/summary';
 import { isInteractive } from '../src/output';
 import { commandLine } from '../src/runProjects';
-import { box, formatDuration, stripAnsi, table, visibleWidth } from '../src/ui/theme';
+import { databaseLabel, runReadout } from '../src/ui/runContext';
+import { banner, box, formatDuration, stripAnsi, table, visibleWidth, voice } from '../src/ui/theme';
 import { findWorkspace, selectProjects } from '../src/workspace';
 
 let dir: string;
 
 beforeEach(() => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'voight-ui-'));
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cova-ui-'));
 });
 
 afterEach(() => {
@@ -55,6 +56,22 @@ describe('theme', () => {
     expect(lines).toEqual(['   n  name', '  ──  ────', '   1  a', '  10  bb']);
   });
 
+  it('shows the COVA logo with a status readout beside it', () => {
+    const plain = stripAnsi(banner('1.2.3')).split('\n');
+    expect(plain[2]).toMatch(/^ {3}\/ _{4}\/\/ .* {3}COMDIRECT VALIDATION ENGINE$/);
+    expect(plain[3]).toMatch(/Serenity\/JS \+ Playwright Test$/);
+    expect(plain[4]).toMatch(/v1\.2\.3$/);
+
+    const status = stripAnsi(banner('1.2.3', ['ENV: int | DB: T00', 'MODE: headless | TRACE: on'])).split(
+      '\n',
+    );
+    expect(status.slice(3, 6).map((line) => line.slice(31))).toEqual([
+      'ENV: int | DB: T00',
+      'MODE: headless | TRACE: on',
+      'v1.2.3',
+    ]);
+  });
+
   it('formats durations', () => {
     expect(formatDuration(850)).toBe('850ms');
     expect(formatDuration(12_340)).toBe('12.3s');
@@ -66,7 +83,7 @@ describe('isInteractive', () => {
   it('never asks in CI or when switched off', () => {
     expect(isInteractive(undefined, { CI: 'true' })).toBe(false);
     expect(isInteractive(false, {})).toBe(false);
-    expect(isInteractive(undefined, { VOIGHT_NO_INTERACTIVE: '1' })).toBe(false);
+    expect(isInteractive(undefined, { COVA_NO_INTERACTIVE: '1' })).toBe(false);
   });
 });
 
@@ -80,7 +97,7 @@ describe('workspace', () => {
     write('packages/core/package.json', '{}');
   });
 
-  it('finds the Voight projects of the workspace', () => {
+  it('finds the COVA projects of the workspace', () => {
     const workspace = findWorkspace(path.join(dir, 'projects', 'web'));
     expect(workspace?.projects.map((project) => project.name)).toEqual(['api', 'web']);
     expect(workspace?.projects[1]).toMatchObject({ packageName: '@qa/web', description: 'Website' });
@@ -233,7 +250,7 @@ describe('summary', () => {
     expect(text).toContain('2 passed');
     expect(text).toContain('1 failed');
     expect(text).toContain('Home › loads [int-firefox]');
-    expect(text).toContain('voight run --last-failed');
+    expect(text).toContain('cova run --last-failed');
   });
 });
 
@@ -264,7 +281,7 @@ describe('debug, ui and codegen', () => {
 
   it('prints the command line of a wizard run', () => {
     expect(commandLine(['web', 'api'], { env: 'int', tags: ['@smoke,@a11y'], lastFailed: true })).toBe(
-      'voight run -p web,api --env int --tag @smoke,@a11y --last-failed',
+      'cova run -p web,api --env int --tag @smoke,@a11y --last-failed',
     );
   });
 });
@@ -300,10 +317,47 @@ describe('completion', () => {
   });
 
   it('provides scripts for PowerShell and bash', () => {
-    expect(completionScript('powershell')).toContain(
-      'Register-ArgumentCompleter -Native -CommandName voight',
-    );
-    expect(completionScript('bash')).toContain('complete -o default -F _voight_complete voight');
+    expect(completionScript('powershell')).toContain('Register-ArgumentCompleter -Native -CommandName cova');
+    expect(completionScript('bash')).toContain('complete -o default -F _cova_complete cova\n');
+    expect(completionScript('powershell')).not.toMatch(/\bvk\b/);
     expect(() => completionScript('fish')).toThrow(/Unknown shell/);
+  });
+});
+
+describe('run banner', () => {
+  const environment = (databases: Record<string, unknown> = {}) =>
+    defineEnvironment({ name: 'int', baseUrl: 'https://int.example', databases } as never);
+
+  it('names the database by service, or by alias when the connect string is a secret', () => {
+    const database = { user: 'u', password: secret('DB_PASSWORD') };
+    expect(databaseLabel(environment({ main: { ...database, connectString: 'db.int:1521/T00' } }))).toBe(
+      'T00',
+    );
+    expect(databaseLabel(environment({ main: { ...database, connectString: secret('DB_CONNECT') } }))).toBe(
+      'main',
+    );
+    expect(databaseLabel(environment())).toBeUndefined();
+  });
+
+  it('shows stage, database, browser mode and trace', () => {
+    const env = environment({
+      main: { connectString: 'db.int:1521/T00', user: 'u', password: secret('DB_PASSWORD') },
+    });
+    expect(runReadout({ environments: [env] })).toEqual([
+      'ENV: int | DB: T00',
+      'MODE: headless | TRACE: on-first-retry',
+    ]);
+    expect(runReadout({ environments: [env], extraArgs: ['--headed', '--trace', 'on'] })[1]).toBe(
+      'MODE: headed | TRACE: on',
+    );
+    expect(runReadout({ environments: [], headed: true, extraArgs: ['--trace=retain-on-failure'] })).toEqual([
+      'ENV: – | DB: –',
+      'MODE: headed | TRACE: retain-on-failure',
+    ]);
+  });
+
+  it('speaks with one voice', () => {
+    expect(voice.problems(1)).toBe('1 problem detected.');
+    expect(voice.problems(3)).toBe('3 problems detected.');
   });
 });

@@ -14,13 +14,13 @@ export interface ReportOptions {
   chooseStage?: (reports: StageReport[]) => Promise<StageReport>;
 }
 
-/** `voight report` – serves the Serenity/JS HTML report (or the Playwright report with --playwright) of a stage. */
+/** `cova report` – serves the Serenity/JS HTML report (or the Playwright report with --playwright) of a stage. */
 export async function report(root: string, options: ReportOptions = {}): Promise<number> {
   const kind = options.playwright ? 'playwright' : 'serenity';
   const reports = listStageReports(root, kind);
   if (reports.length === 0) {
     throw new CliError(
-      `No ${kind === 'serenity' ? 'Serenity/JS' : 'Playwright'} report found in ${path.join(root, 'target')}. Run "voight run" first.`,
+      `No ${kind === 'serenity' ? 'Serenity/JS' : 'Playwright'} report found in ${path.join(root, 'target')}. Run "cova run" first.`,
     );
   }
 
@@ -85,7 +85,7 @@ export interface SerenitySummary {
 }
 
 /**
- * `voight report --collect <dir>` – copies the Serenity/JS report of every project and stage into
+ * `cova report --collect <dir>` – copies the Serenity/JS report of every project and stage into
  * `<dir>/<project>/<stage>/` and writes `<dir>/index.html`, an overview without JavaScript (works under the
  * Content Security Policy of Jenkins' HTML Publisher).
  */
@@ -140,7 +140,7 @@ export function overviewPage(reports: CollectedReport[], generated = new Date())
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Voight reports</title>
+<title>COVA reports</title>
 <style>
   :root { color-scheme: light dark; --ok: #1a7f37; --fail: #cf222e; --warn: #9a6700; --muted: #6e7781; --line: #d0d7de; --accent: #0969da; }
   body { font: 15px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif; margin: 0; padding: 2rem; max-width: 1100px; }
@@ -162,10 +162,10 @@ export function overviewPage(reports: CollectedReport[], generated = new Date())
 </style>
 </head>
 <body>
-<h1>Voight reports</h1>
+<h1>COVA reports</h1>
 <div class="muted">Serenity/JS reports per project and stage, each with its own history. Generated ${escape(generated.toISOString().replace('T', ' ').slice(0, 16))} UTC.</div>
-${sections || '<p>No reports found. Run <code>voight run</code> first.</p>'}
-<footer class="muted">Open a tile for the full report: test results, screenshots, HTTP requests, history, trends and flaky tests. Help: <code>npx voight docs reports</code></footer>
+${sections || '<p>No reports found. Run <code>cova run</code> first.</p>'}
+<footer class="muted">Open a tile for the full report: test results, screenshots, HTTP requests, history, trends and flaky tests. Help: <code>npx cova docs reports</code></footer>
 </body>
 </html>
 `;

@@ -1,5 +1,5 @@
 import { Ensure, equals } from '@serenity-js/assertions';
-import { describe, it } from '@comdirect-qa/voight-core';
+import { describe, it } from '@comdirect-qa/cova-core';
 
 import { CartPage } from '../../src/screenplay/cart';
 import { AddToCart, InventoryPage, OpenCart } from '../../src/screenplay/inventory';

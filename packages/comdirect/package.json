@@ -1,7 +1,7 @@
 {
-  "name": "@comdirect-qa/voight-comdirect",
-  "version": "0.2.0",
-  "description": "comdirect conventions for Voight: environment stages, test customer roles, tags, banking test data and shared Screenplay tasks",
+  "name": "@comdirect-qa/cova-comdirect",
+  "version": "0.3.0",
+  "description": "comdirect conventions for COVA: environment stages, test customer roles, tags, banking test data and shared Screenplay tasks",
   "keywords": [
     "testing",
     "serenity-js",
@@ -23,8 +23,7 @@
   },
   "files": [
     "dist",
-    "README.md",
-    "CHANGELOG.md"
+    "README.md"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
@@ -32,7 +31,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@comdirect-qa/voight-core": "^0.2.0",
+    "@comdirect-qa/cova-core": "^0.3.0",
     "@serenity-js/core": "^3.49.1",
     "@serenity-js/web": "^3.49.1"
   },

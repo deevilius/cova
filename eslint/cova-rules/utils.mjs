@@ -1,5 +1,5 @@
 /**
- * Gemeinsame Helfer der Voight-ESLint-Regeln.
+ * Gemeinsame Helfer der COVA-ESLint-Regeln.
  */
 
 /** Dateiname mit Vorwärts-Schrägstrichen, damit die Pfad-Prüfungen auch unter Windows greifen. */

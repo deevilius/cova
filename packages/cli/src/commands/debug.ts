@@ -1,7 +1,8 @@
-import { type EnvironmentDefinition, selectEnvironments } from '@comdirect-qa/voight-core';
+import { type EnvironmentDefinition, selectEnvironments } from '@comdirect-qa/cova-core';
 
 import { CliError, dim, info } from '../output';
 import { loadDotenvFiles, loadEnvironments } from '../project';
+import { printRunBanner } from '../ui/runContext';
 import { playwrightInvocation, spawnPlaywright } from './run';
 
 export interface DebugOptions {
@@ -12,7 +13,7 @@ export interface DebugOptions {
   tags?: string[];
 }
 
-/** Arguments for `voight debug`: one headed browser, one worker, no retries, no timeout, Playwright Inspector. */
+/** Arguments for `cova debug`: one headed browser, one worker, no retries, no timeout, Playwright Inspector. */
 export function debugInvocation(options: DebugOptions): { args: string[]; env: Record<string, string> } {
   const { args, env } = playwrightInvocation({
     env: firstOf(options.env),
@@ -29,12 +30,12 @@ export function debugInvocation(options: DebugOptions): { args: string[]; env: R
   return { args, env: { ...env, PWDEBUG: '1' } };
 }
 
-/** Arguments for `voight ui`: Playwright's UI mode with the selected environments and browsers. */
+/** Arguments for `cova ui`: Playwright's UI mode with the selected environments and browsers. */
 export function uiInvocation(options: Pick<DebugOptions, 'env' | 'browsers'>) {
   return playwrightInvocation({ env: options.env, browsers: options.browsers, extraArgs: ['--ui'] });
 }
 
-/** URL to record with `voight codegen`: `path` relative to the environment's base URL. */
+/** URL to record with `cova codegen`: `path` relative to the environment's base URL. */
 export function codegenUrl(environment: EnvironmentDefinition, path = ''): string {
   if (/^https?:/i.test(path)) {
     return path;
@@ -43,8 +44,9 @@ export function codegenUrl(environment: EnvironmentDefinition, path = ''): strin
   return new URL(path.replace(/^\/+/, ''), base).toString();
 }
 
-export function debug(root: string, options: DebugOptions): Promise<number> {
+export async function debug(root: string, options: DebugOptions): Promise<number> {
   const { args, env } = debugInvocation(options);
+  await printRunBanner([root], env.TEST_ENV, { headed: true });
   info(
     `Debugging ${options.target ?? 'all tests'} in ${env.TEST_ENV ?? 'the default environment'} ${dim('(Playwright Inspector)')}`,
   );
@@ -57,7 +59,7 @@ export function ui(root: string, options: Pick<DebugOptions, 'env' | 'browsers'>
   return spawnPlaywright(root, args, env);
 }
 
-/** `voight codegen` – records interactions and selectors on a page of the environment. */
+/** `cova codegen` – records interactions and selectors on a page of the environment. */
 export async function codegen(
   root: string,
   options: { env?: string; path?: string; browser?: string },

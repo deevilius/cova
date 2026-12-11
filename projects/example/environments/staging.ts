@@ -1,4 +1,4 @@
-import { defineEnvironment, secret } from '@comdirect-qa/voight-core';
+import { defineEnvironment, secret } from '@comdirect-qa/cova-core';
 
 export default defineEnvironment({
   name: 'staging',
@@ -11,7 +11,7 @@ export default defineEnvironment({
   databases: {
     main: {
       connectString: secret('STAGING_DB_CONNECT_STRING'),
-      user: 'voight_test',
+      user: 'cova_test',
       password: secret('STAGING_DB_PASSWORD'),
       poolMax: 8,
     },

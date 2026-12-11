@@ -40,7 +40,7 @@ export default {
         "Ergänze z. B. tag: ['@regression'] bzw. tag: [Tags.regression]. Bekannte Tags: {{known}}.",
       noKnownTag:
         "{{call}}('{{title}}', …) hat keinen bekannten Tag. Verwende mindestens einen von {{known}} " +
-        "oder Tags.* aus '@comdirect-qa/voight-comdirect' – nur damit landet der Test in den richtigen Läufen " +
+        "oder Tags.* aus '@comdirect-qa/cova-comdirect' – nur damit landet der Test in den richtigen Läufen " +
         '(z. B. @prod-safe für Produktion, @destructive nie in Produktion).',
     },
   },

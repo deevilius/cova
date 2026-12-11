@@ -1,8 +1,8 @@
 {
-  "name": "@comdirect-qa/voight-docs",
+  "name": "@comdirect-qa/cova-docs",
   "version": "0.0.0",
   "private": true,
-  "description": "Documentation site of Voight (VitePress + TypeDoc)",
+  "description": "Documentation site of COVA (VitePress + TypeDoc)",
   "scripts": {
     "api": "typedoc",
     "dev": "npm run api && vitepress dev",

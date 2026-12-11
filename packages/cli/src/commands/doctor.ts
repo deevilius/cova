@@ -3,10 +3,10 @@ import {
   listPlaintextValues,
   listSecrets,
   selectEnvironments,
-} from '@comdirect-qa/voight-core';
+} from '@comdirect-qa/cova-core';
 
 import { bold, CliError, dim, fail, ok, warn } from '../output';
-import { box, heading, style, symbols } from '../ui/theme';
+import { box, heading, style, symbols, voice } from '../ui/theme';
 import { loadDotenvFiles, loadEnvironments } from '../project';
 import { gatherWorkstationFacts, printChecks, workstationChecks } from './setup';
 
@@ -16,7 +16,7 @@ export interface DoctorResult {
 }
 
 /**
- * `voight doctor` – validates all environment definitions and checks that the secrets of the selected
+ * `cova doctor` – validates all environment definitions and checks that the secrets of the selected
  * environments are available (from the shell, CI or .env files).
  */
 export async function doctor(
@@ -53,7 +53,7 @@ export async function doctor(
     environments = await loadEnvironments(root);
   } catch (error) {
     fail(error instanceof Error ? error.message : String(error));
-    console.log(dim(`    Help: ${style.secondary('voight docs environments')}`));
+    console.log(dim(`    Help: ${style.secondary('cova docs environments')}`));
     return { problems: problems + 1, warnings };
   }
 
@@ -127,22 +127,22 @@ export async function doctor(
   const verdict =
     problems > 0
       ? [
-          style.red(`${symbols.fail} ${problems} problem${problems === 1 ? '' : 's'}`) +
+          style.red(`${symbols.fail} ${voice.problems(problems)}`) +
             (warnings > 0
               ? style.yellow(`  ${symbols.warn} ${warnings} warning${warnings === 1 ? '' : 's'}`)
               : ''),
           dim('Replace placeholders; set missing secrets in Jenkins or in .env.<stage>.'),
           dim(
-            `Help: ${[...(helpTopics.size > 0 ? helpTopics : ['environments'])].map((topic) => style.secondary(`voight docs ${topic}`)).join('  ·  ')}`,
+            `Help: ${[...(helpTopics.size > 0 ? helpTopics : ['environments'])].map((topic) => style.secondary(`cova docs ${topic}`)).join('  ·  ')}`,
           ),
         ]
       : [
-          style.green(`${symbols.ok} All set`) +
+          style.green(`${symbols.ok} ${voice.nominal}`) +
             (warnings > 0
               ? style.yellow(`  ${symbols.warn} ${warnings} warning${warnings === 1 ? '' : 's'}`)
               : ''),
         ];
-  console.log(box(verdict, { title: 'Doctor', color: problems > 0 ? style.red : style.green }));
+  console.log(box(verdict, { title: voice.systemsCheck, color: problems > 0 ? style.red : style.green }));
 
   return { problems, warnings };
 }

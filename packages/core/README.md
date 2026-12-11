@@ -1,10 +1,10 @@
-# @comdirect-qa/voight-core
+# @comdirect-qa/cova-core
 
-Building blocks of Voight, a test automation framework based on
+Building blocks of COVA, a test automation framework based on
 [Serenity/JS](https://serenity-js.org) (Screenplay Pattern) and [Playwright Test](https://playwright.dev).
 
 - `defineEnvironment()` / `secret()` – typed, validated test environments; secrets come from environment variables
-- `defineVoightConfig()` – Playwright configuration with one project per environment × browser and Voight's reporters
+- `defineCovaConfig()` – Playwright configuration with one project per environment × browser and COVA's reporters
 - `test`, `describe`, `it` – Playwright Test fixtures with actors who can browse the web, call the API of the
   environment, query Oracle databases, know their environment and clean up after themselves
 - Screenplay building blocks for web, API, hybrid, Oracle databases and accessibility (axe-core)
@@ -18,7 +18,7 @@ import {
   it,
   NavigateTo,
   QueryResult,
-} from '@comdirect-qa/voight-core';
+} from '@comdirect-qa/cova-core';
 
 describe('Orders', () => {
   it('shows and stores orders', { tag: ['@smoke'] }, async ({ actor }) => {

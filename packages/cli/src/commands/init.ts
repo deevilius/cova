@@ -13,7 +13,7 @@ export interface InitOptions {
   force?: boolean;
 }
 
-/** `voight init <dir>` – creates a new test project for an application under test. */
+/** `cova init <dir>` – creates a new test project for an application under test. */
 export function init(options: InitOptions): string[] {
   const root = path.resolve(options.dir);
   const packageName = options.name ?? path.basename(root);
@@ -36,14 +36,14 @@ export function init(options: InitOptions): string[] {
     writeFile(path.join(root, file), content, { force: options.force });
   }
 
-  ok(`Created Voight project ${packageName} in ${root}`);
+  ok(`Created COVA project ${packageName} in ${root}`);
   info('Next steps:');
   const relative = path.relative(process.cwd(), root) || '.';
   console.log(dim(`  cd ${relative}`));
   console.log(dim('  npm install'));
   console.log(dim('  npx playwright install chromium'));
-  console.log(dim('  npx voight doctor'));
-  console.log(dim('  npx voight run'));
+  console.log(dim('  npx cova doctor'));
+  console.log(dim('  npx cova run'));
 
   return Object.keys(files);
 }

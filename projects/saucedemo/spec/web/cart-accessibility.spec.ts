@@ -1,4 +1,4 @@
-import { describe, EnsureAccessible, it } from '@comdirect-qa/voight-core';
+import { describe, EnsureAccessible, it } from '@comdirect-qa/cova-core';
 
 import { AddToCart, OpenCart } from '../../src/screenplay/inventory';
 import { LogInAs } from '../../src/screenplay/login';

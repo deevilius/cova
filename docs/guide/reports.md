@@ -3,16 +3,16 @@
 Every run produces three reports – **one set per stage** in `target/<stage>/`, so reports and history of `int` and
 `abn` never mix:
 
-| Report                  | Location                           | Open with                                      |
-| ----------------------- | ---------------------------------- | ---------------------------------------------- |
-| Serenity/JS HTML report | `target/<stage>/serenity-report`   | `npx voight report [--env <stage>]`            |
-| Playwright HTML report  | `target/<stage>/playwright-report` | `npx voight report --env <stage> --playwright` |
-| JUnit XML               | `target/<stage>/junit/results.xml` | your CI system                                 |
+| Report                  | Location                           | Open with                                    |
+| ----------------------- | ---------------------------------- | -------------------------------------------- |
+| Serenity/JS HTML report | `target/<stage>/serenity-report`   | `npx cova report [--env <stage>]`            |
+| Playwright HTML report  | `target/<stage>/playwright-report` | `npx cova report --env <stage> --playwright` |
+| JUnit XML               | `target/<stage>/junit/results.xml` | your CI system                               |
 
-`npx voight run --env int,abn` runs the stages one after another, each as its own run. Without `--env`,
-`voight report` opens the most recent report (or asks, at a terminal, when there are several).
+`npx cova run --env int,abn` runs the stages one after another, each as its own run. Without `--env`,
+`cova report` opens the most recent report (or asks, at a terminal, when there are several).
 
-![What vk run does](./images/run-flow.svg)
+![What cova run does](./images/run-flow.svg)
 
 ## Serenity/JS HTML report
 
@@ -28,7 +28,7 @@ History is kept per stage in `target/<stage>/serenity-report/test-runs`, the las
 many runs to keep:
 
 ```ts
-export default defineVoightConfig({
+export default defineCovaConfig({
   environments,
   report: { title: 'Shop – end-to-end tests', maxHistory: 30 },
 });
@@ -40,16 +40,16 @@ kept across builds automatically (see [CI](./ci#reports-and-history)).
 ## All projects and stages on one page
 
 ```sh
-npx voight report --collect target/voight-reports -p all
+npx cova report --collect target/cova-reports -p all
 ```
 
 copies the Serenity/JS report of every project and stage into one folder and writes `index.html`: a tile per project ×
 stage with pass rate, failed and flaky tests, the last run and the length of its history. Jenkins publishes exactly
-this page as **Voight Reports** on every build.
+this page as **COVA Reports** on every build.
 
 ### Sensitive data
 
-Before anything is written to the Serenity/JS report, Voight redacts (`***`):
+Before anything is written to the Serenity/JS report, COVA redacts (`***`):
 
 - values of keys such as `password`, `passwort`, `pin`, `tan`, `mTan`, `token`, `access_token`, `secret`, `apiKey`,
   `sessionId` – in JSON and form bodies of HTTP requests and responses and in other JSON artifacts,
@@ -62,7 +62,7 @@ Before anything is written to the Serenity/JS report, Voight redacts (`***`):
 Add project-specific keys:
 
 ```ts
-export default defineVoightConfig({
+export default defineCovaConfig({
   environments,
   report: { redactKeys: [/kontonummer/i, 'iban'] },
 });

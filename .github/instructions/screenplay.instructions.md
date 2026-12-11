@@ -1,6 +1,6 @@
 ---
 applyTo: 'projects/**/src/screenplay/**/*.ts'
-description: 'How to write Voight page elements, tasks and questions (Screenplay)'
+description: 'How to write COVA page elements, tasks and questions (Screenplay)'
 ---
 
 # Screenplay code
@@ -42,7 +42,7 @@ export const LoginPage = {
 ```ts
 import { Task } from '@serenity-js/core';
 import { Click } from '@serenity-js/web';
-import { LogIn, NavigateTo } from '@comdirect-qa/voight-core';
+import { LogIn, NavigateTo } from '@comdirect-qa/cova-core';
 
 import { LoginPage } from './LoginPage';
 

@@ -1,5 +1,5 @@
 import { Task } from '@serenity-js/core';
-import { LogIn, NavigateTo } from '@comdirect-qa/voight-core';
+import { LogIn, NavigateTo } from '@comdirect-qa/cova-core';
 
 import { LoginPage } from './LoginPage';
 

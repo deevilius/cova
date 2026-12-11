@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { OUTPUT_DIR } from '@comdirect-qa/voight-core/config';
+import { OUTPUT_DIR } from '@comdirect-qa/cova-core/config';
 
 import { box, formatDuration, stripAnsi, style, symbols } from '../ui/theme';
 
@@ -171,14 +171,14 @@ export function formatSummary(
     lines.push(
       '',
       style.dim(
-        `Reports: ${style.secondary(`voight report${envOption}`)}  ·  ${style.secondary(`voight report${envOption} --playwright`)} (traces)`,
+        `Reports: ${style.secondary(`cova report${envOption}`)}  ·  ${style.secondary(`cova report${envOption} --playwright`)} (traces)`,
       ),
     );
     if (summary.failures.length > 0) {
       lines.push(
-        style.dim(`Re-run failures: ${style.secondary(`voight run${envOption} --last-failed`)}`),
+        style.dim(`Re-run failures: ${style.secondary(`cova run${envOption} --last-failed`)}`),
         style.dim(
-          `Step through a test: ${style.secondary('voight debug <spec>:<line>')}  ·  help: ${style.secondary('voight docs reports')}`,
+          `Step through a test: ${style.secondary('cova debug <spec>:<line>')}  ·  help: ${style.secondary('cova docs reports')}`,
         ),
       );
     }

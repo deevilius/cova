@@ -1,6 +1,6 @@
 import { Ensure, equals } from '@serenity-js/assertions';
 import { notes } from '@serenity-js/core';
-import { describe, it } from '@comdirect-qa/voight-core';
+import { describe, it } from '@comdirect-qa/cova-core';
 
 import { BookingBuilder, type BookingNotes, CreateBooking } from '../../src/screenplay/bookings';
 import { StartWithTodos, TodoList } from '../../src/screenplay/todos';
