@@ -1,0 +1,285 @@
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+
+import { CliError } from '../output';
+import { style, symbols } from '../ui/theme';
+import { findWorkspace, type ProjectInfo } from '../workspace';
+
+export type AgentName = 'planner' | 'generator' | 'healer' | 'reviewer';
+
+export interface AgentRequest {
+  /** The project the agent works on (the reviewer works on the whole diff). */
+  project?: ProjectInfo;
+  /** What the tester typed after the command: a user story, a plan file, a spec[:line] or a base branch. */
+  input?: string;
+}
+
+export interface AgentDefinition {
+  /** Custom agent in `.github/agents/<id>.agent.md`. */
+  id: string;
+  /** Short command, e.g. `cova heal`. */
+  shortcut: string;
+  title: string;
+  hint: string;
+  /** What the tester is asked for in the menu; undefined: nothing to ask. */
+  ask?: string;
+  prompt: (request: AgentRequest, file: (input: string) => string) => string;
+}
+
+/** The COVA agents of `.github/agents/`, as `cova agent <name>` and the shortcuts `cova plan|write|heal|review`. */
+export const agents: Record<AgentName, AgentDefinition> = {
+  planner: {
+    id: 'cova-planner',
+    shortcut: 'plan',
+    title: 'Plan tests',
+    hint: 'user story → test plan in specs-plan/',
+    ask: 'User story or acceptance criteria (optional – the agent asks otherwise)',
+    prompt: ({ project, input }) =>
+      `Plan tests for project ${projectName(project)}. ` +
+      (input ? `User story / acceptance criteria:\n\n${input}` : 'Ask me for the user story first.'),
+  },
+  generator: {
+    id: 'cova-generator',
+    shortcut: 'write',
+    title: 'Write tests',
+    hint: 'plan or description → Screenplay code + specs',
+    ask: 'Plan file or a short description of the test',
+    prompt: ({ project, input }, file) =>
+      input
+        ? `Write the tests for project ${projectName(project)} from ${file(input)}.`
+        : `Write tests for project ${projectName(project)}. Ask me for the plan file or a description first.`,
+  },
+  healer: {
+    id: 'cova-healer',
+    shortcut: 'heal',
+    title: 'Fix a failing test',
+    hint: 'diagnose: test, app bug, environment or flaky',
+    ask: 'Failing spec (path[:line]) – empty: the failures of the last run',
+    prompt: ({ project, input }, file) =>
+      input
+        ? `Fix the failing test ${file(input)} in project ${projectName(project)}.`
+        : `Find and fix the tests of project ${projectName(project)} that failed in the last run ` +
+          `(results under projects/${projectName(project)}/target/).`,
+  },
+  reviewer: {
+    id: 'cova-reviewer',
+    shortcut: 'review',
+    title: 'Review test changes',
+    hint: 'read-only review against the rulebook',
+    prompt: ({ project, input }) =>
+      `Review the test changes against ${input || 'main'}` +
+      (project ? `, in project ${project.name}.` : '.'),
+  },
+};
+
+export const agentNames = Object.keys(agents) as AgentName[];
+
+/** `plan` → `planner`, `heal` → `healer`, …; also accepts `cova-planner` and the agent names themselves. */
+export function agentByName(name: string | undefined): AgentName | undefined {
+  if (!name) {
+    return undefined;
+  }
+  const normalized = name.toLowerCase().replace(/^cova-/, '');
+  return agentNames.find((agent) => agent === normalized || agents[agent].shortcut === normalized);
+}
+
+export const agentShortcuts = agentNames.map((agent) => agents[agent].shortcut);
+
+function projectName(project: ProjectInfo | undefined): string {
+  return project?.name ?? '<ask me which project>';
+}
+
+/**
+ * A file argument as a path from the repository root, so Copilot finds it: tried relative to the current
+ * directory, then to the project. `spec/web/cart.spec.ts:12` → `projects/saucedemo/spec/web/cart.spec.ts:12`.
+ * Anything that is not an existing file (e.g. a description) is passed on unchanged.
+ */
+export function repositoryPath(
+  input: string,
+  {
+    workspaceRoot,
+    project,
+    cwd = process.cwd(),
+  }: { workspaceRoot: string; project?: ProjectInfo; cwd?: string },
+): string {
+  const [, file = input, line = ''] = /^(.*?)(:\d+)?$/.exec(input) ?? [];
+  const candidates = [path.resolve(cwd, file), ...(project ? [path.resolve(project.root, file)] : [])];
+  const found = candidates.find((candidate) => fs.existsSync(candidate));
+  if (!found) {
+    return input;
+  }
+  return `${path.relative(workspaceRoot, found).split(path.sep).join('/')}${line}`;
+}
+
+/** Test plans of a project (`specs-plan/*.md`), relative to the project. */
+export function listPlans(root: string): string[] {
+  const dir = path.join(root, 'specs-plan');
+  return fs.existsSync(dir)
+    ? fs
+        .readdirSync(dir)
+        .filter((file) => file.endsWith('.md'))
+        .sort()
+        .map((file) => `specs-plan/${file}`)
+    : [];
+}
+
+/** The prompt an agent starts with. */
+export function agentPrompt(
+  agent: AgentName,
+  request: AgentRequest,
+  workspaceRoot: string,
+  cwd = process.cwd(),
+): string {
+  const input = request.input?.trim() || undefined;
+  return agents[agent].prompt({ ...request, input }, (file) =>
+    repositoryPath(file, { workspaceRoot, project: request.project, cwd }),
+  );
+}
+
+/**
+ * The prompt for any AI chat (Copilot Chat in the IDE, or another tool): names the agent file first, so the
+ * assistant reads the agent, the rulebook and the skills before it starts. `cova <agent> --print` prints it.
+ */
+export function portablePrompt(
+  agent: AgentName,
+  request: AgentRequest,
+  workspaceRoot: string,
+  cwd = process.cwd(),
+): string {
+  const file = `.github/agents/${agents[agent].id}.agent.md`;
+  return (
+    `Act as the COVA agent ${agents[agent].id}: read ${file} and the files it links to ` +
+    '(the rulebook .github/copilot-instructions.md and the skills) and follow them exactly.\n\n' +
+    agentPrompt(agent, request, workspaceRoot, cwd)
+  );
+}
+
+/** Copilot CLI arguments: an interactive session with the custom agent, started with the prompt. */
+export function agentInvocation(agent: AgentName, prompt: string): string[] {
+  return [`--agent=${agents[agent].id}`, `--interactive=${prompt}`];
+}
+
+export interface CopilotCommand {
+  command: string;
+  /** Arguments before Copilot's own, e.g. the script of an npm installation. */
+  args: string[];
+}
+
+/**
+ * Finds GitHub Copilot CLI on the PATH (or `COVA_COPILOT`). Started without a shell, so the prompt reaches it
+ * unchanged: on Windows `copilot.exe`, or the JavaScript entry of an npm installation behind `copilot.cmd`.
+ */
+export function findCopilot(
+  env: NodeJS.ProcessEnv = process.env,
+  platform: NodeJS.Platform = process.platform,
+): CopilotCommand | undefined {
+  if (env.COVA_COPILOT) {
+    return fs.existsSync(env.COVA_COPILOT) ? fromFile(env.COVA_COPILOT, platform) : undefined;
+  }
+  const pathValue = env.PATH ?? env.Path ?? '';
+  const directories = pathValue.split(platform === 'win32' ? ';' : ':').filter(Boolean);
+  for (const directory of directories) {
+    const names = platform === 'win32' ? ['copilot.exe', 'copilot.cmd'] : ['copilot'];
+    for (const name of names) {
+      const file = path.join(directory, name);
+      if (fs.existsSync(file)) {
+        const command = fromFile(file, platform);
+        if (command) {
+          return command;
+        }
+      }
+    }
+  }
+  return undefined;
+}
+
+function fromFile(file: string, platform: NodeJS.Platform): CopilotCommand | undefined {
+  if (platform === 'win32' && /\.(cmd|bat)$/i.test(file)) {
+    const script = npmEntry(path.join(path.dirname(file), 'node_modules', '@github', 'copilot'));
+    return script ? { command: process.execPath, args: [script] } : undefined;
+  }
+  return { command: file, args: [] };
+}
+
+function npmEntry(packageDir: string): string | undefined {
+  try {
+    const manifest = JSON.parse(fs.readFileSync(path.join(packageDir, 'package.json'), 'utf8')) as {
+      bin?: string | Record<string, string>;
+    };
+    const bin = typeof manifest.bin === 'string' ? manifest.bin : manifest.bin?.copilot;
+    return bin ? path.join(packageDir, bin) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export const COPILOT_INSTALL_HINT =
+  'Install GitHub Copilot CLI (npm install -g @github/copilot, or let VS Code install it), sign in with "copilot", ' +
+  'then try again – or add --print to get the prompt for Copilot Chat or any other chat. More: cova docs agents';
+
+export interface RunAgentOptions {
+  /** Only print the prompt (for Copilot Chat or any other chat) instead of starting Copilot CLI. */
+  print?: boolean;
+}
+
+/**
+ * `cova agent <name>` – hands over to GitHub Copilot CLI with a COVA agent, started in the repository root so
+ * Copilot finds the rulebook, skills and agents in `.github/`.
+ */
+export async function runAgent(
+  agent: AgentName,
+  request: AgentRequest,
+  { print = false }: RunAgentOptions = {},
+): Promise<number> {
+  const workspace = findWorkspace(request.project?.root ?? process.cwd());
+  const workspaceRoot = workspace?.root ?? process.cwd();
+  if (!fs.existsSync(path.join(workspaceRoot, '.github', 'agents', `${agents[agent].id}.agent.md`))) {
+    throw new CliError(
+      `The agent ${agents[agent].id} is not in ${path.join(workspaceRoot, '.github', 'agents')}. ` +
+        'The agents need the COVA repository.',
+    );
+  }
+  if (print) {
+    // the prompt alone on stdout, so it can be piped: cova heal … --print | clip
+    console.log(portablePrompt(agent, request, workspaceRoot));
+    if (process.stdout.isTTY) {
+      console.error(
+        style.dim(
+          `\n${symbols.info} Paste this into Copilot Chat (agent mode) or any AI chat opened on the repository root.` +
+            ` Copy it directly: add | clip (Windows) or | pbcopy (macOS).`,
+        ),
+      );
+    }
+    return 0;
+  }
+
+  const copilot = findCopilot();
+  if (!copilot) {
+    throw new CliError(`GitHub Copilot CLI not found. ${COPILOT_INSTALL_HINT}`);
+  }
+
+  const prompt = agentPrompt(agent, request, workspaceRoot);
+  console.log(
+    `${style.accent(symbols.section)} ${style.bold(`Handing over to ${agents[agent].id}`)} ${style.dim('– GitHub Copilot CLI')}`,
+  );
+  console.log(style.dim(`  ${prompt.split('\n')[0]}`));
+  console.log(style.dim('  Exit Copilot with /exit (or Ctrl+C twice) to return.\n'));
+
+  return new Promise((resolve, reject) => {
+    const child = spawn(copilot.command, [...copilot.args, ...agentInvocation(agent, prompt)], {
+      cwd: workspaceRoot,
+      stdio: 'inherit',
+    });
+    child.on('error', (error) =>
+      reject(new CliError(`Could not start GitHub Copilot CLI: ${error.message}. ${COPILOT_INSTALL_HINT}`)),
+    );
+    child.on('exit', (code, signal) => {
+      if (code === 127) {
+        // e.g. VS Code's copilot launcher when Copilot CLI itself is not installed yet
+        console.log(style.yellow(`\n${symbols.warn} ${COPILOT_INSTALL_HINT}`));
+      }
+      resolve(signal ? 1 : (code ?? 1));
+    });
+  });
+}

@@ -12,6 +12,11 @@ cova codegen  [<path>] [--env] [--browsers]
 cova report   [--env <stage>] [--playwright]
 cova report   --collect <dir>
 cova docs     [<topic>]
+cova plan     [<user story>]                  cova-planner via GitHub Copilot CLI
+cova write    [<plan file | description>]     cova-generator
+cova heal     [<spec>[:line]]                 cova-healer
+cova review   [<base branch>]                 cova-reviewer
+cova agent    <planner|generator|healer|reviewer> [<text>]
 cova list     [--tests] [--json]
 cova doctor   [--env] [--setup]
 cova init     <dir> [--name] [--base-url] [--api-url]
@@ -42,6 +47,7 @@ cova completion <powershell|bash>
 │  ○ Show projects & tests
 │  ○ Check setup
 │  ○ Create …
+│  ○ Ask an agent
 │  ○ Read the docs
 │  ○ Exit
 └
@@ -229,6 +235,25 @@ npx cova docs secrets      # a topic
 ```
 
 Topics: `start`, `getting-started`, `environments`, `secrets`, `writing-tests`, `web`, `api`, `hybrid`, `database`,
-`accessibility`, `test-data`, `comdirect`, `reports`, `ci`, `ai`, `cli`, `reference`, `changelog` – tab completion
+`accessibility`, `test-data`, `comdirect`, `reports`, `ci`, `ai`, `agents`, `cli`, `reference`, `changelog` – tab completion
 knows them. Any other page name works too (`cova docs releasing`). The CLI points to the right topic where it
 helps: in `--help`, in the menu, under a failed run and in `doctor`.
+
+## agent · plan · write · heal · review
+
+Hands over to the COVA agents in **GitHub Copilot CLI** – the same planner, generator, healer and reviewer as in
+Copilot Chat, with the same rulebook. `cova` starts `copilot` in the repository root (so it finds `.github/`),
+picks the agent and types the first prompt for you; you continue the conversation in the terminal.
+
+```sh
+npx cova plan -p saucedemo "As a customer I want to remove products from the cart"
+npx cova write -p saucedemo specs-plan/cart.md
+npx cova heal spec/web/cart.spec.ts:12 -p saucedemo   # without a spec: the failures of the last run
+npx cova review                                       # changes against main
+npx cova agent healer …                               # the same by agent name
+npx cova heal spec/web/cart.spec.ts:12 --print | clip # only the prompt, e.g. for Copilot Chat
+```
+
+Needs GitHub Copilot CLI (`npm install -g @github/copilot`, or let VS Code install it) – `cova doctor --setup`
+checks for it. Without it, add `--print`: `cova` prints the prompt instead – paste it into Copilot Chat or any other
+AI chat. The menu does this on its own when Copilot CLI is missing. More: [AI assistant › From the terminal](./guide/ai-assistant#from-the-terminal-cova-agent).

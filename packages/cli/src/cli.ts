@@ -2,6 +2,7 @@
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 
+import { agentByName, agentNames, runAgent } from './commands/agent';
 import { codegen, debug, ui } from './commands/debug';
 import { commands, complete, completionScript, fileContext, writeTagsCache } from './commands/completion';
 import { doctor } from './commands/doctor';
@@ -45,6 +46,14 @@ ${bold('Create')}
   ${c('new env')}    ${dim('<name> --base-url <url> [--api-url <url>] [--with-db]')}
   ${c('new spec')}   ${dim(`<${specKinds.join('|')}> <name>`)}
 
+${bold('AI agents')} ${dim('(GitHub Copilot CLI, started in the repository root)')}
+  ${c('plan')}       ${dim('[<user story>]')}                                         cova-planner: user story → test plan
+  ${c('write')}      ${dim('[<plan file | description>]')}                            cova-generator: Screenplay code + specs
+  ${c('heal')}       ${dim('[<spec>[:line]]')}                                        cova-healer: diagnose and fix a red test
+  ${c('review')}     ${dim('[<base branch>]')}                                        cova-reviewer: read-only review of the changes
+  ${c('agent')}      ${dim('<planner|generator|healer|reviewer> [<text>]')}           the same, by agent name
+  ${dim('… --print')}                                                      only print the prompt – for Copilot Chat or any chat
+
 ${bold('Help')}
   ${c('docs')}       ${dim('[<topic>]')}                                              the documentation in your browser – offline, e.g. ${c('cova docs reports')}
 
@@ -67,6 +76,7 @@ ${bold('Examples')}
   ${dim('$')} cova env -p saucedemo --env test --json
   ${dim('$')} cova doctor --setup
   ${dim('$')} cova docs secrets
+  ${dim('$')} cova heal spec/web/cart.spec.ts:12 -p saucedemo
   ${dim('$')} npx cova completion powershell | Out-String | Invoke-Expression
 
 ${bold('New here?')}  ${c('cova docs start')} ${dim('– from zero to the first green test in 5 minutes')}
@@ -113,6 +123,7 @@ export async function main(argv: string[]): Promise<number> {
       setup: { type: 'boolean' },
       tests: { type: 'boolean' },
       json: { type: 'boolean' },
+      print: { type: 'boolean' },
     },
   });
 
@@ -302,6 +313,32 @@ export async function main(argv: string[]): Promise<number> {
 
     case 'docs':
       return docs(rest[0]);
+
+    case 'agent':
+    case 'plan':
+    case 'write':
+    case 'heal':
+    case 'review': {
+      const words = command === 'agent' ? rest.slice(1) : rest;
+      const agent = agentByName(command === 'agent' ? rest[0] : command);
+      if (!agent) {
+        if (command === 'agent' && !rest[0] && interactive) {
+          return actions.agent(selection());
+        }
+        throw new CliError(`Usage: cova agent <${agentNames.join('|')}> [<text>]`);
+      }
+      // the reviewer needs no project; the others ask for one when it is not clear
+      const current = selection();
+      const chosen =
+        agent === 'reviewer'
+          ? current.projects.length === 1
+            ? current.projects[0]
+            : undefined
+          : current.projects.length > 0 || current.candidates.length === 1 || interactive
+            ? await project()
+            : undefined;
+      return runAgent(agent, { project: chosen, input: words.join(' ') }, { print: values.print });
+    }
 
     case 'completion': {
       const [shell] = rest;
