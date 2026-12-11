@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { defineEnvironment } from '@comdirect-qa/tyrell-core';
+import { defineEnvironment } from '@comdirect-qa/voight-core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { codegenUrl, debugInvocation, uiInvocation } from '../src/commands/debug';
@@ -17,7 +17,7 @@ import { findWorkspace, selectProjects } from '../src/workspace';
 let dir: string;
 
 beforeEach(() => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tyrell-ui-'));
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'voight-ui-'));
 });
 
 afterEach(() => {
@@ -66,7 +66,7 @@ describe('isInteractive', () => {
   it('never asks in CI or when switched off', () => {
     expect(isInteractive(undefined, { CI: 'true' })).toBe(false);
     expect(isInteractive(false, {})).toBe(false);
-    expect(isInteractive(undefined, { TYRELL_NO_INTERACTIVE: '1' })).toBe(false);
+    expect(isInteractive(undefined, { VOIGHT_NO_INTERACTIVE: '1' })).toBe(false);
   });
 });
 
@@ -80,7 +80,7 @@ describe('workspace', () => {
     write('packages/core/package.json', '{}');
   });
 
-  it('finds the Tyrell projects of the workspace', () => {
+  it('finds the Voight projects of the workspace', () => {
     const workspace = findWorkspace(path.join(dir, 'projects', 'web'));
     expect(workspace?.projects.map((project) => project.name)).toEqual(['api', 'web']);
     expect(workspace?.projects[1]).toMatchObject({ packageName: '@qa/web', description: 'Website' });
@@ -233,7 +233,7 @@ describe('summary', () => {
     expect(text).toContain('2 passed');
     expect(text).toContain('1 failed');
     expect(text).toContain('Home › loads [int-firefox]');
-    expect(text).toContain('tyrell run --last-failed');
+    expect(text).toContain('voight run --last-failed');
   });
 });
 
@@ -264,7 +264,7 @@ describe('debug, ui and codegen', () => {
 
   it('prints the command line of a wizard run', () => {
     expect(commandLine(['web', 'api'], { env: 'int', tags: ['@smoke,@a11y'], lastFailed: true })).toBe(
-      'tyrell run -p web,api --env int --tag @smoke,@a11y --last-failed',
+      'voight run -p web,api --env int --tag @smoke,@a11y --last-failed',
     );
   });
 });
@@ -282,7 +282,9 @@ describe('completion', () => {
     expect(await complete(['run', '--e'], context)).toEqual(['--env', '--exclude-tag']);
     expect(await complete(['run', '-p', 'pro'], context)).toEqual(['protrader']);
     expect(await complete(['run', '--env', 'int,a'], context)).toEqual(['int,abn']);
-    expect(await complete(['run', '--tag', ''], context)).toEqual(['@smoke', '@a11y']);
+    expect(await complete(['run', '--tag', '@'], context)).toEqual(['@smoke', '@a11y']);
+    expect(await complete(['run', '--tag', 'sm'], context)).toEqual(['smoke']);
+    expect(await complete(['run', '--tag', 'smoke,'], context)).toEqual(['smoke,smoke', 'smoke,a11y']);
     expect(await complete(['new', ''], context)).toEqual(['env', 'spec']);
     expect(await complete(['new', 'spec', 'a'], context)).toEqual(['api', 'a11y']);
     expect(await complete(['debug', ''], context)).toEqual(['spec/web/home.spec.ts']);
@@ -299,9 +301,9 @@ describe('completion', () => {
 
   it('provides scripts for PowerShell and bash', () => {
     expect(completionScript('powershell')).toContain(
-      'Register-ArgumentCompleter -Native -CommandName tyrell',
+      'Register-ArgumentCompleter -Native -CommandName voight',
     );
-    expect(completionScript('bash')).toContain('complete -o default -F _tyrell_complete tyrell');
+    expect(completionScript('bash')).toContain('complete -o default -F _voight_complete voight');
     expect(() => completionScript('fish')).toThrow(/Unknown shell/);
   });
 });

@@ -4,7 +4,7 @@
   "access": "restricted",
   "changelog": "@changesets/cli/changelog",
   "commit": false,
-  "fixed": [["@comdirect-qa/tyrell-core", "@comdirect-qa/tyrell-comdirect", "@comdirect-qa/tyrell-cli"]],
+  "fixed": [["@comdirect-qa/voight-core", "@comdirect-qa/voight-comdirect", "@comdirect-qa/voight-cli"]],
   "linked": [],
   "ignore": [],
   "privatePackages": {

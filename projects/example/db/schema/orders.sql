@@ -1,5 +1,5 @@
 WHENEVER SQLERROR EXIT FAILURE
--- Schema and seed data for the DB examples. Executed as APP_USER "tyrell" in FREEPDB1.
+-- Schema and seed data for the DB examples. Executed as APP_USER "voight" in FREEPDB1.
 CREATE TABLE orders (
   id         NUMBER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   reference  VARCHAR2(64)  NOT NULL UNIQUE,

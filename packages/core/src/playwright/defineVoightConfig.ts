@@ -13,7 +13,7 @@ import { config as loadDotenv } from 'dotenv';
 import type { EnvironmentDefinition } from '../config/schema';
 import { listSecrets } from '../config/secrets';
 import { selectEnvironments } from '../config/selectEnvironments';
-import type { TyrellWorkerOptions } from './fixtures';
+import type { VoightWorkerOptions } from './fixtures';
 
 export const browserDevices = {
   chromium: devices['Desktop Chrome'],
@@ -25,12 +25,12 @@ export const browserDevices = {
 
 export type BrowserName = keyof typeof browserDevices;
 
-type TyrellUse = PlaywrightTestConfig<
-  Partial<SerenityFixtures> & Partial<TyrellWorkerOptions>,
+type VoightUse = PlaywrightTestConfig<
+  Partial<SerenityFixtures> & Partial<VoightWorkerOptions>,
   Partial<SerenityWorkerFixtures>
 >['use'];
 
-export interface TyrellConfigOptions {
+export interface VoightConfigOptions {
   /** All environments of the project. Which ones run is controlled via `TEST_ENV` (default: the first one). */
   environments: EnvironmentDefinition[];
   /** Browsers for web and hybrid tests. Override via `TEST_BROWSERS=chromium,firefox`. Default: chromium. */
@@ -58,7 +58,7 @@ export interface TyrellConfigOptions {
     redactKeys?: Array<RegExp | string>;
   };
   /** Additional `use` options applied to all projects. */
-  use?: TyrellUse;
+  use?: VoightUse;
   /** Additional Playwright config, merged last. */
   playwright?: Omit<PlaywrightTestConfig, 'projects' | 'use'>;
 }
@@ -69,7 +69,7 @@ export interface TyrellConfigOptions {
  *
  * Environment selection: `TEST_ENV=staging`, `TEST_ENV=staging,prod`, `TEST_ENV=all`.
  */
-export function defineTyrellConfig(options: TyrellConfigOptions): PlaywrightTestConfig {
+export function defineVoightConfig(options: VoightConfigOptions): PlaywrightTestConfig {
   const rootDir = options.rootDir ?? process.cwd();
   const outputDir = path.resolve(rootDir, options.outputDir ?? 'target');
   const isCI = Boolean(process.env.CI);
@@ -112,7 +112,7 @@ export function defineTyrellConfig(options: TyrellConfigOptions): PlaywrightTest
     [isCI ? 'dot' : 'list'],
     ['html', { open: 'never', outputFolder: path.join(outputDir, 'playwright-report') }],
     ['junit', { outputFile: path.join(outputDir, 'junit', 'results.xml') }],
-    // machine-readable results, e.g. for the summary of `tyrell run`
+    // machine-readable results, e.g. for the summary of `voight run`
     ['json', { outputFile: path.join(outputDir, 'results.json') }],
     [
       '@serenity-js/playwright-test',

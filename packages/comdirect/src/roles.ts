@@ -1,4 +1,4 @@
-import { secret } from '@comdirect-qa/tyrell-core';
+import { secret } from '@comdirect-qa/voight-core';
 
 /**
  * Roles of **test** customers and users. Real customer accounts must never be used in automated tests.

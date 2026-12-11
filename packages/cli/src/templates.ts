@@ -27,10 +27,10 @@ export function projectFiles(options: ProjectOptions): Record<string, string> {
         version: '0.1.0',
         private: true,
         scripts: {
-          test: 'tyrell run',
-          'test:smoke': 'tyrell run --tag @smoke',
-          doctor: 'tyrell doctor',
-          report: 'tyrell report',
+          test: 'voight run',
+          'test:smoke': 'voight run --tag @smoke',
+          doctor: 'voight doctor',
+          report: 'voight report',
           typecheck: 'tsc --noEmit',
         },
         dependencies: {
@@ -40,8 +40,8 @@ export function projectFiles(options: ProjectOptions): Record<string, string> {
           '@serenity-js/playwright-test': SERENITY_VERSION,
           '@serenity-js/rest': SERENITY_VERSION,
           '@serenity-js/web': SERENITY_VERSION,
-          '@comdirect-qa/tyrell-cli': `^${cliVersion}`,
-          '@comdirect-qa/tyrell-core': `^${cliVersion}`,
+          '@comdirect-qa/voight-cli': `^${cliVersion}`,
+          '@comdirect-qa/voight-core': `^${cliVersion}`,
         },
         devDependencies: {
           '@playwright/test': PLAYWRIGHT_VERSION,
@@ -72,15 +72,15 @@ export function projectFiles(options: ProjectOptions): Record<string, string> {
       2,
     )}\n`,
 
-    'playwright.config.ts': `import { defineTyrellConfig } from '@comdirect-qa/tyrell-core';
+    'playwright.config.ts': `import { defineVoightConfig } from '@comdirect-qa/voight-core';
 
 import { environments } from './environments';
 
 /**
  * Projects: <environment>-<browser> for web/hybrid specs, <environment>-api for API/DB specs.
- * Run with: npx tyrell run --env local [--browsers chromium,firefox] [--tag @smoke]
+ * Run with: npx voight run --env local [--browsers chromium,firefox] [--tag @smoke]
  */
-export default defineTyrellConfig({
+export default defineVoightConfig({
   environments,
   browsers: ['chromium'],
   rootDir: __dirname,
@@ -90,7 +90,7 @@ export default defineTyrellConfig({
 
     'environments/index.ts': `import local from './local';
 
-/** All environments of this project. The first one is the default. Add more with: npx tyrell new env <name> */
+/** All environments of this project. The first one is the default. Add more with: npx voight new env <name> */
 export const environments = [local];
 `,
 
@@ -129,22 +129,22 @@ target/
 
     'README.md': `# ${options.packageName}
 
-Automated tests based on [Tyrell](https://serenity-js.org) (Serenity/JS + Playwright Test).
+Automated tests based on [Voight](https://serenity-js.org) (Serenity/JS + Playwright Test).
 
 \`\`\`sh
 npm install
 npx playwright install chromium
-npx tyrell doctor          # check environments and secrets
-npx tyrell run             # run all tests against the default environment
-npx tyrell run --env local --tag @smoke
-npx tyrell report          # open the Serenity/JS report
+npx voight doctor          # check environments and secrets
+npx voight run             # run all tests against the default environment
+npx voight run --env local --tag @smoke
+npx voight report          # open the Serenity/JS report
 \`\`\`
 
 Scaffold more:
 
 \`\`\`sh
-npx tyrell new env staging --base-url https://staging.example.com
-npx tyrell new spec web checkout
+npx voight new env staging --base-url https://staging.example.com
+npx voight new spec web checkout
 \`\`\`
 `,
   };
@@ -163,7 +163,7 @@ export function environmentFile(options: EnvironmentOptions): string {
   },`
     : '';
 
-  return `import { defineEnvironment, secret } from '@comdirect-qa/tyrell-core';
+  return `import { defineEnvironment, secret } from '@comdirect-qa/voight-core';
 
 export default defineEnvironment({
   name: '${options.name}',
@@ -202,7 +202,7 @@ export function specFile(kind: SpecKind, name: string): string {
     case 'web':
       return `import { Ensure, includes } from '@serenity-js/assertions';
 import { Page } from '@serenity-js/web';
-import { describe, it, NavigateTo } from '@comdirect-qa/tyrell-core';
+import { describe, it, NavigateTo } from '@comdirect-qa/voight-core';
 
 describe('${title}', () => {
   it('shows the home page', { tag: ['@smoke'] }, async ({ actor }) => {
@@ -216,7 +216,7 @@ describe('${title}', () => {
     case 'api':
       return `import { Ensure, isLessThan } from '@serenity-js/assertions';
 import { GetRequest, LastResponse, Send } from '@serenity-js/rest';
-import { describe, it } from '@comdirect-qa/tyrell-core';
+import { describe, it } from '@comdirect-qa/voight-core';
 
 describe('${title} (API)', () => {
   it('responds', { tag: ['@smoke'] }, async ({ actor }) => {
@@ -231,7 +231,7 @@ describe('${title} (API)', () => {
       return `import { Ensure, includes, isLessThan } from '@serenity-js/assertions';
 import { GetRequest, LastResponse, Send } from '@serenity-js/rest';
 import { Page } from '@serenity-js/web';
-import { describe, it, NavigateTo, SetLocalStorageItem } from '@comdirect-qa/tyrell-core';
+import { describe, it, NavigateTo, SetLocalStorageItem } from '@comdirect-qa/voight-core';
 
 /** Hybrid: prepare state through the API, verify it through the UI. */
 describe('${title} (hybrid)', () => {
@@ -240,7 +240,7 @@ describe('${title} (hybrid)', () => {
       Send.a(GetRequest.to('/')),
       Ensure.that(LastResponse.status(), isLessThan(400)),
       NavigateTo.homePage(),
-      SetLocalStorageItem.called('tyrell:last-api-status').to(LastResponse.status()),
+      SetLocalStorageItem.called('voight:last-api-status').to(LastResponse.status()),
       NavigateTo.homePage(),
       // TODO: replace with a check of your UI that relies on the state prepared via the API
       Ensure.that(Page.current().url().href, includes('http')),
@@ -250,7 +250,7 @@ describe('${title} (hybrid)', () => {
 `;
     case 'db':
       return `import { Ensure, equals } from '@serenity-js/assertions';
-import { databaseUnavailable, describe, ExecuteQuery, it, QueryResult, test } from '@comdirect-qa/tyrell-core';
+import { databaseUnavailable, describe, ExecuteQuery, it, QueryResult, test } from '@comdirect-qa/voight-core';
 
 describe('${title} (database)', () => {
   test.skip(({ env }) => databaseUnavailable(env) !== undefined, 'database not available in this environment');
@@ -264,7 +264,7 @@ describe('${title} (database)', () => {
 });
 `;
     case 'a11y':
-      return `import { describe, EnsureAccessible, it, NavigateTo } from '@comdirect-qa/tyrell-core';
+      return `import { describe, EnsureAccessible, it, NavigateTo } from '@comdirect-qa/voight-core';
 
 /** Accessibility checks (axe-core). Defaults come from the "accessibility" section of the environment. */
 describe('${title}', () => {

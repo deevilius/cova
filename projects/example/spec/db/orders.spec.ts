@@ -10,7 +10,7 @@ import {
   test,
   testData,
   uniqueId,
-} from '@comdirect-qa/tyrell-core';
+} from '@comdirect-qa/voight-core';
 
 /**
  * Oracle DB examples. Start a local database with `docker compose up -d oracle` (see README),

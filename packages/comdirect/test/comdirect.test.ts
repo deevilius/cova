@@ -1,4 +1,4 @@
-import { listSecrets } from '@comdirect-qa/tyrell-core';
+import { listSecrets } from '@comdirect-qa/voight-core';
 import { describe, expect, it } from 'vitest';
 
 import {

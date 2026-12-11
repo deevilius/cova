@@ -52,7 +52,7 @@ export interface CompletionContext {
 }
 
 /**
- * Completion candidates for the words typed after `tyrell`; the last word is the one being completed (may be empty).
+ * Completion candidates for the words typed after `voight`; the last word is the one being completed (may be empty).
  * Comma-separated lists (`--env int,a`) complete their last item.
  */
 export async function complete(words: string[], context: CompletionContext): Promise<string[]> {
@@ -80,8 +80,12 @@ export async function complete(words: string[], context: CompletionContext): Pro
       return listOf(browserNames);
     case '--tag':
     case '-t':
-    case '--exclude-tag':
-      return listOf(context.tags());
+    case '--exclude-tag': {
+      // without a leading @ (PowerShell reserves @ for splatting; --tag smoke works the same as --tag @smoke)
+      const partial = current.slice(current.lastIndexOf(',') + 1);
+      const tags = context.tags();
+      return listOf(partial.startsWith('@') ? tags : tags.map((tag) => tag.replace(/^@/, '')));
+    }
     case '--base-url':
     case '--api-url':
     case '--name':
@@ -156,7 +160,7 @@ export function fileContext(cwd: string, words: string[]): CompletionContext {
   };
 }
 
-/** Tags used in a project: literal '@tag' strings in specs and sources, plus tags of the last `tyrell list`. */
+/** Tags used in a project: literal '@tag' strings in specs and sources, plus tags of the last `voight list`. */
 export function scanTags(root: string): string[] {
   const files = [...listFiles(path.join(root, 'spec')), ...listFiles(path.join(root, 'src'))];
   const tags = new Set<string>();
@@ -174,8 +178,8 @@ export function scanTags(root: string): string[] {
   return [...tags];
 }
 
-/** Written by `tyrell list` and the interactive mode, read by completion (tags behind constants like `Tags.smoke`). */
-export const TAGS_CACHE = path.join('target', '.tyrell', 'tags.json');
+/** Written by `voight list` and the interactive mode, read by completion (tags behind constants like `Tags.smoke`). */
+export const TAGS_CACHE = path.join('target', '.voight', 'tags.json');
 
 export function writeTagsCache(root: string, tags: string[]): void {
   try {
@@ -206,36 +210,41 @@ function listFiles(dir: string): string[] {
   });
 }
 
-/** Shell scripts registering the completion; they call the hidden `tyrell __complete` command. */
+/** Shell scripts registering the completion of `voight` and its short form `vk`; they call the hidden `voight __complete` command. */
 export function completionScript(shell: string): string {
   switch (shell) {
     case 'powershell':
     case 'pwsh':
-      return `# Tyrell completion for PowerShell – add to your profile:  tyrell completion powershell | Out-String | Invoke-Expression
-if (-not (Get-Command tyrell -CommandType Application -ErrorAction SilentlyContinue)) {
-  function global:tyrell { npx --no-install tyrell @args }
+      return `# Voight completion for PowerShell (voight and vk) – add to your profile:
+#   npx voight completion powershell | Out-String | Invoke-Expression
+foreach ($name in 'voight', 'vk') {
+  if (-not (Get-Command $name -CommandType Application -ErrorAction SilentlyContinue)) {
+    Set-Item -Path "function:global:$name" -Value { npx --no-install voight @args }
+  }
 }
-Register-ArgumentCompleter -Native -CommandName tyrell -ScriptBlock {
+Register-ArgumentCompleter -Native -CommandName voight, vk -ScriptBlock {
   param($wordToComplete, $commandAst, $cursorPosition)
   $words = @($commandAst.CommandElements | Select-Object -Skip 1 | Where-Object { $_.Extent.StartOffset -lt $cursorPosition } | ForEach-Object { $_.ToString() })
-  if ($wordToComplete -eq '') { $words += '' }
-  $env:TYRELL_NO_INTERACTIVE = '1'
-  npx --no-install tyrell __complete @words 2>$null | ForEach-Object {
+  # Windows PowerShell drops empty arguments to programs, so an empty current word is passed as a variable
+  $env:VOIGHT_COMPLETE_EMPTY = if ($wordToComplete -eq '') { '1' } else { '' }
+  $env:VOIGHT_NO_INTERACTIVE = '1'
+  npx --no-install voight __complete @words 2>$null | Where-Object { $_ } | ForEach-Object {
     [System.Management.Automation.CompletionResult]::new($_, $_, 'ParameterValue', $_)
   }
-  Remove-Item Env:TYRELL_NO_INTERACTIVE -ErrorAction SilentlyContinue
+  Remove-Item Env:VOIGHT_NO_INTERACTIVE, Env:VOIGHT_COMPLETE_EMPTY -ErrorAction SilentlyContinue
 }
 `;
     case 'bash':
-      return `# Tyrell completion for bash – add to ~/.bashrc:  source <(tyrell completion bash)
-command -v tyrell >/dev/null 2>&1 || tyrell() { npx --no-install tyrell "$@"; }
-_tyrell_complete() {
+      return `# Voight completion for bash (voight and vk) – add to ~/.bashrc:  source <(npx voight completion bash)
+command -v voight >/dev/null 2>&1 || voight() { npx --no-install voight "$@"; }
+command -v vk >/dev/null 2>&1 || vk() { npx --no-install voight "$@"; }
+_voight_complete() {
   local IFS=$'\\n'
-  COMPREPLY=($(TYRELL_NO_INTERACTIVE=1 npx --no-install tyrell __complete "\${COMP_WORDS[@]:1:COMP_CWORD}" 2>/dev/null))
+  COMPREPLY=($(VOIGHT_NO_INTERACTIVE=1 npx --no-install voight __complete "\${COMP_WORDS[@]:1:COMP_CWORD}" 2>/dev/null))
 }
-complete -o default -F _tyrell_complete tyrell
+complete -o default -F _voight_complete voight vk
 `;
     default:
-      throw new CliError(`Unknown shell "${shell}". Use: tyrell completion powershell | bash`);
+      throw new CliError(`Unknown shell "${shell}". Use: voight completion powershell | bash`);
   }
 }

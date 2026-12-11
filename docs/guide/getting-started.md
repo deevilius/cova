@@ -1,6 +1,6 @@
 # Getting started
 
-Tyrell is a test automation framework for web applications and their APIs. It combines
+Voight is a test automation framework for web applications and their APIs. It combines
 [Serenity/JS](https://serenity-js.org) – and its Screenplay Pattern – with [Playwright Test](https://playwright.dev)
 and adds what real projects need on top: multiple test environments, secrets handling, an Oracle database ability,
 accessibility checks, reports and a CLI.
@@ -14,8 +14,8 @@ accessibility checks, reports and a CLI.
 ## Repository layout
 
 ```
-packages/core/      @comdirect-qa/tyrell-core – the framework, independent of any application under test
-packages/cli/       @comdirect-qa/tyrell-cli  – the tyrell command
+packages/core/      @comdirect-qa/voight-core – the framework, independent of any application under test
+packages/cli/       @comdirect-qa/voight-cli  – the voight command
 projects/example/   example project and template for your own projects
 docs/               this documentation
 ```
@@ -36,26 +36,26 @@ Open the report with:
 
 ```sh
 cd projects/example
-npx tyrell report
+npx voight report
 ```
 
 ## Create a project for your application
 
 ```sh
-npx tyrell init projects/shop --base-url https://shop.example.com/ --api-url https://api.shop.example.com/
+npx voight init projects/shop --base-url https://shop.example.com/ --api-url https://api.shop.example.com/
 npm install                       # links the new project into the workspace
 cd projects/shop
-npx tyrell doctor                 # validates environments and secrets
-npx tyrell run                    # runs the generated smoke tests
+npx voight doctor                 # validates environments and secrets
+npx voight run                    # runs the generated smoke tests
 ```
 
 The generated project contains:
 
 | File                    | Purpose                                                                |
 | ----------------------- | ---------------------------------------------------------------------- |
-| `playwright.config.ts`  | `defineTyrellConfig({ environments })` – projects, reporters, timeouts |
-| `environments/local.ts` | the first environment; add more with `tyrell new env`                  |
-| `spec/web`, `spec/api`  | example specs; add more with `tyrell new spec`                         |
+| `playwright.config.ts`  | `defineVoightConfig({ environments })` – projects, reporters, timeouts |
+| `environments/local.ts` | the first environment; add more with `voight new env`                  |
+| `spec/web`, `spec/api`  | example specs; add more with `voight new spec`                         |
 | `src/screenplay/`       | your page elements, tasks and questions                                |
 | `.env.example`          | names of the secrets the environments need                             |
 

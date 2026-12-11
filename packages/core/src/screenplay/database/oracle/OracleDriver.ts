@@ -1,5 +1,5 @@
 /**
- * Minimal subset of the `oracledb` API used by Tyrell. Allows plugging in a fake driver in unit tests.
+ * Minimal subset of the `oracledb` API used by Voight. Allows plugging in a fake driver in unit tests.
  */
 export type OracleBinds = Record<string, unknown> | unknown[];
 

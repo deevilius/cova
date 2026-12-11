@@ -1,4 +1,4 @@
-import { LogIn } from '@comdirect-qa/tyrell-core';
+import { LogIn } from '@comdirect-qa/voight-core';
 
 import { LoginPage } from './LoginPage';
 

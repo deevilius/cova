@@ -1,19 +1,19 @@
 {
-  "name": "@comdirect-qa/tyrell-web",
+  "name": "@comdirect-qa/voight-web",
   "version": "0.1.0",
   "private": true,
   "description": "Automatisierte Tests: comdirect Webseite",
   "scripts": {
-    "test": "tyrell run",
-    "test:smoke": "tyrell run --tag @smoke",
-    "test:a11y": "tyrell run --tag @a11y",
-    "doctor": "tyrell doctor",
-    "report": "tyrell report",
+    "test": "voight run",
+    "test:smoke": "voight run --tag @smoke",
+    "test:a11y": "voight run --tag @a11y",
+    "doctor": "voight doctor",
+    "report": "voight report",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@comdirect-qa/tyrell-comdirect": "*",
-    "@comdirect-qa/tyrell-core": "*",
+    "@comdirect-qa/voight-comdirect": "*",
+    "@comdirect-qa/voight-core": "*",
     "@serenity-js/assertions": "^3.49.1",
     "@serenity-js/core": "^3.49.1",
     "@serenity-js/playwright-test": "^3.49.1",
@@ -21,7 +21,7 @@
     "@serenity-js/web": "^3.49.1"
   },
   "devDependencies": {
-    "@comdirect-qa/tyrell-cli": "*",
+    "@comdirect-qa/voight-cli": "*",
     "@playwright/test": "~1.65.2",
     "@types/node": "^24.0.0"
   }

@@ -1,8 +1,8 @@
 {
-  "name": "@comdirect-qa/tyrell-docs",
+  "name": "@comdirect-qa/voight-docs",
   "version": "0.0.0",
   "private": true,
-  "description": "Documentation site of Tyrell (VitePress + TypeDoc)",
+  "description": "Documentation site of Voight (VitePress + TypeDoc)",
   "scripts": {
     "api": "typedoc",
     "dev": "npm run api && vitepress dev",

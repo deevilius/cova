@@ -5,7 +5,7 @@ Tests never contain `if (env === 'prod')` – everything that differs between en
 
 ```ts
 // environments/staging.ts
-import { defineEnvironment, secret } from '@comdirect-qa/tyrell-core';
+import { defineEnvironment, secret } from '@comdirect-qa/voight-core';
 
 export default defineEnvironment({
   name: 'staging',
@@ -23,7 +23,7 @@ export default defineEnvironment({
       password: secret('STAGING_DB_PASSWORD'),
     },
   },
-  headers: { 'X-Test-Run': 'tyrell' },
+  headers: { 'X-Test-Run': 'voight' },
   timeouts: { test: 90_000, expect: 10_000, action: 15_000, navigation: 30_000 },
   retries: 1,
   excludeTags: ['@destructive'],
@@ -43,7 +43,7 @@ import staging from './staging';
 export const environments = [local, staging, prod];
 ```
 
-`tyrell new env <name> --base-url <url>` creates the file and registers it for you.
+`voight new env <name> --base-url <url>` creates the file and registers it for you.
 
 ## Production guard rails
 
@@ -79,19 +79,19 @@ Values come from, in this order:
 3. `.env`
 
 `.env*` files are git-ignored; `.env.example` documents the names. `secret('NAME', { optional: true })` resolves to
-`undefined` instead of failing. `tyrell doctor` lists every secret of every environment and whether it is set.
+`undefined` instead of failing. `voight doctor` lists every secret of every environment and whether it is set.
 
 ## Selecting environments and browsers
 
 ```sh
-npx tyrell run --env staging
-npx tyrell run --env staging,prod --browsers chromium,firefox
-npx tyrell run --env all
+npx voight run --env staging
+npx voight run --env staging,prod --browsers chromium,firefox
+npx voight run --env all
 ```
 
 Without the CLI, set `TEST_ENV` and `TEST_BROWSERS` and run `npx playwright test`.
 
-Tyrell creates one Playwright project per environment and browser plus one browser-less project per environment:
+Voight creates one Playwright project per environment and browser plus one browser-less project per environment:
 
 | Project                                  | Runs                            |
 | ---------------------------------------- | ------------------------------- |

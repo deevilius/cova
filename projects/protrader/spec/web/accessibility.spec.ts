@@ -1,5 +1,5 @@
-import { describe, EnsureAccessible, it, NavigateTo } from '@comdirect-qa/tyrell-core';
-import { Tags } from '@comdirect-qa/tyrell-comdirect';
+import { describe, EnsureAccessible, it, NavigateTo } from '@comdirect-qa/voight-core';
+import { Tags } from '@comdirect-qa/voight-comdirect';
 
 describe('Protrader: accessibility', () => {
   it('start page has no serious violations', { tag: [Tags.a11y, Tags.prodSafe] }, async ({ actor }) => {

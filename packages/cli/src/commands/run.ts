@@ -14,7 +14,7 @@ export interface RunOptions {
   extraArgs?: string[];
 }
 
-/** Builds the Playwright Test arguments and environment variables for `tyrell run`. */
+/** Builds the Playwright Test arguments and environment variables for `voight run`. */
 export function playwrightInvocation(options: RunOptions): { args: string[]; env: Record<string, string> } {
   const args = ['test'];
   const env: Record<string, string> = {};
@@ -45,7 +45,7 @@ export interface RunResult {
   summary?: RunSummary;
 }
 
-/** `tyrell run` – runs Playwright Test with environment, browser and tag selection (no shell-specific syntax). */
+/** `voight run` – runs Playwright Test with environment, browser and tag selection (no shell-specific syntax). */
 export async function run(root: string, options: RunOptions): Promise<RunResult> {
   const { args, env } = playwrightInvocation(options);
   const started = Date.now();

@@ -5,11 +5,11 @@ import path from 'node:path';
 import { CliError } from '../output';
 import { reportDirectories, resolvePlaywrightCli } from './run';
 
-/** `tyrell report` – serves the Serenity/JS HTML report (or the Playwright report with --playwright). */
+/** `voight report` – serves the Serenity/JS HTML report (or the Playwright report with --playwright). */
 export function report(root: string, { playwright = false } = {}): Promise<number> {
   const directory = path.join(root, playwright ? reportDirectories.playwright : reportDirectories.serenity);
   if (!fs.existsSync(directory)) {
-    throw new CliError(`No report found in ${directory}. Run "tyrell run" first.`);
+    throw new CliError(`No report found in ${directory}. Run "voight run" first.`);
   }
 
   const [command, args] = playwright

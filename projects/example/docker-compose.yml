@@ -5,12 +5,12 @@ services:
     ports:
       - '1521:1521'
     environment:
-      ORACLE_PASSWORD: tyrell-admin
-      APP_USER: tyrell
-      APP_USER_PASSWORD: tyrell
+      ORACLE_PASSWORD: voight-admin
+      APP_USER: voight
+      APP_USER_PASSWORD: voight
     volumes:
       - ./db/init:/container-entrypoint-initdb.d:ro
-      - ./db/schema:/opt/tyrell/schema:ro
+      - ./db/schema:/opt/voight/schema:ro
     healthcheck:
       test: ['CMD', 'healthcheck.sh']
       interval: 10s

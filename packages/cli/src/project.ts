@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import type { EnvironmentDefinition } from '@comdirect-qa/tyrell-core';
+import type { EnvironmentDefinition } from '@comdirect-qa/voight-core';
 import { config as loadDotenv } from 'dotenv';
 import { createJiti } from 'jiti';
 
@@ -11,7 +11,7 @@ export const CONFIG_FILE = 'playwright.config.ts';
 export const ENVIRONMENTS_DIR = 'environments';
 export const ENVIRONMENTS_INDEX = path.join(ENVIRONMENTS_DIR, 'index.ts');
 
-/** Finds the Tyrell project directory: `dir` itself or the closest parent containing playwright.config.ts. */
+/** Finds the Voight project directory: `dir` itself or the closest parent containing playwright.config.ts. */
 export function findProjectRoot(dir: string): string {
   let current = path.resolve(dir);
   while (true) {
@@ -21,8 +21,8 @@ export function findProjectRoot(dir: string): string {
     const parent = path.dirname(current);
     if (parent === current) {
       throw new CliError(
-        `No Tyrell project found in ${path.resolve(dir)} or its parents (missing ${CONFIG_FILE}). ` +
-          `Create one with "tyrell init <dir>" or pass --dir.`,
+        `No Voight project found in ${path.resolve(dir)} or its parents (missing ${CONFIG_FILE}). ` +
+          `Create one with "voight init <dir>" or pass --dir.`,
       );
     }
     current = parent;
@@ -51,7 +51,7 @@ export async function loadEnvironments(root: string): Promise<EnvironmentDefinit
   return environments;
 }
 
-/** Loads `.env.<name>` files and `.env` the same way defineTyrellConfig does. Existing variables win. */
+/** Loads `.env.<name>` files and `.env` the same way defineVoightConfig does. Existing variables win. */
 export function loadDotenvFiles(root: string, environmentNames: string[]): void {
   const files = [...environmentNames.map((name) => `.env.${name}`), '.env'].map((file) =>
     path.join(root, file),

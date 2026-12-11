@@ -1,4 +1,4 @@
-// Tyrell – build, unit tests and end-to-end tests of the comdirect projects.
+// Voight – build, unit tests and end-to-end tests of the comdirect projects.
 // Multibranch pipeline on Bitbucket (Bitbucket Branch Source plugin), Linux agents without Docker.
 // Required Jenkins setup: see docs/contributing/workstation-setup.md ("Jenkins").
 
@@ -45,8 +45,8 @@ pipeline {
   stages {
     stage('Install') {
       steps {
-        // .npmrc pointing to the Nexus npm group (Config File Provider plugin, file id "tyrell-npmrc")
-        configFileProvider([configFile(fileId: 'tyrell-npmrc', variable: 'NPM_CONFIG_USERCONFIG')]) {
+        // .npmrc pointing to the Nexus npm group (Config File Provider plugin, file id "voight-npmrc")
+        configFileProvider([configFile(fileId: 'voight-npmrc', variable: 'NPM_CONFIG_USERCONFIG')]) {
           sh 'node --version && npm --version'
           sh 'npm ci'
         }
@@ -72,9 +72,9 @@ pipeline {
 
     stage('Documentation') {
       steps {
-        sh 'npm run build -w @comdirect-qa/tyrell-docs'
-        sh 'tar -czf tyrell-docs.tar.gz -C docs/.vitepress/dist .'
-        archiveArtifacts artifacts: 'tyrell-docs.tar.gz', fingerprint: true
+        sh 'npm run build -w @comdirect-qa/voight-docs'
+        sh 'tar -czf voight-docs.tar.gz -C docs/.vitepress/dist .'
+        archiveArtifacts artifacts: 'voight-docs.tar.gz', fingerprint: true
       }
     }
 
@@ -94,15 +94,15 @@ pipeline {
           copyArtifacts(projectName: env.JOB_NAME, selector: lastCompleted(), optional: true,
             filter: 'projects/*/target/serenity-report/test-runs/**')
 
-          // one "Secret file" credential per stage with the variables of all projects: tyrell-<stage>-env
+          // one "Secret file" credential per stage with the variables of all projects: voight-<stage>-env
           def credentials = stageList().collect { stage ->
-            file(credentialsId: "tyrell-${stage}-env", variable: "TYRELL_ENV_FILE_${stage.toUpperCase()}")
+            file(credentialsId: "voight-${stage}-env", variable: "VOIGHT_ENV_FILE_${stage.toUpperCase()}")
           }
 
           withCredentials(credentials) {
             stageList().each { stage ->
               projectList().each { project ->
-                sh "cp \"\$TYRELL_ENV_FILE_${stage.toUpperCase()}\" 'projects/${project}/.env.${stage}'"
+                sh "cp \"\$VOIGHT_ENV_FILE_${stage.toUpperCase()}\" 'projects/${project}/.env.${stage}'"
               }
             }
 
@@ -111,8 +111,8 @@ pipeline {
                 dir("projects/${project}") {
                   def browsers = params.BROWSERS ? "--browsers '${params.BROWSERS}'" : ''
                   def tags = params.TAGS ? "--tag '${params.TAGS}'" : ''
-                  sh "npx tyrell doctor --env '${params.TEST_ENV}'"
-                  sh "npx tyrell run --env '${params.TEST_ENV}' ${browsers} ${tags}"
+                  sh "npx voight doctor --env '${params.TEST_ENV}'"
+                  sh "npx voight run --env '${params.TEST_ENV}' ${browsers} ${tags}"
                 }
               }]
             }

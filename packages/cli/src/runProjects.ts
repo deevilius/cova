@@ -39,7 +39,7 @@ export function exitCodeOf(runs: ProjectRun[]): number {
 export function commandLine(projects: string[], options: RunOptions): string {
   const quote = (value: string) => (/^[\w@,.\-/:]+$/.test(value) ? value : `"${value}"`);
   return [
-    'tyrell run',
+    'voight run',
     projects.length > 0 ? `-p ${quote(projects.join(','))}` : '',
     options.env ? `--env ${quote(options.env)}` : '',
     options.browsers ? `--browsers ${quote(options.browsers)}` : '',

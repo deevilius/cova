@@ -22,7 +22,7 @@ const { version } = require('../package.json') as { version: string };
 const { bold, dim, secondary: c } = style;
 
 export const HELP = `${banner(version)}
-${bold('Usage')}  tyrell ${dim('[command] [options]')}      ${dim('without a command: interactive menu')}
+${bold('Usage')}  voight ${dim('[command] [options]')}   ${dim('·')}   short: ${c('vk')} ${dim('[command] [options]')}   ${dim('·')}   ${dim('without a command: interactive menu')}
 
 ${bold('Run & debug')}
   ${c('run')}        ${dim('[--env <stages>] [--browsers <list>] [--tag <tags>] [--exclude-tag <tags>] [--last-failed] [-- <playwright args>]')}
@@ -51,19 +51,23 @@ ${bold('Options')}
   -h, --help · -v, --version
 
 ${bold('Examples')}
-  ${dim('$')} tyrell                                         ${dim('# menu')}
-  ${dim('$')} tyrell run -p protrader --env int --tag @smoke
-  ${dim('$')} tyrell run -p all --env abn --browsers chromium
-  ${dim('$')} tyrell debug spec/web/home.spec.ts:7 --env int
-  ${dim('$')} tyrell list -p comdirect-web --tests
-  ${dim('$')} tyrell doctor --setup
-  ${dim('$')} tyrell completion powershell | Out-String | Invoke-Expression
+  ${dim('$')} vk                                    ${dim('# menu')}
+  ${dim('$')} vk run -p protrader --env int --tag @smoke
+  ${dim('$')} vk run -p all --env abn --browsers chromium
+  ${dim('$')} vk debug spec/web/home.spec.ts:7 --env int
+  ${dim('$')} vk list -p comdirect-web --tests
+  ${dim('$')} vk doctor --setup
+  ${dim('$')} npx vk completion powershell | Out-String | Invoke-Expression
 `;
 
 export async function main(argv: string[]): Promise<number> {
   if (argv[0] === '__complete') {
-    const candidates = await complete(argv.slice(1), fileContext(process.cwd(), argv.slice(1)));
-    console.log(candidates.join('\n'));
+    // the shell script signals an empty word being completed (Windows PowerShell drops empty arguments)
+    const words = process.env.VOIGHT_COMPLETE_EMPTY === '1' ? [...argv.slice(1), ''] : argv.slice(1);
+    const candidates = await complete(words, fileContext(process.cwd(), words));
+    if (candidates.length > 0) {
+      console.log(candidates.join('\n'));
+    }
     return 0;
   }
 
@@ -147,7 +151,7 @@ export async function main(argv: string[]): Promise<number> {
         if (interactive) {
           return actions.new(selection());
         }
-        throw new CliError('Usage: tyrell init <dir> [--base-url <url>] [--api-url <url>]');
+        throw new CliError('Usage: voight init <dir> [--base-url <url>] [--api-url <url>]');
       }
       init({
         dir,
@@ -167,7 +171,7 @@ export async function main(argv: string[]): Promise<number> {
           if (interactive) {
             return actions.new(selection());
           }
-          throw new CliError('Usage: tyrell new env <name> --base-url <url> [--api-url <url>] [--with-db]');
+          throw new CliError('Usage: voight new env <name> --base-url <url> [--api-url <url>] [--with-db]');
         }
         newEnvironment((await project()).root, {
           name,
@@ -184,7 +188,7 @@ export async function main(argv: string[]): Promise<number> {
           if (interactive) {
             return actions.new(selection());
           }
-          throw new CliError(`Usage: tyrell new spec <${specKinds.join('|')}> <name>`);
+          throw new CliError(`Usage: voight new spec <${specKinds.join('|')}> <name>`);
         }
         newSpec((await project()).root, kind, name, { force: values.force });
         return 0;
@@ -192,7 +196,7 @@ export async function main(argv: string[]): Promise<number> {
       if (interactive) {
         return actions.new(selection());
       }
-      throw new CliError('Usage: tyrell new <env|spec> ...');
+      throw new CliError('Usage: voight new <env|spec> ...');
     }
 
     case 'doctor': {
@@ -260,7 +264,7 @@ export async function main(argv: string[]): Promise<number> {
     case 'completion': {
       const [shell] = rest;
       if (!shell) {
-        throw new CliError('Usage: tyrell completion <powershell|bash>');
+        throw new CliError('Usage: voight completion <powershell|bash>');
       }
       process.stdout.write(completionScript(shell));
       return 0;
@@ -269,7 +273,7 @@ export async function main(argv: string[]): Promise<number> {
     default: {
       const suggestion = commands.find((candidate) => candidate.startsWith(command.slice(0, 2)));
       throw new CliError(
-        `Unknown command "${command}".${suggestion ? ` Did you mean "${suggestion}"?` : ''} Run "tyrell --help".`,
+        `Unknown command "${command}".${suggestion ? ` Did you mean "${suggestion}"?` : ''} Run "voight --help".`,
       );
     }
   }
@@ -292,7 +296,7 @@ if (require.main === module) {
         String(error.code).startsWith('ERR_PARSE_ARGS')
       ) {
         console.error(style.red(`✘ ${error.message}`));
-        console.error(dim('Run "tyrell --help" for usage.'));
+        console.error(dim('Run "voight --help" for usage.'));
         process.exitCode = 2;
       } else {
         console.error(error);

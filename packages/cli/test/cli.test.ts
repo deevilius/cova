@@ -17,7 +17,7 @@ import { identifier, secretPrefix } from '../src/project';
 let dir: string;
 
 beforeEach(() => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tyrell-cli-'));
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'voight-cli-'));
   vi.spyOn(console, 'log').mockImplementation(() => undefined);
 });
 
@@ -28,7 +28,7 @@ afterEach(() => {
 
 const read = (file: string) => fs.readFileSync(path.join(dir, file), 'utf8');
 
-describe('tyrell init', () => {
+describe('voight init', () => {
   it('scaffolds a complete project', () => {
     const files = init({
       dir,
@@ -62,7 +62,7 @@ describe('tyrell init', () => {
   });
 });
 
-describe('tyrell new env', () => {
+describe('voight new env', () => {
   beforeEach(() => init({ dir, name: 'shop-tests' }));
 
   it('creates, registers and documents a new environment', () => {
@@ -105,7 +105,7 @@ describe('registerEnvironment', () => {
   });
 });
 
-describe('tyrell new spec', () => {
+describe('voight new spec', () => {
   it('creates specs of every kind in the matching directory', () => {
     expect(newSpec(dir, 'db', 'orders')).toBe(path.join(dir, 'spec', 'db', 'orders.spec.ts'));
     expect(newSpec(dir, 'a11y', 'checkout')).toBe(path.join(dir, 'spec', 'web', 'checkout.spec.ts'));
@@ -114,7 +114,7 @@ describe('tyrell new spec', () => {
   });
 });
 
-describe('tyrell run', () => {
+describe('voight run', () => {
   it('translates options into Playwright arguments and variables', () => {
     expect(
       playwrightInvocation({
@@ -170,7 +170,7 @@ describe('findPlaceholders', () => {
   };
 
   it('reports placeholder addresses', async () => {
-    const { defineEnvironment } = await import('@comdirect-qa/tyrell-core');
+    const { defineEnvironment } = await import('@comdirect-qa/voight-core');
     const environment = defineEnvironment({
       ...base,
       baseUrl: 'https://web.int.placeholder.invalid/',
@@ -184,7 +184,7 @@ describe('findPlaceholders', () => {
   });
 
   it('accepts real addresses', async () => {
-    const { defineEnvironment } = await import('@comdirect-qa/tyrell-core');
+    const { defineEnvironment } = await import('@comdirect-qa/voight-core');
     expect(
       findPlaceholders(defineEnvironment({ ...base, baseUrl: 'https://demo.playwright.dev/todomvc/' })),
     ).toEqual([]);
@@ -199,7 +199,7 @@ describe('workstationChecks', () => {
     scope: '@comdirect-qa',
     env: { HTTPS_PROXY: 'http://user:pw@proxy.corp.example:8080' },
     playwrightBrowsers: ['chromium'],
-    gitRemote: 'https://bitbucket.corp.example/scm/qa/tyrell.git',
+    gitRemote: 'https://bitbucket.corp.example/scm/qa/voight.git',
   };
   const statuses = (checks: Array<{ status: string }>) => checks.map((check) => check.status);
 
@@ -215,7 +215,7 @@ describe('workstationChecks', () => {
       npmRegistry: 'https://registry.npmjs.org/',
       scopeRegistry: undefined,
       playwrightBrowsers: [],
-      gitRemote: 'https://github.com/someone/tyrell.git',
+      gitRemote: 'https://github.com/someone/voight.git',
       env: { NODE_EXTRA_CA_CERTS: path.join(dir, 'missing.pem') },
     });
     const text = checks.map((check) => `${check.status} ${check.message}`).join('\n');

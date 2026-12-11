@@ -1,7 +1,7 @@
 {
-  "name": "@comdirect-qa/tyrell-cli",
+  "name": "@comdirect-qa/voight-cli",
   "version": "0.2.0",
-  "description": "Command line interface for Tyrell: scaffold projects, environments and specs, check set-up, run tests",
+  "description": "Command line interface for Voight: scaffold projects, environments and specs, check set-up, run tests",
   "keywords": [
     "testing",
     "cli",
@@ -15,7 +15,8 @@
   },
   "type": "commonjs",
   "bin": {
-    "tyrell": "dist/cli.js"
+    "voight": "dist/cli.js",
+    "vk": "dist/cli.js"
   },
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -31,7 +32,7 @@
   },
   "dependencies": {
     "@clack/prompts": "^1.9.0",
-    "@comdirect-qa/tyrell-core": "^0.2.0",
+    "@comdirect-qa/voight-core": "^0.2.0",
     "dotenv": "^18.0.10",
     "jiti": "^2.7.0",
     "picocolors": "^1.1.1"

@@ -48,9 +48,9 @@ export function pad(text: string, width: number, align: 'left' | 'right' = 'left
   return align === 'left' ? text + fill : fill + text;
 }
 
-const LOGO = [' ▀█▀ ▀▄▀ █▀█ █▀▀ █   █  ', '  █   █  █▀▄ ██▄ █▄▄ █▄▄'];
+const LOGO = [' █ █ █▀█ █ █▀▀ █ █ ▀█▀', ' ▀▄▀ █▄█ █ █▄█ █▀█  █ '];
 
-/** The Tyrell logo with version and tagline. */
+/** The Voight logo with version and tagline. */
 export function banner(version: string): string {
   return [
     '',

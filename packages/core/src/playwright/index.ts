@@ -1,2 +1,2 @@
-export * from './defineTyrellConfig';
+export * from './defineVoightConfig';
 export * from './fixtures';

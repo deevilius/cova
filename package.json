@@ -1,7 +1,7 @@
 {
-  "name": "tyrell",
+  "name": "voight",
   "private": true,
-  "description": "Tyrell – Testautomation-Framework auf Basis von Serenity/JS und Playwright Test",
+  "description": "Voight – Testautomation-Framework auf Basis von Serenity/JS und Playwright Test",
   "workspaces": [
     "packages/*",
     "projects/*",
@@ -11,19 +11,19 @@
     "node": ">=22"
   },
   "scripts": {
-    "build": "npm run build -w @comdirect-qa/tyrell-core && npm run build -w @comdirect-qa/tyrell-comdirect && npm run build -w @comdirect-qa/tyrell-cli",
+    "build": "npm run build -w @comdirect-qa/voight-core && npm run build -w @comdirect-qa/voight-comdirect && npm run build -w @comdirect-qa/voight-cli",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "test:unit": "npm test -w @comdirect-qa/tyrell-core -w @comdirect-qa/tyrell-comdirect -w @comdirect-qa/tyrell-cli",
-    "test": "npm run build && npm test -w @comdirect-qa/tyrell-example",
-    "report": "npm run report -w @comdirect-qa/tyrell-example",
-    "doctor": "npm run doctor -w @comdirect-qa/tyrell-example",
+    "test:unit": "npm test -w @comdirect-qa/voight-core -w @comdirect-qa/voight-comdirect -w @comdirect-qa/voight-cli",
+    "test": "npm run build && npm test -w @comdirect-qa/voight-example",
+    "report": "npm run report -w @comdirect-qa/voight-example",
+    "doctor": "npm run doctor -w @comdirect-qa/voight-example",
     "changeset": "changeset",
     "release": "npm run build && changeset publish",
-    "docs": "npm run build && npm run dev -w @comdirect-qa/tyrell-docs",
-    "docs:build": "npm run build && npm run build -w @comdirect-qa/tyrell-docs",
-    "docs:preview": "npm run preview -w @comdirect-qa/tyrell-docs",
+    "docs": "npm run build && npm run dev -w @comdirect-qa/voight-docs",
+    "docs:build": "npm run build && npm run build -w @comdirect-qa/voight-docs",
+    "docs:preview": "npm run preview -w @comdirect-qa/voight-docs",
     "version-packages": "changeset version && npm install --package-lock-only --no-audit --no-fund",
     "export-bundle": "node scripts/export-bundle.mjs"
   },

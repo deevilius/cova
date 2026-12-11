@@ -51,7 +51,7 @@ const guide: DefaultTheme.SidebarItem[] = [
 ];
 
 export default defineConfig({
-  title: 'Tyrell',
+  title: 'Voight',
   description: 'Test automation for any web application and its API – Serenity/JS + Playwright Test',
   // Served from a sub path (e.g. a Nexus raw repository or web server)? Build with DOCS_BASE=/<path>/.
   base: process.env.DOCS_BASE ?? '/',

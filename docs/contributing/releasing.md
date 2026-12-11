@@ -1,8 +1,8 @@
 # Releasing
 
-Tyrell is versioned with [Changesets](https://github.com/changesets/changesets) and published to the private
-**Nexus** npm repository. `@comdirect-qa/tyrell-core`, `@comdirect-qa/tyrell-comdirect` and
-`@comdirect-qa/tyrell-cli` are released together and always share the same version (`fixed` group in
+Voight is versioned with [Changesets](https://github.com/changesets/changesets) and published to the private
+**Nexus** npm repository. `@comdirect-qa/voight-core`, `@comdirect-qa/voight-comdirect` and
+`@comdirect-qa/voight-cli` are released together and always share the same version (`fixed` group in
 `.changeset/config.json`). Private workspaces (`projects/*`, `docs`) are not versioned.
 
 ## 1. Describe your change
@@ -31,7 +31,7 @@ run it again without. The job
 1. collects all pending changesets: bumps the versions, updates the `CHANGELOG.md` files and the lock file, and
    commits **“chore: version packages”**,
 2. builds the packages and publishes every version that is not yet in Nexus (`changeset publish`),
-3. creates Git tags (`@comdirect-qa/tyrell-core@0.3.0`, …),
+3. creates Git tags (`@comdirect-qa/voight-core@0.3.0`, …),
 4. pushes the commit and the tags to Bitbucket.
 
 The same locally (with publish rights in your `.npmrc`):
@@ -47,6 +47,6 @@ git push --follow-tags
 Projects outside this repository install the packages from Nexus – with an `.npmrc` as in `.npmrc.example`:
 
 ```sh
-npm install -D @comdirect-qa/tyrell-cli
-npm install @comdirect-qa/tyrell-core @comdirect-qa/tyrell-comdirect
+npm install -D @comdirect-qa/voight-cli
+npm install @comdirect-qa/voight-core @comdirect-qa/voight-comdirect
 ```

@@ -2,7 +2,7 @@ import {
   defineEnvironment,
   type EnvironmentDefinition,
   type EnvironmentInput,
-} from '@comdirect-qa/tyrell-core';
+} from '@comdirect-qa/voight-core';
 
 import { Tags } from './tags';
 

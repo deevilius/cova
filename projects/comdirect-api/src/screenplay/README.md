@@ -1,6 +1,6 @@
 # Screenplay building blocks – API
 
-TODO(work PC): authentication of the API client. `Authenticate` in `@comdirect-qa/tyrell-core` supports
+TODO(work PC): authentication of the API client. `Authenticate` in `@comdirect-qa/voight-core` supports
 bearer tokens, basic auth with a role of the environment and OAuth 2.0 client credentials, e.g.
 
 ```ts

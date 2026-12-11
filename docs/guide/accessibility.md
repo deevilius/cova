@@ -1,16 +1,16 @@
 # Accessibility
 
-Tyrell checks pages against WCAG with [axe-core](https://github.com/dequelabs/axe-core).
+Voight checks pages against WCAG with [axe-core](https://github.com/dequelabs/axe-core).
 
 ::: info BFSG
 Since 28 June 2025 the Barrierefreiheitsstärkungsgesetz (BFSG) requires accessible online banking and other
 consumer banking services. It refers to EN 301 549, which in turn is based on **WCAG 2.1 level AA** – the default
-standard of Tyrell. Automated checks find a large part, but not all, of the issues; they complement manual audits.
+standard of Voight. Automated checks find a large part, but not all, of the issues; they complement manual audits.
 :::
 
 ```ts
 import { Ensure, equals } from '@serenity-js/assertions';
-import { Accessibility, EnsureAccessible } from '@comdirect-qa/tyrell-core';
+import { Accessibility, EnsureAccessible } from '@comdirect-qa/voight-core';
 
 await actor.attemptsTo(
   EnsureAccessible.page(), // defaults of the environment
@@ -61,4 +61,4 @@ Each scan – passed or failed – is attached to the report as JSON.
 When an application has known issues, assert on the exact list of violated rules. The test then fails for any
 **new** kind of violation – and also when a known issue is fixed, reminding you to tighten the baseline.
 
-Tag accessibility tests with `@a11y` and run them with `npx tyrell run --tag @a11y`.
+Tag accessibility tests with `@a11y` and run them with `npx voight run --tag @a11y`.

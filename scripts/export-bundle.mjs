@@ -4,8 +4,8 @@
 // e.g. to move it to the work PC. Usage: npm run export-bundle [-- <output dir>]
 //
 // On the target machine:
-//   git clone tyrell-<date>-<commit>.bundle tyrell
-//   cd tyrell && git remote set-url origin <bitbucket url> && git push -u origin --all && git push origin --tags
+//   git clone voight-<date>-<commit>.bundle voight
+//   cd voight && git remote set-url origin <bitbucket url> && git push -u origin --all && git push origin --tags
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -23,7 +23,7 @@ if (dirty) {
 
 const commit = git('rev-parse', '--short', 'HEAD');
 const date = new Date().toISOString().slice(0, 10);
-const file = path.join(outputDir, `tyrell-${date}-${commit}.bundle`);
+const file = path.join(outputDir, `voight-${date}-${commit}.bundle`);
 
 mkdirSync(outputDir, { recursive: true });
 execFileSync('git', ['bundle', 'create', file, '--all'], { cwd: root, stdio: 'inherit' });

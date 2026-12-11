@@ -1,4 +1,4 @@
-import { defineEnvironment, secret } from '@comdirect-qa/tyrell-core';
+import { defineEnvironment, secret } from '@comdirect-qa/voight-core';
 
 /**
  * Production: smoke tests only. Destructive tests are excluded and the database is read-only.
@@ -14,7 +14,7 @@ export default defineEnvironment({
   databases: {
     main: {
       connectString: secret('PROD_DB_CONNECT_STRING'),
-      user: 'tyrell_readonly',
+      user: 'voight_readonly',
       password: secret('PROD_DB_PASSWORD'),
       readOnly: true,
     },

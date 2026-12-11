@@ -1,4 +1,6 @@
-# Tyrell
+# Voight
+
+> Named after the Voight-Kampff test – the test that tells the real from the artificial.
 
 Internal test automation framework of the comdirect QA – built on [Serenity/JS](https://serenity-js.org)
 (Screenplay Pattern) and [Playwright Test](https://playwright.dev). Not for publication.
@@ -9,7 +11,7 @@ Internal test automation framework of the comdirect QA – built on [Serenity/JS
 - **Sensitive data redacted** in reports – passwords, PINs, TANs, tokens, cookies, secrets
 - **Accessibility checks** (BFSG, WCAG 2.1 AA, axe-core) as Screenplay building blocks
 - **Living documentation** – Serenity/JS HTML report with history and trends (no Java), Playwright report, JUnit
-- **`tyrell` CLI** – scaffold projects, environments and specs, check setup and secrets, run tests
+- **`voight` CLI** (short: `vk`) – interactive menu, run, debug, record, scaffold, check setup and secrets
 - **Jenkins, Bitbucket, Nexus** – pipelines for tests and releases
 
 ## Quick start
@@ -25,9 +27,9 @@ npm run docs             # documentation at http://localhost:5173
 
 | Path                                               | Content                                                         |
 | -------------------------------------------------- | --------------------------------------------------------------- |
-| [`packages/core`](packages/core)                   | `@comdirect-qa/tyrell-core` – the framework                     |
-| [`packages/comdirect`](packages/comdirect)         | `@comdirect-qa/tyrell-comdirect` – stages, tags, test customers |
-| [`packages/cli`](packages/cli)                     | `@comdirect-qa/tyrell-cli` – the `tyrell` command               |
+| [`packages/core`](packages/core)                   | `@comdirect-qa/voight-core` – the framework                     |
+| [`packages/comdirect`](packages/comdirect)         | `@comdirect-qa/voight-comdirect` – stages, tags, test customers |
+| [`packages/cli`](packages/cli)                     | `@comdirect-qa/voight-cli` – the `voight` command               |
 | [`projects/comdirect-web`](projects/comdirect-web) | tests of the comdirect website (skeleton)                       |
 | [`projects/comdirect-api`](projects/comdirect-api) | tests of the comdirect API (skeleton)                           |
 | [`projects/protrader`](projects/protrader)         | tests of Protrader (skeleton)                                   |

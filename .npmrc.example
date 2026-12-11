@@ -1,5 +1,5 @@
 # npm configuration for the corporate network. Copy to .npmrc (git-ignored) or to your user .npmrc.
-# In Jenkins the same content comes from the Config File Provider (file ids "tyrell-npmrc" / "tyrell-npmrc-publish").
+# In Jenkins the same content comes from the Config File Provider (file ids "voight-npmrc" / "voight-npmrc-publish").
 # Never commit tokens: use ${NEXUS_TOKEN} or `npm login --registry=<url>`.
 
 # all packages through the Nexus npm group (proxy of registry.npmjs.org + hosted repository)

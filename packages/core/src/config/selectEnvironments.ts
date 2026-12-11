@@ -10,7 +10,7 @@ export function selectEnvironments(
   selector: string | undefined,
 ): EnvironmentDefinition[] {
   if (environments.length === 0) {
-    throw new Error('No environments defined. Pass at least one environment to defineTyrellConfig().');
+    throw new Error('No environments defined. Pass at least one environment to defineVoightConfig().');
   }
 
   const names = environments.map((environment) => environment.name);

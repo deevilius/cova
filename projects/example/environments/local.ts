@@ -1,4 +1,4 @@
-import { defineEnvironment, secret } from '@comdirect-qa/tyrell-core';
+import { defineEnvironment, secret } from '@comdirect-qa/voight-core';
 
 /**
  * Local development. The demo targets are public sandboxes; replace them with your own application.
@@ -16,7 +16,7 @@ export default defineEnvironment({
   databases: {
     main: {
       connectString: 'localhost:1521/FREEPDB1',
-      user: 'tyrell',
+      user: 'voight',
       password: secret('LOCAL_DB_PASSWORD'),
     },
   },

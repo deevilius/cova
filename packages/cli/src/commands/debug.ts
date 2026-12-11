@@ -1,4 +1,4 @@
-import { type EnvironmentDefinition, selectEnvironments } from '@comdirect-qa/tyrell-core';
+import { type EnvironmentDefinition, selectEnvironments } from '@comdirect-qa/voight-core';
 
 import { CliError, dim, info } from '../output';
 import { loadDotenvFiles, loadEnvironments } from '../project';
@@ -12,7 +12,7 @@ export interface DebugOptions {
   tags?: string[];
 }
 
-/** Arguments for `tyrell debug`: one headed browser, one worker, no retries, no timeout, Playwright Inspector. */
+/** Arguments for `voight debug`: one headed browser, one worker, no retries, no timeout, Playwright Inspector. */
 export function debugInvocation(options: DebugOptions): { args: string[]; env: Record<string, string> } {
   const { args, env } = playwrightInvocation({
     env: firstOf(options.env),
@@ -29,12 +29,12 @@ export function debugInvocation(options: DebugOptions): { args: string[]; env: R
   return { args, env: { ...env, PWDEBUG: '1' } };
 }
 
-/** Arguments for `tyrell ui`: Playwright's UI mode with the selected environments and browsers. */
+/** Arguments for `voight ui`: Playwright's UI mode with the selected environments and browsers. */
 export function uiInvocation(options: Pick<DebugOptions, 'env' | 'browsers'>) {
   return playwrightInvocation({ env: options.env, browsers: options.browsers, extraArgs: ['--ui'] });
 }
 
-/** URL to record with `tyrell codegen`: `path` relative to the environment's base URL. */
+/** URL to record with `voight codegen`: `path` relative to the environment's base URL. */
 export function codegenUrl(environment: EnvironmentDefinition, path = ''): string {
   if (/^https?:/i.test(path)) {
     return path;
@@ -57,7 +57,7 @@ export function ui(root: string, options: Pick<DebugOptions, 'env' | 'browsers'>
   return spawnPlaywright(root, args, env);
 }
 
-/** `tyrell codegen` – records interactions and selectors on a page of the environment. */
+/** `voight codegen` – records interactions and selectors on a page of the environment. */
 export async function codegen(
   root: string,
   options: { env?: string; path?: string; browser?: string },

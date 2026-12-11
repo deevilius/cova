@@ -8,12 +8,12 @@ import { UseEnvironment } from '../screenplay/abilities/UseEnvironment';
 import { OraclePools } from '../screenplay/database/oracle/OraclePools';
 import { QueryOracleDatabase } from '../screenplay/database/oracle/QueryOracleDatabase';
 
-export interface TyrellWorkerOptions {
-  /** The environment definition of the current Playwright project. Set by `defineTyrellConfig`. */
+export interface VoightWorkerOptions {
+  /** The environment definition of the current Playwright project. Set by `defineVoightConfig`. */
   environment: EnvironmentDefinition;
 }
 
-export interface TyrellWorkerFixtures {
+export interface VoightWorkerFixtures {
   /** The environment under test, with secrets resolved lazily. */
   env: ResolvedEnvironment;
   /** Oracle connection pools shared by all tests of a worker. */
@@ -21,24 +21,24 @@ export interface TyrellWorkerFixtures {
 }
 
 /**
- * Tyrell's Playwright Test API: Serenity/JS fixtures plus
+ * Voight's Playwright Test API: Serenity/JS fixtures plus
  * - `env` – the environment under test,
  * - actors who can browse the web, call the API of the environment (`apiUrl`),
  *   query Oracle databases, know the environment and clean up after themselves.
  */
-export interface TyrellTestFixtures {
+export interface VoightTestFixtures {
   /** Skips tests that the environment's `onlyTags` / `excludeTags` don't allow – even with `--grep`. */
   tagGuard: void;
 }
 
-export const test = serenityTest.extend<TyrellTestFixtures, TyrellWorkerOptions & TyrellWorkerFixtures>({
+export const test = serenityTest.extend<VoightTestFixtures, VoightWorkerOptions & VoightWorkerFixtures>({
   environment: [undefined as unknown as EnvironmentDefinition, { option: true, scope: 'worker' }],
 
   env: [
     async ({ environment }, use) => {
       if (!environment) {
         throw new Error(
-          'No Tyrell environment configured for this project. Use defineTyrellConfig() in playwright.config.ts.',
+          'No Voight environment configured for this project. Use defineVoightConfig() in playwright.config.ts.',
         );
       }
       await use(resolveEnvironment(environment));

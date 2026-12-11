@@ -1,16 +1,16 @@
 # Changelog
 
-`@comdirect-qa/tyrell-core`, `@comdirect-qa/tyrell-comdirect` and `@comdirect-qa/tyrell-cli` are released together. See [Releasing](./contributing/releasing) for how versions
+`@comdirect-qa/voight-core`, `@comdirect-qa/voight-comdirect` and `@comdirect-qa/voight-cli` are released together. See [Releasing](./contributing/releasing) for how versions
 are made.
 
-## @comdirect-qa/tyrell-core
+## @comdirect-qa/voight-core
 
 <!--@include: ../packages/core/CHANGELOG.md{3,}-->
 
-## @comdirect-qa/tyrell-comdirect
+## @comdirect-qa/voight-comdirect
 
 <!--@include: ../packages/comdirect/CHANGELOG.md{3,}-->
 
-## @comdirect-qa/tyrell-cli
+## @comdirect-qa/voight-cli
 
 <!--@include: ../packages/cli/CHANGELOG.md{3,}-->

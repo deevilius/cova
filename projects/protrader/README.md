@@ -1,14 +1,14 @@
 # Protrader
 
-Automated tests for Protrader, based on Tyrell (Serenity/JS + Playwright Test) and `@comdirect-qa/tyrell-comdirect`.
+Automated tests for Protrader, based on Voight (Serenity/JS + Playwright Test) and `@comdirect-qa/voight-comdirect`.
 
 > **Status:** skeleton. The environments in `environments/` contain placeholder addresses
-> (`*.placeholder.invalid`), so `tyrell doctor` fails until the real ones are filled in on the work PC.
+> (`*.placeholder.invalid`), so `voight doctor` fails until the real ones are filled in on the work PC.
 
 ```sh
-npx tyrell doctor --env int        # placeholders, secrets
-npx tyrell run --env int --tag @smoke
-npx tyrell report
+npx voight doctor --env int        # placeholders, secrets
+npx voight run --env int --tag @smoke
+npx voight report
 ```
 
 Stages: `dev`, `int`, `abn`, `prod`. In `prod` only tests tagged `@prod-safe` run, never `@destructive` ones.

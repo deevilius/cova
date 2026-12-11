@@ -1,4 +1,4 @@
-import { type EnvironmentDefinition, listSecrets, selectEnvironments } from '@comdirect-qa/tyrell-core';
+import { type EnvironmentDefinition, listSecrets, selectEnvironments } from '@comdirect-qa/voight-core';
 
 import { bold, CliError, dim, fail, ok, warn } from '../output';
 import { box, heading, style, symbols } from '../ui/theme';
@@ -11,7 +11,7 @@ export interface DoctorResult {
 }
 
 /**
- * `tyrell doctor` – validates all environment definitions and checks that the secrets of the selected
+ * `voight doctor` – validates all environment definitions and checks that the secrets of the selected
  * environments are available (from the shell, CI or .env files).
  */
 export async function doctor(

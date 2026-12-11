@@ -1,4 +1,4 @@
-import { defineEnvironment, secret } from '@comdirect-qa/tyrell-core';
+import { defineEnvironment, secret } from '@comdirect-qa/voight-core';
 
 export default defineEnvironment({
   name: 'staging',
@@ -11,7 +11,7 @@ export default defineEnvironment({
   databases: {
     main: {
       connectString: secret('STAGING_DB_CONNECT_STRING'),
-      user: 'tyrell_test',
+      user: 'voight_test',
       password: secret('STAGING_DB_PASSWORD'),
       poolMax: 8,
     },

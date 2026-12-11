@@ -1,4 +1,4 @@
-import { defineTyrellConfig } from '@comdirect-qa/tyrell-core';
+import { defineVoightConfig } from '@comdirect-qa/voight-core';
 
 import { environments } from './environments';
 
@@ -8,10 +8,10 @@ import { environments } from './environments';
  *   TEST_ENV=staging npx playwright test
  *   TEST_ENV=all TEST_BROWSERS=chromium,firefox npx playwright test
  */
-export default defineTyrellConfig({
+export default defineVoightConfig({
   environments,
   // more browsers on demand: TEST_BROWSERS=chromium,firefox,webkit,mobile-safari
   browsers: ['chromium'],
   rootDir: __dirname,
-  report: { title: 'Tyrell – Beispielprojekt', maxHistory: 30 },
+  report: { title: 'Voight – Beispielprojekt', maxHistory: 30 },
 });

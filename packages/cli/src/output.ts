@@ -22,7 +22,7 @@ export class CliError extends Error {
 
 /** Interactive prompts only for a person at a terminal – never in CI, pipes or with --no-interactive. */
 export function isInteractive(flag?: boolean, env: NodeJS.ProcessEnv = process.env): boolean {
-  if (flag === false || env.CI || env.TYRELL_NO_INTERACTIVE) {
+  if (flag === false || env.CI || env.VOIGHT_NO_INTERACTIVE) {
     return false;
   }
   return Boolean(process.stdin.isTTY && process.stdout.isTTY);

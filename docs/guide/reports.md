@@ -4,8 +4,8 @@ Every run produces three reports in `target/`:
 
 | Report                  | Location                   | Open with                        |
 | ----------------------- | -------------------------- | -------------------------------- |
-| Serenity/JS HTML report | `target/serenity-report`   | `npx tyrell report`              |
-| Playwright HTML report  | `target/playwright-report` | `npx tyrell report --playwright` |
+| Serenity/JS HTML report | `target/serenity-report`   | `npx voight report`              |
+| Playwright HTML report  | `target/playwright-report` | `npx voight report --playwright` |
 | JUnit XML               | `target/junit/results.xml` | your CI system                   |
 
 ## Serenity/JS HTML report
@@ -21,7 +21,7 @@ The [Serenity/JS HTML reporter](https://serenity-js.org/handbook/reporting/html-
 History is kept in `target/serenity-report/test-runs`. Configure how many runs to keep:
 
 ```ts
-export default defineTyrellConfig({
+export default defineVoightConfig({
   environments,
   report: { title: 'Shop – end-to-end tests', maxHistory: 30 },
 });
@@ -31,7 +31,7 @@ Don't delete `target/serenity-report` between runs; in CI, keep it across builds
 
 ### Sensitive data
 
-Before anything is written to the Serenity/JS report, Tyrell redacts (`***`):
+Before anything is written to the Serenity/JS report, Voight redacts (`***`):
 
 - values of keys such as `password`, `passwort`, `pin`, `tan`, `mTan`, `token`, `access_token`, `secret`, `apiKey`,
   `sessionId` – in JSON and form bodies of HTTP requests and responses and in other JSON artifacts,
@@ -41,7 +41,7 @@ Before anything is written to the Serenity/JS report, Tyrell redacts (`***`):
 Add project-specific keys:
 
 ```ts
-export default defineTyrellConfig({
+export default defineVoightConfig({
   environments,
   report: { redactKeys: [/kontonummer/i, 'iban'] },
 });

@@ -1,13 +1,13 @@
-import { defineTyrellConfig } from '@comdirect-qa/tyrell-core';
+import { defineVoightConfig } from '@comdirect-qa/voight-core';
 
 import { environments } from './environments';
 
 /**
  * comdirect API
  * API only: one <environment>-api project per environment, no browser projects.
- * Run with: npx tyrell run --env int [--tag @smoke]
+ * Run with: npx voight run --env int [--tag @smoke]
  */
-export default defineTyrellConfig({
+export default defineVoightConfig({
   environments,
   browsers: [],
   rootDir: __dirname,

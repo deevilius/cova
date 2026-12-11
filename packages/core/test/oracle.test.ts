@@ -58,7 +58,7 @@ class FakeDriver implements OracleDriver {
 
 const database = (readOnly = false) => ({
   connectString: 'localhost:1521/FREEPDB1',
-  user: 'tyrell',
+  user: 'voight',
   password: 'secret',
   poolMin: 0,
   poolMax: 2,

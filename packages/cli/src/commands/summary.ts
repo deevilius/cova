@@ -165,11 +165,11 @@ export function formatSummary(
     lines.push(
       '',
       style.dim(
-        `Reports: ${style.secondary('tyrell report')}  ·  ${style.secondary('tyrell report --playwright')} (traces)`,
+        `Reports: ${style.secondary('voight report')}  ·  ${style.secondary('voight report --playwright')} (traces)`,
       ),
     );
     if (summary.failures.length > 0) {
-      lines.push(style.dim(`Re-run failures: ${style.secondary('tyrell run --last-failed')}`));
+      lines.push(style.dim(`Re-run failures: ${style.secondary('voight run --last-failed')}`));
     }
   }
 

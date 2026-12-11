@@ -1,6 +1,6 @@
 import path from 'node:path';
 
-import { type EnvironmentDefinition } from '@comdirect-qa/tyrell-core';
+import { type EnvironmentDefinition } from '@comdirect-qa/voight-core';
 
 import { codegen, debug, ui } from './commands/debug';
 import { doctor } from './commands/doctor';
@@ -20,7 +20,7 @@ import { findWorkspace, type ProjectInfo, type ProjectSelection } from './worksp
 
 type Action = 'run' | 'debug' | 'ui' | 'codegen' | 'report' | 'list' | 'doctor' | 'new' | 'exit';
 
-/** `tyrell` without arguments at a terminal: a menu with guided wizards for everything the CLI does. */
+/** `voight` without arguments at a terminal: a menu with guided wizards for everything the CLI does. */
 export async function interactiveMenu(selection: ProjectSelection, version: string): Promise<number> {
   const p = await loadPrompts();
   console.log(banner(version));
@@ -181,7 +181,7 @@ export const actions: Record<Exclude<Action, 'exit'>, (selection: ProjectSelecti
       );
       const dir = path.join(workspace?.root ?? process.cwd(), 'projects', name);
       init({ dir, baseUrl, apiUrl: apiUrl || undefined });
-      p.note('npm install\nnpx tyrell doctor', 'Next steps');
+      p.note('npm install\nnpx voight doctor', 'Next steps');
       return 0;
     }
 

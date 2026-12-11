@@ -1,6 +1,6 @@
 # comdirect
 
-`@comdirect-qa/tyrell-comdirect` holds the conventions shared by the comdirect test projects:
+`@comdirect-qa/voight-comdirect` holds the conventions shared by the comdirect test projects:
 
 | Project                  | Tests             | Browsers                  |
 | ------------------------ | ----------------- | ------------------------- |
@@ -10,14 +10,14 @@
 
 ::: warning Skeleton
 The projects contain **placeholder addresses** (`https://<project>.<stage>.placeholder.invalid/`) and placeholder
-selectors marked with `TODO(work PC)`. `tyrell doctor` fails until the placeholders are replaced.
+selectors marked with `TODO(work PC)`. `voight doctor` fails until the placeholders are replaced.
 :::
 
 ## Stages
 
 ```ts
 // projects/protrader/environments/int.ts
-import { comdirectEnvironment, testCustomers } from '@comdirect-qa/tyrell-comdirect';
+import { comdirectEnvironment, testCustomers } from '@comdirect-qa/voight-comdirect';
 
 export default comdirectEnvironment({
   stage: 'int',
@@ -43,7 +43,7 @@ against WCAG 2.1 AA, and for **`prod`** guard rails that can be extended but not
 | `@a11y`        | accessibility (BFSG / WCAG 2.1 AA)                                             |
 
 ```ts
-import { Tags } from '@comdirect-qa/tyrell-comdirect';
+import { Tags } from '@comdirect-qa/voight-comdirect';
 
 it('shows the depot overview', { tag: [Tags.smoke, Tags.prodSafe] }, async ({ actor }) => { ... });
 ```
@@ -53,7 +53,7 @@ it('shows the depot overview', { tag: [Tags.smoke, Tags.prodSafe] }, async ({ ac
 Only **test customers** are used, never real customer accounts. Roles: `kunde`, `depotkunde`, `admin`.
 `testCustomers(stage, roles)` references their credentials as secrets named `<STAGE>_<ROLE>_<USERNAME|PASSWORD>`,
 e.g. `INT_DEPOTKUNDE_PASSWORD`. Locally they come from `.env.<stage>` (git-ignored), in Jenkins from the credential
-`tyrell-<stage>-env` – see [CI](./ci#secrets).
+`voight-<stage>-env` – see [CI](./ci#secrets).
 
 ```ts
 LogIn.as('depotkunde').using({
@@ -68,7 +68,7 @@ LogIn.as('depotkunde').using({
 Synthetic identifiers with valid check digits, for forms and API payloads:
 
 ```ts
-import { germanIban, isin, wkn, isValidIban } from '@comdirect-qa/tyrell-comdirect';
+import { germanIban, isin, wkn, isValidIban } from '@comdirect-qa/voight-comdirect';
 
 germanIban(); // 'DE..' – 22 characters, valid check digits
 isin(); // 'DE000…' with valid check digit

@@ -1,7 +1,7 @@
 {
-  "name": "@comdirect-qa/tyrell-core",
+  "name": "@comdirect-qa/voight-core",
   "version": "0.2.0",
-  "description": "Tyrell core: Screenplay building blocks, multi-environment config and Oracle DB ability for Serenity/JS + Playwright Test",
+  "description": "Voight core: Screenplay building blocks, multi-environment config and Oracle DB ability for Serenity/JS + Playwright Test",
   "keywords": [
     "testing",
     "serenity-js",

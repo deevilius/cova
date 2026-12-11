@@ -1,7 +1,7 @@
 {
-  "name": "@comdirect-qa/tyrell-comdirect",
+  "name": "@comdirect-qa/voight-comdirect",
   "version": "0.2.0",
-  "description": "comdirect conventions for Tyrell: environment stages, test customer roles, tags, banking test data and shared Screenplay tasks",
+  "description": "comdirect conventions for Voight: environment stages, test customer roles, tags, banking test data and shared Screenplay tasks",
   "keywords": [
     "testing",
     "serenity-js",
@@ -32,7 +32,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@comdirect-qa/tyrell-core": "^0.2.0",
+    "@comdirect-qa/voight-core": "^0.2.0",
     "@serenity-js/core": "^3.49.1",
     "@serenity-js/web": "^3.49.1"
   },

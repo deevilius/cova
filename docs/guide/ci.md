@@ -1,6 +1,6 @@
 # Continuous integration (Jenkins)
 
-Tyrell is built and run by Jenkins from the internal Bitbucket. Two pipelines live in the repository root:
+Voight is built and run by Jenkins from the internal Bitbucket. Two pipelines live in the repository root:
 
 | File                  | Job type                                 | Does                                                                                    |
 | --------------------- | ---------------------------------------- | --------------------------------------------------------------------------------------- |
@@ -26,16 +26,16 @@ For a production smoke test after a deployment, start the job with `TEST_ENV=pro
 Per project the pipeline runs
 
 ```sh
-npx tyrell doctor --env int     # fails fast on placeholders and missing secrets
-npx tyrell run --env int [--browsers ...] [--tag ...]
+npx voight doctor --env int     # fails fast on placeholders and missing secrets
+npx voight run --env int [--browsers ...] [--tag ...]
 ```
 
-With `CI=true` (set by the pipeline) Tyrell uses the `dot` reporter, forbids `test.only`, uses 4 workers and retries
+With `CI=true` (set by the pipeline) Voight uses the `dot` reporter, forbids `test.only`, uses 4 workers and retries
 failed tests twice (unless the environment says otherwise).
 
 ## Secrets
 
-One Jenkins credential of type **Secret file** per stage, id `tyrell-<stage>-env` (e.g. `tyrell-int-env`), holds the
+One Jenkins credential of type **Secret file** per stage, id `voight-<stage>-env` (e.g. `voight-int-env`), holds the
 variables of all projects in `.env` format:
 
 ```sh
@@ -48,8 +48,8 @@ INT_ADMIN_PASSWORD=...
 ```
 
 The pipeline copies it to `projects/<project>/.env.<stage>` for the run and deletes it afterwards. Jenkins masks the
-values in the console log; Tyrell redacts them in the Serenity/JS report ([Reports](./reports#sensitive-data)).
-`npx tyrell doctor --env <stage>` lists all variables a project needs.
+values in the console log; Voight redacts them in the Serenity/JS report ([Reports](./reports#sensitive-data)).
+`npx voight doctor --env <stage>` lists all variables a project needs.
 
 ## Reports
 
