@@ -23,7 +23,8 @@ Setting up the jobs, plugins and credentials: [Workstation & Jenkins setup](../c
 Pushes and pull requests use the defaults; `main` additionally runs a nightly regression (Mon–Fri, 2 am).
 For a production smoke test after a deployment, start the job with `TEST_ENV=prod` – only `@prod-safe` tests run there.
 
-Per project the pipeline runs
+Projects run in parallel; within a project the stages run one after another, each with its own reports. Per project
+the pipeline runs
 
 ```sh
 npx voight doctor --env int     # fails fast on placeholders and missing secrets
@@ -51,14 +52,36 @@ The pipeline copies it to `projects/<project>/.env.<stage>` for the run and dele
 values in the console log; Voight redacts them in the Serenity/JS report ([Reports](./reports#sensitive-data)).
 `npx voight doctor --env <stage>` lists all variables a project needs.
 
-## Reports
+## Reports and history
 
+![Jenkins keeps the history of every project and stage](./images/jenkins-history.svg)
+
+- **Voight Reports** – one _HTML Publisher_ link on the build page. It opens an overview with a tile per project ×
+  stage (pass rate, failed and flaky tests, last run, length of the history); each tile opens the Serenity/JS report
+  of that project and stage. The overview itself needs no JavaScript.
+- **Serenity/JS report per project and stage** – with the history of exactly that project and stage: trends, flaky,
+  degraded and recovered tests, failures grouped by cause. Also archived as build artifacts
+  (`projects/<project>/target/<stage>/serenity-report`).
 - **JUnit** results – test trend and failures on the build page.
-- **Serenity/JS report** per project – _HTML Publisher_ links on the build page (“Serenity comdirect-web”, …), and
-  as build artifacts. The history of the report (`target/serenity-report/test-runs`) is copied from the last build
-  (_Copy Artifact_ plugin), so trends and flaky-test detection work across builds.
 - **Playwright report** with traces – build artifacts. **Not redacted**: traces contain passwords, tokens and
   cookies in clear text ([Reports](./reports#sensitive-data)), so restrict who can read the job's artifacts.
+
+### How the history survives every build
+
+The history of all projects and stages travels from build to build in one artifact, `serenity-history.tar.gz`:
+
+1. **Restore report history** (first stages): the pipeline looks for the newest of the last 20 builds of the job that
+   has `serenity-history.tar.gz` (_Copy Artifact_ plugin) and unpacks it. A branch or pull request without history of
+   its own starts from the history of `main` – its report shows the trend of `main` plus its own runs, `main` stays
+   untouched.
+2. **End-to-end**: `voight run --env int,abn` runs each stage on its own and adds one run to the history of each
+   project and stage that ran. The history keeps the last 30 runs (`report.maxHistory`).
+3. **post › always**: the pipeline packs the history of _every_ project and stage in the workspace – also those not
+   run in this build – and archives it again. So a quick build with `PROJECTS=protrader`, `RUN_E2E=false` or an
+   aborted build never loses the history of the others.
+
+The run number in the history is the Jenkins build number. History lives as long as builds keep their artifacts
+(`artifactNumToKeepStr: '10'` – the newest build with history is always among them).
 
 Build parameters (`PROJECTS`, `TEST_ENV`, `BROWSERS`, `TAGS`) are validated against allowlists in the first stage and
 only reach shell commands as environment variables – an invalid value fails the build before anything runs.

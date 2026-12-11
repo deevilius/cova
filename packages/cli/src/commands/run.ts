@@ -1,7 +1,11 @@
 import { spawn } from 'node:child_process';
+import fs from 'node:fs';
 import path from 'node:path';
 
+import { OUTPUT_DIR, selectEnvironments, stageOutput } from '@comdirect-qa/voight-core/config';
+
 import { CliError } from '../output';
+import { loadEnvironments } from '../project';
 import { readSummary, type RunSummary } from './summary';
 
 export interface RunOptions {
@@ -40,17 +44,43 @@ export function playwrightInvocation(options: RunOptions): { args: string[]; env
 }
 
 export interface RunResult {
+  /** The stage of this run, e.g. `int`. */
+  stage: string;
   exitCode: number;
-  /** Parsed `target/results.json` of this run, if Playwright wrote one. */
+  /** Parsed `target/<stage>/results.json` of this run, if Playwright wrote one. */
   summary?: RunSummary;
 }
 
-/** `voight run` – runs Playwright Test with environment, browser and tag selection (no shell-specific syntax). */
-export async function run(root: string, options: RunOptions): Promise<RunResult> {
-  const { args, env } = playwrightInvocation(options);
-  const started = Date.now();
-  const exitCode = await spawnPlaywright(root, args, env);
-  return { exitCode, summary: readSummary(root, started) };
+/** The stages a `--env` selector stands for, in the order of `environments/index.ts` (default: the first one). */
+export async function resolveStages(root: string, selector: string | undefined): Promise<string[]> {
+  const environments = await loadEnvironments(root);
+  try {
+    return selectEnvironments(environments, selector).map((environment) => environment.name);
+  } catch (error) {
+    throw new CliError((error as Error).message);
+  }
+}
+
+/**
+ * `voight run` – runs Playwright Test once per selected stage, one after another, so every stage gets its own
+ * reports and history in `target/<stage>/`. No shell-specific syntax.
+ */
+export async function run(
+  root: string,
+  options: RunOptions,
+  onResult?: (result: RunResult, stages: string[]) => void,
+): Promise<RunResult[]> {
+  const stages = await resolveStages(root, options.env);
+  const results: RunResult[] = [];
+  for (const stage of stages) {
+    const { args, env } = playwrightInvocation({ ...options, env: stage });
+    const started = Date.now();
+    const exitCode = await spawnPlaywright(root, args, env);
+    const result = { stage, exitCode, summary: readSummary(root, stage, started) };
+    results.push(result);
+    onResult?.(result, stages);
+  }
+  return results;
 }
 
 /** Runs the Playwright CLI of a project with the terminal attached. */
@@ -89,7 +119,36 @@ function tagPattern(tags: string[]): string {
     .join('|');
 }
 
-export const reportDirectories = {
-  serenity: path.join('target', 'serenity-report'),
-  playwright: path.join('target', 'playwright-report'),
-};
+/** Output folders of a project's stage: `target/<stage>/…`. */
+export function stagePaths(root: string, stage: string) {
+  return stageOutput(path.join(root, OUTPUT_DIR), stage);
+}
+
+export interface StageReport {
+  stage: string;
+  /** Absolute path of the report folder. */
+  directory: string;
+  /** When the report was last written (ms epoch). */
+  modified: number;
+}
+
+/** The stages of a project that have a report of the given kind, most recent first. */
+export function listStageReports(root: string, kind: 'serenity' | 'playwright' = 'serenity'): StageReport[] {
+  const target = path.join(root, OUTPUT_DIR);
+  if (!fs.existsSync(target)) {
+    return [];
+  }
+  return fs
+    .readdirSync(target, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => {
+      const paths = stagePaths(root, entry.name);
+      const directory = kind === 'serenity' ? paths.serenityReport : paths.playwrightReport;
+      const index = path.join(directory, 'index.html');
+      return fs.existsSync(index)
+        ? { stage: entry.name, directory, modified: fs.statSync(index).mtimeMs }
+        : undefined;
+    })
+    .filter((report): report is StageReport => report !== undefined)
+    .sort((a, b) => b.modified - a.modified);
+}

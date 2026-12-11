@@ -61,6 +61,13 @@ pipeline {
       }
     }
 
+    stage('Bundle documentation') {
+      steps {
+        // the CLI ships the built docs, so "npx voight docs" works offline wherever Voight is installed
+        sh 'npm run docs:bundle'
+      }
+    }
+
     stage('Publish to Nexus') {
       when { expression { !params.DRY_RUN } }
       steps {

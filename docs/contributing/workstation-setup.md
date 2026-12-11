@@ -74,14 +74,18 @@ git-ignored.
 Pipeline, Bitbucket Branch Source, NodeJS, Config File Provider, Credentials Binding, SSH Agent, JUnit,
 HTML Publisher, Copy Artifact, Timestamper.
 
+_Copy Artifact_ carries the Serenity/JS report history from build to build. The `Jenkinsfile` allows the branch jobs of
+the multibranch project to copy from each other (`copyArtifactPermission`), so pull requests can start from the
+history of `main` – no other job can copy its artifacts.
+
 ### Global configuration
 
-| What                    | Value                                                                           |
-| ----------------------- | ------------------------------------------------------------------------------- |
-| NodeJS tool             | installation named `node-24` (Node.js 24)                                       |
-| Global variable         | `PLAYWRIGHT_DOWNLOAD_HOST` = Nexus raw proxy for Playwright browsers (optional) |
-| Agents                  | Linux, label `linux`; once per agent: `sudo npx playwright install-deps`        |
-| Content Security Policy | allow scripts for published HTML reports, see [CI](../guide/ci#reports)         |
+| What                    | Value                                                                               |
+| ----------------------- | ----------------------------------------------------------------------------------- |
+| NodeJS tool             | installation named `node-24` (Node.js 24)                                           |
+| Global variable         | `PLAYWRIGHT_DOWNLOAD_HOST` = Nexus raw proxy for Playwright browsers (optional)     |
+| Agents                  | Linux, label `linux`; once per agent: `sudo npx playwright install-deps`            |
+| Content Security Policy | allow scripts for published HTML reports, see [CI](../guide/ci#reports-and-history) |
 
 ### Config files (Config File Provider)
 

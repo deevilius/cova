@@ -26,6 +26,7 @@ export async function doctor(
 ): Promise<DoctorResult> {
   let problems = 0;
   let warnings = 0;
+  const helpTopics = new Set<string>();
 
   if (options.setup) {
     const result = printChecks('Workstation', workstationChecks(gatherWorkstationFacts(root)));
@@ -52,6 +53,7 @@ export async function doctor(
     environments = await loadEnvironments(root);
   } catch (error) {
     fail(error instanceof Error ? error.message : String(error));
+    console.log(dim(`    Help: ${style.secondary('voight docs environments')}`));
     return { problems: problems + 1, warnings };
   }
 
@@ -94,6 +96,7 @@ export async function doctor(
     for (const placeholder of findPlaceholders(environment)) {
       fail(`${placeholder} is a placeholder – replace it with the real address`, 4);
       problems++;
+      helpTopics.add('environments');
     }
 
     for (const usage of listPlaintextValues(environment)) {
@@ -115,6 +118,7 @@ export async function doctor(
       } else {
         fail(`${secret.variable} not set ${dim(`(${secret.path})`)}`, 4);
         problems++;
+        helpTopics.add('secrets');
       }
     }
   }
@@ -128,6 +132,9 @@ export async function doctor(
               ? style.yellow(`  ${symbols.warn} ${warnings} warning${warnings === 1 ? '' : 's'}`)
               : ''),
           dim('Replace placeholders; set missing secrets in Jenkins or in .env.<stage>.'),
+          dim(
+            `Help: ${[...(helpTopics.size > 0 ? helpTopics : ['environments'])].map((topic) => style.secondary(`voight docs ${topic}`)).join('  ·  ')}`,
+          ),
         ]
       : [
           style.green(`${symbols.ok} All set`) +

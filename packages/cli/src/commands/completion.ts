@@ -5,6 +5,7 @@ import { CliError } from '../output';
 import { loadEnvironments } from '../project';
 import { specKinds } from '../templates';
 import { findWorkspace, selectProjects } from '../workspace';
+import { docTopics } from './docs';
 
 export const commands = [
   'run',
@@ -14,6 +15,7 @@ export const commands = [
   'ui',
   'codegen',
   'report',
+  'docs',
   'doctor',
   'new',
   'init',
@@ -29,7 +31,7 @@ const commandOptions: Record<string, string[]> = {
   debug: ['--project', '--env', '--browsers', '--tag'],
   ui: ['--project', '--env', '--browsers'],
   codegen: ['--project', '--env', '--browsers'],
-  report: ['--project', '--playwright'],
+  report: ['--project', '--env', '--playwright', '--collect'],
   doctor: ['--project', '--env', '--setup'],
   new: ['--project', '--base-url', '--api-url', '--with-db', '--force'],
   init: ['--name', '--base-url', '--api-url', '--force'],
@@ -92,6 +94,7 @@ export async function complete(words: string[], context: CompletionContext): Pro
     case '--api-url':
     case '--name':
     case '--dir':
+    case '--collect':
       return [];
   }
 
@@ -108,7 +111,7 @@ export async function complete(words: string[], context: CompletionContext): Pro
       (word, index, all) =>
         !word.startsWith('-') &&
         !all[index - 1]?.match(
-          /^--?(project|p|env|e|browsers|b|tag|t|exclude-tag|base-url|api-url|name|dir)$/,
+          /^--?(project|p|env|e|browsers|b|tag|t|exclude-tag|base-url|api-url|name|dir|collect)$/,
         ),
     );
   if (command === 'new' && positional.length === 0) {
@@ -119,6 +122,9 @@ export async function complete(words: string[], context: CompletionContext): Pro
   }
   if (command === 'completion' && positional.length === 0) {
     return startingWith(['powershell', 'bash']);
+  }
+  if (command === 'docs' && positional.length === 0) {
+    return startingWith(Object.keys(docTopics));
   }
   if (command === 'debug' && positional.length === 0) {
     return startingWith(context.specs());

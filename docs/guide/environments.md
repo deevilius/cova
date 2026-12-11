@@ -74,6 +74,8 @@ Unknown keys (typos), invalid URLs or names fail immediately with a readable mes
 
 ## Secrets
 
+![Secrets flow](./images/secrets-flow.svg)
+
 `secret('NAME')` references an environment variable. Secrets are resolved **lazily**: a missing database password
 only fails a test that uses the database, not a web test.
 
@@ -100,6 +102,8 @@ credentials: {
 ```
 
 ## Selecting environments and browsers
+
+![Stage × browser matrix](./images/stage-matrix.svg)
 
 ```sh
 npx voight run --env staging

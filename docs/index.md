@@ -7,8 +7,8 @@ hero:
   tagline: Serenity/JS Screenplay Pattern + Playwright Test, for as many test environments as you need.
   actions:
     - theme: brand
-      text: Get started
-      link: /guide/getting-started
+      text: Quick start – 5 minutes
+      link: /guide/quick-start
     - theme: alt
       text: CLI
       link: /cli
@@ -26,7 +26,7 @@ features:
   - title: Accessibility built in
     details: WCAG checks with axe-core as Screenplay building blocks, with per-environment defaults and baselines of known issues.
   - title: Living documentation
-    details: Self-contained Serenity/JS HTML report with history and trends – no Java required – plus Playwright traces and JUnit.
+    details: Self-contained Serenity/JS HTML report with history and trends per project and stage – no Java required – plus Playwright traces and JUnit.
   - title: voight CLI
     details: Scaffold projects, environments and specs, check secrets with doctor and run tests the same way on every shell.
 ---

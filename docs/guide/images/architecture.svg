@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 430" width="780" height="430" role="img" aria-label="Voight architecture: actor, abilities, application, environment" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+<title>Voight architecture: actor, abilities, application, environment</title>
+<defs>
+  <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8c959f"/></marker>
+</defs>
+<rect x="0" y="0" width="780" height="430" rx="12" fill="#ffffff"/>
+<text x="24" y="38" font-size="18" font-weight="700" fill="#1f2328">One actor – web, API and database in one scenario</text>
+<rect x="24" y="150" width="150" height="90" rx="10" fill="#fff8c5" stroke="#d4a72c" stroke-width="1.5"/><text x="99" y="190.45000000000002" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2328">Actor</text><text x="99" y="209.35000000000002" text-anchor="middle" font-size="12" font-weight="400" fill="#59636e" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">actor.attemptsTo(…)</text>
+<rect x="260" y="70" width="210" height="60" rx="10" fill="#ddf4ff" stroke="#0969da" stroke-width="1.5"/><text x="365" y="95.45" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2328">BrowseTheWeb</text><text x="365" y="114.35000000000001" text-anchor="middle" font-size="12" font-weight="400" fill="#59636e">web &amp; hybrid specs</text>
+<rect x="560" y="70" width="196" height="60" rx="10" fill="#dafbe1" stroke="#1a7f37" stroke-width="1.5"/><text x="658" y="95.45" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2328">Web application</text><text x="658" y="114.35000000000001" text-anchor="middle" font-size="12" font-weight="400" fill="#59636e">baseUrl</text>
+<line x1="174" y1="195" x2="258" y2="100" stroke="#8c959f" stroke-width="1.8" marker-end="url(#arrow)"/>
+<line x1="470" y1="100" x2="558" y2="100" stroke="#8c959f" stroke-width="1.8" marker-end="url(#arrow)"/>
+<rect x="260" y="165" width="210" height="60" rx="10" fill="#ddf4ff" stroke="#0969da" stroke-width="1.5"/><text x="365" y="190.45000000000002" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2328">CallAnApi</text><text x="365" y="209.35000000000002" text-anchor="middle" font-size="12" font-weight="400" fill="#59636e">api &amp; hybrid specs</text>
+<rect x="560" y="165" width="196" height="60" rx="10" fill="#dafbe1" stroke="#1a7f37" stroke-width="1.5"/><text x="658" y="190.45000000000002" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2328">REST API</text><text x="658" y="209.35000000000002" text-anchor="middle" font-size="12" font-weight="400" fill="#59636e">apiUrl</text>
+<line x1="174" y1="195" x2="258" y2="195" stroke="#8c959f" stroke-width="1.8" marker-end="url(#arrow)"/>
+<line x1="470" y1="195" x2="558" y2="195" stroke="#8c959f" stroke-width="1.8" marker-end="url(#arrow)"/>
+<rect x="260" y="260" width="210" height="60" rx="10" fill="#ddf4ff" stroke="#0969da" stroke-width="1.5"/><text x="365" y="285.45" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2328">QueryOracleDatabase</text><text x="365" y="304.34999999999997" text-anchor="middle" font-size="12" font-weight="400" fill="#59636e">db specs</text>
+<rect x="560" y="260" width="196" height="60" rx="10" fill="#dafbe1" stroke="#1a7f37" stroke-width="1.5"/><text x="658" y="285.45" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2328">Oracle database</text><text x="658" y="304.34999999999997" text-anchor="middle" font-size="12" font-weight="400" fill="#59636e" font-family="ui-monospace, SFMono-Regular, Consolas, monospace">databases.main</text>
+<line x1="174" y1="195" x2="258" y2="290" stroke="#8c959f" stroke-width="1.8" marker-end="url(#arrow)"/>
+<line x1="470" y1="290" x2="558" y2="290" stroke="#8c959f" stroke-width="1.8" marker-end="url(#arrow)"/>
+<text x="365" y="62" font-size="12.5" fill="#59636e" text-anchor="middle">abilities (Serenity/JS)</text>
+<text x="658" y="62" font-size="12.5" fill="#59636e" text-anchor="middle">system under test</text>
+<rect x="24" y="350" width="732" height="56" rx="10" fill="#fbefff" stroke="#8250df" stroke-width="1.5"/><text x="390" y="373.45" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2328">Environment of the selected stage (int, abn, …)</text><text x="390" y="392.34999999999997" text-anchor="middle" font-size="12" font-weight="400" fill="#59636e">URLs · roles &amp; secrets · databases · timeouts · tag filters</text>
+<line x1="99" y1="348" x2="99" y2="242" stroke="#8c959f" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#arrow)"/>
+<line x1="365" y1="348" x2="365" y2="322" stroke="#8c959f" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#arrow)"/>
+<line x1="658" y1="348" x2="658" y2="322" stroke="#8c959f" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#arrow)"/>
+</svg>

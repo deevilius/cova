@@ -9,7 +9,9 @@ import { listSpecs, writeTagsCache } from './commands/completion';
 import { printOverview, projectOverview, type ProjectOverview, tagCounts } from './commands/list';
 import { newEnvironment } from './commands/newEnvironment';
 import { newSpec } from './commands/newSpec';
+import { docs, docTopics } from './commands/docs';
 import { report } from './commands/report';
+import type { StageReport } from './commands/run';
 import { CliError } from './output';
 import { loadEnvironments } from './project';
 import { commandLine, exitCodeOf, runProjects } from './runProjects';
@@ -18,13 +20,14 @@ import { answer, loadPrompts } from './ui/prompts';
 import { banner, style, symbols } from './ui/theme';
 import { findWorkspace, type ProjectInfo, type ProjectSelection } from './workspace';
 
-type Action = 'run' | 'debug' | 'ui' | 'codegen' | 'report' | 'list' | 'doctor' | 'new' | 'exit';
+type Action = 'run' | 'debug' | 'ui' | 'codegen' | 'report' | 'list' | 'doctor' | 'new' | 'docs' | 'exit';
 
 /** `voight` without arguments at a terminal: a menu with guided wizards for everything the CLI does. */
 export async function interactiveMenu(selection: ProjectSelection, version: string): Promise<number> {
   const p = await loadPrompts();
   console.log(banner(version));
   p.intro(style.bold(' What do you want to do? '));
+  p.log.message(style.dim(`New here? Choose "Read the docs" or run ${style.secondary('vk docs start')}.`));
 
   let exitCode = 0;
   while (true) {
@@ -40,6 +43,7 @@ export async function interactiveMenu(selection: ProjectSelection, version: stri
           { value: 'list', label: 'Show projects & tests' },
           { value: 'doctor', label: 'Check setup', hint: 'machine, stages, secrets' },
           { value: 'new', label: 'Create …', hint: 'project, stage or spec' },
+          { value: 'docs', label: 'Read the docs', hint: 'offline in your browser' },
           { value: 'exit', label: 'Exit' },
         ],
       }),
@@ -118,7 +122,22 @@ export const actions: Record<Exclude<Action, 'exit'>, (selection: ProjectSelecti
         ],
       }),
     );
-    return report(project!.root, { playwright: kind === 'playwright' });
+    return report(project!.root, { playwright: kind === 'playwright', chooseStage: chooseStageReport });
+  },
+
+  async docs() {
+    const p = await loadPrompts();
+    const topic = await answer(
+      await p.select({
+        message: 'Which topic?',
+        options: Object.entries(docTopics).map(([value, { title }]) => ({
+          value,
+          label: title,
+          hint: `vk docs ${value}`,
+        })),
+      }),
+    );
+    return docs(topic);
   },
 
   async list(selection) {
@@ -358,7 +377,7 @@ async function runWizard(selection: ProjectSelection): Promise<number> {
             { multiple: false, message: 'Report of which project?' },
           )
         : projects;
-    await report(project!.root, { playwright: next === 'playwright' });
+    await report(project!.root, { playwright: next === 'playwright', chooseStage: chooseStageReport });
   }
 }
 
@@ -390,6 +409,22 @@ export async function chooseProjects(
       )
     : [await answer(await p.select({ message, options }))];
   return selection.candidates.filter((project) => names.includes(project.name));
+}
+
+/** Asks which stage's report to open, most recent first. */
+export async function chooseStageReport(reports: StageReport[]): Promise<StageReport> {
+  const p = await loadPrompts();
+  const stage = await answer(
+    await p.select({
+      message: 'Report of which stage?',
+      options: reports.map((candidate) => ({
+        value: candidate.stage,
+        label: candidate.stage,
+        hint: `last run ${new Date(candidate.modified).toLocaleString()}`,
+      })),
+    }),
+  );
+  return reports.find((candidate) => candidate.stage === stage)!;
 }
 
 async function chooseEnvironment(project: ProjectInfo): Promise<string> {

@@ -25,6 +25,7 @@
     "docs": "npm run build && npm run dev -w @comdirect-qa/voight-docs",
     "docs:build": "npm run build && npm run build -w @comdirect-qa/voight-docs",
     "docs:preview": "npm run preview -w @comdirect-qa/voight-docs",
+    "docs:bundle": "npm run docs:build && npm run copy-docs -w @comdirect-qa/voight-cli",
     "version-packages": "changeset version && npm install --package-lock-only --no-audit --no-fund",
     "export-bundle": "node scripts/export-bundle.mjs",
     "prepare": "husky"

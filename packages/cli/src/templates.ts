@@ -129,7 +129,9 @@ target/
 
     'README.md': `# ${options.packageName}
 
-Automated tests based on [Voight](https://serenity-js.org) (Serenity/JS + Playwright Test).
+Automated tests based on Voight (Serenity/JS + Playwright Test).
+
+**New here?** \`npx vk\` opens a menu for everything, \`npx vk docs start\` the documentation (offline).
 
 \`\`\`sh
 npm install
@@ -137,7 +139,8 @@ npx playwright install chromium
 npx voight doctor          # check environments and secrets
 npx voight run             # run all tests against the default environment
 npx voight run --env local --tag @smoke
-npx voight report          # open the Serenity/JS report
+npx voight report          # open the Serenity/JS report (one per stage, with history)
+npx voight docs            # documentation in your browser
 \`\`\`
 
 Scaffold more:

@@ -1,12 +1,18 @@
 # Reports
 
-Every run produces three reports in `target/`:
+Every run produces three reports – **one set per stage** in `target/<stage>/`, so reports and history of `int` and
+`abn` never mix:
 
-| Report                  | Location                   | Open with                        |
-| ----------------------- | -------------------------- | -------------------------------- |
-| Serenity/JS HTML report | `target/serenity-report`   | `npx voight report`              |
-| Playwright HTML report  | `target/playwright-report` | `npx voight report --playwright` |
-| JUnit XML               | `target/junit/results.xml` | your CI system                   |
+| Report                  | Location                           | Open with                                      |
+| ----------------------- | ---------------------------------- | ---------------------------------------------- |
+| Serenity/JS HTML report | `target/<stage>/serenity-report`   | `npx voight report [--env <stage>]`            |
+| Playwright HTML report  | `target/<stage>/playwright-report` | `npx voight report --env <stage> --playwright` |
+| JUnit XML               | `target/<stage>/junit/results.xml` | your CI system                                 |
+
+`npx voight run --env int,abn` runs the stages one after another, each as its own run. Without `--env`,
+`voight report` opens the most recent report (or asks, at a terminal, when there are several).
+
+![What vk run does](./images/run-flow.svg)
 
 ## Serenity/JS HTML report
 
@@ -18,7 +24,8 @@ The [Serenity/JS HTML reporter](https://serenity-js.org/handbook/reporting/html-
 - requirements derived from the `spec/` folder structure
 - history and trends across runs, flaky and degraded tests, failures grouped by root cause
 
-History is kept in `target/serenity-report/test-runs`. Configure how many runs to keep:
+History is kept per stage in `target/<stage>/serenity-report/test-runs`, the last 30 runs by default. Configure how
+many runs to keep:
 
 ```ts
 export default defineVoightConfig({
@@ -27,7 +34,18 @@ export default defineVoightConfig({
 });
 ```
 
-Don't delete `target/serenity-report` between runs; in CI, keep it across builds (see [CI](./ci)).
+Don't delete `target/` between runs if you want a local history. On Jenkins the history of every project and stage is
+kept across builds automatically (see [CI](./ci#reports-and-history)).
+
+## All projects and stages on one page
+
+```sh
+npx voight report --collect target/voight-reports -p all
+```
+
+copies the Serenity/JS report of every project and stage into one folder and writes `index.html`: a tile per project ×
+stage with pass rate, failed and flaky tests, the last run and the length of its history. Jenkins publishes exactly
+this page as **Voight Reports** on every build.
 
 ### Sensitive data
 
@@ -54,7 +72,7 @@ Screenshots, traces and videos are **not** redacted – use test customers only,
 
 ::: warning The Playwright report is not redacted
 Only the Serenity/JS report is redacted. The Playwright HTML report, its traces (`trace.zip`, with every network
-request including `Authorization` headers, cookies and form fields), videos, `target/results.json` and the JUnit XML
+request including `Authorization` headers, cookies and form fields), videos, `target/<stage>/results.json` and the JUnit XML
 contain secrets in clear text. Treat them like credentials: don't share them outside the team, and restrict access to
 the build artifacts in Jenkins.
 :::

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import path from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { codegen, debug, ui } from './commands/debug';
@@ -9,8 +10,9 @@ import { init } from './commands/init';
 import { overviewJson, printOverview, projectOverview, tagCounts } from './commands/list';
 import { newEnvironment } from './commands/newEnvironment';
 import { newSpec } from './commands/newSpec';
-import { report } from './commands/report';
-import { actions, chooseProjects, interactiveMenu } from './interactive';
+import { docs } from './commands/docs';
+import { collectReports, report } from './commands/report';
+import { actions, chooseProjects, chooseStageReport, interactiveMenu } from './interactive';
 import { CliError, isInteractive } from './output';
 import { exitCodeOf, runProjects } from './runProjects';
 import { specKinds } from './templates';
@@ -30,7 +32,8 @@ ${bold('Run & debug')}
   ${c('debug')}      ${dim('[<spec>[:line]] [--env <stage>] [--browsers <browser>]')}   headed browser + Playwright Inspector
   ${c('ui')}         ${dim('[--env <stages>]')}                                       Playwright UI mode
   ${c('codegen')}    ${dim('[<path>] [--env <stage>] [--browsers <browser>]')}        record selectors on a stage
-  ${c('report')}     ${dim('[--playwright]')}                                         open the Serenity/JS (or Playwright) report
+  ${c('report')}     ${dim('[--env <stage>] [--playwright]')}                         open the Serenity/JS (or Playwright) report of a stage
+  ${c('report')}     ${dim('--collect <dir>')}                                        all projects × stages into one folder with an overview page
 
 ${bold('Overview & setup')}
   ${c('list')}       ${dim('[--tests] [--json]')}                                     projects, stages, browsers, tags, tests
@@ -41,6 +44,9 @@ ${bold('Create')}
   ${c('init')}       ${dim('<dir> [--name <package>] [--base-url <url>] [--api-url <url>]')}
   ${c('new env')}    ${dim('<name> --base-url <url> [--api-url <url>] [--with-db]')}
   ${c('new spec')}   ${dim(`<${specKinds.join('|')}> <name>`)}
+
+${bold('Help')}
+  ${c('docs')}       ${dim('[<topic>]')}                                              the documentation in your browser – offline, e.g. ${c('vk docs reports')}
 
 ${bold('Shell')}
   ${c('completion')} ${dim('<powershell|bash>')}                                      tab completion for commands, projects, stages, tags
@@ -60,7 +66,10 @@ ${bold('Examples')}
   ${dim('$')} vk list -p comdirect-web --tests
   ${dim('$')} vk env -p saucedemo --env test --json
   ${dim('$')} vk doctor --setup
+  ${dim('$')} vk docs secrets
   ${dim('$')} npx vk completion powershell | Out-String | Invoke-Expression
+
+${bold('New here?')}  ${c('vk docs start')} ${dim('– from zero to the first green test in 5 minutes')}
 `;
 
 export async function main(argv: string[]): Promise<number> {
@@ -100,6 +109,7 @@ export async function main(argv: string[]): Promise<number> {
       'exclude-tag': { type: 'string', multiple: true },
       'last-failed': { type: 'boolean' },
       playwright: { type: 'boolean' },
+      collect: { type: 'string' },
       setup: { type: 'boolean' },
       tests: { type: 'boolean' },
       json: { type: 'boolean' },
@@ -274,8 +284,24 @@ export async function main(argv: string[]): Promise<number> {
     case 'codegen':
       return codegen((await project()).root, { env: values.env, path: rest[0], browser: values.browsers });
 
-    case 'report':
-      return report((await project()).root, { playwright: values.playwright });
+    case 'report': {
+      if (values.collect) {
+        const collected = collectReports(await projects(true, { all: true }), values.collect);
+        console.log(
+          `${style.green('✔')} ${collected.length} report(s) collected – overview: ${c(path.join(values.collect, 'index.html'))}`,
+        );
+        return 0;
+      }
+      const current = await project();
+      return report(current.root, {
+        playwright: values.playwright,
+        env: values.env,
+        chooseStage: interactive ? chooseStageReport : undefined,
+      });
+    }
+
+    case 'docs':
+      return docs(rest[0]);
 
     case 'completion': {
       const [shell] = rest;

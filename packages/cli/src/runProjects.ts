@@ -7,11 +7,15 @@ import { formatSummary, type RunSummary } from './commands/summary';
 
 export interface ProjectRun {
   project: ProjectInfo;
+  stage: string;
   exitCode: number;
   summary?: RunSummary;
 }
 
-/** Runs the tests of one or more projects one after another, each followed by its result box. */
+/**
+ * Runs the tests of one or more projects one after another, each stage as its own run (own reports and
+ * history in `target/<stage>/`), each followed by its result box.
+ */
 export async function runProjects(projects: ProjectInfo[], options: RunOptions): Promise<ProjectRun[]> {
   const runs: ProjectRun[] = [];
   for (const project of projects) {
@@ -20,13 +24,17 @@ export async function runProjects(projects: ProjectInfo[], options: RunOptions):
         `\n${heading(project.name)} ${style.dim(path.relative(process.cwd(), project.root) || '.')}\n`,
       );
     }
-    const result = await run(project.root, options);
-    runs.push({ project, ...result });
-    if (result.summary) {
-      console.log(
-        `\n${formatSummary(result.summary, { title: projects.length > 1 ? project.name : 'Result' })}\n`,
-      );
-    }
+    await run(project.root, options, (result, stages) => {
+      runs.push({ project, ...result });
+      if (result.summary) {
+        const title = [projects.length > 1 ? project.name : '', stages.length > 1 ? result.stage : '']
+          .filter(Boolean)
+          .join(' · ');
+        console.log(
+          `\n${formatSummary(result.summary, { title: title || 'Result', stage: result.stage })}\n`,
+        );
+      }
+    });
   }
   return runs;
 }
