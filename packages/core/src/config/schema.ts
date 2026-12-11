@@ -54,6 +54,9 @@ export const timeoutsSchema = z
   .partial()
   .strict();
 
+/** Environment names that mean production (`prod`, `production`, `prd`, `live`, also with a suffix like `prod-eu`). */
+const productionName = /^(prod|production|prd|live)(-|$)/;
+
 export const environmentSchema = z
   .object({
     /** Unique, lowercase identifier, e.g. `staging`. Used in project names (`staging-chromium`). */
@@ -94,7 +97,7 @@ export const environmentSchema = z
     vars: z.record(z.string(), z.unknown()).default({}),
     /**
      * Production guard rails: `onlyTags` is required (e.g. `['@prod-safe']`), and all databases are read-only,
-     * whatever their own setting.
+     * whatever their own setting. Required for environments named like production (`prod`, `prod-eu`, `live` …).
      */
     production: z.boolean().default(false),
   })
@@ -105,6 +108,13 @@ export const environmentSchema = z
         code: 'custom',
         path: ['onlyTags'],
         message: 'Production environments must restrict the tests that run, e.g. onlyTags: ["@prod-safe"]',
+      });
+    }
+    if (!environment.production && productionName.test(environment.name)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['production'],
+        message: `"${environment.name}" looks like a production environment: set production: true (and onlyTags, e.g. ["@prod-safe"]) so the production guard rails apply`,
       });
     }
   })

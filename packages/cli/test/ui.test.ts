@@ -181,9 +181,15 @@ describe('list', () => {
   });
 
   it('derives browsers from project names', () => {
-    const environments = ['int', 'prod'].map((name) =>
-      defineEnvironment({ name, baseUrl: 'https://example.com' }),
-    );
+    const environments = [
+      defineEnvironment({ name: 'int', baseUrl: 'https://example.com' }),
+      defineEnvironment({
+        name: 'prod',
+        baseUrl: 'https://example.com',
+        production: true,
+        onlyTags: ['@prod-safe'],
+      }),
+    ];
     expect(browsersOf(catalogFromReport(listReport), environments)).toEqual(['chromium', 'firefox']);
   });
 });
