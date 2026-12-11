@@ -16,8 +16,8 @@
     "@serenity-js/playwright-test": "^3.49.1",
     "@serenity-js/rest": "^3.49.1",
     "@serenity-js/web": "^3.49.1",
-    "@comdirect-qa/cova-cli": "^0.3.0",
-    "@comdirect-qa/cova-core": "^0.3.0"
+    "@comdirect-qa/cova-cli": "^0.4.0",
+    "@comdirect-qa/cova-core": "^0.4.0"
   },
   "devDependencies": {
     "@playwright/test": "~1.65.2",

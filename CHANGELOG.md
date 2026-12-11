@@ -5,6 +5,16 @@ Versions of the COVA framework – `@comdirect-qa/cova-core`, `@comdirect-qa/cov
 commits that touch `packages/*`; see [Releasing](docs/contributing/releasing.md). Nothing is published – a release is
 a commit and a Git tag `vX.Y.Z` in this repository.
 
+## 0.4.0 (2026-12-11)
+
+### Breaking changes
+
+- **core:** require production: true for environments named like production (909d0f8)
+
+### Features
+
+- **cli:** start the COVA agents from the terminal (1538669)
+
 ## 0.3.0 (2026-12-11)
 
 ### Breaking changes
