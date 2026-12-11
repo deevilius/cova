@@ -2,6 +2,7 @@ import path from 'node:path';
 
 import { type EnvironmentDefinition } from '@comdirect-qa/cova-core';
 
+import { type AgentName, agentNames, agents, findCopilot, listPlans, runAgent } from './commands/agent';
 import { codegen, debug, ui } from './commands/debug';
 import { doctor } from './commands/doctor';
 import { init } from './commands/init';
@@ -20,7 +21,8 @@ import { answer, loadPrompts } from './ui/prompts';
 import { banner, style, symbols, voice } from './ui/theme';
 import { findWorkspace, type ProjectInfo, type ProjectSelection } from './workspace';
 
-type Action = 'run' | 'debug' | 'ui' | 'codegen' | 'report' | 'list' | 'doctor' | 'new' | 'docs' | 'exit';
+type Action =
+  'run' | 'debug' | 'ui' | 'codegen' | 'report' | 'list' | 'doctor' | 'new' | 'agent' | 'docs' | 'exit';
 
 /** `cova` without arguments at a terminal: a menu with guided wizards for everything the CLI does. */
 export async function interactiveMenu(selection: ProjectSelection, version: string): Promise<number> {
@@ -43,6 +45,7 @@ export async function interactiveMenu(selection: ProjectSelection, version: stri
           { value: 'list', label: 'Show projects & tests' },
           { value: 'doctor', label: 'Check setup', hint: 'machine, stages, secrets' },
           { value: 'new', label: 'Create …', hint: 'project, stage or spec' },
+          { value: 'agent', label: 'Ask an agent', hint: 'plan, write, heal, review – GitHub Copilot CLI' },
           { value: 'docs', label: 'Read the docs', hint: 'offline in your browser' },
           { value: 'exit', label: 'Exit' },
         ],
@@ -123,6 +126,60 @@ export const actions: Record<Exclude<Action, 'exit'>, (selection: ProjectSelecti
       }),
     );
     return report(project!.root, { playwright: kind === 'playwright', chooseStage: chooseStageReport });
+  },
+
+  async agent(selection) {
+    const p = await loadPrompts();
+    const agent = await answer(
+      await p.select<AgentName>({
+        message: 'Which agent?',
+        options: agentNames.map((name) => ({
+          value: name,
+          label: `${agents[name].title} ${style.dim(`(${agents[name].id})`)}`,
+          hint: agents[name].hint,
+        })),
+      }),
+    );
+    const [project] =
+      agent === 'reviewer' && selection.projects.length !== 1
+        ? [undefined]
+        : await chooseProjects(selection, { multiple: false, message: 'Which project?' });
+
+    let input = '';
+    if (agent === 'healer' && project) {
+      const specs = listSpecs(project.root);
+      input = await answer(
+        await p.select({
+          message: 'Which test fails?',
+          options: [
+            { value: '', label: 'The failures of the last run' },
+            ...specs.map((spec) => ({ value: spec, label: spec })),
+          ],
+        }),
+      );
+    } else if (agent === 'generator' && project) {
+      const plans = listPlans(project.root);
+      input =
+        plans.length > 0
+          ? await answer(
+              await p.select({
+                message: 'Which test plan?',
+                options: [
+                  ...plans.map((plan) => ({ value: plan, label: plan })),
+                  { value: '', label: 'None – I describe the test in the chat' },
+                ],
+              }),
+            )
+          : '';
+    } else if (agents[agent].ask) {
+      input = await answer(await p.text({ message: agents[agent].ask!, defaultValue: '' }));
+    }
+    // without Copilot CLI: the prompt to paste into Copilot Chat or any other chat
+    const print = findCopilot() === undefined;
+    if (print) {
+      p.log.warn('GitHub Copilot CLI not found – here is the prompt to paste into Copilot Chat instead.');
+    }
+    return runAgent(agent, { project, input }, { print });
   },
 
   async docs() {

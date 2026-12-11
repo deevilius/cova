@@ -5,6 +5,7 @@ import path from 'node:path';
 
 import { dim, fail, ok, warn } from '../output';
 import { heading } from '../ui/theme';
+import { findCopilot } from './agent';
 
 export type CheckStatus = 'ok' | 'warn' | 'fail';
 
@@ -20,6 +21,8 @@ export interface WorkstationFacts {
   env: NodeJS.ProcessEnv;
   playwrightBrowsers: string[];
   gitRemote?: string;
+  /** GitHub Copilot CLI found (optional: only `cova agent` needs it). */
+  copilotCli?: boolean;
 }
 
 const PUBLIC_NPM = /registry\.npmjs\.org/;
@@ -110,6 +113,18 @@ export function workstationChecks(facts: WorkstationFacts): Check[] {
     checks.push({ status: 'ok', message: `Git remote ${redactUrlCredentials(facts.gitRemote)}` });
   }
 
+  if (facts.copilotCli !== undefined) {
+    checks.push(
+      facts.copilotCli
+        ? { status: 'ok', message: 'GitHub Copilot CLI (cova agent)' }
+        : {
+            status: 'warn',
+            message: 'GitHub Copilot CLI not found – optional, only cova agent needs it',
+            hint: 'npm install -g @github/copilot (or let VS Code install it), then sign in with "copilot"',
+          },
+    );
+  }
+
   return checks;
 }
 
@@ -125,6 +140,7 @@ export function gatherWorkstationFacts(root: string): WorkstationFacts {
     env: process.env,
     playwrightBrowsers: installedPlaywrightBrowsers(process.env),
     gitRemote: command('git remote get-url origin', root),
+    copilotCli: findCopilot() !== undefined,
   };
 }
 

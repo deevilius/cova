@@ -1,0 +1,187 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { main, HELP } from '../src/cli';
+import {
+  agentByName,
+  agentInvocation,
+  agentPrompt,
+  findCopilot,
+  listPlans,
+  portablePrompt,
+  runAgent,
+  repositoryPath,
+} from '../src/commands/agent';
+import { complete, type CompletionContext } from '../src/commands/completion';
+import { workstationChecks } from '../src/commands/setup';
+import { CliError } from '../src/output';
+import type { ProjectInfo } from '../src/workspace';
+
+let dir: string;
+let project: ProjectInfo;
+
+beforeEach(() => {
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cova-agent-'));
+  const root = path.join(dir, 'projects', 'shop');
+  fs.mkdirSync(path.join(root, 'spec', 'web'), { recursive: true });
+  fs.mkdirSync(path.join(root, 'specs-plan'), { recursive: true });
+  fs.writeFileSync(path.join(root, 'spec', 'web', 'cart.spec.ts'), '');
+  fs.writeFileSync(path.join(root, 'specs-plan', 'cart.md'), '');
+  project = { name: 'shop', root };
+  vi.spyOn(console, 'log').mockImplementation(() => undefined);
+});
+
+afterEach(() => {
+  fs.rmSync(dir, { recursive: true, force: true });
+  vi.restoreAllMocks();
+});
+
+describe('agentByName', () => {
+  it('maps shortcuts, agent names and agent ids', () => {
+    expect(agentByName('plan')).toBe('planner');
+    expect(agentByName('write')).toBe('generator');
+    expect(agentByName('heal')).toBe('healer');
+    expect(agentByName('review')).toBe('reviewer');
+    expect(agentByName('cova-healer')).toBe('healer');
+    expect(agentByName('Reviewer')).toBe('reviewer');
+    expect(agentByName('hacker')).toBeUndefined();
+    expect(agentByName(undefined)).toBeUndefined();
+  });
+});
+
+describe('agentPrompt', () => {
+  it('turns project files into paths from the repository root, with the line', () => {
+    expect(repositoryPath('spec/web/cart.spec.ts:12', { workspaceRoot: dir, project, cwd: dir })).toBe(
+      'projects/shop/spec/web/cart.spec.ts:12',
+    );
+    expect(repositoryPath('a login test', { workspaceRoot: dir, project, cwd: dir })).toBe('a login test');
+  });
+
+  it('builds the starting prompt of each agent', () => {
+    expect(agentPrompt('healer', { project, input: 'spec/web/cart.spec.ts:7' }, dir, dir)).toBe(
+      'Fix the failing test projects/shop/spec/web/cart.spec.ts:7 in project shop.',
+    );
+    expect(agentPrompt('healer', { project }, dir, dir)).toMatch(/failed in the last run/);
+    expect(agentPrompt('generator', { project, input: 'specs-plan/cart.md' }, dir, dir)).toBe(
+      'Write the tests for project shop from projects/shop/specs-plan/cart.md.',
+    );
+    expect(agentPrompt('planner', { project, input: '  ' }, dir, dir)).toMatch(/Ask me for the user story/);
+    expect(agentPrompt('planner', { project, input: 'As a customer …' }, dir, dir)).toContain(
+      'As a customer …',
+    );
+    expect(agentPrompt('reviewer', {}, dir, dir)).toBe('Review the test changes against main.');
+    expect(agentPrompt('reviewer', { input: 'develop' }, dir, dir)).toBe(
+      'Review the test changes against develop.',
+    );
+  });
+
+  it('starts Copilot CLI with the custom agent and the prompt as one argument each', () => {
+    expect(agentInvocation('planner', 'Plan "this"; & that')).toEqual([
+      '--agent=cova-planner',
+      '--interactive=Plan "this"; & that',
+    ]);
+  });
+
+  it('names the agent file first in the prompt for other chats', () => {
+    const prompt = portablePrompt('healer', { project, input: 'spec/web/cart.spec.ts' }, dir, dir);
+    expect(prompt).toMatch(
+      /^Act as the COVA agent cova-healer: read \.github\/agents\/cova-healer\.agent\.md/,
+    );
+    expect(prompt).toContain('.github/copilot-instructions.md');
+    expect(prompt).toMatch(
+      /\n\nFix the failing test projects\/shop\/spec\/web\/cart\.spec\.ts in project shop\.$/,
+    );
+  });
+
+  it('only prints the prompt with --print, without Copilot CLI', async () => {
+    fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ workspaces: ['projects/*'] }));
+    fs.mkdirSync(path.join(dir, '.github', 'agents'), { recursive: true });
+    fs.writeFileSync(path.join(dir, '.github', 'agents', 'cova-reviewer.agent.md'), '');
+    const log = vi.mocked(console.log);
+    vi.stubEnv('PATH', '');
+    vi.stubEnv('COVA_COPILOT', '');
+    try {
+      expect(await runAgent('reviewer', { project }, { print: true })).toBe(0);
+      expect(log.mock.calls.flat().join('\n')).toContain(
+        'Review the test changes against main, in project shop.',
+      );
+      await expect(runAgent('reviewer', { project })).rejects.toThrow(/--print/);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('lists the test plans of a project', () => {
+    expect(listPlans(project.root)).toEqual(['specs-plan/cart.md']);
+  });
+});
+
+describe('findCopilot', () => {
+  it('finds copilot.exe on Windows', () => {
+    fs.writeFileSync(path.join(dir, 'copilot.exe'), '');
+    expect(findCopilot({ PATH: `${path.join(dir, 'none')};${dir}` }, 'win32')).toEqual({
+      command: path.join(dir, 'copilot.exe'),
+      args: [],
+    });
+  });
+
+  it.skipIf(process.platform === 'win32')('finds copilot on Linux and macOS', () => {
+    fs.writeFileSync(path.join(dir, 'copilot'), '');
+    expect(findCopilot({ PATH: `/nowhere:${dir}` }, 'linux')?.command).toBe(path.join(dir, 'copilot'));
+  });
+
+  it('runs an npm installation behind copilot.cmd through node, without a shell', () => {
+    const packageDir = path.join(dir, 'node_modules', '@github', 'copilot');
+    fs.mkdirSync(packageDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(packageDir, 'package.json'),
+      JSON.stringify({ bin: { copilot: 'npm-loader.js' } }),
+    );
+    fs.writeFileSync(path.join(dir, 'copilot.cmd'), '');
+    expect(findCopilot({ PATH: dir }, 'win32')).toEqual({
+      command: process.execPath,
+      args: [path.join(packageDir, 'npm-loader.js')],
+    });
+  });
+
+  it('returns nothing when Copilot CLI is not installed', () => {
+    expect(findCopilot({ PATH: dir }, 'win32')).toBeUndefined();
+    expect(findCopilot({ COVA_COPILOT: path.join(dir, 'missing.exe') }, 'win32')).toBeUndefined();
+  });
+});
+
+describe('cova agent commands', () => {
+  it('are in the help', () => {
+    expect(HELP).toContain('AI agents');
+    expect(HELP).toMatch(/heal.*cova-healer/);
+  });
+
+  it('reject unknown agents', async () => {
+    await expect(main(['agent', 'hacker', '--no-interactive'])).rejects.toThrow(CliError);
+  });
+
+  it('complete agent names and specs', async () => {
+    const context: CompletionContext = {
+      projects: () => [],
+      environments: async () => [],
+      tags: () => [],
+      specs: () => ['spec/web/cart.spec.ts'],
+    };
+    expect(await complete(['he'], context)).toEqual(['heal', 'help']);
+    expect(await complete(['agent', 'h'], context)).toEqual(['healer']);
+    expect(await complete(['heal', ''], context)).toEqual(['spec/web/cart.spec.ts']);
+    expect(await complete(['agent', 'healer', ''], context)).toEqual(['spec/web/cart.spec.ts']);
+  });
+
+  it('show up in doctor --setup as an optional tool', () => {
+    const base = { nodeVersion: '24.11.0', env: {}, playwrightBrowsers: ['chromium'] };
+    const missing = workstationChecks({ ...base, copilotCli: false }).find((check) =>
+      check.message.includes('Copilot'),
+    );
+    expect(missing?.status).toBe('warn');
+    expect(workstationChecks(base).some((check) => check.message.includes('Copilot'))).toBe(false);
+  });
+});

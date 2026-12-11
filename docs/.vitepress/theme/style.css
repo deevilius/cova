@@ -1,0 +1,470 @@
+/*
+ * COVA – the look of the CLI in the docs: yellow on deep night blue, monospace readouts, status panels.
+ * Colours are the CLI's (packages/cli/src/ui/theme.ts): yellow = brand, green = ok, red = fail.
+ */
+
+:root {
+  --cova-yellow: #f5c400;
+  --cova-yellow-bright: #ffd21f;
+  --cova-ok: #1a7f37;
+  --cova-fail: #cf222e;
+  --cova-line: rgba(160, 122, 0, 0.22);
+  --cova-line-strong: rgba(160, 122, 0, 0.45);
+  --cova-panel: rgba(245, 196, 0, 0.05);
+  --cova-glow: rgba(245, 196, 0, 0.18);
+
+  /* light mode: darker amber so links keep a 4.5:1 contrast on white */
+  --vp-c-brand-1: #7a5c00;
+  --vp-c-brand-2: #8f6c00;
+  --vp-c-brand-3: #f5c400;
+  --vp-c-brand-soft: rgba(245, 196, 0, 0.16);
+
+  --vp-button-brand-text: #14161c;
+  --vp-button-brand-bg: var(--cova-yellow);
+  --vp-button-brand-border: transparent;
+  --vp-button-brand-hover-text: #14161c;
+  --vp-button-brand-hover-bg: var(--cova-yellow-bright);
+  --vp-button-brand-hover-border: transparent;
+  --vp-button-brand-active-text: #14161c;
+  --vp-button-brand-active-bg: #e0b300;
+
+  --vp-home-hero-name-color: transparent;
+  --vp-home-hero-name-background: linear-gradient(120deg, #b88b00 10%, #f5c400 55%, #8f6c00);
+  --vp-home-hero-image-background-image: radial-gradient(circle, rgba(245, 196, 0, 0.35), transparent 65%);
+  --vp-home-hero-image-filter: blur(56px);
+
+  --vp-custom-block-tip-border: transparent;
+  --vp-custom-block-tip-text: var(--vp-c-text-1);
+  --vp-custom-block-tip-bg: rgba(26, 127, 55, 0.08);
+}
+
+.dark {
+  --cova-ok: #3fb950;
+  --cova-fail: #f85149;
+  --cova-line: rgba(245, 196, 0, 0.16);
+  --cova-line-strong: rgba(245, 196, 0, 0.4);
+  --cova-panel: rgba(245, 196, 0, 0.04);
+
+  --vp-c-bg: #0b0d12;
+  --vp-c-bg-alt: #07090d;
+  --vp-c-bg-elv: #11141b;
+  --vp-c-bg-soft: #11141b;
+  --vp-c-divider: #1e232d;
+  --vp-c-gutter: #07090d;
+
+  --vp-c-brand-1: #ffd21f;
+  --vp-c-brand-2: #f5c400;
+  --vp-c-brand-3: #f5c400;
+  --vp-c-brand-soft: rgba(245, 196, 0, 0.14);
+
+  --vp-home-hero-name-background: linear-gradient(120deg, #fff3b0 5%, #ffd21f 40%, #f5a300);
+  --vp-code-block-bg: #07090d;
+  --vp-custom-block-tip-bg: rgba(63, 185, 80, 0.07);
+}
+
+/* ── navigation ─────────────────────────────────────────────────────────── */
+
+.VPNavBarTitle .title {
+  font-family: var(--vp-font-family-mono);
+  font-weight: 700;
+  letter-spacing: 0.2em;
+}
+
+.VPNavBarTitle .title::after {
+  content: 'VALIDATION ENGINE';
+  margin-left: 10px;
+  padding-left: 10px;
+  border-left: 1px solid var(--vp-c-divider);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  color: var(--vp-c-text-3);
+}
+
+@media (max-width: 1100px) {
+  .VPNavBarTitle .title::after {
+    display: none;
+  }
+}
+
+.VPNavBar .divider-line {
+  background: linear-gradient(90deg, transparent, var(--cova-line-strong), transparent) !important;
+}
+
+/* sidebar: section titles as readouts – "◆ TESTING" */
+.VPSidebarItem.level-0 > .item > .text,
+.VPSidebarItem.level-0 > .item > .link > .text {
+  font-family: var(--vp-font-family-mono);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--vp-c-text-2);
+}
+
+.VPSidebarItem.level-0 > .item > .text::before {
+  content: '◆ ';
+  color: var(--vp-c-brand-1);
+}
+
+.VPSidebarItem.is-active > .item .link > .text {
+  font-weight: 600;
+}
+
+.VPSidebarItem.level-1.is-active > .item {
+  position: relative;
+}
+
+.VPSidebarItem.level-1.is-active > .item::before {
+  content: '›';
+  position: absolute;
+  left: -14px;
+  top: 4px;
+  font-family: var(--vp-font-family-mono);
+  color: var(--vp-c-brand-1);
+}
+
+/* ── home ───────────────────────────────────────────────────────────────── */
+
+.VPHome {
+  background-image:
+    linear-gradient(var(--cova-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--cova-line) 1px, transparent 1px);
+  background-size: 48px 48px;
+  background-position: -1px -1px;
+  mask-image: none;
+}
+
+.VPHome::before {
+  /* fade the grid out towards the bottom */
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent 0, var(--vp-c-bg) 820px);
+}
+
+.VPHome > * {
+  position: relative;
+}
+
+.VPHero .name {
+  font-family: var(--vp-font-family-mono);
+  letter-spacing: 0.08em;
+}
+
+.dark .VPHero .name .clip {
+  filter: drop-shadow(0 0 24px rgba(245, 196, 0, 0.35));
+}
+
+.VPHero .text {
+  font-family: var(--vp-font-family-mono);
+  font-size: clamp(22px, 3.4vw, 40px) !important;
+  line-height: 1.2 !important;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.VPHero .tagline {
+  font-family: var(--vp-font-family-mono);
+  font-size: 17px !important;
+}
+
+.VPHero .tagline::after {
+  content: '▌';
+  margin-left: 2px;
+  color: var(--vp-c-brand-1);
+  animation: cova-blink 1s steps(1) infinite;
+}
+
+.VPHero .image-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: none !important;
+}
+
+.VPHero.has-image .image-container {
+  width: 100%;
+  max-width: 480px;
+  height: auto;
+  margin: 0 auto;
+}
+
+.VPHero .image {
+  min-width: 0;
+}
+
+@media (min-width: 960px) {
+  .VPHero.has-image .image-container {
+    height: 440px;
+  }
+}
+
+@media (max-width: 959px) {
+  /* stacked: the terminal below the navigation, not under it */
+  .VPHero.has-image .image {
+    margin: 0 0 32px;
+  }
+
+  .VPHero.has-image .image-bg {
+    display: none;
+  }
+}
+
+.VPHero .VPButton {
+  font-family: var(--vp-font-family-mono);
+  letter-spacing: 0.04em;
+}
+
+/* feature cards as HUD panels with corner brackets */
+.VPFeature {
+  position: relative;
+  border: 1px solid var(--cova-line) !important;
+  border-radius: 6px !important;
+  background: linear-gradient(180deg, var(--cova-panel), transparent 70%), var(--vp-c-bg-soft) !important;
+  transition:
+    border-color 0.25s,
+    box-shadow 0.25s,
+    transform 0.25s;
+}
+
+.VPFeature::before,
+.VPFeature::after {
+  content: '';
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-color: var(--vp-c-brand-3);
+  border-style: solid;
+  pointer-events: none;
+}
+
+.VPFeature::before {
+  top: -1px;
+  left: -1px;
+  border-width: 2px 0 0 2px;
+  border-top-left-radius: 6px;
+}
+
+.VPFeature::after {
+  right: -1px;
+  bottom: -1px;
+  border-width: 0 2px 2px 0;
+  border-bottom-right-radius: 6px;
+}
+
+.VPFeature:hover {
+  border-color: var(--cova-line-strong) !important;
+  box-shadow:
+    0 0 0 1px var(--cova-line),
+    0 12px 40px -16px var(--cova-glow);
+  transform: translateY(-2px);
+}
+
+.VPFeature .icon {
+  border-radius: 4px !important;
+  background: var(--vp-c-brand-soft) !important;
+  font-family: var(--vp-font-family-mono);
+  color: var(--vp-c-brand-1);
+}
+
+.VPFeature .title {
+  font-family: var(--vp-font-family-mono);
+  font-size: 14px !important;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* ── content ────────────────────────────────────────────────────────────── */
+
+.vp-doc h1 {
+  font-family: var(--vp-font-family-mono);
+  letter-spacing: 0.02em;
+}
+
+.vp-doc h1::after {
+  content: '';
+  display: block;
+  width: 64px;
+  height: 3px;
+  margin-top: 14px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--vp-c-brand-3), transparent);
+}
+
+.vp-doc h2 {
+  border-top-color: var(--cova-line);
+}
+
+.vp-doc h2::before {
+  content: '◆';
+  margin-right: 10px;
+  font-size: 0.7em;
+  vertical-align: 0.15em;
+  color: var(--vp-c-brand-3);
+}
+
+.vp-doc h3::before {
+  content: '›';
+  margin-right: 8px;
+  font-family: var(--vp-font-family-mono);
+  color: var(--vp-c-brand-1);
+}
+
+.vp-doc a {
+  text-underline-offset: 3px;
+}
+
+.vp-doc :not(pre) > code {
+  border: 1px solid var(--vp-c-divider);
+}
+
+/* code blocks: terminal panels */
+.vp-doc div[class*='language-'] {
+  border: 1px solid var(--vp-c-divider);
+  border-left: 2px solid var(--vp-c-brand-3);
+  border-radius: 8px;
+}
+
+.vp-doc div[class*='language-'] > span.lang {
+  font-family: var(--vp-font-family-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* tables: readouts */
+.vp-doc table {
+  border-radius: 6px;
+}
+
+.vp-doc th {
+  font-family: var(--vp-font-family-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--vp-c-brand-1);
+  background: var(--cova-panel);
+}
+
+.vp-doc tr:hover td {
+  background: var(--cova-panel);
+}
+
+/* diagrams (white SVGs) on dark */
+.vp-doc img {
+  border-radius: 12px;
+}
+
+.dark .vp-doc p > img {
+  box-shadow:
+    0 0 0 1px var(--vp-c-divider),
+    0 18px 50px -24px rgba(0, 0, 0, 0.8);
+}
+
+/* custom blocks: status panels – ✔ NOMINAL / › INFO / ▲ CAUTION / ✘ ALERT */
+.custom-block.tip,
+.custom-block.info,
+.custom-block.warning,
+.custom-block.danger,
+.custom-block.note {
+  border-left: 3px solid var(--cova-block, var(--vp-c-divider));
+  border-radius: 4px 8px 8px 4px;
+}
+
+.custom-block.tip {
+  --cova-block: var(--cova-ok);
+}
+
+.custom-block.info,
+.custom-block.note {
+  --cova-block: var(--vp-c-text-3);
+}
+
+.custom-block.warning {
+  --cova-block: var(--vp-c-brand-3);
+}
+
+.custom-block.danger {
+  --cova-block: var(--cova-fail);
+}
+
+.custom-block .custom-block-title {
+  font-family: var(--vp-font-family-mono);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.custom-block.tip .custom-block-title::before {
+  content: '✔ ';
+  color: var(--cova-ok);
+}
+
+.custom-block.info .custom-block-title::before,
+.custom-block.note .custom-block-title::before {
+  content: '› ';
+}
+
+.custom-block.warning .custom-block-title::before {
+  content: '▲ ';
+  color: var(--vp-c-brand-1);
+}
+
+.custom-block.danger .custom-block-title::before {
+  content: '✘ ';
+  color: var(--cova-fail);
+}
+
+/* outline ("On this page") */
+.VPDocAsideOutline .outline-title {
+  font-family: var(--vp-font-family-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.VPDocAsideOutline .outline-marker {
+  background-color: var(--vp-c-brand-3);
+  box-shadow: 0 0 8px var(--vp-c-brand-3);
+}
+
+/* footer and 404 */
+.VPFooter .message {
+  font-family: var(--vp-font-family-mono);
+  letter-spacing: 0.06em;
+  color: var(--vp-c-brand-1);
+}
+
+.NotFound .code {
+  font-family: var(--vp-font-family-mono);
+  color: var(--vp-c-brand-1);
+  text-shadow: 0 0 30px var(--cova-glow);
+}
+
+.NotFound .title {
+  font-family: var(--vp-font-family-mono);
+  letter-spacing: 0.3em;
+}
+
+::selection {
+  background: rgba(245, 196, 0, 0.3);
+}
+
+@keyframes cova-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .VPHero .tagline::after {
+    animation: none;
+  }
+
+  .VPFeature {
+    transition: none;
+  }
+
+  .VPFeature:hover {
+    transform: none;
+  }
+}

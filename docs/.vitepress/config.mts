@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 import { defineConfig, type DefaultTheme } from 'vitepress';
@@ -10,6 +10,19 @@ const apiSidebar = JSON.parse(
 const { version } = JSON.parse(
   readFileSync(fileURLToPath(new URL('../../packages/core/package.json', import.meta.url)), 'utf8'),
 ) as { version: string };
+
+/** Numbers for the status readout on the home page, counted at build time. */
+const projectsDir = fileURLToPath(new URL('../../projects/', import.meta.url));
+const projects = readdirSync(projectsDir).filter((name) =>
+  existsSync(`${projectsDir}/${name}/playwright.config.ts`),
+);
+const stages = projects.flatMap((name) =>
+  existsSync(`${projectsDir}/${name}/environments`)
+    ? readdirSync(`${projectsDir}/${name}/environments`).filter(
+        (file) => file.endsWith('.ts') && file !== 'index.ts',
+      )
+    : [],
+);
 
 const guide: DefaultTheme.SidebarItem[] = [
   {
@@ -59,8 +72,20 @@ export default defineConfig({
   base: process.env.DOCS_BASE ?? '/',
   cleanUrls: true,
   lastUpdated: true,
+  appearance: 'dark',
+  head: [
+    ['link', { rel: 'icon', type: 'image/svg+xml', href: `${process.env.DOCS_BASE ?? '/'}cova.svg` }],
+    ['meta', { name: 'theme-color', content: '#0b0d12' }],
+  ],
+  vite: {
+    define: {
+      __COVA_STATUS__: JSON.stringify({ version, projects: projects.length, stages: stages.length }),
+    },
+  },
   ignoreDeadLinks: false,
   themeConfig: {
+    logo: '/cova.svg',
+    siteTitle: 'COVA',
     nav: [
       { text: 'Guide', link: '/guide/quick-start', activeMatch: '/guide/' },
       { text: 'CLI', link: '/cli' },
@@ -82,6 +107,17 @@ export default defineConfig({
     },
     search: { provider: 'local' },
     outline: { level: [2, 3] },
-    footer: { message: 'Built with Serenity/JS, Playwright Test and VitePress.' },
+    footer: {
+      message: '◆ COVA online. All systems nominal.',
+      copyright: 'Built with Serenity/JS, Playwright Test and VitePress.',
+    },
+    notFound: {
+      code: '404',
+      title: 'SIGNAL LOST',
+      quote: 'COVA scanned every stage – this page is not on any of them.',
+      linkLabel: 'Back to mission control',
+      linkText: 'Back to mission control',
+    },
+    docFooter: { prev: '‹ Previous', next: 'Next ›' },
   },
 });

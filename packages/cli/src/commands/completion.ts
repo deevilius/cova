@@ -5,6 +5,7 @@ import { CliError } from '../output';
 import { loadEnvironments } from '../project';
 import { specKinds } from '../templates';
 import { findWorkspace, selectProjects } from '../workspace';
+import { agentByName, agentNames, agentShortcuts } from './agent';
 import { docTopics } from './docs';
 
 export const commands = [
@@ -17,6 +18,8 @@ export const commands = [
   'report',
   'docs',
   'doctor',
+  'agent',
+  ...agentShortcuts,
   'new',
   'init',
   'completion',
@@ -35,6 +38,8 @@ const commandOptions: Record<string, string[]> = {
   doctor: ['--project', '--env', '--setup'],
   new: ['--project', '--base-url', '--api-url', '--with-db', '--force'],
   init: ['--name', '--base-url', '--api-url', '--force'],
+  agent: ['--project', '--print'],
+  ...Object.fromEntries(agentShortcuts.map((shortcut) => [shortcut, ['--project', '--print']])),
 };
 
 export const browserNames = [
@@ -126,7 +131,13 @@ export async function complete(words: string[], context: CompletionContext): Pro
   if (command === 'docs' && positional.length === 0) {
     return startingWith(Object.keys(docTopics));
   }
-  if (command === 'debug' && positional.length === 0) {
+  if ((command === 'debug' || command === 'heal') && positional.length === 0) {
+    return startingWith(context.specs());
+  }
+  if (command === 'agent' && positional.length === 0) {
+    return startingWith(agentNames);
+  }
+  if (command === 'agent' && agentByName(positional[0]) === 'healer' && positional.length === 1) {
     return startingWith(context.specs());
   }
   return [];

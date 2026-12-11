@@ -3,6 +3,10 @@
 From zero to the first green test in 5 minutes. Every step has a command you can copy. If something goes wrong,
 `npx cova doctor` says what is missing.
 
+::: tip Boot sequence
+Install → run → report → write → secrets. Five steps, then COVA reports: _All systems nominal._
+:::
+
 ![One actor – web, API and database in one scenario](./images/architecture.svg)
 
 ## 1. Install (once)
@@ -89,5 +93,6 @@ In Jenkins the same variables come from a credential – see [Jenkins](./ci).
 | see projects, stages and tags        | `npx cova list`                                   |
 | check secrets and setup              | `npx cova doctor --env int`                       |
 | read the docs (offline)              | `npx cova docs` · `npx cova docs reports`         |
+| let an AI agent fix a red test       | `npx cova heal spec/web/login.spec.ts:12`         |
 
 Tab completion for commands, projects, stages and tags: [CLI › completion](../cli#completion).

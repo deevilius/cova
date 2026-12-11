@@ -27,6 +27,20 @@ export {
 export { debugInvocation, uiInvocation, codegenUrl, type DebugOptions } from './commands/debug';
 export { complete, completionScript, type CompletionContext } from './commands/completion';
 export {
+  agents,
+  agentByName,
+  agentInvocation,
+  agentPrompt,
+  findCopilot,
+  runAgent,
+  type AgentName,
+  type AgentRequest,
+  type AgentDefinition,
+  type CopilotCommand,
+  type RunAgentOptions,
+  portablePrompt,
+} from './commands/agent';
+export {
   findWorkspace,
   selectProjects,
   type ProjectInfo,

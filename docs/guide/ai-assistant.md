@@ -71,6 +71,42 @@ when its confidence is below 5. Read the proposal – this is where you catch mi
 **Worked example:** `projects/saucedemo` – the plan in `specs-plan/shop-basics.md`, the Screenplay code in
 `src/screenplay/` and the specs in `spec/web/` were produced with this workflow.
 
+## From the terminal: `cova agent`
+
+The same four agents also work without an IDE, in **GitHub Copilot CLI**. `cova` starts Copilot in the repository
+root, picks the agent and sends the first prompt – with the project and the paths filled in – then hands the terminal
+over to you:
+
+| Command                              | Agent            | Starts with                                           |
+| ------------------------------------ | ---------------- | ----------------------------------------------------- |
+| `cova plan [<user story>]`           | `cova-planner`   | the user story, or asks you for it                    |
+| `cova write [<plan \| description>]` | `cova-generator` | the plan file (`specs-plan/*.md`) or your description |
+| `cova heal [<spec>[:line]]`          | `cova-healer`    | the failing spec, or the failures of the last run     |
+| `cova review [<base branch>]`        | `cova-reviewer`  | the changes against `main` (or the branch you give)   |
+| `cova agent <name> [<text>]`         | any of them      | the same, by agent name (`planner`, `generator`, …)   |
+
+```sh
+npx cova heal spec/web/cart.spec.ts:12 -p saucedemo
+```
+
+**Without Copilot CLI:** add `--print` and `cova` only prints the prompt – with the agent file, the project and the
+paths filled in – to paste into Copilot Chat (agent mode) in your IDE or any other AI chat opened on the repository
+root:
+
+```sh
+npx cova heal spec/web/cart.spec.ts:12 -p saucedemo --print | clip    # Windows; macOS: | pbcopy
+```
+
+The prompt starts with _"Act as the COVA agent cova-healer: read .github/agents/cova-healer.agent.md …"_, so the
+assistant follows the same agent and rulebook. One difference: only Copilot enforces the agent's tool list (e.g. the
+reviewer cannot edit files) – in a plain chat that is a rule the assistant is asked to follow, not a lock.
+
+In the menu (`npx cova`) choose **Ask an agent**: it lists the specs and test plans of the project to pick from.
+
+Set-up once: install GitHub Copilot CLI (`npm install -g @github/copilot`, or let VS Code install it) and sign in by
+running `copilot`. `npx cova doctor --setup` checks that it is there. The rules above apply unchanged – Copilot CLI
+asks before it runs commands or edits files, exactly like the agents in the IDE.
+
 ## Exploring the application with playwright-cli
 
 Selectors must come from the real page. The assistant runs `playwright-cli` in the terminal:
