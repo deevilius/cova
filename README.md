@@ -14,6 +14,7 @@ Internal test automation framework of the comdirect QA – built on [Serenity/JS
   Playwright report, JUnit – on Jenkins as one overview page
 - **`cova` CLI** – interactive menu, run, debug, record, scaffold, check setup and secrets
 - **Jenkins, Bitbucket** – pipeline for builds and tests; versions and changelog from conventional commits
+- **GitHub Actions** – the same checks on every push and pull request, end-to-end against the public demo sites
 
 **Documentation:** `npx cova docs` opens it offline in your browser – start with `npx cova docs start`. Or read the
 Markdown in [`docs/guide`](docs/guide/quick-start.md) directly.
@@ -44,7 +45,8 @@ npm run docs             # documentation with live reload at http://localhost:51
 | [`projects/saucedemo`](projects/saucedemo)         | worked example of the AI (Copilot) workflow                   |
 | [`.github`](.github)                               | GitHub Copilot rulebook, skills and agents                    |
 | [`docs`](docs)                                     | documentation site (VitePress + TypeDoc API reference)        |
-| `Jenkinsfile`, `Jenkinsfile.release`               | Jenkins pipelines                                             |
+| `Jenkinsfile`                                      | Jenkins pipeline                                              |
+| [`.github/workflows`](.github/workflows)           | GitHub Actions CI: verify, docs, example and saucedemo        |
 
 ## AI assistant
 

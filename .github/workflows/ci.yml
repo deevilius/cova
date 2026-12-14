@@ -1,0 +1,98 @@
+# COVA on GitHub: the checks of the Jenkins "Verify" and "Documentation" stages, plus the end-to-end tests of the
+# projects that run against public demo sites. The comdirect projects need the corporate network and stay on Jenkins.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CI: 'true'
+  HUSKY: '0'
+  NPM_CONFIG_AUDIT: 'false'
+  NPM_CONFIG_FUND: 'false'
+
+jobs:
+  verify:
+    name: Verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run build
+      - run: npm run typecheck
+      - run: npm run test:unit
+      # known vulnerabilities in runtime dependencies are reported, they don't block (Jenkins: UNSTABLE)
+      - name: npm audit
+        continue-on-error: true
+        run: npm audit --omit=dev --audit-level=high
+      - name: Documentation
+        run: npm run build -w @comdirect-qa/cova-docs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cova-docs
+          path: docs/.vitepress/dist
+          retention-days: 14
+
+  e2e:
+    name: End-to-end (${{ matrix.project }})
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [example, saucedemo]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      # local Oracle Database Free for the DB and hybrid specs of projects/example (started early, it takes a while)
+      - name: Start Oracle
+        if: matrix.project == 'example'
+        working-directory: projects/example
+        run: docker compose up -d oracle
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Wait for Oracle
+        if: matrix.project == 'example'
+        working-directory: projects/example
+        run: docker compose up -d --wait oracle
+      - name: Run tests
+        working-directory: projects/${{ matrix.project }}
+        env:
+          # well-known password of the throwaway CI database (docker-compose.yml), not a secret
+          LOCAL_DB_PASSWORD: cova
+        run: |
+          npx cova doctor --env local
+          npx cova run --env local
+      - name: Upload reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports-${{ matrix.project }}
+          path: |
+            projects/${{ matrix.project }}/target/*/serenity-report
+            projects/${{ matrix.project }}/target/*/playwright-report
+            projects/${{ matrix.project }}/target/*/junit
+          if-no-files-found: ignore
+          retention-days: 14
