@@ -136,7 +136,13 @@ export function defineCovaConfig(options: CovaConfigOptions): PlaywrightTestConf
                 ...(options.report?.title ? { title: options.report.title } : {}),
                 maxHistory: options.report?.maxHistory ?? DEFAULT_MAX_HISTORY,
               },
-              redact: { keys: options.report?.redactKeys ?? [], values: secretValues(environments) },
+              // only the NAMES of the secret variables: the reporter options end up in files such as
+              // results.json, so the values are looked up by the reporter itself
+              redact: {
+                keys: options.report?.redactKeys ?? [],
+                variables: secretVariables(environments),
+                values: plaintextValues(environments),
+              },
             },
           ],
         ],
@@ -169,14 +175,18 @@ export const DEFAULT_MAX_HISTORY = 30;
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const ownPackageName: string = require('../../package.json').name;
 
-/** Values of all secrets (and plaintext passwords) of the given environments – they must never appear in reports. */
-function secretValues(environments: EnvironmentDefinition[]): string[] {
-  return environments
-    .flatMap((environment) => [
-      ...listSecrets(environment).map((secret) => process.env[secret.variable]),
-      ...listPlaintextValues(environment).map((usage) => usage.value),
-    ])
-    .filter((value): value is string => Boolean(value));
+/** Names of the variables holding the secrets of the given environments – their values must never appear in reports. */
+function secretVariables(environments: EnvironmentDefinition[]): string[] {
+  return [
+    ...new Set(
+      environments.flatMap((environment) => listSecrets(environment).map((secret) => secret.variable)),
+    ),
+  ];
+}
+
+/** Plaintext passwords of the given environments. Public by definition, but still kept out of reports. */
+function plaintextValues(environments: EnvironmentDefinition[]): string[] {
+  return environments.flatMap((environment) => listPlaintextValues(environment).map((usage) => usage.value));
 }
 
 function projectSettings(environment: EnvironmentDefinition, isCI: boolean) {

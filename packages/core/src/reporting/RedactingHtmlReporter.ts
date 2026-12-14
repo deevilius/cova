@@ -30,7 +30,24 @@ export interface RedactingHtmlReporterConfig {
   /** Options of the Serenity/JS HTML reporter. */
   htmlReporter?: HtmlReporterConfig;
   /** What to redact in addition to the defaults (passwords, PINs, TANs, tokens, auth headers, cookies). */
-  redact?: RedactionOptions;
+  redact?: RedactionOptions & {
+    /**
+     * Names of environment variables whose values are redacted, e.g. the secrets of the environment. The values are
+     * read when the reporter is built – never put them into `values`: reporter options are written to files such as
+     * Playwright's `results.json`.
+     */
+    variables?: string[];
+  };
+}
+
+/** Redaction options with the values of `variables` looked up in `env`. */
+export function resolveRedaction(
+  redact: RedactingHtmlReporterConfig['redact'] = {},
+  env: NodeJS.ProcessEnv = process.env,
+): RedactionOptions {
+  const { variables = [], ...options } = redact;
+  const secrets = variables.map((name) => env[name]).filter((value): value is string => Boolean(value));
+  return { ...options, values: [...(options.values ?? []), ...secrets] };
 }
 
 const BINARY_ARTIFACTS = new Set(['Photo']);
@@ -48,7 +65,7 @@ export class RedactingHtmlReporter implements StageCrewMember {
       build: (dependencies: StageCrewMemberBuilderDependencies) =>
         new RedactingHtmlReporter(
           HtmlReporter.fromJSON(config.htmlReporter).build(dependencies),
-          createRedactor(config.redact),
+          createRedactor(resolveRedaction(config.redact)),
         ),
     };
   }

@@ -15,11 +15,12 @@
   },
   "type": "commonjs",
   "bin": {
-    "cova": "dist/cli.js"
+    "cova": "bin/cova.js"
   },
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "files": [
+    "bin",
     "dist",
     "docs",
     "README.md"
