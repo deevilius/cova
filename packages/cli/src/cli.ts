@@ -358,8 +358,9 @@ export async function main(argv: string[]): Promise<number> {
   }
 }
 
-if (require.main === module) {
-  main(process.argv.slice(2)).then(
+/** Runs the `cova` command with the arguments of this process and sets its exit code. Used by `bin/cova.js`. */
+export function runCli(argv: string[] = process.argv.slice(2)): Promise<void> {
+  return main(argv).then(
     (code) => {
       process.exitCode = code;
     },
@@ -383,4 +384,8 @@ if (require.main === module) {
       }
     },
   );
+}
+
+if (require.main === module) {
+  void runCli();
 }
