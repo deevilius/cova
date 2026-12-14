@@ -20,6 +20,7 @@ export const commands = [
   'doctor',
   'agent',
   ...agentShortcuts,
+  'confluence',
   'new',
   'init',
   'completion',
@@ -40,6 +41,8 @@ const commandOptions: Record<string, string[]> = {
   init: ['--name', '--base-url', '--api-url', '--force'],
   agent: ['--project', '--print'],
   ...Object.fromEntries(agentShortcuts.map((shortcut) => [shortcut, ['--project', '--print']])),
+  check: ['--print', '--yes', '--no-interactive'],
+  confluence: ['--json', '--file', '--yes'],
 };
 
 export const browserNames = [
@@ -133,6 +136,9 @@ export async function complete(words: string[], context: CompletionContext): Pro
   }
   if ((command === 'debug' || command === 'heal') && positional.length === 0) {
     return startingWith(context.specs());
+  }
+  if (command === 'confluence' && positional.length === 0) {
+    return startingWith(['test', 'page', 'comments', 'comment']);
   }
   if (command === 'agent' && positional.length === 0) {
     return startingWith(agentNames);

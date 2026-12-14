@@ -47,6 +47,8 @@ describe('agentByName', () => {
     expect(agentByName('review')).toBe('reviewer');
     expect(agentByName('cova-healer')).toBe('healer');
     expect(agentByName('Reviewer')).toBe('reviewer');
+    expect(agentByName('check')).toBe('analyst');
+    expect(agentByName('cova-analyst')).toBe('analyst');
     expect(agentByName('hacker')).toBeUndefined();
     expect(agentByName(undefined)).toBeUndefined();
   });

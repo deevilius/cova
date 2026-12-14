@@ -1,0 +1,338 @@
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+
+import {
+  COVA_COMMENT_TITLE,
+  type Comment,
+  type ConfluenceClient,
+  type Page,
+  parsePageRef,
+} from '../confluence';
+import { CliError, isInteractive } from '../output';
+import { answer, loadPrompts } from '../ui/prompts';
+import { style, symbols } from '../ui/theme';
+import { COPILOT_INSTALL_HINT, type CopilotCommand, findCopilot } from './agent';
+import {
+  commentsToMarkdown,
+  confirmAndPost,
+  confluenceClient,
+  pageToMarkdown,
+  repositoryRoot,
+} from './confluence';
+
+/** The central criteria catalog, relative to the repository root. */
+export const CATALOG_FILE = 'requirements/catalog.md';
+/** Drafts of review comments (git-ignored, like everything under target/). */
+export const DRAFT_DIR = path.join('target', 'requirements-review');
+/** Above this prompt length the content goes into a file: Windows limits a command line to 32 767 characters. */
+export const INLINE_PROMPT_LIMIT = 24_000;
+
+export interface CheckContext {
+  page: Page;
+  comments: Comment[];
+  catalog: string;
+  reviewer: string;
+  date: string;
+}
+
+export function readCatalog(root: string): string {
+  const file = path.join(root, CATALOG_FILE);
+  if (!fs.existsSync(file)) {
+    throw new CliError(
+      `The criteria catalog ${CATALOG_FILE} is missing in ${root}. It comes with the COVA repository.`,
+    );
+  }
+  return fs.readFileSync(file, 'utf8');
+}
+
+export function draftFile(root: string, pageId: string): string {
+  return path.join(root, DRAFT_DIR, `${pageId}.md`);
+}
+
+export function contextFile(root: string, pageId: string): string {
+  return path.join(root, DRAFT_DIR, `${pageId}.context.md`);
+}
+
+/** Everything the review needs, fetched once: page, comments, catalog, who checks. */
+export async function loadCheckContext(
+  client: ConfluenceClient,
+  input: string,
+  root: string,
+  today = new Date(),
+): Promise<CheckContext> {
+  const catalog = readCatalog(root);
+  const page = await client.getPage(parsePageRef(input));
+  const [comments, reviewer] = await Promise.all([
+    client.listComments(page.id),
+    client.currentUser().catch(() => '?'),
+  ]);
+  return { page, comments, catalog, reviewer, date: today.toISOString().slice(0, 10) };
+}
+
+/** The review material: catalog, page and comments as one Markdown document. */
+export function reviewMaterial({ page, comments, catalog }: CheckContext): string {
+  return [
+    '<catalog>',
+    catalog.trim(),
+    '</catalog>',
+    '',
+    '<page>',
+    pageToMarkdown(page).trim(),
+    '</page>',
+    '',
+    '<comments>',
+    commentsToMarkdown(comments).trim(),
+    '</comments>',
+  ].join('\n');
+}
+
+/** The task for the analyst – the same for Copilot CLI and for a chat (`--print`). */
+export function reviewInstructions(context: CheckContext): string {
+  const { page, comments, reviewer, date } = context;
+  const earlier = comments.filter((comment) => comment.isCova && !comment.parentId).length;
+  return [
+    `Review the Confluence requirement page "${page.title}" (page ${page.id}, version ${page.version}) against ` +
+      'every criterion of the catalog, following the review-requirements skill.',
+    'Answer with the review comment only – Markdown, in German, no text before or after it. Do not ask questions,',
+    'do not use tools, do not post anything.',
+    earlier > 0
+      ? `There are ${earlier} earlier COVA review comment(s) with possible answers: do not repeat what was answered, ` +
+        'refer to the earlier question numbers, and only list what is still open or new.'
+      : 'This page has not been reviewed by COVA before.',
+    '',
+    'Use exactly this structure:',
+    '',
+    `## ${COVA_COMMENT_TITLE}`,
+    '',
+    `Geprüft von ${reviewer} · ${date} · Seitenversion ${page.version} · Katalog ${CATALOG_FILE}`,
+    '',
+    '| Kriterium | Status | Begründung |',
+    '| --- | --- | --- |',
+    '| T1 Akzeptanzkriterien vorhanden | ✅ / ⚠️ / ❌ / – | one short sentence |',
+    '',
+    '### Rückfragen',
+    '',
+    '1. **T2** – „<exact quote from the page>“ – <question to the author>',
+    '',
+    'Rules: one table row per catalog criterion; every question quotes the page text it is about (or says',
+    '„fehlt“ for missing content); invent nothing; if everything is fine write „Keine Rückfragen.“ under the heading.',
+  ].join('\n');
+}
+
+export interface CopilotPrompt {
+  prompt: string;
+  /** Set when the material was too long for the command line and went into this file. */
+  contextFile?: string;
+}
+
+/** The prompt for one non-interactive Copilot run; long material goes into a file the agent reads. */
+export function copilotPrompt(
+  context: CheckContext,
+  root: string,
+  limit = INLINE_PROMPT_LIMIT,
+): CopilotPrompt {
+  const instructions = reviewInstructions(context);
+  const material = reviewMaterial(context);
+  const inline = `${instructions}\n\n${material}`;
+  if (inline.length <= limit) {
+    return { prompt: inline };
+  }
+  const file = contextFile(root, context.page.id);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, material);
+  const relative = path.relative(root, file).split(path.sep).join('/');
+  return {
+    prompt: `${instructions}\n\nThe catalog, the page and its comments are in ${relative} – read that file (only that file).`,
+    contextFile: file,
+  };
+}
+
+/**
+ * Copilot CLI arguments for one run without chat: answer only (`-s`), no questions, no repository instructions
+ * (everything needed is in the prompt), no shell and no file changes.
+ */
+export function checkInvocation(prompt: string): string[] {
+  return [
+    '-p',
+    prompt,
+    '--agent=cova-analyst',
+    '-s',
+    '--no-ask-user',
+    '--no-custom-instructions',
+    '--deny-tool=shell',
+    '--deny-tool=write',
+  ];
+}
+
+/** The prompt for Copilot Chat or any other chat (`cova check --print`). */
+export function portableCheckPrompt(context: CheckContext, root: string): string {
+  const draft = path.relative(root, draftFile(root, context.page.id)).split(path.sep).join('/');
+  return [
+    'Act as the COVA agent cova-analyst: read .github/agents/cova-analyst.agent.md and ' +
+      '.github/skills/review-requirements/SKILL.md and follow them exactly.',
+    '',
+    reviewInstructions(context),
+    '',
+    `Write the comment to ${draft} (only that file). The tester posts it afterwards with:`,
+    `npx cova confluence comment ${context.page.id} --file ${draft}`,
+    '',
+    reviewMaterial(context),
+  ].join('\n');
+}
+
+export type RunCopilot = (copilot: CopilotCommand, args: string[], cwd: string) => Promise<string>;
+
+/** Runs Copilot CLI and returns what it printed (the comment). */
+export const runCopilot: RunCopilot = (copilot, args, cwd) =>
+  new Promise((resolve, reject) => {
+    const child = spawn(copilot.command, [...copilot.args, ...args], {
+      cwd,
+      stdio: ['ignore', 'pipe', 'inherit'],
+    });
+    let output = '';
+    child.stdout.setEncoding('utf8');
+    child.stdout.on('data', (chunk: string) => (output += chunk));
+    child.on('error', (error) =>
+      reject(new CliError(`Could not start GitHub Copilot CLI: ${error.message}. ${COPILOT_INSTALL_HINT}`)),
+    );
+    child.on('exit', (code) =>
+      code === 0
+        ? resolve(output)
+        : reject(
+            new CliError(`GitHub Copilot CLI ended with exit code ${code ?? '?'}. ${COPILOT_INSTALL_HINT}`),
+          ),
+    );
+  });
+
+/** Removes anything Copilot may have put around the comment (a code fence, leading chatter). */
+export function extractComment(output: string): string {
+  let text = output.trim();
+  const fenced = /^```(?:markdown|md)?\s*\n([\s\S]*?)\n```$/.exec(text);
+  if (fenced) {
+    text = fenced[1]!.trim();
+  }
+  const start = text.indexOf(`## ${COVA_COMMENT_TITLE}`);
+  return `${start > 0 ? text.slice(start) : text}\n`;
+}
+
+export interface CheckOptions {
+  print?: boolean;
+  yes?: boolean;
+  interactive?: boolean;
+  root?: string;
+  client?: ConfluenceClient;
+  copilot?: CopilotCommand;
+  run?: RunCopilot;
+  edit?: (file: string) => Promise<void>;
+}
+
+/**
+ * `cova check <page>` – reviews a Confluence requirement page against the catalog in ONE Copilot run (no chat,
+ * to save AI credits), then lets the tester edit and confirm the comment before it is posted.
+ */
+export async function runCheck(input: string | undefined, options: CheckOptions = {}): Promise<number> {
+  if (!input?.trim()) {
+    throw new CliError('Usage: cova check <confluence page url|id> [--print] [--yes]');
+  }
+  const root = options.root ?? repositoryRoot();
+  const interactive = options.interactive ?? isInteractive();
+  const client = options.client ?? confluenceClient(root);
+  const context = await loadCheckContext(client, input, root);
+  const draft = draftFile(root, context.page.id);
+
+  if (options.print) {
+    console.log(portableCheckPrompt(context, root));
+    return 0;
+  }
+
+  const copilot = options.copilot ?? findCopilot();
+  if (!copilot) {
+    throw new CliError(
+      'GitHub Copilot CLI not found. Use "cova check <page> --print" to get a prompt for Copilot Chat. ' +
+        COPILOT_INSTALL_HINT,
+    );
+  }
+
+  console.log(
+    `${style.accent(symbols.section)} ${style.bold(`Checking "${context.page.title}"`)} ` +
+      style.dim(`– version ${context.page.version}, ${context.comments.length} comment(s), one Copilot run`),
+  );
+  const { prompt, contextFile: material } = copilotPrompt(context, root);
+  let output: string;
+  try {
+    output = await (options.run ?? runCopilot)(copilot, checkInvocation(prompt), root);
+  } finally {
+    if (material) {
+      fs.rmSync(material, { force: true });
+    }
+  }
+  const comment = extractComment(output);
+  if (!comment.trim()) {
+    throw new CliError('Copilot returned no comment. Try again, or use --print and Copilot Chat.');
+  }
+  fs.mkdirSync(path.dirname(draft), { recursive: true });
+  fs.writeFileSync(draft, comment);
+  const relative = path.relative(process.cwd(), draft);
+
+  if (options.yes) {
+    return confirmAndPost(client, context.page, comment, { yes: true, interactive });
+  }
+  if (!interactive) {
+    console.log(comment);
+    console.log(
+      style.dim(
+        `${symbols.info} Draft: ${relative} – post it after review: cova confluence comment ${context.page.id} --file ${relative}`,
+      ),
+    );
+    return 0;
+  }
+
+  const p = await loadPrompts();
+  while (true) {
+    const text = fs.readFileSync(draft, 'utf8');
+    console.log(`\n${text.trim()}\n`);
+    const choice = await answer(
+      await p.select({
+        message: `Comment for "${context.page.title}" – what now?`,
+        options: [
+          { value: 'post', label: 'Post it as a comment on the page' },
+          { value: 'edit', label: 'Edit it first', hint: relative },
+          { value: 'cancel', label: 'Do not post', hint: 'the draft stays in target/' },
+        ],
+      }),
+    );
+    if (choice === 'cancel') {
+      console.log(style.dim(`${symbols.info} Not posted. Draft: ${relative}`));
+      return 0;
+    }
+    if (choice === 'edit') {
+      await (options.edit ?? openInEditor)(draft);
+      continue;
+    }
+    return confirmAndPost(client, context.page, text, { yes: true, interactive });
+  }
+}
+
+/** Opens a file and waits until the editor is closed: $VISUAL / $EDITOR, else VS Code, else Notepad / vi. */
+export async function openInEditor(file: string, env: NodeJS.ProcessEnv = process.env): Promise<void> {
+  const configured = env.VISUAL ?? env.EDITOR;
+  const command =
+    configured ?? (hasCommand('code', env) ? 'code --wait' : process.platform === 'win32' ? 'notepad' : 'vi');
+  await new Promise<void>((resolve, reject) => {
+    const child = spawn(`${command} "${file}"`, { shell: true, stdio: 'inherit' });
+    child.on('error', (error) =>
+      reject(new CliError(`Could not open an editor (${command}): ${error.message}`)),
+    );
+    child.on('exit', () => resolve());
+  });
+}
+
+function hasCommand(name: string, env: NodeJS.ProcessEnv): boolean {
+  const pathValue = env.PATH ?? env.Path ?? '';
+  const extensions = process.platform === 'win32' ? ['.cmd', '.exe', ''] : [''];
+  return pathValue
+    .split(path.delimiter)
+    .filter(Boolean)
+    .some((dir) => extensions.some((extension) => fs.existsSync(path.join(dir, `${name}${extension}`))));
+}

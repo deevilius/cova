@@ -18,6 +18,7 @@ Answer in the language the user writes in (usually German). Code, identifiers, t
 | `projects/<name>/spec/<kind>/`          | specs; the folder (`web`, `api`, `hybrid`, `db`) decides how they run             |
 | `projects/<name>/src/screenplay/<cap>/` | page elements, tasks, questions and data of one business capability               |
 | `projects/example`                      | **the reference** – real, passing examples of every kind of test                  |
+| `requirements/catalog.md`               | criteria catalog for `cova check` (Confluence requirement review)                 |
 | `docs/guide/`                           | user guide (`writing-tests.md`, `web.md`, `api.md`, `environments.md`, …)         |
 
 ## MUST
@@ -90,5 +91,5 @@ For anything bigger than a one-line fix:
 4. **Verify** (MUST 10) and report what passed, what failed and what you did not check.
 
 Specialised workflows are agent skills in `.github/skills/` (`/plan-tests`, `/write-test`, `/fix-test`,
-`/review-tests`, `/new-environment`, `/explain-test`, `playwright-cli`). Load the matching skill when a request fits
+`/review-tests`, `/review-requirements`, `/new-environment`, `/explain-test`, `playwright-cli`). Load the matching skill when a request fits
 it, even if the user did not type the slash command. Custom agents with restricted tools are in `.github/agents/`.

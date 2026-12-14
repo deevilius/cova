@@ -6,7 +6,7 @@ import { CliError } from '../output';
 import { style, symbols } from '../ui/theme';
 import { findWorkspace, type ProjectInfo } from '../workspace';
 
-export type AgentName = 'planner' | 'generator' | 'healer' | 'reviewer';
+export type AgentName = 'planner' | 'generator' | 'healer' | 'reviewer' | 'analyst';
 
 export interface AgentRequest {
   /** The project the agent works on (the reviewer works on the whole diff). */
@@ -70,6 +70,18 @@ export const agents: Record<AgentName, AgentDefinition> = {
     prompt: ({ project, input }) =>
       `Review the test changes against ${input || 'main'}` +
       (project ? `, in project ${project.name}.` : '.'),
+  },
+  analyst: {
+    id: 'cova-analyst',
+    shortcut: 'check',
+    title: 'Check a requirement in Confluence',
+    hint: 'criteria catalog → review comment with questions',
+    ask: 'Confluence page (URL or page id)',
+    // started through `cova check` (one run, no chat); this prompt is only the fallback for a chat
+    prompt: ({ input }) =>
+      input
+        ? `Check the Confluence page ${input}: run "npx cova check ${input} --print" once and follow its instructions.`
+        : 'Ask me for the Confluence page (URL or id) first, then run "npx cova check <page> --print" once.',
   },
 };
 

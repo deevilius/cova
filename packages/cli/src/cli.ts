@@ -3,6 +3,8 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { agentByName, agentNames, runAgent } from './commands/agent';
+import { runCheck } from './commands/check';
+import { postComment, printComments, printPage, testConnection } from './commands/confluence';
 import { codegen, debug, ui } from './commands/debug';
 import { commands, complete, completionScript, fileContext, writeTagsCache } from './commands/completion';
 import { doctor } from './commands/doctor';
@@ -51,8 +53,15 @@ ${bold('AI agents')} ${dim('(GitHub Copilot CLI, started in the repository root)
   ${c('write')}      ${dim('[<plan file | description>]')}                            cova-generator: Screenplay code + specs
   ${c('heal')}       ${dim('[<spec>[:line]]')}                                        cova-healer: diagnose and fix a red test
   ${c('review')}     ${dim('[<base branch>]')}                                        cova-reviewer: read-only review of the changes
-  ${c('agent')}      ${dim('<planner|generator|healer|reviewer> [<text>]')}           the same, by agent name
+  ${c('check')}      ${dim('<confluence page> [--yes]')}                              cova-analyst: requirement → criteria catalog → comment
+  ${c('agent')}      ${dim('<planner|generator|healer|reviewer|analyst> [<text>]')}           the same, by agent name
   ${dim('… --print')}                                                      only print the prompt – for Copilot Chat or any chat
+
+${bold('Confluence')} ${dim('(CONFLUENCE_URL, CONFLUENCE_TOKEN in .env – cova docs requirements)')}
+  ${c('confluence test')}                                                     settings and connection
+  ${c('confluence page')}     ${dim('<page> [--json]')}                               a page as Markdown
+  ${c('confluence comments')} ${dim('<page> [--json]')}                               its comments and replies
+  ${c('confluence comment')}  ${dim('<page> --file <md> [--yes]')}                    post a comment after you confirmed
 
 ${bold('Help')}
   ${c('docs')}       ${dim('[<topic>]')}                                              the documentation in your browser – offline, e.g. ${c('cova docs reports')}
@@ -124,6 +133,8 @@ export async function main(argv: string[]): Promise<number> {
       tests: { type: 'boolean' },
       json: { type: 'boolean' },
       print: { type: 'boolean' },
+      file: { type: 'string' },
+      yes: { type: 'boolean', short: 'y' },
     },
   });
 
@@ -314,6 +325,28 @@ export async function main(argv: string[]): Promise<number> {
     case 'docs':
       return docs(rest[0]);
 
+    case 'check':
+      return runCheck(rest.join(' '), { print: values.print, yes: values.yes, interactive });
+
+    case 'confluence': {
+      const [what, page] = rest;
+      if (what === 'test') {
+        return testConnection();
+      }
+      if (what === 'page' && page) {
+        return printPage(page, { json: values.json });
+      }
+      if (what === 'comments' && page) {
+        return printComments(page, { json: values.json });
+      }
+      if (what === 'comment' && page) {
+        return postComment(page, values.file, { yes: values.yes, interactive });
+      }
+      throw new CliError(
+        'Usage: cova confluence test | <page|comments|comment> <page url|id> [--json] [--file <md>] [--yes]',
+      );
+    }
+
     case 'agent':
     case 'plan':
     case 'write':
@@ -326,6 +359,9 @@ export async function main(argv: string[]): Promise<number> {
           return actions.agent(selection());
         }
         throw new CliError(`Usage: cova agent <${agentNames.join('|')}> [<text>]`);
+      }
+      if (agent === 'analyst') {
+        return runCheck(words.join(' '), { print: values.print, yes: values.yes, interactive });
       }
       // the reviewer needs no project; the others ask for one when it is not clear
       const current = selection();
