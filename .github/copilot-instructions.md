@@ -18,7 +18,7 @@ Answer in the language the user writes in (usually German). Code, identifiers, t
 | `projects/<name>/spec/<kind>/`          | specs; the folder (`web`, `api`, `hybrid`, `db`) decides how they run             |
 | `projects/<name>/src/screenplay/<cap>/` | page elements, tasks, questions and data of one business capability               |
 | `projects/example`                      | **the reference** – real, passing examples of every kind of test                  |
-| `requirements/catalog.md`               | criteria catalog for `cova check` (Confluence requirement review)                 |
+| `requirements/catalog.md`               | criteria catalog for `cova ai check` (Confluence requirement review)              |
 | `docs/guide/`                           | user guide (`writing-tests.md`, `web.md`, `api.md`, `environments.md`, …)         |
 
 ## MUST
@@ -71,7 +71,7 @@ Answer in the language the user writes in (usually German). Code, identifiers, t
 - Never weaken an assertion, raise a timeout or add a retry just to make a red test green. If the application is
   wrong, keep the assertion and mark the test `it.fixme(...)` with a comment explaining the suspected bug.
 - Never invent URLs, users, test data or selectors. Base URLs come from the environment
-  (`npx cova env -p <project> --json`).
+  (`npx cova list --stages -p <project> --json`).
 - Never type passwords or other secrets from `.env` files into `playwright-cli` or the chat. For pages behind a
   login, ask the user to log in themselves in the opened browser (public demo logins are fine).
 - Never commit real customer data, internal hostnames or credentials. Never commit or push unless asked.

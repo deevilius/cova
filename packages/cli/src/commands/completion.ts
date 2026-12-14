@@ -5,45 +5,16 @@ import { CliError } from '../output';
 import { loadEnvironments } from '../project';
 import { specKinds } from '../templates';
 import { findWorkspace, selectProjects } from '../workspace';
-import { agentByName, agentNames, agentShortcuts } from './agent';
+import { commandNames, commandSpec, optionFlags } from '../commandSpec';
 import { docTopics } from './docs';
 
-export const commands = [
-  'run',
-  'list',
-  'env',
-  'debug',
-  'ui',
-  'codegen',
-  'report',
-  'docs',
-  'doctor',
-  'agent',
-  ...agentShortcuts,
-  'confluence',
-  'new',
-  'init',
-  'completion',
-  'help',
-];
+export const commands = [...commandNames, 'help'];
 
-const commandOptions: Record<string, string[]> = {
-  run: ['--project', '--env', '--browsers', '--tag', '--exclude-tag', '--last-failed', '--no-interactive'],
-  test: ['--project', '--env', '--browsers', '--tag', '--exclude-tag', '--last-failed', '--no-interactive'],
-  list: ['--project', '--tests', '--json'],
-  env: ['--project', '--env', '--json'],
-  debug: ['--project', '--env', '--browsers', '--tag'],
-  ui: ['--project', '--env', '--browsers'],
-  codegen: ['--project', '--env', '--browsers'],
-  report: ['--project', '--env', '--playwright', '--collect'],
-  doctor: ['--project', '--env', '--setup'],
-  new: ['--project', '--base-url', '--api-url', '--with-db', '--force'],
-  init: ['--name', '--base-url', '--api-url', '--force'],
-  agent: ['--project', '--print'],
-  ...Object.fromEntries(agentShortcuts.map((shortcut) => [shortcut, ['--project', '--print']])),
-  check: ['--print', '--yes', '--no-interactive'],
-  confluence: ['--json', '--file', '--yes'],
-};
+/** Options of a command for completion: its own, then the global ones. */
+function commandOptions(command: string): string[] {
+  const spec = commandSpec(command);
+  return spec ? [...new Set(optionFlags(spec).filter((flag) => flag.startsWith('--')))] : [];
+}
 
 export const browserNames = [
   'chromium',
@@ -65,7 +36,7 @@ export interface CompletionContext {
 
 /**
  * Completion candidates for the words typed after `cova`; the last word is the one being completed (may be empty).
- * Comma-separated lists (`--env int,a`) complete their last item.
+ * Comma-separated lists (`--stage int,a`) complete their last item.
  */
 export async function complete(words: string[], context: CompletionContext): Promise<string[]> {
   const current = words.at(-1) ?? '';
@@ -84,8 +55,8 @@ export async function complete(words: string[], context: CompletionContext): Pro
     case '--project':
     case '-p':
       return listOf(context.projects());
-    case '--env':
-    case '-e':
+    case '--stage':
+    case '-s':
       return listOf(context.environments());
     case '--browsers':
     case '-b':
@@ -110,7 +81,7 @@ export async function complete(words: string[], context: CompletionContext): Pro
     return startingWith(commands);
   }
   if (current.startsWith('-')) {
-    return startingWith(commandOptions[command] ?? []);
+    return startingWith(commandOptions(command));
   }
 
   const positional = words
@@ -119,11 +90,12 @@ export async function complete(words: string[], context: CompletionContext): Pro
       (word, index, all) =>
         !word.startsWith('-') &&
         !all[index - 1]?.match(
-          /^--?(project|p|env|e|browsers|b|tag|t|exclude-tag|base-url|api-url|name|dir|collect)$/,
+          /^--?(project|p|stage|s|browsers|b|tag|t|exclude-tag|base-url|api-url|name|dir|collect|file)$/,
         ),
     );
-  if (command === 'new' && positional.length === 0) {
-    return startingWith(['env', 'spec']);
+  const subcommands = commandSpec(command)?.subcommands?.map((sub) => sub.name);
+  if (subcommands && positional.length === 0) {
+    return startingWith(subcommands);
   }
   if (command === 'new' && positional[0] === 'spec' && positional.length === 1) {
     return startingWith([...specKinds]);
@@ -134,16 +106,13 @@ export async function complete(words: string[], context: CompletionContext): Pro
   if (command === 'docs' && positional.length === 0) {
     return startingWith(Object.keys(docTopics));
   }
-  if ((command === 'debug' || command === 'heal') && positional.length === 0) {
+  if (command === 'help' && positional.length === 0) {
+    return startingWith(commandNames);
+  }
+  if (command === 'debug' && positional.length === 0) {
     return startingWith(context.specs());
   }
-  if (command === 'confluence' && positional.length === 0) {
-    return startingWith(['test', 'page', 'comments', 'comment']);
-  }
-  if (command === 'agent' && positional.length === 0) {
-    return startingWith(agentNames);
-  }
-  if (command === 'agent' && agentByName(positional[0]) === 'healer' && positional.length === 1) {
+  if (command === 'ai' && positional[0] === 'heal' && positional.length === 1) {
     return startingWith(context.specs());
   }
   return [];

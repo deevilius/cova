@@ -157,12 +157,13 @@ describe('findCopilot', () => {
 
 describe('cova agent commands', () => {
   it('are in the help', () => {
-    expect(HELP).toContain('AI agents');
-    expect(HELP).toMatch(/heal.*cova-healer/);
+    expect(HELP).toMatch(/ai .*plan, write, heal, review, check/);
   });
 
   it('reject unknown agents', async () => {
-    await expect(main(['agent', 'hacker', '--no-interactive'])).rejects.toThrow(CliError);
+    await expect(main(['ai', 'hacker', '--no-interactive'])).rejects.toThrow(CliError);
+    await expect(main(['ai', 'haal', '--no-interactive'])).rejects.toThrow(/Did you mean "heal"/);
+    await expect(main(['heal', '--no-interactive'])).rejects.toThrow(/is now "cova ai heal"/);
   });
 
   it('complete agent names and specs', async () => {
@@ -172,10 +173,9 @@ describe('cova agent commands', () => {
       tags: () => [],
       specs: () => ['spec/web/cart.spec.ts'],
     };
-    expect(await complete(['he'], context)).toEqual(['heal', 'help']);
-    expect(await complete(['agent', 'h'], context)).toEqual(['healer']);
-    expect(await complete(['heal', ''], context)).toEqual(['spec/web/cart.spec.ts']);
-    expect(await complete(['agent', 'healer', ''], context)).toEqual(['spec/web/cart.spec.ts']);
+    expect(await complete(['a'], context)).toEqual(['ai']);
+    expect(await complete(['ai', 'h'], context)).toEqual(['heal']);
+    expect(await complete(['ai', 'heal', ''], context)).toEqual(['spec/web/cart.spec.ts']);
   });
 
   it('show up in doctor --setup as an optional tool', () => {

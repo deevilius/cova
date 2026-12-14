@@ -123,7 +123,7 @@ export async function postComment(
   return confirmAndPost(client, page, markdown, options);
 }
 
-/** Shows the comment, asks, posts. Shared by `cova confluence comment` and `cova check`. */
+/** Shows the comment, asks, posts. Shared by `cova confluence comment` and `cova ai check`. */
 export async function confirmAndPost(
   client: ConfluenceClient,
   page: Page,

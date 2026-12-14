@@ -4,61 +4,79 @@
 with `npx cova` – or set up [tab completion](#completion), which also makes `cova` available without `npx`.
 
 ```
-cova                                   interactive menu
-cova run      [--env] [--browsers] [--tag] [--exclude-tag] [--last-failed] [-- <playwright args>]
-cova debug    [<spec>[:line]] [--env] [--browsers]
-cova ui       [--env] [--browsers]
-cova codegen  [<path>] [--env] [--browsers]
-cova report   [--env <stage>] [--playwright]
-cova report   --collect <dir>
+cova                     interactive menu
+cova run      [-s <stages>] [-b <browsers>] [-t <tags>] [--exclude-tag <tags>] [--last-failed] [--dry-run] [-- <playwright args>]
+cova debug    [<spec>[:line]] [-s <stage>] [-b <browser>]
+cova report   [-s <stage>] [--playwright]  |  --collect <dir>
+cova list     [--tests] [--json]  |  --stages [-s <stages>] [--json]
+cova doctor   [-s <stages>] [--setup]
+cova new      project <name> | stage <name> --base-url <url> | spec <web|api|hybrid|db|a11y> <name>
+cova ai       plan | write | heal | review | check  [<text>] [--print]
 cova docs     [<topic>]
-cova plan     [<user story>]                  cova-planner via GitHub Copilot CLI
-cova write    [<plan file | description>]     cova-generator
-cova heal     [<spec>[:line]]                 cova-healer
-cova review   [<base branch>]                 cova-reviewer
-cova agent    <planner|generator|healer|reviewer> [<text>]
-cova list     [--tests] [--json]
-cova doctor   [--env] [--setup]
-cova init     <dir> [--name] [--base-url] [--api-url]
-cova new env  <name> --base-url <url> [--api-url <url>] [--with-db]
-cova new spec <web|api|hybrid|db|a11y> <name>
+
+cova ui       [-s <stages>] [-b <browsers>]
+cova record   [<path>] [-s <stage>] [-b <browser>]
+cova confluence test | page | comments | comment
 cova completion <powershell|bash>
 ```
 
+Every command explains itself: `cova <command> --help` (or `cova help <command>`) shows its usage, options and
+examples. A mistyped command, project, stage or option ends with a suggestion – `Unknown stage "tset". Did you mean
+"test"?` – and an option that does not belong to a command is an error instead of being ignored.
+
+## Changed in 0.5
+
+The commands were regrouped; the old names are gone and say what to type instead:
+
+| Before                                    | Now                                          |
+| ----------------------------------------- | -------------------------------------------- |
+| `--env` / `-e`                            | `--stage` / `-s`                             |
+| `cova env`                                | `cova list --stages`                         |
+| `cova codegen`                            | `cova record`                                |
+| `cova init <dir>`                         | `cova new project <name>`                    |
+| `cova new env`                            | `cova new stage`                             |
+| `cova plan` · `write` · `heal` · `review` | `cova ai plan` · `write` · `heal` · `review` |
+| `cova check` · `cova agent <name>`        | `cova ai check` · `cova ai <plan…>`          |
+| `cova test`                               | `cova run`                                   |
+
 ## Interactive mode
 
-`cova` without a command opens a menu – the easiest start for everyone who doesn't know the options by heart:
+`cova` without a command opens a short menu – the easiest start for everyone who doesn't know the options by heart:
 
 ```
-    ______ ____ _    __ ___
-   / ____// __ \ |  / //   |   COMDIRECT VALIDATION ENGINE
-  / /    / / / / | / // /| |   Serenity/JS + Playwright Test
- / /___ / /_/ /| |/ // ___ |   v0.3.0
- \____/ \____/ |___//_/  |_|
-
 ┌   COVA online. What shall we validate?
 │
-◆  Choose an action
-│  ● Run tests (project, stage, browsers, tags)
+◇  project saucedemo · stage test
+│
+◆  What do you want to do?
+│  ● Repeat the last run (cova run -p saucedemo --stage test --tag @smoke)
+│  ○ Run tests
 │  ○ Debug a test
-│  ○ Open UI mode
-│  ○ Record selectors
 │  ○ Open a report
-│  ○ Show projects & tests
-│  ○ Check setup
-│  ○ Create …
-│  ○ Ask an agent
-│  ○ Read the docs
+│  ○ Switch project / stage
+│  ○ More … (UI mode, record, list, check, create, AI agents, docs)
 │  ○ Exit
 └
 ```
 
-**Run tests** asks for projects, stages, browsers and tags – all read from the projects themselves –, warns before
-production, shows the equivalent command line for later and finally offers to open a report or re-run the failed tests.
-Commands called without required arguments (`cova new spec`, `cova run` at the repository root) ask for them too.
+- **Run tests** asks only for projects and stages, then shows a preview – how many tests run per project, stage and
+  browser – with the equivalent command line. Browsers and tags are chosen only if you want to (_Choose browsers and
+  tags first_). Nothing starts before you confirm.
+- **Remembered choices**: the menu keeps the project and stage you chose while it is open, and remembers the last run
+  in `target/.cova/last.json` (git-ignored) – as _Repeat the last run_ and as the preselection next time.
+- **Esc or Ctrl+C** in a question brings you back to the menu; in the menu itself it ends `cova`.
+- After a run: re-run the failed tests, open a report, or ask the AI healer why a test failed.
 
-Questions are only asked at a terminal: in Jenkins (`CI` set), when output is piped, with `--no-interactive` or
-`COVA_NO_INTERACTIVE=1` the CLI behaves strictly by its options and fails with a clear message instead.
+Commands called without required arguments (`cova new spec`, `cova ai`, `cova run` at the repository root) ask
+for them too. Questions are only asked at a terminal: in Jenkins (`CI` set), when output is piped, with
+`--no-interactive` or `COVA_NO_INTERACTIVE=1` the CLI behaves strictly by its options and fails with a clear
+message instead.
+
+## Production stages
+
+Stages with `production: true` are protected twice: the core only runs tests allowed there (`onlyTags`), and the CLI
+asks before `run`, `debug`, `ui` and `record` start on one – at a terminal you type the stage name, without a
+terminal `--allow-production` is required.
 
 ## Choosing projects
 
@@ -66,8 +84,8 @@ Inside a project folder, commands work on that project. From the repository root
 `--project` (`-p`): folder names, comma-separated, or `all`. `--dir <path>` points to a project directory directly.
 
 ```sh
-npx cova run -p protrader --env int --tag @smoke
-npx cova run -p all --env abn --browsers chromium
+npx cova run -p protrader -s int -t @smoke
+npx cova run -p all -s abn -b chromium
 ```
 
 ## run
@@ -77,9 +95,10 @@ after `--` is passed to Playwright. Several projects run one after another, and 
 its own Playwright run with its own reports and history in `target/<stage>/`, and gets its own result box.
 
 ```sh
-npx cova run --env int,abn --browsers chromium,firefox --tag @smoke
-npx cova run --env int --exclude-tag @destructive -- --headed --workers 1
+npx cova run -s int,abn -b chromium,firefox -t @smoke
+npx cova run -s int --exclude-tag @destructive -- --headed --workers 1
 npx cova run --last-failed          # only the tests that failed last time
+npx cova run -p all -s int --dry-run  # only show what would run
 ```
 
 Tags may be given with or without `@` and comma-separated: `--tag smoke,a11y`. After the run a summary shows the
@@ -98,9 +117,9 @@ the reports:
 │   api/bookings.spec.ts:39                                      │
 │   AssertionError: Expected 404 to equal 200                    │
 │                                                                │
-│ Reports: cova report --env int  ·  … --playwright (traces)   │
-│ Re-run failures: cova run --env int --last-failed            │
-│ Step through a test: cova debug <spec>:<line>                │
+│ Reports: cova report --stage int  ·  … --playwright (traces) │
+│ Re-run failures: cova run --stage int --last-failed          │
+│ Step through a test: cova debug <spec>:<line> · cova ai heal │
 ╰────────────────────────────────────────────────────────────────╯
 ```
 
@@ -110,8 +129,8 @@ Runs tests in one headed browser with one worker, no retries and no timeout, and
 step through them. Without a spec, all tests of the stage run.
 
 ```sh
-npx cova debug spec/web/home.spec.ts:7 --env int
-npx cova debug --tag @smoke --browsers firefox
+npx cova debug spec/web/home.spec.ts:7 -s int
+npx cova debug -t @smoke -b firefox
 ```
 
 ## ui
@@ -119,27 +138,29 @@ npx cova debug --tag @smoke --browsers firefox
 Opens Playwright's UI mode: pick tests, watch them run, time-travel through every step, re-run on file changes.
 
 ```sh
-npx cova ui --env int
+npx cova ui -s int
 ```
 
-## codegen
+## record
 
 Opens a browser on a page of the stage and records interactions as code – the fastest way to find stable selectors.
 Prefer `data-testid` attributes and roles over CSS classes.
 
 ```sh
-npx cova codegen /login --env int
+npx cova record /login -s int
 ```
 
 ## list
 
 Shows the projects with their stages (placeholders in yellow, production allowlists), browsers, tags with the number of
 tests and the number of tests – without running anything. `--tests` lists every test with its tags and where it runs;
-`--json` prints the same as JSON, e.g. for scripts.
+`--json` prints the same as JSON, e.g. for scripts. `--stages` shows the details of the stages instead: base URL,
+API URL, role names and tag filters – never secrets.
 
 ```sh
 npx cova list
 npx cova list -p protrader --tests
+npx cova list -p saucedemo --stages -s test --json
 ```
 
 ## completion
@@ -161,24 +182,26 @@ source <(npx cova completion bash)
 Both complete `cova` and define it as a shortcut for `npx cova` if they aren't installed globally. In PowerShell type tags without `@` (`--tag smo` + Tab → `smoke`) – `@` is reserved for splatting there, and the CLI accepts tags with or without it. Tags behind constants
 (`Tags.smoke`) are completed after `cova list` or a run from the menu has seen them.
 
-## init
+## new project
 
 Creates a new test project for an application under test: `package.json`, `tsconfig.json`, `playwright.config.ts`,
 the environment `local`, example web, API and accessibility specs, `.env.example` and `.gitignore`.
 
 ```sh
-npx cova init projects/shop --base-url https://shop.example.com/ --api-url https://api.shop.example.com/
+npx cova new project shop --base-url https://shop.example.com/ --api-url https://api.shop.example.com/
 ```
 
-The package name defaults to the directory name; refuses to write into a non-empty directory without `--force`.
+The project goes to `projects/<name>` of the repository (`--dir` for another folder); the package name defaults to
+the name (`--name` for another one). It refuses to write into a non-empty directory without `--force`; at a terminal
+`--force` lists the files it would overwrite and asks first.
 
-## new env
+## new stage
 
 Creates `environments/<name>.ts`, registers it in `environments/index.ts` and adds its secrets to `.env.example`.
 `--with-db` adds an Oracle database with secret connection details.
 
 ```sh
-npx cova new env staging-eu --base-url https://staging-eu.shop.example.com/ --with-db
+npx cova new stage staging-eu --base-url https://staging-eu.shop.example.com/ --with-db
 ```
 
 Secret names are derived from the environment name, e.g. `STAGING_EU_ADMIN_PASSWORD`.
@@ -200,7 +223,7 @@ Validates all environment definitions and checks, for the selected environments,
 CI jobs.
 
 ```sh
-npx cova doctor --env staging
+npx cova doctor -s staging
 npx cova doctor --setup
 ```
 
@@ -211,11 +234,11 @@ Playwright browsers and the Git remote.
 ## report
 
 Serves the Serenity/JS HTML report of a stage on `127.0.0.1` and opens it; `--playwright` opens the Playwright report
-instead. Without `--env` it opens the most recent stage – at a terminal it asks when there are several.
+instead. Without `--stage` it opens the most recent stage – at a terminal it asks when there are several.
 
 ```sh
-npx cova report --env int
-npx cova report --env abn --playwright
+npx cova report -s int
+npx cova report -s abn --playwright
 npx cova report --collect target/cova-reports -p all
 ```
 
@@ -239,21 +262,21 @@ Topics: `start`, `getting-started`, `environments`, `secrets`, `writing-tests`, 
 knows them. Any other page name works too (`cova docs releasing`). The CLI points to the right topic where it
 helps: in `--help`, in the menu, under a failed run and in `doctor`.
 
-## agent · plan · write · heal · review
+## ai
 
 Hands over to the COVA agents in **GitHub Copilot CLI** – the same planner, generator, healer and reviewer as in
 Copilot Chat, with the same rulebook. `cova` starts `copilot` in the repository root (so it finds `.github/`),
 picks the agent and types the first prompt for you; you continue the conversation in the terminal.
 
 ```sh
-npx cova plan -p saucedemo "As a customer I want to remove products from the cart"
-npx cova write -p saucedemo specs-plan/cart.md
-npx cova heal spec/web/cart.spec.ts:12 -p saucedemo   # without a spec: the failures of the last run
-npx cova review                                       # changes against main
-npx cova agent healer …                               # the same by agent name
-npx cova heal spec/web/cart.spec.ts:12 --print | clip # only the prompt, e.g. for Copilot Chat
+npx cova ai plan -p saucedemo "As a customer I want to remove products from the cart"
+npx cova ai write -p saucedemo specs-plan/cart.md
+npx cova ai heal spec/web/cart.spec.ts:12 -p saucedemo   # without a spec: the failures of the last run
+npx cova ai review                                       # changes against main
+npx cova ai check 123456                                 # Confluence requirement review
+npx cova ai heal spec/web/cart.spec.ts:12 --print | clip # only the prompt, e.g. for Copilot Chat
 ```
 
 Needs GitHub Copilot CLI (`npm install -g @github/copilot`, or let VS Code install it) – `cova doctor --setup`
 checks for it. Without it, add `--print`: `cova` prints the prompt instead – paste it into Copilot Chat or any other
-AI chat. The menu does this on its own when Copilot CLI is missing. More: [AI assistant › From the terminal](./guide/ai-assistant#from-the-terminal-cova-agent).
+AI chat. The menu does this on its own when Copilot CLI is missing. More: [AI assistant › From the terminal](./guide/ai-assistant#from-the-terminal-cova-ai).

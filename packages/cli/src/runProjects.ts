@@ -55,7 +55,7 @@ export function commandLine(projects: string[], options: RunOptions): string {
   return [
     'cova run',
     projects.length > 0 ? `-p ${quote(projects.join(','))}` : '',
-    options.env ? `--env ${quote(options.env)}` : '',
+    options.env ? `--stage ${quote(options.env)}` : '',
     options.browsers ? `--browsers ${quote(options.browsers)}` : '',
     ...(options.tags ?? []).map((tag) => `--tag ${quote(tag)}`),
     options.lastFailed ? '--last-failed' : '',

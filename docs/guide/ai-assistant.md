@@ -40,7 +40,7 @@ names the next step at the end instead.
 3. **VS Code**: Copilot Chat with the **Copilot** session target (not the deprecated Local harness). Pick a custom
    agent from the agent drop-down (`cova-planner`, `cova-generator`, …) or type `/write-test` etc. – type `/` to
    see all skills. Allow `playwright-cli` in the terminal when asked. `.vscode/settings.json` pre-approves only
-   reading/navigating `playwright-cli` commands and `cova env` / `cova list`; typing into pages and `cova run`
+   reading/navigating `playwright-cli` commands and `cova list --stages` / `cova list`; typing into pages and `cova run`
    still ask. If your VS Code ignores auto-approve rules from workspace settings, copy that block into your
    **user** settings.
 4. **IntelliJ / WebStorm**: GitHub Copilot plugin, chat in **Agent** mode. Instructions are picked up automatically. If your
@@ -72,23 +72,22 @@ when its confidence is below 5. Read the proposal – this is where you catch mi
 **Worked example:** `projects/saucedemo` – the plan in `specs-plan/shop-basics.md`, the Screenplay code in
 `src/screenplay/` and the specs in `spec/web/` were produced with this workflow.
 
-## From the terminal: `cova agent`
+## From the terminal: `cova ai`
 
 The same four agents also work without an IDE, in **GitHub Copilot CLI**. `cova` starts Copilot in the repository
 root, picks the agent and sends the first prompt – with the project and the paths filled in – then hands the terminal
 over to you:
 
-| Command                              | Agent            | Starts with                                                               |
-| ------------------------------------ | ---------------- | ------------------------------------------------------------------------- |
-| `cova plan [<user story>]`           | `cova-planner`   | the user story, or asks you for it                                        |
-| `cova write [<plan \| description>]` | `cova-generator` | the plan file (`specs-plan/*.md`) or your description                     |
-| `cova heal [<spec>[:line]]`          | `cova-healer`    | the failing spec, or the failures of the last run                         |
-| `cova review [<base branch>]`        | `cova-reviewer`  | the changes against `main` (or the branch you give)                       |
-| `cova check <confluence page>`       | `cova-analyst`   | one run without chat – see [Checking requirements](./requirements-review) |
-| `cova agent <name> [<text>]`         | any of them      | the same, by agent name (`planner`, `generator`, …)                       |
+| Command                                 | Agent            | Starts with                                                               |
+| --------------------------------------- | ---------------- | ------------------------------------------------------------------------- |
+| `cova ai plan [<user story>]`           | `cova-planner`   | the user story, or asks you for it                                        |
+| `cova ai write [<plan \| description>]` | `cova-generator` | the plan file (`specs-plan/*.md`) or your description                     |
+| `cova ai heal [<spec>[:line]]`          | `cova-healer`    | the failing spec, or the failures of the last run                         |
+| `cova ai review [<base branch>]`        | `cova-reviewer`  | the changes against `main` (or the branch you give)                       |
+| `cova ai check <confluence page>`       | `cova-analyst`   | one run without chat – see [Checking requirements](./requirements-review) |
 
 ```sh
-npx cova heal spec/web/cart.spec.ts:12 -p saucedemo
+npx cova ai heal spec/web/cart.spec.ts:12 -p saucedemo
 ```
 
 **Without Copilot CLI:** add `--print` and `cova` only prints the prompt – with the agent file, the project and the
@@ -96,7 +95,7 @@ paths filled in – to paste into Copilot Chat (agent mode) in your IDE or any o
 root:
 
 ```sh
-npx cova heal spec/web/cart.spec.ts:12 -p saucedemo --print | clip    # Windows; macOS: | pbcopy
+npx cova ai heal spec/web/cart.spec.ts:12 -p saucedemo --print | clip    # Windows; macOS: | pbcopy
 ```
 
 The prompt starts with _"Act as the COVA agent cova-healer: read .github/agents/cova-healer.agent.md …"_, so the
@@ -114,14 +113,14 @@ asks before it runs commands or edits files, exactly like the agents in the IDE.
 Selectors must come from the real page. The assistant runs `playwright-cli` in the terminal:
 
 ```sh
-npx cova env -p saucedemo --json            # base URL of the environment
+npx cova list --stages -p saucedemo --json            # base URL of the environment
 npx playwright-cli open https://www.saucedemo.com
 npx playwright-cli snapshot                   # accessibility tree with roles, names, test ids
 npx playwright-cli close
 ```
 
 You can run the same commands yourself and paste the snapshot into the chat. Alternatively record a flow with
-`npx cova codegen` and ask `/write-test` to translate the recorded code into Screenplay elements and tasks.
+`npx cova record` and ask `/write-test` to translate the recorded code into Screenplay elements and tasks.
 
 ## Rules the tools enforce
 

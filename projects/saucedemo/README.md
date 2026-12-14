@@ -7,14 +7,14 @@ npm install
 npx playwright install chromium
 npx cova doctor          # check environments and secrets
 npx cova run             # run all tests against the default environment
-npx cova run --env local --tag @smoke
+npx cova run --stage local --tag @smoke
 npx cova report          # open the Serenity/JS report
 ```
 
 Scaffold more:
 
 ```sh
-npx cova new env staging --base-url https://staging.example.com
+npx cova new stage staging --base-url https://staging.example.com
 npx cova new spec web checkout
 ```
 

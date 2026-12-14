@@ -27,7 +27,7 @@ npx cova
 tags. Finally the menu shows the same run as a command line, so you can repeat it next time without questions:
 
 ```sh
-npx cova run -p saucedemo --env test --tag @smoke
+npx cova run -p saucedemo --stage test --tag @smoke
 ```
 
 After the run a result box shows passed, failed and flaky tests and what to do next.
@@ -72,7 +72,7 @@ Logins and passwords never go into the repository. Put them into `projects/<proj
 `cova doctor` lists exactly which variables are needed:
 
 ```sh
-npx cova doctor -p protrader --env int
+npx cova doctor -p protrader --stage int
 ```
 
 ![Secrets flow](./images/secrets-flow.svg)
@@ -81,18 +81,18 @@ In Jenkins the same variables come from a credential – see [Jenkins](./ci).
 
 ## Cheat sheet
 
-| I want to …                          | Command                                           |
-| ------------------------------------ | ------------------------------------------------- |
-| be guided through everything         | `npx cova`                                        |
-| run the smoke tests on int           | `npx cova run -p <project> --env int --tag smoke` |
-| run on two stages                    | `npx cova run -p <project> --env int,abn`         |
-| re-run only the failed tests         | `npx cova run --env int --last-failed`            |
-| step through one test in the browser | `npx cova debug spec/web/login.spec.ts:12`        |
-| record selectors                     | `npx cova codegen --env int`                      |
-| open the report of a stage           | `npx cova report --env int`                       |
-| see projects, stages and tags        | `npx cova list`                                   |
-| check secrets and setup              | `npx cova doctor --env int`                       |
-| read the docs (offline)              | `npx cova docs` · `npx cova docs reports`         |
-| let an AI agent fix a red test       | `npx cova heal spec/web/login.spec.ts:12`         |
+| I want to …                          | Command                                             |
+| ------------------------------------ | --------------------------------------------------- |
+| be guided through everything         | `npx cova`                                          |
+| run the smoke tests on int           | `npx cova run -p <project> --stage int --tag smoke` |
+| run on two stages                    | `npx cova run -p <project> --stage int,abn`         |
+| re-run only the failed tests         | `npx cova run --stage int --last-failed`            |
+| step through one test in the browser | `npx cova debug spec/web/login.spec.ts:12`          |
+| record selectors                     | `npx cova record --stage int`                       |
+| open the report of a stage           | `npx cova report --stage int`                       |
+| see projects, stages and tags        | `npx cova list`                                     |
+| check secrets and setup              | `npx cova doctor --stage int`                       |
+| read the docs (offline)              | `npx cova docs` · `npx cova docs reports`           |
+| let an AI agent fix a red test       | `npx cova ai heal spec/web/login.spec.ts:12`        |
 
 Tab completion for commands, projects, stages and tags: [CLI › completion](../cli#completion).

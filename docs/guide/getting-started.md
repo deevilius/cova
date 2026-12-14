@@ -46,7 +46,7 @@ npx cova report
 ## Create a project for your application
 
 ```sh
-npx cova init projects/shop --base-url https://shop.example.com/ --api-url https://api.shop.example.com/
+npx cova new project shop --base-url https://shop.example.com/ --api-url https://api.shop.example.com/
 npm install                       # links the new project into the workspace
 cd projects/shop
 npx cova doctor                 # validates environments and secrets
@@ -58,7 +58,7 @@ The generated project contains:
 | File                    | Purpose                                                              |
 | ----------------------- | -------------------------------------------------------------------- |
 | `playwright.config.ts`  | `defineCovaConfig({ environments })` – projects, reporters, timeouts |
-| `environments/local.ts` | the first environment; add more with `cova new env`                  |
+| `environments/local.ts` | the first environment; add more with `cova new stage`                |
 | `spec/web`, `spec/api`  | example specs; add more with `cova new spec`                         |
 | `src/screenplay/`       | your page elements, tasks and questions                              |
 | `.env.example`          | names of the secrets the environments need                           |

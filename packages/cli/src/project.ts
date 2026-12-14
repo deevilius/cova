@@ -1,11 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import type { EnvironmentDefinition } from '@comdirect-qa/cova-core';
+import { type EnvironmentDefinition, selectEnvironments } from '@comdirect-qa/cova-core';
 import { config as loadDotenv } from 'dotenv';
 import { createJiti } from 'jiti';
 
-import { CliError } from './output';
+import { CliError, didYouMean } from './output';
 
 export const CONFIG_FILE = 'playwright.config.ts';
 export const ENVIRONMENTS_DIR = 'environments';
@@ -22,7 +22,7 @@ export function findProjectRoot(dir: string): string {
     if (parent === current) {
       throw new CliError(
         `No COVA project found in ${path.resolve(dir)} or its parents (missing ${CONFIG_FILE}). ` +
-          `Create one with "cova init <dir>" or pass --dir.`,
+          `Create one with "cova new project <name>" or pass --dir.`,
       );
     }
     current = parent;
@@ -49,6 +49,34 @@ export async function loadEnvironments(root: string): Promise<EnvironmentDefinit
     );
   }
   return environments;
+}
+
+/**
+ * The stages a selector stands for (comma-separated names or `all`; empty: `fallback`, else the first stage).
+ * Unknown names end with a hint at the closest stage, e.g. `Unknown stage "tset". Did you mean "test"?`.
+ */
+export function selectStages(
+  environments: EnvironmentDefinition[],
+  selector: string | undefined,
+  { fallback, project }: { fallback?: string; project?: string } = {},
+): EnvironmentDefinition[] {
+  const prefix = project ? `${project}: ` : '';
+  const names = environments.map((environment) => environment.name);
+  const requested = (selector ?? '')
+    .split(',')
+    .map((name) => name.trim())
+    .filter(Boolean);
+  const unknown = requested.filter((name) => name !== 'all' && !names.includes(name));
+  if (unknown.length > 0) {
+    throw new CliError(
+      `${prefix}Unknown stage "${unknown[0]}".${didYouMean(unknown[0]!, names)} Stages: ${names.join(', ')}, all`,
+    );
+  }
+  try {
+    return selectEnvironments(environments, requested.length > 0 ? selector : fallback);
+  } catch (error) {
+    throw new CliError(`${prefix}${(error as Error).message}`);
+  }
 }
 
 /** Loads `.env.<name>` files and `.env` the same way defineCovaConfig does. Existing variables win. */

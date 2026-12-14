@@ -165,7 +165,7 @@ export function checkInvocation(prompt: string): string[] {
   ];
 }
 
-/** The prompt for Copilot Chat or any other chat (`cova check --print`). */
+/** The prompt for Copilot Chat or any other chat (`cova ai check --print`). */
 export function portableCheckPrompt(context: CheckContext, root: string): string {
   const draft = path.relative(root, draftFile(root, context.page.id)).split(path.sep).join('/');
   return [
@@ -228,12 +228,12 @@ export interface CheckOptions {
 }
 
 /**
- * `cova check <page>` – reviews a Confluence requirement page against the catalog in ONE Copilot run (no chat,
+ * `cova ai check <page>` – reviews a Confluence requirement page against the catalog in ONE Copilot run (no chat,
  * to save AI credits), then lets the tester edit and confirm the comment before it is posted.
  */
 export async function runCheck(input: string | undefined, options: CheckOptions = {}): Promise<number> {
   if (!input?.trim()) {
-    throw new CliError('Usage: cova check <confluence page url|id> [--print] [--yes]');
+    throw new CliError('Usage: cova ai check <confluence page url|id> [--print] [--yes]');
   }
   const root = options.root ?? repositoryRoot();
   const interactive = options.interactive ?? isInteractive();
@@ -249,7 +249,7 @@ export async function runCheck(input: string | undefined, options: CheckOptions 
   const copilot = options.copilot ?? findCopilot();
   if (!copilot) {
     throw new CliError(
-      'GitHub Copilot CLI not found. Use "cova check <page> --print" to get a prompt for Copilot Chat. ' +
+      'GitHub Copilot CLI not found. Use "cova ai check <page> --print" to get a prompt for Copilot Chat. ' +
         COPILOT_INSTALL_HINT,
     );
   }

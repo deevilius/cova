@@ -4,10 +4,10 @@ The `cova` command of COVA.
 
 ```sh
 cova                                          # interactive menu: run, debug, record, reports, setup, create
-cova run -p protrader --env int --tag @smoke  # run tests, then a summary of the results
+cova run -p protrader --stage int --tag @smoke  # run tests, then a summary of the results
 cova debug spec/web/home.spec.ts:7            # headed browser + Playwright Inspector
-cova ui --env int                             # Playwright UI mode
-cova codegen /login --env int                 # record selectors on a stage
+cova ui --stage int                             # Playwright UI mode
+cova record /login --stage int                 # record selectors on a stage
 cova list --tests                             # projects, stages, browsers, tags, tests
 cova doctor --setup                           # check machine, stages, secrets, placeholders
 cova report                                   # open the Serenity/JS report

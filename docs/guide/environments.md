@@ -43,7 +43,7 @@ import staging from './staging';
 export const environments = [local, staging, prod];
 ```
 
-`cova new env <name> --base-url <url>` creates the file and registers it for you.
+`cova new stage <name> --base-url <url>` creates the file and registers it for you.
 
 ## Production guard rails
 
@@ -110,9 +110,9 @@ credentials: {
 ![Stage × browser matrix](./images/stage-matrix.svg)
 
 ```sh
-npx cova run --env staging
-npx cova run --env staging,prod --browsers chromium,firefox
-npx cova run --env all
+npx cova run --stage staging
+npx cova run --stage staging,prod --browsers chromium,firefox
+npx cova run --stage all
 ```
 
 Without the CLI, set `TEST_ENV` and `TEST_BROWSERS` and run `npx playwright test`.

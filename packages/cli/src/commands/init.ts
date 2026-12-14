@@ -13,7 +13,7 @@ export interface InitOptions {
   force?: boolean;
 }
 
-/** `cova init <dir>` – creates a new test project for an application under test. */
+/** `cova new project <name>` – creates a new test project for an application under test. */
 export function init(options: InitOptions): string[] {
   const root = path.resolve(options.dir);
   const packageName = options.name ?? path.basename(root);

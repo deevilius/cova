@@ -2,10 +2,10 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { OUTPUT_DIR, selectEnvironments, stageOutput } from '@comdirect-qa/cova-core/config';
+import { OUTPUT_DIR, stageOutput } from '@comdirect-qa/cova-core/config';
 
 import { CliError } from '../output';
-import { loadEnvironments } from '../project';
+import { loadEnvironments, selectStages } from '../project';
 import { readSummary, type RunSummary } from './summary';
 
 export interface RunOptions {
@@ -51,14 +51,11 @@ export interface RunResult {
   summary?: RunSummary;
 }
 
-/** The stages a `--env` selector stands for, in the order of `environments/index.ts` (default: the first one). */
+/** The stages a `--stage` selector stands for, in the order of `environments/index.ts` (default: the first one). */
 export async function resolveStages(root: string, selector: string | undefined): Promise<string[]> {
-  const environments = await loadEnvironments(root);
-  try {
-    return selectEnvironments(environments, selector).map((environment) => environment.name);
-  } catch (error) {
-    throw new CliError((error as Error).message);
-  }
+  return selectStages(await loadEnvironments(root), selector, { project: path.basename(root) }).map(
+    (environment) => environment.name,
+  );
 }
 
 /**

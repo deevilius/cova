@@ -21,7 +21,7 @@ export interface WorkstationFacts {
   env: NodeJS.ProcessEnv;
   playwrightBrowsers: string[];
   gitRemote?: string;
-  /** GitHub Copilot CLI found (optional: only `cova agent` needs it). */
+  /** GitHub Copilot CLI found (optional: only `cova ai` needs it). */
   copilotCli?: boolean;
 }
 
@@ -116,10 +116,10 @@ export function workstationChecks(facts: WorkstationFacts): Check[] {
   if (facts.copilotCli !== undefined) {
     checks.push(
       facts.copilotCli
-        ? { status: 'ok', message: 'GitHub Copilot CLI (cova agent)' }
+        ? { status: 'ok', message: 'GitHub Copilot CLI (cova ai)' }
         : {
             status: 'warn',
-            message: 'GitHub Copilot CLI not found – optional, only cova agent needs it',
+            message: 'GitHub Copilot CLI not found – optional, only cova ai needs it',
             hint: 'npm install -g @github/copilot (or let VS Code install it), then sign in with "copilot"',
           },
     );

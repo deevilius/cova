@@ -287,7 +287,7 @@ describe('debug, ui and codegen', () => {
 
   it('prints the command line of a wizard run', () => {
     expect(commandLine(['web', 'api'], { env: 'int', tags: ['@smoke,@a11y'], lastFailed: true })).toBe(
-      'cova run -p web,api --env int --tag @smoke,@a11y --last-failed',
+      'cova run -p web,api --stage int --tag @smoke,@a11y --last-failed',
     );
   });
 });
@@ -301,14 +301,15 @@ describe('completion', () => {
   };
 
   it('completes commands, options and values', async () => {
-    expect(await complete(['r'], context)).toEqual(['run', 'report', 'review']);
-    expect(await complete(['run', '--e'], context)).toEqual(['--env', '--exclude-tag']);
+    expect(await complete(['r'], context)).toEqual(['run', 'report', 'record']);
+    expect(await complete(['run', '--e'], context)).toEqual(['--exclude-tag']);
+    expect(await complete(['run', '-s', 'i'], context)).toEqual(['int']);
     expect(await complete(['run', '-p', 'pro'], context)).toEqual(['protrader']);
-    expect(await complete(['run', '--env', 'int,a'], context)).toEqual(['int,abn']);
+    expect(await complete(['run', '--stage', 'int,a'], context)).toEqual(['int,abn']);
     expect(await complete(['run', '--tag', '@'], context)).toEqual(['@smoke', '@a11y']);
     expect(await complete(['run', '--tag', 'sm'], context)).toEqual(['smoke']);
     expect(await complete(['run', '--tag', 'smoke,'], context)).toEqual(['smoke,smoke', 'smoke,a11y']);
-    expect(await complete(['new', ''], context)).toEqual(['env', 'spec']);
+    expect(await complete(['new', ''], context)).toEqual(['project', 'stage', 'spec']);
     expect(await complete(['new', 'spec', 'a'], context)).toEqual(['api', 'a11y']);
     expect(await complete(['debug', ''], context)).toEqual(['spec/web/home.spec.ts']);
     expect(await complete(['completion', 'p'], context)).toEqual(['powershell']);
@@ -350,14 +351,14 @@ describe('run banner', () => {
       main: { connectString: 'db.int:1521/T00', user: 'u', password: secret('DB_PASSWORD') },
     });
     expect(runReadout({ environments: [env] })).toEqual([
-      'ENV: int | DB: T00',
+      'STAGE: int | DB: T00',
       'MODE: headless | TRACE: on-first-retry',
     ]);
     expect(runReadout({ environments: [env], extraArgs: ['--headed', '--trace', 'on'] })[1]).toBe(
       'MODE: headed | TRACE: on',
     );
     expect(runReadout({ environments: [], headed: true, extraArgs: ['--trace=retain-on-failure'] })).toEqual([
-      'ENV: – | DB: –',
+      'STAGE: – | DB: –',
       'MODE: headed | TRACE: retain-on-failure',
     ]);
   });

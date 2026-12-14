@@ -1,12 +1,13 @@
 #!/usr/bin/env node
+import fs from 'node:fs';
 import path from 'node:path';
-import { parseArgs } from 'node:util';
+import { parseArgs, type ParseArgsOptionsConfig } from 'node:util';
 
-import { agentByName, agentNames, runAgent } from './commands/agent';
+import { agentByName, runAgent } from './commands/agent';
 import { runCheck } from './commands/check';
 import { postComment, printComments, printPage, testConnection } from './commands/confluence';
 import { codegen, debug, ui } from './commands/debug';
-import { commands, complete, completionScript, fileContext, writeTagsCache } from './commands/completion';
+import { complete, completionScript, fileContext, writeTagsCache } from './commands/completion';
 import { doctor } from './commands/doctor';
 import { printEnvironments, projectEnvironments } from './commands/env';
 import { init } from './commands/init';
@@ -15,81 +16,106 @@ import { newEnvironment } from './commands/newEnvironment';
 import { newSpec } from './commands/newSpec';
 import { docs } from './commands/docs';
 import { collectReports, report } from './commands/report';
+import type { RunOptions } from './commands/run';
+import {
+  allOptions,
+  type CommandSpec,
+  commandNames,
+  commandSpec,
+  globalOptions,
+  renamedCommands,
+  renamedOptions,
+} from './commandSpec';
+import { commandHelp, globalHelp, usageLine } from './help';
 import { actions, chooseProjects, chooseStageReport, interactiveMenu } from './interactive';
-import { CliError, isInteractive } from './output';
+import { CliError, didYouMean, isInteractive } from './output';
 import { exitCodeOf, runProjects } from './runProjects';
-import { specKinds } from './templates';
-import { banner, style } from './ui/theme';
-import { type ProjectInfo, selectProjects } from './workspace';
+import { projectFiles, specDirectory, type SpecKind, specKinds } from './templates';
+import { confirmProduction, productionStages } from './ui/guard';
+import { formatPreview, previewRun } from './ui/preview';
+import { answer, loadPrompts } from './ui/prompts';
+import { style } from './ui/theme';
+import { findWorkspace, type ProjectInfo, selectProjects } from './workspace';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { version } = require('../package.json') as { version: string };
 
-const { bold, dim, secondary: c } = style;
+const { dim } = style;
 
-export const HELP = `${banner(version)}
-${bold('Usage')}  cova ${dim('[command] [options]')}   ${dim('·')}   ${dim('without a command: interactive menu')}
+export const HELP = globalHelp(version);
 
-${bold('Run & debug')}
-  ${c('run')}        ${dim('[--env <stages>] [--browsers <list>] [--tag <tags>] [--exclude-tag <tags>] [--last-failed] [-- <playwright args>]')}
-  ${c('debug')}      ${dim('[<spec>[:line]] [--env <stage>] [--browsers <browser>]')}   headed browser + Playwright Inspector
-  ${c('ui')}         ${dim('[--env <stages>]')}                                       Playwright UI mode
-  ${c('codegen')}    ${dim('[<path>] [--env <stage>] [--browsers <browser>]')}        record selectors on a stage
-  ${c('report')}     ${dim('[--env <stage>] [--playwright]')}                         open the Serenity/JS (or Playwright) report of a stage
-  ${c('report')}     ${dim('--collect <dir>')}                                        all projects × stages into one folder with an overview page
+const parseOptions: ParseArgsOptionsConfig = Object.fromEntries(
+  allOptions().map((option) => [
+    option.name,
+    {
+      type: option.type,
+      ...(option.short ? { short: option.short } : {}),
+      ...(option.multiple ? { multiple: true } : {}),
+    },
+  ]),
+);
 
-${bold('Overview & setup')}
-  ${c('list')}       ${dim('[--tests] [--json]')}                                     projects, stages, browsers, tags, tests
-  ${c('env')}        ${dim('[--env <stages>] [--json]')}                              base URL, API URL, roles, tag filters (no secrets)
-  ${c('doctor')}     ${dim('[--env <stages>] [--setup]')}                             check stages, secrets, placeholders (and the machine)
+/** Fails with the replacement of a removed option, e.g. `--env` → `--stage`. */
+function rejectRenamedOptions(args: string[]): void {
+  for (const arg of args) {
+    const name = arg.split('=')[0]!;
+    if (renamedOptions[name]) {
+      throw new CliError(`${name} is now ${renamedOptions[name]}.`, 2);
+    }
+  }
+}
 
-${bold('Create')}
-  ${c('init')}       ${dim('<dir> [--name <package>] [--base-url <url>] [--api-url <url>]')}
-  ${c('new env')}    ${dim('<name> --base-url <url> [--api-url <url>] [--with-db]')}
-  ${c('new spec')}   ${dim(`<${specKinds.join('|')}> <name>`)}
+/** Fails when an option is given that the command does not have, e.g. `cova list --yes`. */
+function rejectForeignOptions(spec: CommandSpec, used: string[], extraArgs: string[]): void {
+  const allowed = new Set([...spec.options, ...globalOptions].map((option) => option.name));
+  for (const name of used) {
+    if (!allowed.has(name)) {
+      throw new CliError(
+        `"cova ${spec.name}" has no option --${name}. Usage: ${usageLine(spec)}  ·  cova ${spec.name} --help`,
+        2,
+      );
+    }
+  }
+  if (extraArgs.length > 0 && !spec.passThrough) {
+    throw new CliError(`"cova ${spec.name}" passes nothing on after "--". Usage: ${usageLine(spec)}`, 2);
+  }
+}
 
-${bold('AI agents')} ${dim('(GitHub Copilot CLI, started in the repository root)')}
-  ${c('plan')}       ${dim('[<user story>]')}                                         cova-planner: user story → test plan
-  ${c('write')}      ${dim('[<plan file | description>]')}                            cova-generator: Screenplay code + specs
-  ${c('heal')}       ${dim('[<spec>[:line]]')}                                        cova-healer: diagnose and fix a red test
-  ${c('review')}     ${dim('[<base branch>]')}                                        cova-reviewer: read-only review of the changes
-  ${c('check')}      ${dim('<confluence page> [--yes]')}                              cova-analyst: requirement → criteria catalog → comment
-  ${c('agent')}      ${dim('<planner|generator|healer|reviewer|analyst> [<text>]')}           the same, by agent name
-  ${dim('… --print')}                                                      only print the prompt – for Copilot Chat or any chat
+/** The subcommand of `new`, `ai` and `confluence`, or an error with what exists. */
+function subcommand(
+  spec: CommandSpec,
+  name: string | undefined,
+  renamed: Record<string, string> = {},
+): string {
+  const names = spec.subcommands?.map((sub) => sub.name) ?? [];
+  if (name && names.includes(name)) {
+    return name;
+  }
+  if (name && renamed[name]) {
+    throw new CliError(`"cova ${spec.name} ${name}" is now "${renamed[name]}".`, 2);
+  }
+  throw new CliError(
+    `${name ? `Unknown: "cova ${spec.name} ${name}".${didYouMean(name, names)}` : `"cova ${spec.name}" needs one of: ${names.join(', ')}.`} ` +
+      `Usage: ${usageLine(spec)}`,
+    2,
+  );
+}
 
-${bold('Confluence')} ${dim('(CONFLUENCE_URL, CONFLUENCE_TOKEN in .env – cova docs requirements)')}
-  ${c('confluence test')}                                                     settings and connection
-  ${c('confluence page')}     ${dim('<page> [--json]')}                               a page as Markdown
-  ${c('confluence comments')} ${dim('<page> [--json]')}                               its comments and replies
-  ${c('confluence comment')}  ${dim('<page> --file <md> [--yes]')}                    post a comment after you confirmed
-
-${bold('Help')}
-  ${c('docs')}       ${dim('[<topic>]')}                                              the documentation in your browser – offline, e.g. ${c('cova docs reports')}
-
-${bold('Shell')}
-  ${c('completion')} ${dim('<powershell|bash>')}                                      tab completion for commands, projects, stages, tags
-
-${bold('Options')}
-  -p, --project <names>   projects of the repository (folder names, comma-separated, or "all")
-  --dir <path>            project directory (default: the project containing the current directory)
-  --no-interactive        never ask questions (automatic in CI and when output is piped)
-  --force                 overwrite existing files (init, new)
-  -h, --help · -v, --version
-
-${bold('Examples')}
-  ${dim('$')} cova                                  ${dim('# menu')}
-  ${dim('$')} cova run -p protrader --env int --tag @smoke
-  ${dim('$')} cova run -p all --env abn --browsers chromium
-  ${dim('$')} cova debug spec/web/home.spec.ts:7 --env int
-  ${dim('$')} cova list -p comdirect-web --tests
-  ${dim('$')} cova env -p saucedemo --env test --json
-  ${dim('$')} cova doctor --setup
-  ${dim('$')} cova docs secrets
-  ${dim('$')} cova heal spec/web/cart.spec.ts:12 -p saucedemo
-  ${dim('$')} npx cova completion powershell | Out-String | Invoke-Expression
-
-${bold('New here?')}  ${c('cova docs start')} ${dim('– from zero to the first green test in 5 minutes')}
-`;
+/** At a terminal: lists the files `--force` would overwrite and asks. Returns false when the person says no. */
+async function confirmOverwrite(
+  files: string[],
+  { force, interactive }: { force?: boolean; interactive: boolean },
+) {
+  const existing = files.filter((file) => fs.existsSync(file));
+  if (!force || !interactive || existing.length === 0) {
+    return true;
+  }
+  const p = await loadPrompts();
+  p.log.warn(
+    `--force overwrites:\n${existing.map((file) => `  ${path.relative(process.cwd(), file)}`).join('\n')}`,
+  );
+  return answer(await p.confirm({ message: 'Overwrite these files?', initialValue: false }));
+}
 
 export async function main(argv: string[]): Promise<number> {
   if (argv[0] === '__complete') {
@@ -106,37 +132,58 @@ export async function main(argv: string[]): Promise<number> {
   const ownArgs = separator === -1 ? argv : argv.slice(0, separator);
   const extraArgs = separator === -1 ? [] : argv.slice(separator + 1);
 
-  const { values, positionals } = parseArgs({
-    args: ownArgs,
-    allowPositionals: true,
-    allowNegative: true,
-    strict: true,
-    options: {
-      help: { type: 'boolean', short: 'h' },
-      version: { type: 'boolean', short: 'v' },
-      dir: { type: 'string' },
-      project: { type: 'string', short: 'p' },
-      interactive: { type: 'boolean' },
-      name: { type: 'string' },
-      'base-url': { type: 'string' },
-      'api-url': { type: 'string' },
-      'with-db': { type: 'boolean' },
-      force: { type: 'boolean' },
-      env: { type: 'string', short: 'e' },
-      browsers: { type: 'string', short: 'b' },
-      tag: { type: 'string', short: 't', multiple: true },
-      'exclude-tag': { type: 'string', multiple: true },
-      'last-failed': { type: 'boolean' },
-      playwright: { type: 'boolean' },
-      collect: { type: 'string' },
-      setup: { type: 'boolean' },
-      tests: { type: 'boolean' },
-      json: { type: 'boolean' },
-      print: { type: 'boolean' },
-      file: { type: 'string' },
-      yes: { type: 'boolean', short: 'y' },
-    },
-  });
+  rejectRenamedOptions(ownArgs);
+  let parsed;
+  try {
+    parsed = parseArgs({
+      args: ownArgs,
+      allowPositionals: true,
+      allowNegative: true,
+      strict: true,
+      tokens: true,
+      options: parseOptions,
+    });
+  } catch (error) {
+    const unknown = /Unknown option '([^']+)'/.exec((error as Error).message)?.[1];
+    if (unknown) {
+      const command = commandSpec(ownArgs.find((arg) => !arg.startsWith('-')));
+      const flags = [...(command?.options ?? []), ...globalOptions].map((option) => `--${option.name}`);
+      throw new CliError(
+        `Unknown option ${unknown}.${didYouMean(unknown, flags)} Run "cova ${command ? `${command.name} ` : ''}--help".`,
+        2,
+      );
+    }
+    throw error;
+  }
+  const { positionals, tokens } = parsed;
+  const values = parsed.values as {
+    help?: boolean;
+    version?: boolean;
+    dir?: string;
+    project?: string;
+    interactive?: boolean;
+    stage?: string;
+    browsers?: string;
+    tag?: string[];
+    'exclude-tag'?: string[];
+    'last-failed'?: boolean;
+    'dry-run'?: boolean;
+    'allow-production'?: boolean;
+    playwright?: boolean;
+    collect?: string;
+    tests?: boolean;
+    stages?: boolean;
+    json?: boolean;
+    setup?: boolean;
+    'base-url'?: string;
+    'api-url'?: string;
+    'with-db'?: boolean;
+    name?: string;
+    force?: boolean;
+    print?: boolean;
+    yes?: boolean;
+    file?: string;
+  };
 
   const [command, ...rest] = positionals;
   const interactive = isInteractive(values.interactive);
@@ -145,12 +192,45 @@ export async function main(argv: string[]): Promise<number> {
     console.log(version);
     return 0;
   }
-  if (values.help || command === 'help') {
-    console.log(HELP);
+  if (command === 'help') {
+    const spec = commandSpec(rest[0]);
+    console.log(spec ? commandHelp(spec) : HELP);
     return 0;
   }
+  if (!command) {
+    if (values.help || !interactive) {
+      console.log(HELP);
+      return 0;
+    }
+    return interactiveMenu(selection(), version);
+  }
 
-  const selection = () => selectProjects(process.cwd(), { dir: values.dir, project: values.project });
+  const spec = commandSpec(command);
+  if (!spec) {
+    if (renamedCommands[command]) {
+      throw new CliError(
+        `"cova ${command}" is now "${renamedCommands[command]}". Run "cova --help" for all commands.`,
+        2,
+      );
+    }
+    throw new CliError(
+      `Unknown command "${command}".${didYouMean(command, commandNames)} Run "cova --help".`,
+      2,
+    );
+  }
+  if (values.help) {
+    console.log(commandHelp(spec));
+    return 0;
+  }
+  rejectForeignOptions(
+    spec,
+    tokens.flatMap((token) => (token.kind === 'option' ? [token.name] : [])),
+    extraArgs,
+  );
+
+  function selection() {
+    return selectProjects(process.cwd(), { dir: values.dir, project: values.project });
+  }
 
   /** The projects to work on: selected ones, else asked for, else an error listing them. */
   const projects = async (multiple: boolean, { all = false } = {}): Promise<ProjectInfo[]> => {
@@ -165,105 +245,108 @@ export async function main(argv: string[]): Promise<number> {
       return chooseProjects(current, { multiple, message: multiple ? 'Which projects?' : 'Which project?' });
     }
     throw new CliError(
-      `Several projects found – choose with --project <name>${multiple ? ' (comma-separated or "all")' : ''}: ` +
+      `Several projects found – choose with -p <name>${multiple ? ' (comma-separated or "all")' : ''}: ` +
         current.candidates.map((project) => project.name).join(', '),
     );
   };
   const project = async () => (await projects(false))[0]!;
+  const firstStage = values.stage
+    ?.split(',')
+    .map((stage) => stage.trim())
+    .find(Boolean);
 
-  if (!command) {
-    if (interactive) {
-      return interactiveMenu(selection(), version);
-    }
-    console.log(HELP);
-    return 0;
-  }
+  /** Asks before production; false: the person backed out. */
+  const productionOk = async (roots: string[], selector: string | undefined) =>
+    confirmProduction(await productionStages(roots, selector), {
+      allow: values['allow-production'],
+      interactive,
+    });
 
-  switch (command) {
-    case 'init': {
-      const [dir] = rest;
-      if (!dir) {
-        if (interactive) {
-          return actions.new(selection());
-        }
-        throw new CliError('Usage: cova init <dir> [--base-url <url>] [--api-url <url>]');
-      }
-      init({
-        dir,
-        name: values.name,
-        baseUrl: values['base-url'],
-        apiUrl: values['api-url'],
-        force: values.force,
-      });
-      return 0;
-    }
-
-    case 'new': {
-      const [what, ...args] = rest;
-      if (what === 'env' || what === 'environment') {
-        const [name] = args;
-        if (!name || !values['base-url']) {
-          if (interactive) {
-            return actions.new(selection());
-          }
-          throw new CliError('Usage: cova new env <name> --base-url <url> [--api-url <url>] [--with-db]');
-        }
-        newEnvironment((await project()).root, {
-          name,
-          baseUrl: values['base-url'],
-          apiUrl: values['api-url'],
-          withDatabase: values['with-db'],
-          force: values.force,
-        });
-        return 0;
-      }
-      if (what === 'spec') {
-        const [kind, name] = args;
-        if (!kind || !name) {
-          if (interactive) {
-            return actions.new(selection());
-          }
-          throw new CliError(`Usage: cova new spec <${specKinds.join('|')}> <name>`);
-        }
-        newSpec((await project()).root, kind, name, { force: values.force });
-        return 0;
-      }
-      if (interactive) {
-        return actions.new(selection());
-      }
-      throw new CliError('Usage: cova new <env|spec> ...');
-    }
-
-    case 'doctor': {
-      let problems = 0;
+  switch (spec.name) {
+    case 'run': {
       const selected = await projects(true);
-      for (const [index, current] of selected.entries()) {
-        if (selected.length > 1) {
-          console.log(
-            `${index > 0 ? '\n' : ''}${style.accent('━━')} ${bold(current.name)} ${style.accent('━'.repeat(40))}\n`,
-          );
-        }
-        const result = await doctor(current.root, values.env, { setup: values.setup && index === 0 });
-        problems += result.problems;
-      }
-      return problems > 0 ? 1 : 0;
-    }
-
-    case 'run':
-    case 'test': {
-      const runs = await runProjects(await projects(true), {
-        env: values.env,
+      const options: RunOptions = {
+        env: values.stage,
         browsers: values.browsers,
         tags: values.tag,
         excludeTags: values['exclude-tag'],
         lastFailed: values['last-failed'],
         extraArgs,
+      };
+      if (values['dry-run']) {
+        const rows = previewRun(await Promise.all(selected.map(projectOverview)), options);
+        console.log(formatPreview(rows, options).join('\n'));
+        console.log(dim('  dry run – nothing started'));
+        return 0;
+      }
+      if (
+        !(await productionOk(
+          selected.map((current) => current.root),
+          values.stage,
+        ))
+      ) {
+        return 0;
+      }
+      return exitCodeOf(await runProjects(selected, options));
+    }
+
+    case 'debug': {
+      const current = await project();
+      if (!(await productionOk([current.root], firstStage))) {
+        return 0;
+      }
+      return debug(current.root, {
+        env: firstStage,
+        browsers: values.browsers,
+        target: rest[0],
+        tags: values.tag,
       });
-      return exitCodeOf(runs);
+    }
+
+    case 'ui': {
+      const current = await project();
+      if (!(await productionOk([current.root], values.stage))) {
+        return 0;
+      }
+      return ui(current.root, { env: values.stage, browsers: values.browsers });
+    }
+
+    case 'record': {
+      const current = await project();
+      if (!(await productionOk([current.root], firstStage))) {
+        return 0;
+      }
+      return codegen(current.root, { env: firstStage, path: rest[0], browser: values.browsers });
+    }
+
+    case 'report': {
+      if (values.collect) {
+        const collected = collectReports(await projects(true, { all: true }), values.collect);
+        console.log(
+          `${style.green('✔')} ${collected.length} report(s) collected – overview: ${style.secondary(path.join(values.collect, 'index.html'))}`,
+        );
+        return 0;
+      }
+      return report((await project()).root, {
+        playwright: values.playwright,
+        env: values.stage,
+        chooseStage: interactive ? chooseStageReport : undefined,
+      });
     }
 
     case 'list': {
       const selected = await projects(true, { all: true });
+      if (values.stages || values.stage) {
+        const summaries = (
+          await Promise.all(selected.map((current) => projectEnvironments(current, values.stage)))
+        ).flat();
+        if (values.json) {
+          console.log(JSON.stringify(summaries, null, 2));
+        } else {
+          printEnvironments(summaries);
+        }
+        return 0;
+      }
       const overviews = await Promise.all(selected.map(projectOverview));
       for (const overview of overviews) {
         writeTagsCache(
@@ -279,89 +362,122 @@ export async function main(argv: string[]): Promise<number> {
       return 0;
     }
 
-    case 'env': {
-      const selected = await projects(true, { all: true });
-      const summaries = (
-        await Promise.all(selected.map((current) => projectEnvironments(current, values.env)))
-      ).flat();
-      if (values.json) {
-        console.log(JSON.stringify(summaries, null, 2));
-      } else {
-        printEnvironments(summaries);
+    case 'doctor': {
+      let problems = 0;
+      const selected = await projects(true);
+      for (const [index, current] of selected.entries()) {
+        if (selected.length > 1) {
+          console.log(
+            `${index > 0 ? '\n' : ''}${style.accent('━━')} ${style.bold(current.name)} ${style.accent('━'.repeat(40))}\n`,
+          );
+        }
+        const result = await doctor(current.root, values.stage, { setup: values.setup && index === 0 });
+        problems += result.problems;
       }
+      return problems > 0 ? 1 : 0;
+    }
+
+    case 'new': {
+      if (!rest[0] && interactive) {
+        return actions.new(selection());
+      }
+      const what = subcommand(spec, rest[0], { env: 'cova new stage', environment: 'cova new stage' });
+      const [name, extra] = rest.slice(1);
+      if (what === 'project') {
+        if (!name) {
+          if (interactive) {
+            return actions.new(selection());
+          }
+          throw new CliError(`Usage: cova new project <name> [--base-url <url>] [--api-url <url>]`, 2);
+        }
+        if (!/^[a-z0-9][a-z0-9-]*$/.test(name)) {
+          throw new CliError(
+            `Project names use lowercase letters, digits and dashes, e.g. "onlinebanking". Got "${name}".`,
+          );
+        }
+        const workspace = findWorkspace(process.cwd());
+        const dir = values.dir
+          ? path.resolve(values.dir)
+          : workspace
+            ? path.join(workspace.root, 'projects', name)
+            : path.resolve(name);
+        const files = Object.keys(
+          projectFiles({ packageName: values.name ?? name, baseUrl: 'https://example.com/' }),
+        );
+        if (
+          !(await confirmOverwrite(
+            files.map((file) => path.join(dir, file)),
+            { force: values.force, interactive },
+          ))
+        ) {
+          return 0;
+        }
+        init({
+          dir,
+          name: values.name ?? name,
+          baseUrl: values['base-url'],
+          apiUrl: values['api-url'],
+          force: values.force,
+        });
+        return 0;
+      }
+      if (what === 'stage') {
+        if (!name || !values['base-url']) {
+          if (interactive) {
+            return actions.new(selection());
+          }
+          throw new CliError(
+            'Usage: cova new stage <name> --base-url <url> [--api-url <url>] [--with-db]',
+            2,
+          );
+        }
+        const root = (await project()).root;
+        if (
+          !(await confirmOverwrite([path.join(root, 'environments', `${name}.ts`)], {
+            force: values.force,
+            interactive,
+          }))
+        ) {
+          return 0;
+        }
+        newEnvironment(root, {
+          name,
+          baseUrl: values['base-url'],
+          apiUrl: values['api-url'],
+          withDatabase: values['with-db'],
+          force: values.force,
+        });
+        return 0;
+      }
+      if (!name || !extra) {
+        if (interactive) {
+          return actions.new(selection());
+        }
+        throw new CliError(`Usage: cova new spec <${specKinds.join('|')}> <name>`, 2);
+      }
+      const root = (await project()).root;
+      if (specKinds.includes(name as SpecKind)) {
+        const file = path.join(root, 'spec', specDirectory(name as SpecKind), `${extra}.spec.ts`);
+        if (!(await confirmOverwrite([file], { force: values.force, interactive }))) {
+          return 0;
+        }
+      }
+      newSpec(root, name, extra, { force: values.force });
       return 0;
     }
 
-    case 'debug':
-      return debug((await project()).root, {
-        env: values.env,
-        browsers: values.browsers,
-        target: rest[0],
-        tags: values.tag,
-      });
-
-    case 'ui':
-      return ui((await project()).root, { env: values.env, browsers: values.browsers });
-
-    case 'codegen':
-      return codegen((await project()).root, { env: values.env, path: rest[0], browser: values.browsers });
-
-    case 'report': {
-      if (values.collect) {
-        const collected = collectReports(await projects(true, { all: true }), values.collect);
-        console.log(
-          `${style.green('✔')} ${collected.length} report(s) collected – overview: ${c(path.join(values.collect, 'index.html'))}`,
-        );
-        return 0;
+    case 'ai': {
+      if (!rest[0] && interactive) {
+        return actions.agent(selection());
       }
-      const current = await project();
-      return report(current.root, {
-        playwright: values.playwright,
-        env: values.env,
-        chooseStage: interactive ? chooseStageReport : undefined,
-      });
-    }
-
-    case 'docs':
-      return docs(rest[0]);
-
-    case 'check':
-      return runCheck(rest.join(' '), { print: values.print, yes: values.yes, interactive });
-
-    case 'confluence': {
-      const [what, page] = rest;
-      if (what === 'test') {
-        return testConnection();
-      }
-      if (what === 'page' && page) {
-        return printPage(page, { json: values.json });
-      }
-      if (what === 'comments' && page) {
-        return printComments(page, { json: values.json });
-      }
-      if (what === 'comment' && page) {
-        return postComment(page, values.file, { yes: values.yes, interactive });
-      }
-      throw new CliError(
-        'Usage: cova confluence test | <page|comments|comment> <page url|id> [--json] [--file <md>] [--yes]',
-      );
-    }
-
-    case 'agent':
-    case 'plan':
-    case 'write':
-    case 'heal':
-    case 'review': {
-      const words = command === 'agent' ? rest.slice(1) : rest;
-      const agent = agentByName(command === 'agent' ? rest[0] : command);
-      if (!agent) {
-        if (command === 'agent' && !rest[0] && interactive) {
-          return actions.agent(selection());
-        }
-        throw new CliError(`Usage: cova agent <${agentNames.join('|')}> [<text>]`);
-      }
+      const which = subcommand(spec, rest[0]);
+      const agent = agentByName(which)!;
+      const input = rest.slice(1).join(' ');
       if (agent === 'analyst') {
-        return runCheck(words.join(' '), { print: values.print, yes: values.yes, interactive });
+        return runCheck(input, { print: values.print, yes: values.yes, interactive });
+      }
+      if (values.yes) {
+        throw new CliError(`--yes only applies to "cova ai check".`, 2);
       }
       // the reviewer needs no project; the others ask for one when it is not clear
       const current = selection();
@@ -373,25 +489,43 @@ export async function main(argv: string[]): Promise<number> {
           : current.projects.length > 0 || current.candidates.length === 1 || interactive
             ? await project()
             : undefined;
-      return runAgent(agent, { project: chosen, input: words.join(' ') }, { print: values.print });
+      return runAgent(agent, { project: chosen, input }, { print: values.print });
+    }
+
+    case 'docs':
+      return docs(rest[0]);
+
+    case 'confluence': {
+      const what = subcommand(spec, rest[0]);
+      const page = rest[1];
+      if (what === 'test') {
+        return testConnection();
+      }
+      if (!page) {
+        throw new CliError(
+          `Usage: cova confluence ${what} <page url|id>${what === 'comment' ? ' --file <md>' : ''}`,
+          2,
+        );
+      }
+      if (what === 'page') {
+        return printPage(page, { json: values.json });
+      }
+      if (what === 'comments') {
+        return printComments(page, { json: values.json });
+      }
+      return postComment(page, values.file, { yes: values.yes, interactive });
     }
 
     case 'completion': {
       const [shell] = rest;
       if (!shell) {
-        throw new CliError('Usage: cova completion <powershell|bash>');
+        throw new CliError('Usage: cova completion <powershell|bash>', 2);
       }
       process.stdout.write(completionScript(shell));
       return 0;
     }
-
-    default: {
-      const suggestion = commands.find((candidate) => candidate.startsWith(command.slice(0, 2)));
-      throw new CliError(
-        `Unknown command "${command}".${suggestion ? ` Did you mean "${suggestion}"?` : ''} Run "cova --help".`,
-      );
-    }
   }
+  throw new CliError(`"cova ${spec.name}" is not implemented.`);
 }
 
 /** Runs the `cova` command with the arguments of this process and sets its exit code. Used by `bin/cova.js`. */
@@ -402,9 +536,7 @@ export function runCli(argv: string[] = process.argv.slice(2)): Promise<void> {
     },
     (error: unknown) => {
       if (error instanceof CliError) {
-        if (error.exitCode !== 130) {
-          console.error(style.red(`✘ ${error.message}`));
-        }
+        console.error(error.exitCode === 130 ? dim('Cancelled.') : style.red(`✘ ${error.message}`));
         process.exitCode = error.exitCode;
       } else if (
         error instanceof Error &&

@@ -119,7 +119,7 @@ export function formatSummary(
     stage,
   }: { title?: string; reportHint?: boolean; maxFailures?: number; stage?: string } = {},
 ): string {
-  const envOption = stage ? ` --env ${stage}` : '';
+  const envOption = stage ? ` --stage ${stage}` : '';
   const total = summary.passed + summary.failed + summary.flaky + summary.skipped;
   const ok = summary.failed === 0;
   const counts = [
@@ -178,7 +178,7 @@ export function formatSummary(
       lines.push(
         style.dim(`Re-run failures: ${style.secondary(`cova run${envOption} --last-failed`)}`),
         style.dim(
-          `Step through a test: ${style.secondary('cova debug <spec>:<line>')}  ·  help: ${style.secondary('cova docs reports')}`,
+          `Step through a test: ${style.secondary(`cova debug <spec>:<line>${envOption}`)}  ·  ask AI why: ${style.secondary('cova ai heal')}  ·  help: ${style.secondary('cova docs reports')}`,
         ),
       );
     }

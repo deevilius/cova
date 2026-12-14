@@ -11,7 +11,7 @@ import { findPlaceholders } from '../src/commands/doctor';
 import { playwrightInvocation } from '../src/commands/run';
 import { workstationChecks } from '../src/commands/setup';
 import { main } from '../src/cli';
-import { CliError } from '../src/output';
+import { CliError, suggest } from '../src/output';
 import { identifier, secretPrefix } from '../src/project';
 
 let dir: string;
@@ -141,12 +141,56 @@ describe('cova run', () => {
 describe('main', () => {
   it('prints the version and help', async () => {
     expect(await main(['--version'])).toBe(0);
-    expect(await main([])).toBe(0);
-    expect(console.log).toHaveBeenCalledWith(expect.stringContaining('new spec'));
+    expect(await main(['--no-interactive'])).toBe(0);
+    expect(console.log).toHaveBeenCalledWith(expect.stringContaining('cova <command> --help'));
   });
 
-  it('rejects unknown commands', async () => {
+  it('prints the help of one command', async () => {
+    expect(await main(['run', '--help'])).toBe(0);
+    expect(console.log).toHaveBeenLastCalledWith(expect.stringContaining('--dry-run'));
+    expect(await main(['help', 'new'])).toBe(0);
+    expect(console.log).toHaveBeenLastCalledWith(expect.stringContaining('cova new stage'));
+  });
+
+  it('rejects unknown commands with a suggestion', async () => {
     await expect(main(['deploy'])).rejects.toThrow(/Unknown command "deploy"/);
+    await expect(main(['rnu'])).rejects.toThrow(/Did you mean "run"\?/);
+  });
+
+  it('names the replacement of removed commands and options', async () => {
+    await expect(main(['codegen'])).rejects.toThrow(/"cova codegen" is now "cova record"/);
+    await expect(main(['env'])).rejects.toThrow(/is now "cova list --stages"/);
+    await expect(main(['init', 'x'])).rejects.toThrow(/is now "cova new project <name>"/);
+    await expect(main(['new', 'env', 'x'])).rejects.toThrow(/is now "cova new stage"/);
+    await expect(main(['run', '--env', 'int'])).rejects.toThrow(/--env is now --stage/);
+    await expect(main(['run', '--env=int'])).rejects.toThrow(/--env is now --stage/);
+  });
+
+  it('rejects options the command does not have', async () => {
+    await expect(main(['list', '--yes'])).rejects.toThrow(/"cova list" has no option --yes/);
+    await expect(main(['run', '--stagee', 'int'])).rejects.toThrow(/Did you mean "--stage"\?/);
+    await expect(main(['list', '--', '--headed'])).rejects.toThrow(/passes nothing on after "--"/);
+  });
+});
+
+describe('suggest', () => {
+  it('finds the closest candidate, also for swapped letters', () => {
+    expect(suggest('tset', ['local', 'test', 'prod'])).toBe('test');
+    expect(suggest('stag', ['staging', 'prod'])).toBe('staging');
+    expect(suggest('xyz', ['staging', 'prod'])).toBeUndefined();
+  });
+});
+
+describe('cova new project', () => {
+  it('creates the project under projects/<name> of the workspace', async () => {
+    fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ workspaces: ['projects/*'] }));
+    const cwd = vi.spyOn(process, 'cwd').mockReturnValue(dir);
+    expect(
+      await main(['new', 'project', 'shop', '--base-url', 'https://shop.test/', '--no-interactive']),
+    ).toBe(0);
+    expect(read('projects/shop/package.json')).toContain('"name": "shop"');
+    await expect(main(['new', 'project', 'Shop', '--no-interactive'])).rejects.toThrow(/lowercase/);
+    cwd.mockRestore();
   });
 });
 

@@ -4,7 +4,7 @@ import { environments } from './environments';
 
 /**
  * Projects: <environment>-<browser> for web/hybrid specs, <environment>-api for API/DB specs.
- * Run with: npx cova run --env local [--browsers chromium,firefox] [--tag @smoke]
+ * Run with: npx cova run --stage local [--browsers chromium,firefox] [--tag @smoke]
  */
 export default defineCovaConfig({
   environments,

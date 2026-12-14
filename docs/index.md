@@ -35,5 +35,5 @@ features:
     details: Self-contained Serenity/JS HTML report with history and trends per project and stage – no Java required – plus Playwright traces and JUnit.
   - icon: ›_
     title: cova CLI + agents
-    details: Scaffold projects, run a systems check with doctor, run tests the same way on every shell – and hand over to the Copilot agents with cova plan, write, heal and review.
+    details: Scaffold projects, run a systems check with doctor, run tests the same way on every shell – and hand over to the Copilot agents with cova ai plan, write, heal and review.
 ---

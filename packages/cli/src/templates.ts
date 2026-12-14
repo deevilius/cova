@@ -78,7 +78,7 @@ import { environments } from './environments';
 
 /**
  * Projects: <environment>-<browser> for web/hybrid specs, <environment>-api for API/DB specs.
- * Run with: npx cova run --env local [--browsers chromium,firefox] [--tag @smoke]
+ * Run with: npx cova run --stage local [--browsers chromium,firefox] [--tag @smoke]
  */
 export default defineCovaConfig({
   environments,
@@ -90,7 +90,7 @@ export default defineCovaConfig({
 
     'environments/index.ts': `import local from './local';
 
-/** All environments of this project. The first one is the default. Add more with: npx cova new env <name> */
+/** All environments of this project. The first one is the default. Add more with: npx cova new stage <name> */
 export const environments = [local];
 `,
 
@@ -136,9 +136,9 @@ Automated tests based on COVA (Serenity/JS + Playwright Test).
 \`\`\`sh
 npm install
 npx playwright install chromium
-npx cova doctor          # check environments and secrets
-npx cova run             # run all tests against the default environment
-npx cova run --env local --tag @smoke
+npx cova doctor          # check stages and secrets
+npx cova run             # run all tests on the default stage
+npx cova run --stage local --tag @smoke
 npx cova report          # open the Serenity/JS report (one per stage, with history)
 npx cova docs            # documentation in your browser
 \`\`\`
