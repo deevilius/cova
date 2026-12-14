@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { CliError } from './output';
+import { CliError, didYouMean } from './output';
 import { CONFIG_FILE, findProjectRoot } from './project';
 
 export interface Workspace {
@@ -96,8 +96,9 @@ export function selectProjects(cwd: string, options: { dir?: string; project?: s
             (candidate) => candidate.name === name || candidate.packageName === name,
           );
           if (!project) {
+            const known = workspace.projects.map((candidate) => candidate.name);
             throw new CliError(
-              `Unknown project "${name}". Projects: ${workspace.projects.map((candidate) => candidate.name).join(', ')}`,
+              `Unknown project "${name}".${didYouMean(name, known)} Projects: ${known.join(', ')}, all`,
             );
           }
           return project;

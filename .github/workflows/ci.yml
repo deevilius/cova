@@ -83,8 +83,8 @@ jobs:
           # well-known password of the throwaway CI database (docker-compose.yml), not a secret
           LOCAL_DB_PASSWORD: cova
         run: |
-          npx cova doctor --env local
-          npx cova run --env local
+          npx cova doctor --stage local
+          npx cova run --stage local
       - name: Upload reports
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4

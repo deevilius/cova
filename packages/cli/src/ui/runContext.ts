@@ -55,7 +55,7 @@ export function runReadout({ environments, extraArgs = [], headed = false }: Run
   const databases = unique(environments.map(databaseLabel));
   return [
     readout([
-      ['env', stages.join(',') || '–'],
+      ['stage', stages.join(',') || '–'],
       ['db', databases.join(',') || '–'],
     ]),
     readout([

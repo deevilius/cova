@@ -80,8 +80,9 @@ describe('stage reports', () => {
       ),
     );
 
-    expect(box).toContain('cova report --env int');
-    expect(box).toContain('cova run --env int --last-failed');
+    expect(box).toContain('cova report --stage int');
+    expect(box).toContain('cova run --stage int --last-failed');
+    expect(box).toContain('cova ai heal');
     expect(box).toContain('cova docs reports');
   });
 });

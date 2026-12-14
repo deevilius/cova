@@ -78,7 +78,7 @@ describe('cova env', () => {
     expect(summarizeEnvironments('shop', [staging, prod], 'all')).toHaveLength(2);
     expect(() => summarizeEnvironments('shop', [staging, prod], 'qa')).toThrowError(CliError);
     expect(() => summarizeEnvironments('shop', [staging], 'qa')).toThrow(
-      /shop: Unknown environment\(s\): qa/,
+      /shop: Unknown stage "qa"\. Stages: staging, all/,
     );
   });
 
@@ -93,9 +93,9 @@ describe('cova env', () => {
       tags: () => [],
       specs: () => [],
     };
-    expect(await complete(['e'], context)).toEqual(['env']);
-    expect(await complete(['env', '--'], context)).toEqual(['--project', '--env', '--json']);
-    expect(await complete(['env', '--env', 'p'], context)).toEqual(['prod']);
+    expect(await complete(['list', '--st'], context)).toEqual(['--stages', '--stage']);
+    expect(await complete(['list', '--stage', 'p'], context)).toEqual(['prod']);
+    expect(await complete(['list', '-s', 'st'], context)).toEqual(['staging']);
   });
 });
 
@@ -131,7 +131,7 @@ export const environments = [
   });
 
   it('prints JSON and exits with 0', async () => {
-    expect(await main(['env', '--dir', dir, '--json', '--no-interactive'])).toBe(0);
+    expect(await main(['list', '--stages', '--dir', dir, '--json', '--no-interactive'])).toBe(0);
     const summaries = JSON.parse(output.join('\n')) as Array<{
       name: string;
       baseUrl: string;
@@ -144,6 +144,9 @@ export const environments = [
   });
 
   it('fails with a CliError for an unknown environment', async () => {
-    await expect(main(['env', '--dir', dir, '--env', 'nope', '--json'])).rejects.toThrowError(CliError);
+    await expect(main(['list', '--stages', '--dir', dir, '--stage', 'nope', '--json'])).rejects.toThrowError(
+      CliError,
+    );
+    await expect(main(['list', '--dir', dir, '-s', 'tset', '--json'])).rejects.toThrow(/Did you mean "test"/);
   });
 });

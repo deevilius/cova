@@ -10,12 +10,19 @@ export function loadPrompts(): Promise<Prompts> {
   return prompts;
 }
 
-/** Unwraps a prompt answer; Ctrl+C ends the CLI with exit code 130. */
+/** Ctrl+C / Esc in a prompt: the menu goes back to its start, a single command ends with exit code 130. */
+export class Cancelled extends CliError {
+  constructor() {
+    super('Cancelled.', 130);
+    this.name = 'Cancelled';
+  }
+}
+
+/** Unwraps a prompt answer; a cancelled prompt throws {@link Cancelled}. */
 export async function answer<T>(value: T): Promise<Exclude<T, symbol>> {
-  const { isCancel, cancel } = await loadPrompts();
+  const { isCancel } = await loadPrompts();
   if (isCancel(value)) {
-    cancel('Cancelled.');
-    throw new CliError('Cancelled.', 130);
+    throw new Cancelled();
   }
   return value as Exclude<T, symbol>;
 }

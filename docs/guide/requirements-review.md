@@ -1,11 +1,11 @@
 # Checking requirements in Confluence
 
-`cova check` reviews a requirement page in Confluence against the central
+`cova ai check` reviews a requirement page in Confluence against the central
 criteria catalog `requirements/catalog.md` in the repository root and drafts **one comment** with a status per criterion and numbered questions to the author. You read and edit
 the draft – only after your OK does COVA post it on the page.
 
 ```sh
-npx cova check https://confluence.example.com/pages/viewpage.action?pageId=123456
+npx cova ai check https://confluence.example.com/pages/viewpage.action?pageId=123456
 ```
 
 ## Set-up (once)
@@ -39,11 +39,11 @@ Never paste the token into a chat. Company CA not trusted? Set `NODE_EXTRA_CA_CE
 5. Posted comments start with _COVA Anforderungsprüfung_. On the next check of the same page COVA reads them and
    their replies and only asks what is still open or new.
 
-Ways to start it: `cova check <page>`, `cova agent analyst <page>`, or the menu (`cova` → AI agents →
+Ways to start it: `cova ai check <page>`, or the menu (`cova` → More … → Ask an AI agent →
 _Check a requirement in Confluence_). The page is a URL (`…?pageId=…`, `/display/SPACE/Title`,
 `/wiki/spaces/KEY/pages/…`) or the page id. Short links (`/x/…`) do not work.
 
-**Without Copilot CLI** (Copilot Chat in the IDE): `npx cova check <page> --print | clip` and paste the prompt into
+**Without Copilot CLI** (Copilot Chat in the IDE): `npx cova ai check <page> --print | clip` and paste the prompt into
 Copilot Chat. The chat writes the draft file; then post it yourself:
 
 ```sh

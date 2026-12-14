@@ -18,7 +18,7 @@ export interface AgentRequest {
 export interface AgentDefinition {
   /** Custom agent in `.github/agents/<id>.agent.md`. */
   id: string;
-  /** Short command, e.g. `cova heal`. */
+  /** Subcommand of `cova ai`, e.g. `heal`. */
   shortcut: string;
   title: string;
   hint: string;
@@ -27,7 +27,7 @@ export interface AgentDefinition {
   prompt: (request: AgentRequest, file: (input: string) => string) => string;
 }
 
-/** The COVA agents of `.github/agents/`, as `cova agent <name>` and the shortcuts `cova plan|write|heal|review`. */
+/** The COVA agents of `.github/agents/`, as `cova ai plan|write|heal|review|check`. */
 export const agents: Record<AgentName, AgentDefinition> = {
   planner: {
     id: 'cova-planner',
@@ -77,11 +77,11 @@ export const agents: Record<AgentName, AgentDefinition> = {
     title: 'Check a requirement in Confluence',
     hint: 'criteria catalog → review comment with questions',
     ask: 'Confluence page (URL or page id)',
-    // started through `cova check` (one run, no chat); this prompt is only the fallback for a chat
+    // started through `cova ai check` (one run, no chat); this prompt is only the fallback for a chat
     prompt: ({ input }) =>
       input
-        ? `Check the Confluence page ${input}: run "npx cova check ${input} --print" once and follow its instructions.`
-        : 'Ask me for the Confluence page (URL or id) first, then run "npx cova check <page> --print" once.',
+        ? `Check the Confluence page ${input}: run "npx cova ai check ${input} --print" once and follow its instructions.`
+        : 'Ask me for the Confluence page (URL or id) first, then run "npx cova ai check <page> --print" once.',
   },
 };
 
@@ -236,7 +236,7 @@ export interface RunAgentOptions {
 }
 
 /**
- * `cova agent <name>` – hands over to GitHub Copilot CLI with a COVA agent, started in the repository root so
+ * `cova ai <plan|write|heal|review>` – hands over to GitHub Copilot CLI with a COVA agent, started in the repository root so
  * Copilot finds the rulebook, skills and agents in `.github/`.
  */
 export async function runAgent(
@@ -253,7 +253,7 @@ export async function runAgent(
     );
   }
   if (print) {
-    // the prompt alone on stdout, so it can be piped: cova heal … --print | clip
+    // the prompt alone on stdout, so it can be piped: cova ai heal … --print | clip
     console.log(portablePrompt(agent, request, workspaceRoot));
     if (process.stdout.isTTY) {
       console.error(

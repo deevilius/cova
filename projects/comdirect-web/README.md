@@ -6,8 +6,8 @@ Automated tests for comdirect Webseite, based on COVA (Serenity/JS + Playwright 
 > (`*.placeholder.invalid`), so `cova doctor` fails until the real ones are filled in on the work PC.
 
 ```sh
-npx cova doctor --env int        # placeholders, secrets
-npx cova run --env int --tag @smoke
+npx cova doctor --stage int        # placeholders, secrets
+npx cova run --stage int --tag @smoke
 npx cova report
 ```
 

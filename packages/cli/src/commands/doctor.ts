@@ -1,13 +1,8 @@
-import {
-  type EnvironmentDefinition,
-  listPlaintextValues,
-  listSecrets,
-  selectEnvironments,
-} from '@comdirect-qa/cova-core';
+import { type EnvironmentDefinition, listPlaintextValues, listSecrets } from '@comdirect-qa/cova-core';
 
-import { bold, CliError, dim, fail, ok, warn } from '../output';
+import { bold, dim, fail, ok, warn } from '../output';
 import { box, heading, style, symbols, voice } from '../ui/theme';
-import { loadDotenvFiles, loadEnvironments } from '../project';
+import { loadDotenvFiles, loadEnvironments, selectStages } from '../project';
 import { gatherWorkstationFacts, printChecks, workstationChecks } from './setup';
 
 export interface DoctorResult {
@@ -57,12 +52,7 @@ export async function doctor(
     return { problems: problems + 1, warnings };
   }
 
-  let selected: EnvironmentDefinition[];
-  try {
-    selected = selectEnvironments(environments, selector ?? 'all');
-  } catch (error) {
-    throw new CliError(error instanceof Error ? error.message : String(error));
-  }
+  const selected = selectStages(environments, selector, { fallback: 'all' });
   loadDotenvFiles(
     root,
     selected.map((environment) => environment.name),

@@ -55,7 +55,7 @@ offers guided workflows: `/plan-tests`, `/write-test`, `/fix-test`, `/review-tes
 `playwright-cli`. See [AI assistant](docs/guide/ai-assistant.md).
 
 Requirements in Confluence can be checked against a criteria catalog before tests are planned:
-`cova check <page>` drafts one comment with questions and posts it after you confirm. See
+`cova ai check <page>` drafts one comment with questions and posts it after you confirm. See
 [Checking requirements](docs/guide/requirements-review.md).
 
 ## Moving to the work PC

@@ -3,13 +3,13 @@
 Every run produces three reports – **one set per stage** in `target/<stage>/`, so reports and history of `int` and
 `abn` never mix:
 
-| Report                  | Location                           | Open with                                    |
-| ----------------------- | ---------------------------------- | -------------------------------------------- |
-| Serenity/JS HTML report | `target/<stage>/serenity-report`   | `npx cova report [--env <stage>]`            |
-| Playwright HTML report  | `target/<stage>/playwright-report` | `npx cova report --env <stage> --playwright` |
-| JUnit XML               | `target/<stage>/junit/results.xml` | your CI system                               |
+| Report                  | Location                           | Open with                                      |
+| ----------------------- | ---------------------------------- | ---------------------------------------------- |
+| Serenity/JS HTML report | `target/<stage>/serenity-report`   | `npx cova report [--stage <stage>]`            |
+| Playwright HTML report  | `target/<stage>/playwright-report` | `npx cova report --stage <stage> --playwright` |
+| JUnit XML               | `target/<stage>/junit/results.xml` | your CI system                                 |
 
-`npx cova run --env int,abn` runs the stages one after another, each as its own run. Without `--env`,
+`npx cova run --stage int,abn` runs the stages one after another, each as its own run. Without `--stage`,
 `cova report` opens the most recent report (or asks, at a terminal, when there are several).
 
 ![What cova run does](./images/run-flow.svg)

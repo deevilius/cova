@@ -6,7 +6,7 @@ description: 'How to define COVA environments'
 # Environments
 
 One file per environment, `export default defineEnvironment({...})`; `environments/index.ts` exports the list, the
-first entry is the default. New environment: `npx cova new env <name> --base-url <url> -p <project>`.
+first entry is the default. New environment: `npx cova new stage <name> --base-url <url> -p <project>`.
 Reference: `projects/example/environments/*.ts`, guide: `docs/guide/environments.md`.
 
 - `baseUrl` (UI) and `apiUrl` (API) – paths in tests are relative to them.
@@ -18,4 +18,4 @@ Reference: `projects/example/environments/*.ts`, guide: `docs/guide/environments
 - Production environments: `production: true`, `onlyTags: ['@smoke']` or `['@prod-safe']`,
   `excludeTags: ['@destructive']`.
 - Optional: `timeouts`, `retries`, `features`, `variables`, `accessibility`, `databases`, `headers`.
-- After a change: `npx cova doctor -p <project> --env <name>`.
+- After a change: `npx cova doctor -p <project> --stage <name>`.

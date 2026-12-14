@@ -1,20 +1,19 @@
-import { type EnvironmentDefinition, selectEnvironments } from '@comdirect-qa/cova-core';
+import type { EnvironmentDefinition } from '@comdirect-qa/cova-core';
 
-import { CliError } from '../output';
-import { loadEnvironments } from '../project';
+import { loadEnvironments, selectStages } from '../project';
 import { heading, style, table } from '../ui/theme';
 import type { ProjectInfo } from '../workspace';
 import { findPlaceholders } from './doctor';
 
 /**
- * What `cova env` shows of an environment: addresses, role names and tag filters.
+ * What `cova list --stages` shows of an environment: addresses, role names and tag filters.
  * Deliberately no credentials, headers, databases or vars – nothing that may hold a secret.
  */
 export interface EnvironmentSummary {
   project: string;
   name: string;
   description?: string;
-  /** The first environment of the project, used when no `--env` is given. */
+  /** The first environment of the project, used when no `--stage` is given. */
   default: boolean;
   baseUrl: string;
   /** `apiUrl` if defined, otherwise `baseUrl` – the address API tests use. */
@@ -54,12 +53,7 @@ export function summarizeEnvironments(
   environments: EnvironmentDefinition[],
   selector?: string,
 ): EnvironmentSummary[] {
-  let selected: EnvironmentDefinition[];
-  try {
-    selected = selectEnvironments(environments, selector ?? 'all');
-  } catch (error) {
-    throw new CliError(`${project}: ${(error as Error).message}`);
-  }
+  const selected = selectStages(environments, selector, { fallback: 'all', project });
   return selected.map((environment) =>
     environmentSummary(project, environment, environment.name === environments[0]?.name),
   );
@@ -72,7 +66,7 @@ export async function projectEnvironments(
   return summarizeEnvironments(project.name, await loadEnvironments(project.root), selector);
 }
 
-/** `cova env` without `--json`: one table per project. */
+/** `cova list --stages` without `--json`: one table per project. */
 export function printEnvironments(summaries: EnvironmentSummary[]): void {
   const projects = [...new Set(summaries.map((summary) => summary.project))];
   for (const project of projects) {
@@ -80,7 +74,7 @@ export function printEnvironments(summaries: EnvironmentSummary[]): void {
     console.log(
       table(
         [
-          { header: 'env' },
+          { header: 'stage' },
           { header: 'base URL' },
           { header: 'API URL' },
           { header: 'roles' },
@@ -89,7 +83,7 @@ export function printEnvironments(summaries: EnvironmentSummary[]): void {
         summaries
           .filter((summary) => summary.project === project)
           .map((summary) => [
-            `${summary.placeholder ? style.yellow(summary.name) : style.green(summary.name)}${summary.default ? style.dim(' (default)') : ''}${summary.production ? style.red(' prod') : ''}`,
+            `${summary.placeholder ? style.yellow(summary.name) : style.green(summary.name)}${summary.default ? style.dim(' (default)') : ''}${summary.production ? style.red(' production') : ''}`,
             summary.baseUrl,
             summary.apiUrl === summary.baseUrl ? style.dim('= base URL') : summary.apiUrl,
             summary.roles.join(', ') || style.dim('–'),

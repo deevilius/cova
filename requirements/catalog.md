@@ -1,6 +1,6 @@
 # Kriterienkatalog für Anforderungen
 
-Zentraler Katalog, gegen den `cova check <confluence-seite>` eine Anforderung prüft. Testerinnen und Tester pflegen
+Zentraler Katalog, gegen den `cova ai check <confluence-seite>` eine Anforderung prüft. Testerinnen und Tester pflegen
 ihn hier per Pull Request. Jedes Kriterium hat eine ID (erscheint im Confluence-Kommentar), eine Prüffrage und
 Hinweise. Halte den Katalog knapp: er geht bei jeder Prüfung vollständig an die KI (kostet AI-Credits).
 

@@ -1,7 +1,7 @@
-import { type EnvironmentDefinition, selectEnvironments } from '@comdirect-qa/cova-core';
+import type { EnvironmentDefinition } from '@comdirect-qa/cova-core';
 
 import { CliError, dim, info } from '../output';
-import { loadDotenvFiles, loadEnvironments } from '../project';
+import { loadDotenvFiles, loadEnvironments, selectStages } from '../project';
 import { printRunBanner } from '../ui/runContext';
 import { playwrightInvocation, spawnPlaywright } from './run';
 
@@ -35,7 +35,7 @@ export function uiInvocation(options: Pick<DebugOptions, 'env' | 'browsers'>) {
   return playwrightInvocation({ env: options.env, browsers: options.browsers, extraArgs: ['--ui'] });
 }
 
-/** URL to record with `cova codegen`: `path` relative to the environment's base URL. */
+/** URL to record with `cova record`: `path` relative to the environment's base URL. */
 export function codegenUrl(environment: EnvironmentDefinition, path = ''): string {
   if (/^https?:/i.test(path)) {
     return path;
@@ -48,7 +48,7 @@ export async function debug(root: string, options: DebugOptions): Promise<number
   const { args, env } = debugInvocation(options);
   await printRunBanner([root], env.TEST_ENV, { headed: true });
   info(
-    `Debugging ${options.target ?? 'all tests'} in ${env.TEST_ENV ?? 'the default environment'} ${dim('(Playwright Inspector)')}`,
+    `Debugging ${options.target ?? 'all tests'} on stage ${env.TEST_ENV ?? '(default)'} ${dim('(Playwright Inspector)')}`,
   );
   return spawnPlaywright(root, args, env);
 }
@@ -59,15 +59,15 @@ export function ui(root: string, options: Pick<DebugOptions, 'env' | 'browsers'>
   return spawnPlaywright(root, args, env);
 }
 
-/** `cova codegen` – records interactions and selectors on a page of the environment. */
+/** `cova record` – records interactions and selectors on a page of the environment. */
 export async function codegen(
   root: string,
   options: { env?: string; path?: string; browser?: string },
 ): Promise<number> {
   const environments = await loadEnvironments(root);
-  const [environment] = selectEnvironments(environments, firstOf(options.env));
+  const [environment] = selectStages(environments, firstOf(options.env));
   if (!environment) {
-    throw new CliError('No environment found.');
+    throw new CliError('No stage found.');
   }
   loadDotenvFiles(root, [environment.name]);
   const url = codegenUrl(environment, options.path);

@@ -16,7 +16,7 @@ Rules for this repository:
   codegen output the user gave you). Never guess selectors, never invent pages or URLs.
 - **Run from the repository root** with `npx playwright-cli …`. Only there `.playwright/cli.config.json` is
   picked up: Chromium, **headed** (the tester sees the browser), output in `target/playwright-cli/` (git-ignored).
-- **Base URL from COVA, not from memory**: `npx cova env -p <project> --json` (see below).
+- **Base URL from COVA, not from memory**: `npx cova list --stages -p <project> --json` (see below).
 - **Refs (`e15`) are throw-away.** They change with every snapshot. Use them for commands in the session, never
   in code, test plans or page elements.
 - **No secrets.** Never type passwords, tokens or anything from `.env*` files into `playwright-cli` (`fill`,
@@ -31,8 +31,8 @@ Rules for this repository:
 ## 1. Get the base URL
 
 ```bash
-npx cova env -p saucedemo --json            # all environments of the project
-npx cova env -p saucedemo --env test --json # one environment
+npx cova list --stages -p saucedemo --json            # all environments of the project
+npx cova list --stages -p saucedemo --stage test --json # one environment
 ```
 
 ```json
@@ -153,7 +153,7 @@ On Windows, `&` in a URL ends the command in PowerShell – quote the URL and us
 ## 5. Reproducing a failing web test
 
 1. Run the test: `npx cova run -p <project> --no-interactive -- <path/to/file.spec.ts>`.
-2. Open the same page with `playwright-cli` (base URL from `cova env`), go to the failing step and `snapshot`.
+2. Open the same page with `playwright-cli` (base URL from `cova list --stages`), go to the failing step and `snapshot`.
 3. Compare the snapshot with the `PageElement`: changed name, role, test id, or a new element in the way?
 4. Fix the page element (or report an application bug – never weaken the assertion), re-run the test,
    `npx playwright-cli close`.
