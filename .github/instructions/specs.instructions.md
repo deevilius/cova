@@ -31,8 +31,11 @@ Reference specs: `projects/example/spec/web/todos.spec.ts`, `spec/api/bookings.s
 
 - File: `spec/<web|api|hybrid|db>/<kebab-name>.spec.ts`. `web` and `hybrid` run in browsers, `api` and `db`
   without a browser. New files: `npx cova new spec <web|api|hybrid|db|a11y> <name> -p <project>`.
-- Imports: test functions from `@comdirect-qa/cova-core`, assertions from `@serenity-js/assertions`, project
-  building blocks from `../../src/screenplay/<capability>` (the barrel, not single files).
+- Imports: test functions from `@comdirect-qa/cova-core` – in comdirect projects with personas from
+  `../../src/test` –, assertions from `@serenity-js/assertions`, project building blocks from
+  `../../src/screenplay/<capability>` (the barrel, not single files).
+- comdirect: a test that needs a customer uses a persona, `actorCalled('Paul')`, not the default `actor`. Database
+  steps: `actorCalled(Testdaten)`.
 - One `describe` per feature, titled with the feature name. `it` titles describe behaviour from the user's view.
 - Tags on every `it` (`{ tag: ['@smoke'] }`, comdirect: `{ tag: [Tags.smoke] }`). Data-changing tests also get
   `@destructive`. Only read-only tests with dedicated test customers get `@prod-safe`.

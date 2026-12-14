@@ -1,7 +1,7 @@
 {
   "name": "@comdirect-qa/cova-comdirect",
   "version": "0.4.0",
-  "description": "comdirect conventions for COVA: environment stages, test customer roles, tags, banking test data and shared Screenplay tasks",
+  "description": "comdirect conventions for COVA: environment stages, test customers and personas, tags, banking test data and shared Screenplay tasks",
   "keywords": [
     "testing",
     "serenity-js",
@@ -36,7 +36,11 @@
     "@serenity-js/web": "^3.49.1"
   },
   "devDependencies": {
+    "@playwright/test": "~1.65.2",
     "@types/node": "^24.0.0",
     "vitest": "^5.1.2"
+  },
+  "peerDependencies": {
+    "@playwright/test": "~1.65.1"
   }
 }

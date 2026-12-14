@@ -1,4 +1,4 @@
-import { type Answerable, d, Interaction, Task } from '@serenity-js/core';
+import { type Answerable, d, Interaction, Task, type UsesAbilities } from '@serenity-js/core';
 import { CallAnApi } from '@serenity-js/rest';
 
 import { UseEnvironment } from '../abilities/UseEnvironment';
@@ -27,10 +27,17 @@ export class Authenticate {
   static withBasicAuthAs(role: string): Interaction {
     return Interaction.where(`#actor authenticates with basic auth as ${role}`, async (actor) => {
       const { username, password } = UseEnvironment.as(actor).credentials(role);
-      const encoded = Buffer.from(`${username}:${password}`).toString('base64');
-      CallAnApi.as(actor).modifyConfig((config) => {
-        config.headers.common = { ...config.headers.common, Authorization: `Basic ${encoded}` };
-      });
+      useBasicAuth(actor, username, password);
+    });
+  }
+
+  /** HTTP Basic auth with credentials the actor brings along, e.g. `{ username: Customer.username(), … }`. */
+  static withBasicAuth(credentials: {
+    username: Answerable<string>;
+    password: Answerable<string>;
+  }): Interaction {
+    return Interaction.where('#actor authenticates with basic auth', async (actor) => {
+      useBasicAuth(actor, await actor.answer(credentials.username), await actor.answer(credentials.password));
     });
   }
 
@@ -61,4 +68,11 @@ export class Authenticate {
       }),
     );
   }
+}
+
+function useBasicAuth(actor: UsesAbilities, username: string, password: string): void {
+  const encoded = Buffer.from(`${username}:${password}`).toString('base64');
+  CallAnApi.as(actor).modifyConfig((config) => {
+    config.headers.common = { ...config.headers.common, Authorization: `Basic ${encoded}` };
+  });
 }
