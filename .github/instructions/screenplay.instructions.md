@@ -67,7 +67,11 @@ export const LogInAs = (role: string) =>
 - A task that navigates (click on a link, submit a form) ends with `Wait.until(<element of the target page>, isVisible())`.
   Lists (`Text.ofAll`, `PageElements`) do **not** wait: read too early they are simply empty `[]`.
   Example: `OpenCart` in `projects/saucedemo/src/screenplay/inventory/tasks.ts`.
-- Credentials only through `LogIn.as(role)` or `Environment.username/password(role)`.
+- Credentials only through `LogIn.as(role)` or `Environment.username/password(role)`. comdirect projects: customers
+  are personas (`src/screenplay/personas.ts`, `definePersonas`), and login tasks use the actor's own customer –
+  `LogIn.with({ username: Customer.username(), password: Customer.password() })`. Never hard-code customer numbers.
+- Database steps only by the special actor `actorCalled(Testdaten)`; a persona (customer) never uses the database.
+  Refer to a persona's customer with `Customer.of('Paul').number()`.
 - Cleanup of created data via `ManageCleanup.as(actor).register(...)`.
 - Every exported element object, task and question gets a one-line TSDoc comment.
 - Only use `page` (Playwright) inside an `Interaction.where(...)` when no Serenity/JS building block exists, and say why.

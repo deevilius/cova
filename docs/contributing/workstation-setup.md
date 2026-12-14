@@ -61,7 +61,10 @@ Search for `placeholder.invalid` and `TODO(work PC)`:
 
 - `projects/*/environments/*.ts` – the real addresses of the stages (`cova doctor` fails until done),
 - `CookieConsent.selector` in `packages/comdirect`, `LoginPage` of Protrader and the other selectors,
-- the health endpoint of the API in `projects/comdirect-api/spec/api/health.spec.ts`.
+- the health endpoint of the API in `projects/comdirect-api/spec/api/health.spec.ts`,
+- the test data procedures in `comdirectCustomerProcedures` (`packages/comdirect/src/customers/procedures.ts`):
+  names, parameters and result columns for searching, creating and – if available – reserving customers; then add
+  the database `testdata` to the environments of the test stages (never to `prod`).
 
 Create `.env.<stage>` files with the credentials of **test** customers (see `.env.example` of each project); they are
 git-ignored.
