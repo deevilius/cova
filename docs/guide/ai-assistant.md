@@ -20,7 +20,7 @@ with lint, typecheck and a test run.
 | `.github/copilot-instructions.md`        | the rulebook (MUST / SHOULD / WON'T), always loaded                                |
 | `.github/instructions/*.instructions.md` | rules for specs, Screenplay, environments, API, DB, framework (by path)            |
 | `.github/skills/<name>/SKILL.md`         | agent skills: the workflows (`/plan-tests`, `/write-test`, …) and `playwright-cli` |
-| `.github/agents/cova-*.agent.md`         | custom agents (planner, generator, healer, reviewer) with restricted tools         |
+| `.github/agents/cova-*.agent.md`         | custom agents (planner, generator, healer, reviewer, …) with restricted tools      |
 | `AGENTS.md`                              | pointer for other AI tools                                                         |
 | ESLint rules (`npm run lint`)            | enforces the hard rules – also for code the AI wrote                               |
 
@@ -60,6 +60,7 @@ user story ──/plan-tests──► test plan (specs-plan/*.md) ──/write-t
 | Step    | Skill / agent                           | You give                                   | You get                                                  |
 | ------- | --------------------------------------- | ------------------------------------------ | -------------------------------------------------------- |
 | Check   | `/review-requirements` · `cova-analyst` | a Confluence page (URL or id)              | one review comment with questions, posted after your OK  |
+| Explore | `/explore-app` · `cova-explorer`        | project + area, page or charter            | `projects/<p>/specs-plan/explore-<area>-<date>.md`       |
 | Plan    | `/plan-tests` · `cova-planner`          | project + user story / acceptance criteria | `projects/<p>/specs-plan/<feature>.md` to review         |
 | Write   | `/write-test` · `cova-generator`        | the plan file or a short description       | page elements, tasks, specs – lint, typecheck, run green |
 | Fix     | `/fix-test` · `cova-healer`             | failing spec or error output               | cause (test / app bug / environment / flaky) and a fix   |
@@ -74,7 +75,7 @@ when its confidence is below 5. Read the proposal – this is where you catch mi
 
 ## From the terminal: `cova ai`
 
-The same four agents also work without an IDE, in **GitHub Copilot CLI**. `cova` starts Copilot in the repository
+The same agents also work without an IDE, in **GitHub Copilot CLI**. `cova` starts Copilot in the repository
 root, picks the agent and sends the first prompt – with the project and the paths filled in – then hands the terminal
 over to you:
 
@@ -85,6 +86,7 @@ over to you:
 | `cova ai heal [<spec>[:line]]`          | `cova-healer`    | the failing spec, or the failures of the last run                         |
 | `cova ai review [<base branch>]`        | `cova-reviewer`  | the changes against `main` (or the branch you give)                       |
 | `cova ai check <confluence page>`       | `cova-analyst`   | one run without chat – see [Checking requirements](./requirements-review) |
+| `cova ai explore [<area \| charter>]`   | `cova-explorer`  | the area to explore, or asks you for it                                   |
 
 ```sh
 npx cova ai heal spec/web/cart.spec.ts:12 -p saucedemo

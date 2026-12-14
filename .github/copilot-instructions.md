@@ -91,5 +91,5 @@ For anything bigger than a one-line fix:
 4. **Verify** (MUST 10) and report what passed, what failed and what you did not check.
 
 Specialised workflows are agent skills in `.github/skills/` (`/plan-tests`, `/write-test`, `/fix-test`,
-`/review-tests`, `/review-requirements`, `/new-environment`, `/explain-test`, `playwright-cli`). Load the matching skill when a request fits
+`/review-tests`, `/review-requirements`, `/explore-app`, `/new-environment`, `/explain-test`, `playwright-cli`). Load the matching skill when a request fits
 it, even if the user did not type the slash command. Custom agents with restricted tools are in `.github/agents/`.

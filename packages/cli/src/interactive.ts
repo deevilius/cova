@@ -109,7 +109,11 @@ export async function interactiveMenu(selection: ProjectSelection, version: stri
                 { value: 'list', label: 'Show projects & tests' },
                 { value: 'doctor', label: 'Check setup', hint: 'machine, stages, secrets' },
                 { value: 'new', label: 'Create …', hint: 'project, stage or spec' },
-                { value: 'agent', label: 'Ask an AI agent', hint: 'plan, write, heal, review, check' },
+                {
+                  value: 'agent',
+                  label: 'Ask an AI agent',
+                  hint: 'plan, write, heal, review, check, explore',
+                },
                 { value: 'docs', label: 'Read the docs', hint: 'offline in your browser' },
                 { value: 'exit', label: style.dim('← Back') },
               ],

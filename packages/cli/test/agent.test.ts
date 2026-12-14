@@ -49,6 +49,8 @@ describe('agentByName', () => {
     expect(agentByName('Reviewer')).toBe('reviewer');
     expect(agentByName('check')).toBe('analyst');
     expect(agentByName('cova-analyst')).toBe('analyst');
+    expect(agentByName('explore')).toBe('explorer');
+    expect(agentByName('cova-explorer')).toBe('explorer');
     expect(agentByName('hacker')).toBeUndefined();
     expect(agentByName(undefined)).toBeUndefined();
   });
@@ -73,6 +75,12 @@ describe('agentPrompt', () => {
     expect(agentPrompt('planner', { project, input: '  ' }, dir, dir)).toMatch(/Ask me for the user story/);
     expect(agentPrompt('planner', { project, input: 'As a customer …' }, dir, dir)).toContain(
       'As a customer …',
+    );
+    expect(agentPrompt('explorer', { project }, dir, dir)).toBe(
+      'Explore the application of project shop. Ask me for the area, page or charter first.',
+    );
+    expect(agentPrompt('explorer', { project, input: 'cart: boundaries' }, dir, dir)).toBe(
+      'Explore the application of project shop. Focus / charter:\n\ncart: boundaries',
     );
     expect(agentPrompt('reviewer', {}, dir, dir)).toBe('Review the test changes against main.');
     expect(agentPrompt('reviewer', { input: 'develop' }, dir, dir)).toBe(
@@ -157,7 +165,7 @@ describe('findCopilot', () => {
 
 describe('cova agent commands', () => {
   it('are in the help', () => {
-    expect(HELP).toMatch(/ai .*plan, write, heal, review, check/);
+    expect(HELP).toMatch(/ai .*plan, write, heal, review, check, explore/);
   });
 
   it('reject unknown agents', async () => {
@@ -175,6 +183,7 @@ describe('cova agent commands', () => {
     };
     expect(await complete(['a'], context)).toEqual(['ai']);
     expect(await complete(['ai', 'h'], context)).toEqual(['heal']);
+    expect(await complete(['ai', 'e'], context)).toEqual(['explore']);
     expect(await complete(['ai', 'heal', ''], context)).toEqual(['spec/web/cart.spec.ts']);
   });
 

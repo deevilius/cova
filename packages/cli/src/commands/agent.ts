@@ -6,7 +6,7 @@ import { CliError } from '../output';
 import { style, symbols } from '../ui/theme';
 import { findWorkspace, type ProjectInfo } from '../workspace';
 
-export type AgentName = 'planner' | 'generator' | 'healer' | 'reviewer' | 'analyst';
+export type AgentName = 'planner' | 'generator' | 'healer' | 'reviewer' | 'analyst' | 'explorer';
 
 export interface AgentRequest {
   /** The project the agent works on (the reviewer works on the whole diff). */
@@ -27,7 +27,7 @@ export interface AgentDefinition {
   prompt: (request: AgentRequest, file: (input: string) => string) => string;
 }
 
-/** The COVA agents of `.github/agents/`, as `cova ai plan|write|heal|review|check`. */
+/** The COVA agents of `.github/agents/`, as `cova ai plan|write|heal|review|check|explore`. */
 export const agents: Record<AgentName, AgentDefinition> = {
   planner: {
     id: 'cova-planner',
@@ -82,6 +82,16 @@ export const agents: Record<AgentName, AgentDefinition> = {
       input
         ? `Check the Confluence page ${input}: run "npx cova ai check ${input} --print" once and follow its instructions.`
         : 'Ask me for the Confluence page (URL or id) first, then run "npx cova ai check <page> --print" once.',
+  },
+  explorer: {
+    id: 'cova-explorer',
+    shortcut: 'explore',
+    title: 'Explore the app',
+    hint: 'find and reproduce bugs → report in specs-plan/',
+    ask: 'Area, page or charter to explore (optional – the agent asks otherwise)',
+    prompt: ({ project, input }) =>
+      `Explore the application of project ${projectName(project)}. ` +
+      (input ? `Focus / charter:\n\n${input}` : 'Ask me for the area, page or charter first.'),
   },
 };
 
@@ -236,7 +246,7 @@ export interface RunAgentOptions {
 }
 
 /**
- * `cova ai <plan|write|heal|review>` – hands over to GitHub Copilot CLI with a COVA agent, started in the repository root so
+ * `cova ai <plan|write|heal|review|explore>` – hands over to GitHub Copilot CLI with a COVA agent, started in the repository root so
  * Copilot finds the rulebook, skills and agents in `.github/`.
  */
 export async function runAgent(
