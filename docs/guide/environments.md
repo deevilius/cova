@@ -67,6 +67,10 @@ reason.
 database of the environment is read-only, whatever its own `readOnly` setting. For comdirect projects,
 `comdirectEnvironment({ stage: 'prod', ... })` sets all of this – see [comdirect](./comdirect).
 
+An environment named like production – `prod`, `production`, `prd`, `live`, also with a suffix such as `prod-eu` – must
+set `production: true`, otherwise it fails validation. So a second production environment can't slip in without the
+guard rails.
+
 ## Validation
 
 `defineEnvironment` validates the definition with a [Zod](https://zod.dev) schema when the configuration is loaded.

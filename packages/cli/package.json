@@ -1,6 +1,6 @@
 {
   "name": "@comdirect-qa/cova-cli",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Command line interface for COVA: scaffold projects, environments and specs, check set-up, run tests",
   "keywords": [
     "testing",
@@ -33,7 +33,7 @@
   },
   "dependencies": {
     "@clack/prompts": "^1.9.0",
-    "@comdirect-qa/cova-core": "^0.3.0",
+    "@comdirect-qa/cova-core": "^0.4.0",
     "dotenv": "^18.0.10",
     "jiti": "^2.7.0",
     "picocolors": "^1.1.1"

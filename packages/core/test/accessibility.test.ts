@@ -40,7 +40,7 @@ describe('accessibility options', () => {
 
   it('is configurable per environment', () => {
     const env = defineEnvironment({
-      name: 'prod',
+      name: 'staging',
       baseUrl: 'https://example.com',
       accessibility: { standard: 'wcag22aa', disableRules: ['color-contrast'] },
     });

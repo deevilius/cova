@@ -1,3 +1,4 @@
+import noDefineEnvironment from '../rules/no-define-environment.mjs';
 import noHardcodedCredentials from '../rules/no-hardcoded-credentials.mjs';
 import noOnly from '../rules/no-only.mjs';
 import noPageInSpec from '../rules/no-page-in-spec.mjs';
@@ -191,5 +192,44 @@ ruleTester.run('no-only', noOnly, {
     { code: "describe.only('a', () => {});", errors: [{ messageId: 'noOnly' }] },
     { code: "describe.serial.only('a', () => {});", errors: [{ messageId: 'noOnly' }] },
     { code: "test.only('a', async () => {});", errors: [{ messageId: 'noOnly' }] },
+  ],
+});
+
+const COMDIRECT_ENV = 'projects/comdirect-web/environments/production.ts';
+const PROTRADER_ENV = 'projects/protrader/environments/live.ts';
+
+ruleTester.run('no-define-environment', noDefineEnvironment, {
+  valid: [
+    {
+      code: "import { comdirectEnvironment } from '@comdirect-qa/cova-comdirect';",
+      filename: COMDIRECT_ENV,
+    },
+    { code: "import { secret } from '@comdirect-qa/cova-core';", filename: COMDIRECT_ENV },
+    // projects without @comdirect-qa/cova-comdirect keep using defineEnvironment
+    {
+      code: "import { defineEnvironment } from '@comdirect-qa/cova-core';",
+      filename: 'projects/example/environments/prod.ts',
+    },
+    {
+      code: "import { defineEnvironment } from '@comdirect-qa/cova-core';",
+      filename: 'projects/saucedemo/environments/test.ts',
+    },
+  ],
+  invalid: [
+    {
+      code: "import { defineEnvironment, secret } from '@comdirect-qa/cova-core';",
+      filename: COMDIRECT_ENV,
+      errors: [{ messageId: 'noDefineEnvironment' }],
+    },
+    {
+      code: "import { defineEnvironment as env } from '@comdirect-qa/cova-core';",
+      filename: PROTRADER_ENV,
+      errors: [{ messageId: 'noDefineEnvironment' }],
+    },
+    {
+      code: "import * as core from '@comdirect-qa/cova-core'; export default core.defineEnvironment({});",
+      filename: 'projects\\comdirect-api\\environments\\x.ts',
+      errors: [{ messageId: 'noDefineEnvironment' }],
+    },
   ],
 });

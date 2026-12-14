@@ -32,6 +32,8 @@ const prod = defineEnvironment({
   name: 'prod',
   baseUrl: 'https://example.com',
   excludeTags: ['@destructive'],
+  production: true,
+  onlyTags: ['@prod-safe'],
 });
 
 describe('defineEnvironment', () => {
@@ -143,6 +145,7 @@ describe('tagRestriction', () => {
   const prodEnv = defineEnvironment({
     name: 'prod',
     baseUrl: 'https://example.com',
+    production: true,
     onlyTags: ['@prod-safe'],
     excludeTags: ['@destructive'],
   });
@@ -225,6 +228,21 @@ describe('production environments', () => {
     });
     expect(environment.databases.main?.readOnly).toBe(true);
     expect(environment.databases.reporting?.readOnly).toBe(true);
+  });
+
+  it.each(['prod', 'production', 'prd', 'live', 'prod-eu'])(
+    'are required for environments named like production (%s)',
+    (name) => {
+      expect(() => defineEnvironment({ name, baseUrl: 'https://example.com' })).toThrowError(
+        /looks like a production environment[\s\S]*production: true/,
+      );
+    },
+  );
+
+  it('do not mistake similar names for production', () => {
+    for (const name of ['product-search', 'preprod', 'livestream', 'staging']) {
+      expect(defineEnvironment({ name, baseUrl: 'https://example.com' }).production).toBe(false);
+    }
   });
 
   it('leave other environments alone', () => {
