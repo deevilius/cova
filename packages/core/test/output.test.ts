@@ -2,8 +2,10 @@ import path from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { defineEnvironment, stageFolder, stageOutput } from '../src/config';
+import { defineEnvironment, plaintext, secret, stageFolder, stageOutput } from '../src/config';
 import { DEFAULT_MAX_HISTORY, defineCovaConfig } from '../src/playwright/defineCovaConfig';
+import { createRedactor, REDACTED } from '../src/reporting/redact';
+import { resolveRedaction } from '../src/reporting/RedactingHtmlReporter';
 
 const environments = [
   defineEnvironment({ name: 'int', baseUrl: 'https://int.example.com' }),
@@ -60,5 +62,51 @@ describe('defineCovaConfig reports', () => {
     expect(
       reporters(defineCovaConfig({ environments, rootDir: '/project', report: { maxHistory: 5 } })),
     ).toMatch(/target\/int\+abn\/serenity-report.*"maxHistory":5/);
+  });
+});
+
+describe('defineCovaConfig – secrets', () => {
+  const VARIABLE = 'COVA_TEST_CUSTOMER_PASSWORD';
+  afterEach(() => {
+    delete process.env[VARIABLE];
+  });
+
+  it('never puts secret values into the reporter options, which Playwright writes to results.json', () => {
+    process.env[VARIABLE] = 'Geheim-pw-4711';
+    const config = defineCovaConfig({
+      environments: [
+        defineEnvironment({
+          name: 'int',
+          baseUrl: 'https://int.example.com',
+          credentials: {
+            customer: { username: 'kim', password: secret(VARIABLE) },
+            demo: {
+              username: 'demo',
+              password: plaintext('public-demo', { reason: 'documented demo login' }),
+            },
+          },
+        }),
+      ],
+      rootDir: '/project',
+    });
+    const json = JSON.stringify(config);
+
+    expect(json).not.toContain('Geheim-pw-4711');
+    expect(json).toContain(`"variables":["${VARIABLE}"]`);
+    expect(json).toContain('"values":["public-demo"]');
+  });
+
+  it('lets the reporter look up the secret values itself', () => {
+    expect(
+      resolveRedaction(
+        { keys: ['kontonummer'], variables: [VARIABLE, 'UNSET_VARIABLE'], values: ['public-demo'] },
+        { [VARIABLE]: 'Geheim-pw-4711' },
+      ),
+    ).toEqual({ keys: ['kontonummer'], values: ['public-demo', 'Geheim-pw-4711'] });
+
+    const redact = createRedactor(
+      resolveRedaction({ variables: [VARIABLE] }, { [VARIABLE]: 'Geheim-pw-4711' }),
+    );
+    expect(redact('login with Geheim-pw-4711')).toBe(`login with ${REDACTED}`);
   });
 });
