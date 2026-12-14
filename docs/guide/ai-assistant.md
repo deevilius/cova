@@ -57,13 +57,14 @@ user story ──/plan-tests──► test plan (specs-plan/*.md) ──/write-t
                      /review-tests ◄──── green ◄── lint, typecheck, run ──► red ──/fix-test──┘
 ```
 
-| Step    | Skill / agent                       | You give                                   | You get                                                  |
-| ------- | ----------------------------------- | ------------------------------------------ | -------------------------------------------------------- |
-| Plan    | `/plan-tests` · `cova-planner`      | project + user story / acceptance criteria | `projects/<p>/specs-plan/<feature>.md` to review         |
-| Write   | `/write-test` · `cova-generator`    | the plan file or a short description       | page elements, tasks, specs – lint, typecheck, run green |
-| Fix     | `/fix-test` · `cova-healer`         | failing spec or error output               | cause (test / app bug / environment / flaky) and a fix   |
-| Review  | `/review-tests` · `cova-reviewer`   | nothing (diff against `main`) or files     | report: must fix / should fix / nice to have             |
-| Helpers | `/new-environment`, `/explain-test` | environment data / a file                  | a new environment / an explanation in plain words        |
+| Step    | Skill / agent                           | You give                                   | You get                                                  |
+| ------- | --------------------------------------- | ------------------------------------------ | -------------------------------------------------------- |
+| Check   | `/review-requirements` · `cova-analyst` | a Confluence page (URL or id)              | one review comment with questions, posted after your OK  |
+| Plan    | `/plan-tests` · `cova-planner`          | project + user story / acceptance criteria | `projects/<p>/specs-plan/<feature>.md` to review         |
+| Write   | `/write-test` · `cova-generator`        | the plan file or a short description       | page elements, tasks, specs – lint, typecheck, run green |
+| Fix     | `/fix-test` · `cova-healer`             | failing spec or error output               | cause (test / app bug / environment / flaky) and a fix   |
+| Review  | `/review-tests` · `cova-reviewer`       | nothing (diff against `main`) or files     | report: must fix / should fix / nice to have             |
+| Helpers | `/new-environment`, `/explain-test`     | environment data / a file                  | a new environment / an explanation in plain words        |
 
 The assistant always **proposes first** (files, tests, selectors, `Confidence: 1–10`, open questions) and asks
 when its confidence is below 5. Read the proposal – this is where you catch misunderstandings cheaply.
@@ -77,13 +78,14 @@ The same four agents also work without an IDE, in **GitHub Copilot CLI**. `cova`
 root, picks the agent and sends the first prompt – with the project and the paths filled in – then hands the terminal
 over to you:
 
-| Command                              | Agent            | Starts with                                           |
-| ------------------------------------ | ---------------- | ----------------------------------------------------- |
-| `cova plan [<user story>]`           | `cova-planner`   | the user story, or asks you for it                    |
-| `cova write [<plan \| description>]` | `cova-generator` | the plan file (`specs-plan/*.md`) or your description |
-| `cova heal [<spec>[:line]]`          | `cova-healer`    | the failing spec, or the failures of the last run     |
-| `cova review [<base branch>]`        | `cova-reviewer`  | the changes against `main` (or the branch you give)   |
-| `cova agent <name> [<text>]`         | any of them      | the same, by agent name (`planner`, `generator`, …)   |
+| Command                              | Agent            | Starts with                                                               |
+| ------------------------------------ | ---------------- | ------------------------------------------------------------------------- |
+| `cova plan [<user story>]`           | `cova-planner`   | the user story, or asks you for it                                        |
+| `cova write [<plan \| description>]` | `cova-generator` | the plan file (`specs-plan/*.md`) or your description                     |
+| `cova heal [<spec>[:line]]`          | `cova-healer`    | the failing spec, or the failures of the last run                         |
+| `cova review [<base branch>]`        | `cova-reviewer`  | the changes against `main` (or the branch you give)                       |
+| `cova check <confluence page>`       | `cova-analyst`   | one run without chat – see [Checking requirements](./requirements-review) |
+| `cova agent <name> [<text>]`         | any of them      | the same, by agent name (`planner`, `generator`, …)                       |
 
 ```sh
 npx cova heal spec/web/cart.spec.ts:12 -p saucedemo

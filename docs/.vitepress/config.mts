@@ -33,6 +33,7 @@ const guide: DefaultTheme.SidebarItem[] = [
       { text: 'Environments', link: '/guide/environments' },
       { text: 'Writing tests', link: '/guide/writing-tests' },
       { text: 'AI assistant (Copilot)', link: '/guide/ai-assistant' },
+      { text: 'Checking requirements', link: '/guide/requirements-review' },
     ],
   },
   {

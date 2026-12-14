@@ -2,6 +2,7 @@ import path from 'node:path';
 
 import { type EnvironmentDefinition } from '@comdirect-qa/cova-core';
 
+import { runCheck } from './commands/check';
 import { type AgentName, agentNames, agents, findCopilot, listPlans, runAgent } from './commands/agent';
 import { codegen, debug, ui } from './commands/debug';
 import { doctor } from './commands/doctor';
@@ -140,6 +141,10 @@ export const actions: Record<Exclude<Action, 'exit'>, (selection: ProjectSelecti
         })),
       }),
     );
+    if (agent === 'analyst') {
+      const page = await answer(await p.text({ message: agents.analyst.ask!, placeholder: 'https://…' }));
+      return runCheck(page, { interactive: true, print: findCopilot() === undefined });
+    }
     const [project] =
       agent === 'reviewer' && selection.projects.length !== 1
         ? [undefined]

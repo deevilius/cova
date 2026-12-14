@@ -54,6 +54,10 @@ GitHub Copilot (VS Code and IntelliJ) follows the COVA rulebook in [`.github/`](
 offers guided workflows: `/plan-tests`, `/write-test`, `/fix-test`, `/review-tests`. No MCP – pages are explored with
 `playwright-cli`. See [AI assistant](docs/guide/ai-assistant.md).
 
+Requirements in Confluence can be checked against a criteria catalog before tests are planned:
+`cova check <page>` drafts one comment with questions and posts it after you confirm. See
+[Checking requirements](docs/guide/requirements-review.md).
+
 ## Moving to the work PC
 
 `npm run export-bundle` writes the whole repository into one Git bundle file. Importing it, pushing to Bitbucket,
