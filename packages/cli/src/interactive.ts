@@ -12,7 +12,7 @@ import { printOverview, projectOverview, type ProjectOverview, tagCounts } from 
 import { newEnvironment } from './commands/newEnvironment.js';
 import { newSpec } from './commands/newSpec.js';
 import { docs, docTopics } from './commands/docs.js';
-import { report } from './commands/report.js';
+import { report, showTrace } from './commands/report.js';
 import type { RunOptions, StageReport } from './commands/run.js';
 import { CliError } from './output.js';
 import { loadEnvironments, selectStages } from './project.js';
@@ -92,7 +92,7 @@ export async function interactiveMenu(selection: ProjectSelection, version: stri
                 hint: 'browse, filter by title or tag, run a selection',
               },
               { value: 'debug', label: 'Debug a test', hint: 'headed browser + Playwright Inspector' },
-              { value: 'report', label: 'Open a report', hint: 'of the last run' },
+              { value: 'report', label: 'Results & reports', hint: 'last runs, failures, traces, reports' },
               ...(session.project || session.stage
                 ? [{ value: 'switch' as const, label: 'Switch project / stage' }]
                 : []),
@@ -239,23 +239,7 @@ export const actions: Record<
     return codegen(project!.root, { env: stage, path: page });
   },
 
-  async report(selection) {
-    const p = await loadPrompts();
-    const [project] = await chooseProjects(selection, {
-      multiple: false,
-      message: 'Report of which project?',
-    });
-    const kind = await answer(
-      await p.select({
-        message: 'Which report?',
-        options: [
-          { value: 'serenity', label: 'Serenity/JS', hint: 'living documentation, history, trends' },
-          { value: 'playwright', label: 'Playwright', hint: 'traces, screenshots, videos' },
-        ],
-      }),
-    );
-    return report(project!.root, { playwright: kind === 'playwright', chooseStage: chooseStageReport });
-  },
+  report: (selection) => resultsWizard(selection),
 
   async agent(selection) {
     const p = await loadPrompts();
@@ -546,6 +530,42 @@ async function runWizard(selection: ProjectSelection): Promise<number> {
       continue;
     }
     return startRun(projects, options, projects);
+  }
+}
+
+/**
+ * Results of the last runs of the projects (all of the workspace when none is chosen): failed and flaky tests with
+ * their error, and from there re-run the failures, open a trace, debug a test or open a report.
+ */
+export async function resultsWizard(selection: ProjectSelection): Promise<number> {
+  const p = await loadPrompts();
+  const projects = selection.projects.length > 0 ? selection.projects : selection.candidates;
+  const { collectRuns, showResults } = await import('./tui/results/index.js');
+  const runs = collectRuns(projects);
+  if (runs.length === 0) {
+    p.log.warn(`No results yet – run tests first (${style.secondary('cova run')}).`);
+    return 0;
+  }
+  const action = await showResults(runs);
+  if (!action) {
+    throw new Cancelled();
+  }
+  const { project, stage } = action.run;
+  switch (action.kind) {
+    case 'rerun':
+      return startRun([project], { env: stage, lastFailed: true }, [project]);
+    case 'serenity':
+      return report(project.root, { env: stage });
+    case 'playwright':
+      return report(project.root, { env: stage, playwright: true });
+    case 'trace':
+      p.log.info(style.dim('Opening the trace viewer – close it to return.'));
+      return showTrace(project.root, action.trace);
+    case 'debug':
+      if (!(await guardProduction([project], stage))) {
+        return 0;
+      }
+      return debug(project.root, { env: stage, target: action.test.location });
   }
 }
 

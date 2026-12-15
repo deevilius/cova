@@ -53,6 +53,18 @@ export async function report(root: string, options: ReportOptions = {}): Promise
   });
 }
 
+/** Opens a Playwright trace (`trace.zip`) in the trace viewer; returns when it is closed. */
+export function showTrace(root: string, trace: string): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [resolvePlaywrightCli(root), 'show-trace', trace], {
+      cwd: root,
+      stdio: 'inherit',
+    });
+    child.on('error', reject);
+    child.on('exit', (code) => resolve(code ?? 0));
+  });
+}
+
 function resolveHtmlReporterCli(root: string): string {
   try {
     const manifest = createRequire(import.meta.url).resolve('@serenity-js/html-reporter/package.json', {
