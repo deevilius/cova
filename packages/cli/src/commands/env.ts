@@ -1,9 +1,9 @@
 import type { EnvironmentDefinition } from '@comdirect-qa/cova-core';
 
-import { loadEnvironments, selectStages } from '../project';
-import { heading, style, table } from '../ui/theme';
-import type { ProjectInfo } from '../workspace';
-import { findPlaceholders } from './doctor';
+import { loadEnvironments, selectStages } from '../project.js';
+import { heading, style, table } from '../ui/theme.js';
+import type { ProjectInfo } from '../workspace.js';
+import { findPlaceholders } from './doctor.js';
 
 /**
  * What `cova list --stages` shows of an environment: addresses, role names and tag filters.

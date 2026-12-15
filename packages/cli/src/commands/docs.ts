@@ -3,9 +3,9 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 
-import { CliError } from '../output';
-import { style } from '../ui/theme';
-import { findWorkspace } from '../workspace';
+import { CliError } from '../output.js';
+import { style } from '../ui/theme.js';
+import { findWorkspace } from '../workspace.js';
 
 /** Short names for `cova docs <topic>` and the page they open. */
 export const docTopics: Record<string, { page: string; title: string }> = {
@@ -36,7 +36,7 @@ export const docTopics: Record<string, { page: string; title: string }> = {
  * repository – `docs/.vitepress/dist`.
  */
 export function findDocs(cwd = process.cwd()): string | undefined {
-  const candidates = [path.resolve(__dirname, '..', '..', 'docs')];
+  const candidates = [path.resolve(import.meta.dirname, '..', '..', 'docs')];
   const workspace = findWorkspace(cwd);
   if (workspace) {
     candidates.push(path.join(workspace.root, 'docs', '.vitepress', 'dist'));

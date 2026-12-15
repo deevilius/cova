@@ -1,12 +1,12 @@
-export { main } from './cli';
-export { doctor, type DoctorResult } from './commands/doctor';
-export { init, type InitOptions } from './commands/init';
-export { newEnvironment, registerEnvironment } from './commands/newEnvironment';
-export { newSpec } from './commands/newSpec';
-export { playwrightInvocation, type RunOptions, type RunResult } from './commands/run';
-export { type EnvironmentOptions, type SpecKind, specKinds } from './templates';
-export { findPlaceholders } from './commands/doctor';
-export { workstationChecks, type Check, type CheckStatus, type WorkstationFacts } from './commands/setup';
+export { main } from './cli.js';
+export { doctor, type DoctorResult } from './commands/doctor.js';
+export { init, type InitOptions } from './commands/init.js';
+export { newEnvironment, registerEnvironment } from './commands/newEnvironment.js';
+export { newSpec } from './commands/newSpec.js';
+export { playwrightInvocation, type RunOptions, type RunResult } from './commands/run.js';
+export { type EnvironmentOptions, type SpecKind, specKinds } from './templates.js';
+export { findPlaceholders } from './commands/doctor.js';
+export { workstationChecks, type Check, type CheckStatus, type WorkstationFacts } from './commands/setup.js';
 export {
   summarize,
   formatSummary,
@@ -14,7 +14,7 @@ export {
   type FailedTest,
   type JsonResults,
   type JsonResultSuite,
-} from './commands/summary';
+} from './commands/summary.js';
 export {
   catalogFromReport,
   collectTests,
@@ -23,9 +23,9 @@ export {
   type ProjectOverview,
   type JsonReport,
   type JsonSuite,
-} from './commands/list';
-export { debugInvocation, uiInvocation, codegenUrl, type DebugOptions } from './commands/debug';
-export { complete, completionScript, type CompletionContext } from './commands/completion';
+} from './commands/list.js';
+export { debugInvocation, uiInvocation, codegenUrl, type DebugOptions } from './commands/debug.js';
+export { complete, completionScript, type CompletionContext } from './commands/completion.js';
 export {
   agents,
   agentByName,
@@ -39,11 +39,11 @@ export {
   type CopilotCommand,
   type RunAgentOptions,
   portablePrompt,
-} from './commands/agent';
+} from './commands/agent.js';
 export {
   findWorkspace,
   selectProjects,
   type ProjectInfo,
   type ProjectSelection,
   type Workspace,
-} from './workspace';
+} from './workspace.js';

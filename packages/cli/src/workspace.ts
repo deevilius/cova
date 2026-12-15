@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { CliError, didYouMean } from './output';
-import { CONFIG_FILE, findProjectRoot } from './project';
+import { CliError, didYouMean } from './output.js';
+import { CONFIG_FILE, findProjectRoot } from './project.js';
 
 export interface Workspace {
   root: string;

@@ -1,6 +1,6 @@
-import { postComment, printComments, printPage, testConnection } from '../commands/confluence';
-import { CliError } from '../output';
-import type { CommandHandler } from './context';
+import { postComment, printComments, printPage, testConnection } from '../commands/confluence.js';
+import { CliError } from '../output.js';
+import type { CommandHandler } from './context.js';
 
 /** `cova confluence`: tests the connection, reads pages and comments, posts a comment. */
 export const confluenceCommand: CommandHandler = async ({ subcommand: what, args, values, interactive }) => {

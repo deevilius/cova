@@ -3,9 +3,9 @@ import { existsSync, readdirSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { dim, fail, ok, warn } from '../output';
-import { heading } from '../ui/theme';
-import { findCopilot } from './agent';
+import { dim, fail, ok, warn } from '../output.js';
+import { heading } from '../ui/theme.js';
+import { findCopilot } from './agent.js';
 
 export type CheckStatus = 'ok' | 'warn' | 'fail';
 

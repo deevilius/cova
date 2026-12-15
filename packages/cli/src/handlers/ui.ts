@@ -1,5 +1,5 @@
-import { ui } from '../commands/debug';
-import type { CommandHandler } from './context';
+import { ui } from '../commands/debug.js';
+import type { CommandHandler } from './context.js';
 
 /** `cova ui`: Playwright UI mode for one project. */
 export const uiCommand: CommandHandler = async ({ values, project, productionOk }) => {

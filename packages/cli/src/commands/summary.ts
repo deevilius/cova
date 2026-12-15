@@ -3,7 +3,7 @@ import path from 'node:path';
 
 import { OUTPUT_DIR } from '@comdirect-qa/cova-core/config';
 
-import { box, formatDuration, stripAnsi, style, symbols } from '../ui/theme';
+import { box, formatDuration, stripAnsi, style, symbols } from '../ui/theme.js';
 
 export interface FailedTest {
   title: string;

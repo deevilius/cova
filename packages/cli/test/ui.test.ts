@@ -5,15 +5,15 @@ import path from 'node:path';
 import { defineEnvironment, secret } from '@comdirect-qa/cova-core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { codegenUrl, debugInvocation, uiInvocation } from '../src/commands/debug';
-import { complete, type CompletionContext, completionScript, scanTags } from '../src/commands/completion';
-import { browsersOf, catalogFromReport, tagCounts } from '../src/commands/list';
-import { formatSummary, summarize, type JsonResults } from '../src/commands/summary';
-import { isInteractive } from '../src/output';
-import { commandLine } from '../src/runProjects';
-import { databaseLabel, runReadout } from '../src/ui/runContext';
-import { banner, box, formatDuration, stripAnsi, table, visibleWidth, voice } from '../src/ui/theme';
-import { findWorkspace, selectProjects } from '../src/workspace';
+import { codegenUrl, debugInvocation, uiInvocation } from '../src/commands/debug.js';
+import { complete, type CompletionContext, completionScript, scanTags } from '../src/commands/completion.js';
+import { browsersOf, catalogFromReport, tagCounts } from '../src/commands/list.js';
+import { formatSummary, summarize, type JsonResults } from '../src/commands/summary.js';
+import { isInteractive } from '../src/output.js';
+import { commandLine } from '../src/runProjects.js';
+import { databaseLabel, runReadout } from '../src/ui/runContext.js';
+import { banner, box, formatDuration, stripAnsi, table, visibleWidth, voice } from '../src/ui/theme.js';
+import { findWorkspace, selectProjects } from '../src/workspace.js';
 
 let dir: string;
 

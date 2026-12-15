@@ -1,4 +1,4 @@
-import { specKinds } from './templates';
+import { specKinds } from './templates.js';
 
 /** An option of a command, as `node:util` parseArgs understands it, plus what the help says about it. */
 export interface OptionSpec {

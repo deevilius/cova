@@ -10,8 +10,8 @@ import {
   extractComment,
   type CheckContext,
   runCheck,
-} from '../src/commands/check';
-import { commentsToMarkdown, confirmAndPost } from '../src/commands/confluence';
+} from '../src/commands/check.js';
+import { commentsToMarkdown, confirmAndPost } from '../src/commands/confluence.js';
 import {
   CloudClient,
   type Comment,
@@ -23,8 +23,8 @@ import {
   parsePageRef,
   ServerClient,
   storageToMarkdown,
-} from '../src/confluence';
-import { CliError } from '../src/output';
+} from '../src/confluence/index.js';
+import { CliError } from '../src/output.js';
 
 describe('parsePageRef', () => {
   it('reads page ids and the URL forms of Server and Cloud', () => {

@@ -1,8 +1,8 @@
-import { agentByName, runAgent } from '../commands/agent';
-import { runCheck } from '../commands/check';
-import { actions } from '../interactive';
-import { CliError } from '../output';
-import type { CommandHandler } from './context';
+import { agentByName, runAgent } from '../commands/agent.js';
+import { runCheck } from '../commands/check.js';
+import { actions } from '../interactive.js';
+import { CliError } from '../output.js';
+import type { CommandHandler } from './context.js';
 
 /** `cova ai`: runs an AI agent (GitHub Copilot CLI) or the requirement check; without one, the menu's wizard. */
 export const aiCommand: CommandHandler = async ({

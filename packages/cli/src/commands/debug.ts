@@ -1,9 +1,9 @@
 import type { EnvironmentDefinition } from '@comdirect-qa/cova-core';
 
-import { CliError, dim, info } from '../output';
-import { loadDotenvFiles, loadEnvironments, selectStages } from '../project';
-import { printRunBanner } from '../ui/runContext';
-import { playwrightInvocation, spawnPlaywright } from './run';
+import { CliError, dim, info } from '../output.js';
+import { loadDotenvFiles, loadEnvironments, selectStages } from '../project.js';
+import { printRunBanner } from '../ui/runContext.js';
+import { playwrightInvocation, spawnPlaywright } from './run.js';
 
 export interface DebugOptions {
   env?: string;

@@ -1,5 +1,5 @@
-import { debug } from '../commands/debug';
-import type { CommandHandler } from './context';
+import { debug } from '../commands/debug.js';
+import type { CommandHandler } from './context.js';
 
 /** `cova debug`: one project, one stage, headed browser and Playwright Inspector. */
 export const debugCommand: CommandHandler = async ({ args, values, project, firstStage, productionOk }) => {

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { findWorkspace } from '../workspace';
+import { findWorkspace } from '../workspace.js';
 
 /** What the interactive mode remembers between sessions: the last run and the last project / stage. */
 export interface Memory {

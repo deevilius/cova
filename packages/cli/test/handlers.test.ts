@@ -1,8 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { main } from '../src/cli';
-import { commandSpec, commandSpecs } from '../src/commandSpec';
-import { type CommandContext, commands, createContext, dispatch, resolveSubcommand } from '../src/handlers';
+import { main } from '../src/cli.js';
+import { commandSpec, commandSpecs } from '../src/commandSpec.js';
+import {
+  type CommandContext,
+  commands,
+  createContext,
+  dispatch,
+  resolveSubcommand,
+} from '../src/handlers/index.js';
 
 afterEach(() => {
   vi.restoreAllMocks();

@@ -1,7 +1,8 @@
 #!/usr/bin/env node
+import { realpathSync } from 'node:fs';
 import { parseArgs, type ParseArgsOptionsConfig } from 'node:util';
 
-import { complete, fileContext } from './commands/completion';
+import { complete, fileContext } from './commands/completion.js';
 import {
   allOptions,
   type CommandSpec,
@@ -10,16 +11,14 @@ import {
   globalOptions,
   renamedCommands,
   renamedOptions,
-} from './commandSpec';
-import { type CliValues, createContext, dispatch, resolveSubcommand } from './handlers';
-import { commandHelp, globalHelp, usageLine } from './help';
-import { interactiveMenu } from './interactive';
-import { CliError, didYouMean, isInteractive } from './output';
-import { style } from './ui/theme';
-import { selectProjects } from './workspace';
-
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const { version } = require('../package.json') as { version: string };
+} from './commandSpec.js';
+import { type CliValues, createContext, dispatch, resolveSubcommand } from './handlers/index.js';
+import { commandHelp, globalHelp, usageLine } from './help.js';
+import { interactiveMenu } from './interactive.js';
+import { CliError, didYouMean, isInteractive } from './output.js';
+import { style } from './ui/theme.js';
+import { selectProjects } from './workspace.js';
+import { version } from './version.js';
 
 const { dim } = style;
 
@@ -179,6 +178,7 @@ export function runCli(argv: string[] = process.argv.slice(2)): Promise<void> {
   );
 }
 
-if (require.main === module) {
+// run directly (`node dist/cli.js …`), not imported
+if (process.argv[1] && import.meta.filename === realpathSync(process.argv[1])) {
   void runCli();
 }

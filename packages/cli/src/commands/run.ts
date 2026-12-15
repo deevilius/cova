@@ -4,9 +4,10 @@ import path from 'node:path';
 
 import { OUTPUT_DIR, stageOutput } from '@comdirect-qa/cova-core/config';
 
-import { CliError } from '../output';
-import { loadEnvironments, selectStages } from '../project';
-import { readSummary, type RunSummary } from './summary';
+import { CliError } from '../output.js';
+import { loadEnvironments, selectStages } from '../project.js';
+import { readSummary, type RunSummary } from './summary.js';
+import { createRequire } from 'node:module';
 
 export interface RunOptions {
   env?: string;
@@ -100,7 +101,7 @@ export function spawnPlaywright(
 
 export function resolvePlaywrightCli(root: string): string {
   try {
-    return require.resolve('@playwright/test/cli', { paths: [root] });
+    return createRequire(import.meta.url).resolve('@playwright/test/cli', { paths: [root] });
   } catch {
     throw new CliError(`@playwright/test is not installed in ${root}. Run "npm install" first.`);
   }

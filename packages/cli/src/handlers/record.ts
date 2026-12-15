@@ -1,5 +1,5 @@
-import { codegen } from '../commands/debug';
-import type { CommandHandler } from './context';
+import { codegen } from '../commands/debug.js';
+import type { CommandHandler } from './context.js';
 
 /** `cova record`: Playwright codegen on a page of one stage. */
 export const recordCommand: CommandHandler = async ({ args, values, project, firstStage, productionOk }) => {

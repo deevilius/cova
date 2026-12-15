@@ -1,6 +1,6 @@
-import { completionScript } from '../commands/completion';
-import { CliError } from '../output';
-import type { CommandHandler } from './context';
+import { completionScript } from '../commands/completion.js';
+import { CliError } from '../output.js';
+import type { CommandHandler } from './context.js';
 
 /** `cova completion`: prints the tab completion script for a shell. */
 export const completionCommand: CommandHandler = async ({ args }) => {
