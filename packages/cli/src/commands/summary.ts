@@ -11,7 +11,7 @@ export interface FailedTest {
   project: string;
   /** First line of the error. */
   error: string;
-  /** The error message as Playwright wrote it, without colours (at most {@link ERROR_LINES} lines). */
+  /** The error message as Playwright wrote it, without colours (at most `ERROR_LINES` lines). */
   details?: string;
   /** Absolute path of the trace of the last attempt, if one was recorded. */
   trace?: string;
