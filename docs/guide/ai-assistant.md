@@ -20,7 +20,7 @@ with lint, typecheck and a test run.
 | `.github/copilot-instructions.md`        | the rulebook (MUST / SHOULD / WON'T), always loaded                                |
 | `.github/instructions/*.instructions.md` | rules for specs, Screenplay, environments, API, DB, framework (by path)            |
 | `.github/skills/<name>/SKILL.md`         | agent skills: the workflows (`/plan-tests`, `/write-test`, …) and `playwright-cli` |
-| `.github/agents/cova-*.agent.md`         | custom agents (planner, generator, healer, reviewer) with restricted tools         |
+| `.github/agents/cova-*.agent.md`         | custom agents (planner, generator, healer, reviewer, …) with restricted tools      |
 | `AGENTS.md`                              | pointer for other AI tools                                                         |
 | ESLint rules (`npm run lint`)            | enforces the hard rules – also for code the AI wrote                               |
 
@@ -60,6 +60,7 @@ user story ──/plan-tests──► test plan (specs-plan/*.md) ──/write-t
 | Step    | Skill / agent                           | You give                                   | You get                                                  |
 | ------- | --------------------------------------- | ------------------------------------------ | -------------------------------------------------------- |
 | Check   | `/review-requirements` · `cova-analyst` | a Confluence page (URL or id)              | one review comment with questions, posted after your OK  |
+| Explore | `/explore-app` · `cova-explorer`        | project + area, page or charter            | `projects/<p>/specs-plan/explore-<area>-<date>.md`       |
 | Plan    | `/plan-tests` · `cova-planner`          | project + user story / acceptance criteria | `projects/<p>/specs-plan/<feature>.md` to review         |
 | Write   | `/write-test` · `cova-generator`        | the plan file or a short description       | page elements, tasks, specs – lint, typecheck, run green |
 | Fix     | `/fix-test` · `cova-healer`             | failing spec or error output               | cause (test / app bug / environment / flaky) and a fix   |
@@ -74,9 +75,9 @@ when its confidence is below 5. Read the proposal – this is where you catch mi
 
 ## From the terminal: `cova ai`
 
-The same four agents also work without an IDE, in **GitHub Copilot CLI**. `cova` starts Copilot in the repository
-root, picks the agent and sends the first prompt – with the project and the paths filled in – then hands the terminal
-over to you:
+The same agents also work without an IDE, through **GitHub Copilot CLI**. `cova` starts Copilot in the repository
+root, picks the agent and sends the first prompt – with the project and the paths filled in. The chat runs **inside
+cova**:
 
 | Command                                 | Agent            | Starts with                                                               |
 | --------------------------------------- | ---------------- | ------------------------------------------------------------------------- |
@@ -85,10 +86,38 @@ over to you:
 | `cova ai heal [<spec>[:line]]`          | `cova-healer`    | the failing spec, or the failures of the last run                         |
 | `cova ai review [<base branch>]`        | `cova-reviewer`  | the changes against `main` (or the branch you give)                       |
 | `cova ai check <confluence page>`       | `cova-analyst`   | one run without chat – see [Checking requirements](./requirements-review) |
+| `cova ai explore [<area \| charter>]`   | `cova-explorer`  | the area to explore, or asks you for it                                   |
 
 ```sh
 npx cova ai heal spec/web/cart.spec.ts:12 -p saucedemo
 ```
+
+What you see in the chat:
+
+- the agent's answers, and each step it takes (`npx playwright-cli snapshot`, `edit …`) with a spinner and ✔ / ✘;
+- **permission requests** as a cova choice – _Allow once_ or _Deny_ (Esc = Deny). cova never offers "always allow".
+  The read-only exploration commands (`playwright-cli` open, snapshot, click, screenshot, close, … and
+  `cova list`) run without asking – cova uses the same list as VS Code, `chat.tools.terminal.autoApprove` in
+  `.vscode/settings.json`. `fill`, `type`, `eval`, `run-code`, cookies and storage, `cova run` and file changes
+  still ask. A command line with `>`, `$(…)` or any non-listed part always asks;
+- the **terminal bell** rings when the agent waits for you (a permission, a question or your answer);
+- **questions** of the agent (e.g. _"Which area should I explore?"_) as cova prompts;
+- after each answer of the agent: _Your answer to the agent_ – type to continue, leave it empty to finish.
+  **Ctrl+C** stops the agent's current step; a second Ctrl+C ends the session.
+
+At the end cova lists the files the agent changed and how to continue the same session in Copilot
+(`copilot --resume=<id>`). From the menu, cova then offers the next step: a findings report → plan tests, a test plan
+→ write the tests, new or changed specs → run them.
+
+::: tip Saved permissions skip the question
+If you once chose _"Always allow"_ in Copilot CLI itself, Copilot stored it for the folder in
+`~/.copilot/permissions-config.json` (e.g. all `npx cova` commands, or all file changes) and will not ask again – not
+in cova either. Remove entries there to be asked again.
+:::
+
+**Copilot's own chat:** `--handover` hands the terminal over to Copilot CLI as before; you come back with `/exit`.
+cova also does this when there is no terminal, or when the installed Copilot CLI has no ACP mode yet (update it with
+`copilot update`).
 
 **Without Copilot CLI:** add `--print` and `cova` only prints the prompt – with the agent file, the project and the
 paths filled in – to paste into Copilot Chat (agent mode) in your IDE or any other AI chat opened on the repository
@@ -106,8 +135,8 @@ In the terminal app (`npx cova`) choose **AI agents** (key `a`): it lists the sp
 pick from.
 
 Set-up once: install GitHub Copilot CLI (`npm install -g @github/copilot`, or let VS Code install it) and sign in by
-running `copilot`. `npx cova doctor --setup` checks that it is there. The rules above apply unchanged – Copilot CLI
-asks before it runs commands or edits files, exactly like the agents in the IDE.
+running `copilot`. `npx cova doctor --setup` checks that it is there. The rules above apply unchanged – Copilot asks before it runs
+commands or edits files (inside cova as a cova prompt), and cova never switches it to Autopilot.
 
 ## Exploring the application with playwright-cli
 

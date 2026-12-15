@@ -4,6 +4,8 @@ import { By, PageElement, PageElements, Text } from '@serenity-js/web';
 /** Product list ("Products") shown after the login. */
 export const InventoryPage = {
   title: () => Text.of(PageElement.located(By.css('[data-test="title"]')).describedAs('page title')),
+  footerCopyright: () =>
+    Text.of(PageElement.located(By.css('[data-test="footer-copy"]')).describedAs('footer copyright text')),
   products: () => PageElements.located(By.css('[data-test="inventory-item"]')).describedAs('products'),
   productNames: () =>
     Text.ofAll(

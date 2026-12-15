@@ -3,7 +3,16 @@ import path from 'node:path';
 import { type EnvironmentDefinition } from '@comdirect-qa/cova-core';
 
 import { runCheck } from './commands/check.js';
-import { type AgentName, agentNames, agents, findCopilot, listPlans, runAgent } from './commands/agent.js';
+import {
+  type AgentName,
+  agentNames,
+  agents,
+  findCopilot,
+  listPlans,
+  nextSteps,
+  runAgent,
+  runAgentSession,
+} from './commands/agent.js';
 import { codegen, debug, ui } from './commands/debug.js';
 import { doctor } from './commands/doctor.js';
 import { init } from './commands/init.js';
@@ -146,8 +155,9 @@ export const actions: Record<WizardAction, (selection: ProjectSelection) => Prom
     const print = findCopilot() === undefined;
     if (print) {
       p.log.warn('GitHub Copilot CLI not found – here is the prompt to paste into Copilot Chat instead.');
+      return runAgent(agent, { project, input }, { print });
     }
-    return runAgent(agent, { project, input }, { print });
+    return agentWithNextSteps(agent, project, input);
   },
 
   async docs() {
@@ -493,6 +503,52 @@ async function chooseStages(environments: EnvironmentDefinition[], memory: Memor
           required: true,
         }),
       );
+}
+
+/**
+ * Runs an agent inside cova, then offers what fits the files it changed (report → plan, plan → write, specs → run)
+ * – so the tester stays in the flow instead of finding the next command.
+ */
+async function agentWithNextSteps(
+  agent: AgentName,
+  project: ProjectInfo | undefined,
+  input: string,
+): Promise<number> {
+  const p = await loadPrompts();
+  let current: { agent: AgentName; input: string } | undefined = { agent, input };
+  let exitCode = 0;
+  while (current) {
+    const outcome = await runAgentSession(current.agent, { project, input: current.input });
+    exitCode = outcome.exitCode;
+    const steps = nextSteps(current.agent, outcome.changedFiles, project);
+    current = undefined;
+    if (steps.length === 0) {
+      break;
+    }
+    const choice = await answer(
+      await p.select({
+        message: 'What next?',
+        options: [
+          ...steps.map((step, index) => ({
+            value: index,
+            label: step.label,
+            hint: 'agent' in step ? `cova ai ${agents[step.agent].shortcut}` : 'cova run',
+          })),
+          { value: -1, label: 'Back to the menu' },
+        ],
+      }),
+    );
+    const step = steps[choice];
+    if (!step) {
+      break;
+    }
+    if ('agent' in step) {
+      current = { agent: step.agent, input: step.input };
+    } else if (project) {
+      return startRun([project], { extraArgs: step.run }, [project]);
+    }
+  }
+  return exitCode;
 }
 
 /** Production check, run, remember, then: re-run failures, reports, AI help or back to the menu. */

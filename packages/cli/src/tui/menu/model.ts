@@ -122,7 +122,7 @@ export function menuSections({ lastCommand }: MenuContext = {}): MenuSection[] {
         {
           action: 'agent',
           label: 'AI agents',
-          hint: 'plan, write, heal, review, check',
+          hint: 'plan, write, heal, review, check, explore',
           key: 'a',
           command: 'cova ai',
         },

@@ -1,7 +1,7 @@
 ---
 name: cova-reviewer
 description: 'Read-only review of changed COVA tests against the rulebook, with lint and typecheck results.'
-tools: ['read', 'search', 'execute']
+tools: ['read', 'search', 'execute', 'ask_user']
 skills: ['review-tests']
 ---
 

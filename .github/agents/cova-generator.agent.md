@@ -1,7 +1,7 @@
 ---
 name: cova-generator
 description: 'Writes COVA tests: Screenplay page elements, tasks and specs from a test plan, with selectors from playwright-cli snapshots, verified by lint, typecheck and a test run.'
-tools: ['read', 'search', 'edit', 'execute', 'todo']
+tools: ['read', 'search', 'edit', 'execute', 'todo', 'ask_user']
 skills: ['write-test', 'playwright-cli']
 ---
 
