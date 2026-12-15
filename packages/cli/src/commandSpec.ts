@@ -135,6 +135,11 @@ export const commandSpecs: CommandSpec[] = [
       },
       { name: 'last-failed', type: 'boolean', description: 'only the tests that failed in the last run' },
       { name: 'dry-run', type: 'boolean', description: 'only show what would run, run nothing' },
+      {
+        name: 'plain',
+        type: 'boolean',
+        description: "Playwright's own output instead of the live dashboard (always so in CI and when piped)",
+      },
       option.allowProduction,
     ],
     examples: [
