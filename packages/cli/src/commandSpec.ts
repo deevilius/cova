@@ -197,6 +197,14 @@ export const commandSpecs: CommandSpec[] = [
     examples: ['cova report', 'cova report -s int --playwright', 'cova report -p all --collect reports'],
   },
   {
+    name: 'results',
+    group: 'core',
+    summary: 'last runs with failed and flaky tests: re-run, trace, debug, reports (at a terminal)',
+    usage: [''],
+    options: [],
+    examples: ['cova results', 'cova results -p saucedemo'],
+  },
+  {
     name: 'list',
     group: 'core',
     summary: 'projects, stages, browsers, tags and tests',

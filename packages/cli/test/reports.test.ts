@@ -75,6 +75,7 @@ describe('stage reports', () => {
           duration: 1,
           projects: {},
           failures: [{ title: 't', location: 'spec/a.spec.ts:1', project: 'int-chromium', error: 'boom' }],
+          flakes: [],
         },
         { stage: 'int' },
       ),

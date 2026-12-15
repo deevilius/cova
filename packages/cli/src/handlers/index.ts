@@ -12,6 +12,7 @@ import { listCommand } from './list.js';
 import { newCommand } from './new.js';
 import { recordCommand } from './record.js';
 import { reportCommand } from './report.js';
+import { resultsCommand } from './results.js';
 import { runCommand } from './run.js';
 import { subcommand } from './subcommand.js';
 import { uiCommand } from './ui.js';
@@ -40,6 +41,7 @@ export const commands: Record<string, CommandDefinition> = {
   ui: { handler: uiCommand },
   record: { handler: recordCommand },
   report: { handler: reportCommand },
+  results: { handler: resultsCommand },
   list: { handler: listCommand },
   doctor: { handler: doctorCommand },
   new: {

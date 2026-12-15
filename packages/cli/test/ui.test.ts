@@ -225,7 +225,23 @@ describe('summary', () => {
                 file: 'web/home.spec.ts',
                 line: 9,
                 tests: [
-                  { projectName: 'int-chromium', status: 'flaky', results: [] },
+                  {
+                    projectName: 'int-chromium',
+                    status: 'flaky',
+                    results: [
+                      {
+                        status: 'failed',
+                        retry: 0,
+                        error: { message: 'Timeout' },
+                        attachments: [{ name: 'trace', path: '/t/trace-0.zip' }],
+                      },
+                      {
+                        status: 'passed',
+                        retry: 1,
+                        attachments: [{ name: 'trace', path: '/t/trace-1.zip' }],
+                      },
+                    ],
+                  },
                   { projectName: 'int-firefox', status: 'skipped', results: [] },
                   { projectName: 'int-chromium', status: 'expected', results: [] },
                 ],
@@ -247,6 +263,20 @@ describe('summary', () => {
         location: 'web/home.spec.ts:7',
         project: 'int-firefox',
         error: 'Error: expected 2',
+        details: 'Error: expected 2\n  at …',
+      },
+    ]);
+  });
+
+  it('collects flaky tests with the trace of their last attempt', () => {
+    expect(summarize(results).flakes).toEqual([
+      {
+        title: 'Home › logs in',
+        location: 'web/home.spec.ts:9',
+        project: 'int-chromium',
+        error: 'Timeout',
+        details: 'Timeout',
+        trace: '/t/trace-1.zip',
       },
     ]);
   });
@@ -301,7 +331,7 @@ describe('completion', () => {
   };
 
   it('completes commands, options and values', async () => {
-    expect(await complete(['r'], context)).toEqual(['run', 'report', 'record']);
+    expect(await complete(['r'], context)).toEqual(['run', 'report', 'results', 'record']);
     expect(await complete(['run', '--e'], context)).toEqual(['--exclude-tag']);
     expect(await complete(['run', '-s', 'i'], context)).toEqual(['int']);
     expect(await complete(['run', '-p', 'pro'], context)).toEqual(['protrader']);

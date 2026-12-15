@@ -9,6 +9,7 @@ cova run      [-s <stages>] [-b <browsers>] [-t <tags>] [--exclude-tag <tags>] [
 cova browse   [-s <stages>] [-b <browsers>] [--plain]
 cova debug    [<spec>[:line]] [-s <stage>] [-b <browser>]
 cova report   [-s <stage>] [--playwright]  |  --collect <dir>
+cova results
 cova list     [--tests] [--json]  |  --stages [-s <stages>] [--json]
 cova doctor   [-s <stages>] [--setup]
 cova new      project <name> | stage <name> --base-url <url> | spec <web|api|hybrid|db|a11y> <name>
@@ -52,8 +53,9 @@ The commands were regrouped; the old names are gone and say what to type instead
 ◆  What do you want to do?
 │  ● Repeat the last run (cova run -p saucedemo --stage test --tag @smoke)
 │  ○ Run tests
+│  ○ Pick tests (browse, filter by title or tag, run a selection)
 │  ○ Debug a test
-│  ○ Open a report
+│  ○ Results & reports (last runs, failures, traces, reports)
 │  ○ Switch project / stage
 │  ○ More … (UI mode, record, list, check, create, AI agents, docs)
 │  ○ Exit
@@ -274,6 +276,32 @@ npx cova doctor --setup
 `--setup` additionally checks the machine – useful on a new workstation or CI agent: npm registry (Nexus instead of
 the public registry), registry of the `@comdirect-qa` scope, proxy variables, `NODE_EXTRA_CA_CERTS`, installed
 Playwright browsers and the Git remote.
+
+## results
+
+The results of the last runs at a glance – one line per project × stage with counts, duration and age, below it the
+failed (✘) and flaky (◐) tests. The error of the test under the cursor is shown below the list (<kbd>Enter</kbd> hides
+it). From there, one key:
+
+| Key | Does                                                                       |
+| --- | -------------------------------------------------------------------------- |
+| r   | re-run the failed tests of this run (`cova run --stage <s> --last-failed`) |
+| t   | open the trace of the test in the Playwright trace viewer (if recorded)    |
+| d   | debug the test: headed browser and Playwright Inspector                    |
+| s   | open the Serenity/JS report of the stage                                   |
+| p   | open the Playwright report of the stage                                    |
+
+Shows all projects of the workspace, or the one chosen with `-p` or by the current folder. Also in the menu as "Results
+& reports". Needs a terminal; in CI use `cova report --collect <dir>`.
+
+```
+◆ Results of the last runs
+  ❯ ✘ saucedemo · int  ✔ 8  ✘ 1  ◐ 1  10 tests · 6.2s  5 min ago
+      ✘ web/cart.spec.ts:9 lets a customer add products to the cart · int-chromium
+      ◐ web/login.spec.ts:8 lets a customer log in · int-chromium · flaky
+    ✔ saucedemo · local  ✔ 10  10 tests · 5.9s  3 h ago
+  ↑↓ move · r re-run failed · s Serenity · p Playwright report · Esc back
+```
 
 ## report
 
