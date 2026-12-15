@@ -11,7 +11,6 @@ import { style } from '../../../ui/theme.js';
 import type { ProjectInfo } from '../../../workspace.js';
 import { useApi, useAppState, useContentSize, useHints, useScreenState } from '../context.js';
 import { type Field, Form, listValue, type Values } from '../form/Form.js';
-import * as model from '../model.js';
 import { Loading, Panel, plural, projectChoices, stageChoices, Title, useProjects } from './common.js';
 
 const TAGS_SHOWN = 12;
@@ -138,6 +137,10 @@ export function Run() {
     ],
     [overviews],
   );
+  // the stage of the session, when the project has it – the form then does not ask
+  const sessionStage = environments.some((environment) => environment.name === scope.stage)
+    ? scope.stage
+    : undefined;
   const browsers = [...new Set(overviews.flatMap((overview) => overview.browsers))];
   const tags = tagCounts(overviews.flatMap((overview) => overview.catalog.tests));
 
@@ -179,26 +182,30 @@ export function Run() {
           },
         ]
       : []),
-    {
-      kind: 'choice',
-      name: 'stages',
-      label: 'Stages',
-      options: stageChoices(environments).map((choice) => {
-        const owners = overviews.filter((overview) =>
-          overview.environments.some((environment) => environment.name === choice.value),
-        );
-        return overviews.length > 1 && owners.length < overviews.length
-          ? {
-              ...choice,
-              hint: [`only ${owners.map((overview) => overview.project.name).join(', ')}`, choice.hint]
-                .filter(Boolean)
-                .join(' · '),
-            }
-          : choice;
-      }),
-      multiple: true,
-      required: true,
-    },
+    ...(sessionStage
+      ? []
+      : [
+          {
+            kind: 'choice' as const,
+            name: 'stages',
+            label: 'Stages',
+            options: stageChoices(environments).map((choice) => {
+              const owners = overviews.filter((overview) =>
+                overview.environments.some((environment) => environment.name === choice.value),
+              );
+              return overviews.length > 1 && owners.length < overviews.length
+                ? {
+                    ...choice,
+                    hint: [`only ${owners.map((overview) => overview.project.name).join(', ')}`, choice.hint]
+                      .filter(Boolean)
+                      .join(' · '),
+                  }
+                : choice;
+            }),
+            multiple: true,
+            required: true,
+          },
+        ]),
     {
       kind: 'choice',
       name: 'browsers',
@@ -233,9 +240,6 @@ export function Run() {
       browsers: options.browsers,
       tags: options.tags,
     });
-    api.store.set((state) =>
-      chosen.length === 1 ? model.setStage(model.setProject(state, chosen[0]!.name), options.env) : state,
-    );
     api.startRun(chosen, options);
   };
 
@@ -276,7 +280,14 @@ export function Run() {
 
   return (
     <Box flexDirection="column">
-      <Title title="Run tests" subtitle="choose, check the preview, Enter starts" />
+      <Title
+        title="Run tests"
+        subtitle={
+          sessionStage
+            ? `stage ${sessionStage} (S changes it) · check the preview, Enter starts`
+            : 'choose, check the preview, Enter starts'
+        }
+      />
       <Form
         fields={fields}
         values={values}

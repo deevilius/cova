@@ -4,6 +4,7 @@ import type { ProjectOverview } from '../src/commands/list.js';
 import { ownStages } from '../src/project.js';
 import { fitStages } from '../src/runProjects.js';
 import type { ProjectInfo } from '../src/workspace.js';
+import { planRun } from '../src/tui/app/screens/Run.js';
 import { keys, renderApp, settle } from './appHarness.js';
 import { bank, env, overview, shop, testCase } from './screenData.js';
 
@@ -85,35 +86,39 @@ describe('run screen with projects of different stages', () => {
     view = undefined;
   });
 
-  it('runs every project in its own stages and says which ones are left out', async () => {
-    view = renderApp({ projects: [], candidates: [bank, shop] }, { columns: 130, rows: 36 });
+  it('plans a run of several projects with one command line per group of stages', () => {
+    const plan = planRun([bankOverview, overview], { env: 'test,int', browsers: 'chromium' });
+    expect(plan.skipped).toEqual([]);
+    expect(plan.commands).toEqual([
+      'cova run -p bank --stage test --browsers chromium',
+      'cova run -p shop --stage int --browsers chromium',
+    ]);
+    expect(planRun([bankOverview, overview], { env: 'test' }).skipped).toEqual(['shop']);
+  });
+
+  it('runs the project of the session in its stage without asking for either', async () => {
+    view = renderApp(
+      { projects: [], candidates: [bank, shop] },
+      { columns: 130, rows: 36, state: { scope: { project: 'bank', stage: 'test' } } },
+    );
     await settle();
     await view.press('r');
-    // all projects, then the first stage (test, only bank has it)
-    await view.press('a');
     await settle(200);
-    expect(view.frame()).toContain('shop left out – none of these stages');
-
-    // int as well: each project gets its own stage, one command line each
-    await view.press(keys.down);
-    expect(view.frame()).toContain('only bank');
-    await view.press(keys.right, keys.space);
-    await settle(100);
-    expect(view.frame()).not.toContain('left out');
-    expect(view.frame()).toContain('cova run -p bank --stage test');
-    expect(view.frame()).toContain('cova run -p shop --stage int');
+    const frame = view.frame();
+    expect(frame).toContain('stage test (S changes it)');
+    // fields: browsers and tags only
+    expect(frame).toMatch(/❯ Browsers/);
+    expect(frame).not.toMatch(/│ [❯ ] (Projects|Stages) /);
+    expect(frame).toContain('cova run -p bank --stage test');
 
     await view.press(keys.enter);
     await settle(200);
     expect(mocks.runProjectsMonitored).toHaveBeenCalledWith(
-      [bank, shop],
-      { env: 'test,int', browsers: 'chromium', tags: undefined },
+      [bank],
+      { env: 'test', browsers: undefined, tags: undefined },
       expect.anything(),
       expect.any(AbortSignal),
-      { bank: 'test', shop: 'int' },
     );
-    // a run of several projects does not change the stage of the session
-    expect(view.store.get().scope.stage).toBeUndefined();
   });
 });
 

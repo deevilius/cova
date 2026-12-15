@@ -15,6 +15,7 @@ export type MenuAction =
   | 'agent'
   | 'docs'
   | 'log'
+  | 'switch'
   | 'exit';
 
 export interface MenuEntry {
@@ -150,7 +151,15 @@ export function menuSections({ lastCommand }: MenuContext = {}): MenuSection[] {
     },
     {
       title: '',
-      entries: [{ action: 'exit', label: 'Exit', key: 'q' }],
+      entries: [
+        {
+          action: 'switch',
+          label: 'Switch project',
+          hint: 'project and stage of the session',
+          key: 'P',
+        },
+        { action: 'exit', label: 'Exit', key: 'q' },
+      ],
     },
   ];
 }
@@ -158,7 +167,10 @@ export function menuSections({ lastCommand }: MenuContext = {}): MenuSection[] {
 export const entriesOf = (sections: MenuSection[]): MenuEntry[] =>
   sections.flatMap((section) => section.entries);
 
-/** The entry of a key, if any (case-insensitive). */
+/** The entry of a key, if any: the exact key first (`P` switches the project), else case-insensitive. */
 export function entryByKey(sections: MenuSection[], key: string): MenuEntry | undefined {
-  return entriesOf(sections).find((entry) => entry.key === key.toLowerCase());
+  const entries = entriesOf(sections);
+  return (
+    entries.find((entry) => entry.key === key) ?? entries.find((entry) => entry.key === key.toLowerCase())
+  );
 }

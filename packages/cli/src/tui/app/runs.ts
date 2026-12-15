@@ -4,7 +4,7 @@ import { readMemory } from '../../ui/memory.js';
 import type { ProjectInfo } from '../../workspace.js';
 import { collectRuns } from '../results/model.js';
 import { runLine } from '../results/Results.js';
-import { allProjects } from './model.js';
+import { sessionProjects } from './model.js';
 import type { AppStore } from './store.js';
 
 /** One line about the most recent run of the projects, e.g. `✔ shop · int  ✔ 10 …`. */
@@ -30,5 +30,5 @@ export function rememberedRun(
 
 /** Refreshes the "last run" line of the sidebar, e.g. after a run. */
 export function refreshLastRun(store: AppStore): void {
-  store.set((state) => ({ ...state, lastRun: lastRunLine(allProjects(state)) }));
+  store.set((state) => ({ ...state, lastRun: lastRunLine(sessionProjects(state)) }));
 }

@@ -89,7 +89,10 @@ export function renderApp(
   selection: ProjectSelection,
   { columns = 110, rows = 32, state }: { columns?: number; rows?: number; state?: Partial<AppState> } = {},
 ) {
-  const store: AppStore = createAppStore({ ...initialState(selection), ...state });
+  // most tests start in a session on the home screen – the first project; `state` changes that
+  const first = [...selection.projects, ...selection.candidates][0];
+  const session: Partial<AppState> = { route: { id: 'home' }, scope: { project: first?.name } };
+  const store: AppStore = createAppStore({ ...initialState(selection), ...session, ...state });
   const stdout = new Terminal(columns, rows);
   const stdin = new Keyboard();
   // cova waits for a key after a child process only on a real terminal

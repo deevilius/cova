@@ -3,8 +3,12 @@ import type { AgentName } from '../../commands/agent.js';
 import type { RunOptions } from '../../commands/run.js';
 import type { ProjectInfo, ProjectSelection } from '../../workspace.js';
 
-/** The screens of the app; every menu entry opens one, `live` follows a run, `chat` talks to an agent, `home` is the start. */
+/**
+ * The screens of the app; every menu entry opens one, `live` follows a run, `chat` talks to an agent, `start` chooses
+ * the project and stage of the session, `home` is the first screen after that.
+ */
 export type ScreenId =
+  | 'start'
   | 'home'
   | 'run'
   | 'live'
@@ -38,8 +42,15 @@ export interface ChatRoute {
   id: number;
 }
 
+/** The start screen; `back` is the screen to return to with Esc (when the person switches the project). */
+export interface StartRoute {
+  id: 'start';
+  back?: Route;
+}
+
 export type Route =
-  | { id: Exclude<ScreenId, 'live' | 'chat'> }
+  | { id: Exclude<ScreenId, 'live' | 'chat' | 'start'> }
+  | StartRoute
   | { id: 'live'; run: RunRequest }
   | { id: 'chat'; chat: ChatRoute };
 
@@ -53,11 +64,7 @@ export interface ConfirmRequest {
 }
 
 export type Overlay =
-  | { kind: 'help' }
-  | { kind: 'palette' }
-  | { kind: 'project' }
-  | { kind: 'stage' }
-  | { kind: 'confirm'; request: ConfirmRequest };
+  { kind: 'help' } | { kind: 'palette' } | { kind: 'stage' } | { kind: 'confirm'; request: ConfirmRequest };
 
 export interface Toast {
   text: string;
@@ -66,7 +73,10 @@ export interface Toast {
 
 export interface AppState {
   selection: ProjectSelection;
-  /** Project and stage chosen for this session (header pickers): forms start with them. */
+  /**
+   * Project and stage of the session, chosen on the start screen: every screen works in this project and starts
+   * with this stage. Until they are chosen, they are what the start screen pre-selects.
+   */
   scope: { project?: string; stage?: string };
   route: Route;
   focus: 'menu' | 'content';
@@ -104,12 +114,39 @@ export interface FrameTitle {
 /** Lines of captured console output kept. */
 export const LOG_LINES = 500;
 
-export function initialState(selection: ProjectSelection, lastRun?: string): AppState {
-  const projects = selection.projects.length > 0 ? selection.projects : selection.candidates;
+/** Project and stage of the last session (see `Memory.session`). */
+export interface SessionMemory {
+  project?: string;
+  stage?: string;
+}
+
+/**
+ * The project the selection fixes – started inside a project folder, with one `--project`, or a workspace with
+ * only one project: the start screen then only asks for the stage.
+ */
+export function fixedProject(selection: ProjectSelection): ProjectInfo | undefined {
+  if (selection.projects.length === 1) {
+    return selection.projects[0];
+  }
+  return selection.projects.length === 0 && selection.candidates.length === 1
+    ? selection.candidates[0]
+    : undefined;
+}
+
+/** The app opens on the start screen, with the project and stage of the last session pre-selected. */
+export function initialState(
+  selection: ProjectSelection,
+  lastRun?: string,
+  remembered: SessionMemory = {},
+): AppState {
+  const known = [...selection.projects, ...selection.candidates].some(
+    (project) => project.name === remembered.project,
+  );
+  const project = fixedProject(selection)?.name ?? (known ? remembered.project : undefined);
   return {
     selection,
-    scope: { project: projects.length === 1 ? projects[0]!.name : undefined },
-    route: { id: 'home' },
+    scope: { project, stage: project && project === remembered.project ? remembered.stage : undefined },
+    route: { id: 'start' },
     focus: 'menu',
     menuCursor: 0,
     log: [],
@@ -137,6 +174,31 @@ export function scopedProject(state: AppState): ProjectInfo | undefined {
   return allProjects(state).find((project) => project.name === state.scope.project);
 }
 
+/** The projects the screens work with: only the one of the session. */
+export function sessionProjects(state: AppState): ProjectInfo[] {
+  const scoped = scopedProject(state);
+  return scoped ? [scoped] : [];
+}
+
+/**
+ * Starts the session in a project and stage and opens the home screen with the menu focused. Another project
+ * forgets what the screens kept (form values, cursors) – it belonged to the old project.
+ */
+export function startSession(state: AppState, project: string, stage: string | undefined): AppState {
+  const changed = project !== state.scope.project;
+  const opened = navigate(
+    { ...state, scope: { project, stage }, screens: changed ? {} : state.screens },
+    { id: 'home' },
+  );
+  return opened.route.id === 'home' ? { ...opened, focus: 'menu', menuCursor: 0 } : opened;
+}
+
+/** Back to the start screen to choose another project or stage; Esc there returns to the screen open now. */
+export function switchSession(state: AppState): AppState {
+  const back = state.route.id === 'start' ? state.route.back : state.route;
+  return navigate(state, { id: 'start', back });
+}
+
 /** Opens a screen and moves the focus to it – refused while a task runs (one task at a time). */
 export function navigate(state: AppState, route: Route): AppState {
   if (state.busy && route.id !== 'live') {
@@ -161,7 +223,7 @@ export function focusMenu(state: AppState): AppState {
 }
 
 export function focusContent(state: AppState): AppState {
-  return state.route.id === 'home' ? state : { ...state, focus: 'content' };
+  return state.route.id === 'home' || state.route.id === 'start' ? state : { ...state, focus: 'content' };
 }
 
 export function moveMenu(state: AppState, delta: number, entries: number): AppState {

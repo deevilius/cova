@@ -1,5 +1,3 @@
-import path from 'node:path';
-
 import type { EnvironmentDefinition } from '@comdirect-qa/cova-core';
 import { Box, Text, useApp, useInput, useWindowSize } from 'ink';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
@@ -26,6 +24,7 @@ import { rememberedRun } from './runs.js';
 import { ScreenBoundary } from './ScreenBoundary.js';
 import { Screen } from './screens/index.js';
 import { openDocs } from './screens/Docs.js';
+import { Start } from './screens/Start.js';
 import type { AppStore } from './store.js';
 
 /** Smallest terminal the layout fits in. */
@@ -248,7 +247,8 @@ export function App({
   const api = useAppApi(store, version, consoleControl, cleanups);
   const { columns, rows } = useWindowSize();
   const state = useSyncExternalStore(store.subscribe, store.get);
-  const projects = useMemo(() => model.allProjects(state), [state.selection]);
+  // the screens work in the project of the session
+  const projects = useMemo(() => model.sessionProjects(state), [state.selection, state.scope.project]);
   const remembered = useMemo(() => rememberedRun(projects), [projects, state.runs, state.lastRun]);
   const sections = useMemo(() => menuSections({ lastCommand: remembered?.command }), [remembered]);
   const entries = entriesOf(sections);
@@ -299,15 +299,14 @@ export function App({
     const scoped = model.scopedProject(state);
     stagesOf(scoped ? [scoped] : projects).then((environments) => {
       if (!cancelled) {
-        setStageOptions([
-          { value: '', label: 'default stage', hint: 'the first stage of each project' },
-          ...environments.map((environment) => ({
+        setStageOptions(
+          environments.map((environment) => ({
             value: environment.name,
             label: environment.production ? `${environment.name} (production)` : environment.name,
             hint: environment.description,
             danger: environment.production,
           })),
-        ]);
+        );
       }
     });
     return () => {
@@ -319,6 +318,8 @@ export function App({
     store.set((current) => ({ ...current, menuCursor: entries.indexOf(entry) }));
     if (entry.action === 'exit') {
       api.exit(0);
+    } else if (entry.action === 'switch') {
+      store.set(model.switchSession);
     } else if (entry.action === 'repeat') {
       if (remembered) {
         api.startRun(remembered.projects, remembered.options);
@@ -344,7 +345,6 @@ export function App({
         group: 'Open',
       }));
     items.push(
-      { id: 'scope:project', label: 'Choose project', group: 'Session' },
       { id: 'scope:stage', label: 'Choose stage', group: 'Session' },
       ...Object.entries(docTopics).map(([topic, { title }]) => ({
         id: `docs:${topic}`,
@@ -372,8 +372,6 @@ export function App({
       if (entry) {
         choose(entry);
       }
-    } else if (id === 'scope:project') {
-      store.set((current) => model.openOverlay(current, { kind: 'project' }));
     } else if (id === 'scope:stage') {
       store.set((current) => model.openOverlay(current, { kind: 'stage' }));
     } else if (kind === 'docs') {
@@ -403,6 +401,9 @@ export function App({
         }
         return;
       }
+      if (state.route.id === 'start') {
+        return; // the start screen has the keys
+      }
       if (key.ctrl && input === 'p') {
         store.set((current) => model.openOverlay(current, { kind: 'palette' }));
         return;
@@ -425,8 +426,6 @@ export function App({
         store.set((current) => model.openOverlay(current, { kind: 'help' }));
       } else if (input === ':') {
         store.set((current) => model.openOverlay(current, { kind: 'palette' }));
-      } else if (input === 'P') {
-        store.set((current) => model.openOverlay(current, { kind: 'project' }));
       } else if (input === 'S') {
         store.set((current) => model.openOverlay(current, { kind: 'stage' }));
       } else if (input) {
@@ -453,6 +452,23 @@ export function App({
         </Text>
         <Text>{style.dim('Enlarge it, or press q to quit.')}</Text>
       </Box>
+    );
+  }
+
+  if (state.route.id === 'start') {
+    return (
+      <AppContext.Provider value={{ api, size: { width: columns - 4, height: rows - 4 } }}>
+        <Box flexDirection="column" width={columns} height={rows}>
+          <Header version={version} width={columns} session={false} />
+          <Box height={rows - 2} width={columns} justifyContent="center" alignItems="center" paddingX={2}>
+            <Start />
+          </Box>
+          <StatusBar
+            width={columns}
+            text="↑↓ move · type to filter · Enter choose · Esc back · Ctrl+C quit"
+          />
+        </Box>
+      </AppContext.Provider>
     );
   }
 
@@ -525,38 +541,15 @@ export function App({
                       onClose={closeOverlay}
                     />
                   ) : null}
-                  {overlay?.kind === 'project' ? (
-                    <PickList
-                      title="Project of this session"
-                      rows={overlayRows}
-                      initial={state.scope.project ?? ''}
-                      options={[
-                        { value: '', label: 'all projects', hint: 'screens ask when they need one' },
-                        ...projects.map((project) => ({
-                          value: project.name,
-                          label: project.name,
-                          hint: project.description ?? path.relative(process.cwd(), project.root),
-                        })),
-                      ]}
-                      onPick={(value) =>
-                        store.set((current) =>
-                          model.closeOverlay(model.setProject(current, value || undefined)),
-                        )
-                      }
-                      onClose={closeOverlay}
-                    />
-                  ) : null}
                   {overlay?.kind === 'stage' ? (
                     stageOptions ? (
                       <PickList
-                        title="Stage of this session"
+                        title={`Stage of ${state.scope.project ?? 'this session'}`}
                         rows={overlayRows}
-                        initial={state.scope.stage ?? ''}
+                        initial={state.scope.stage}
                         options={stageOptions}
                         onPick={(value) =>
-                          store.set((current) =>
-                            model.closeOverlay(model.setStage(current, value || undefined)),
-                          )
+                          store.set((current) => model.closeOverlay(model.setStage(current, value)))
                         }
                         onClose={closeOverlay}
                       />

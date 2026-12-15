@@ -21,6 +21,9 @@ describe('menu model', () => {
     expect(entryByKey(menuSections(), 'R')?.action).toBe('run');
     expect(entryByKey(menuSections(), 't')?.action).toBe('list');
     expect(entryByKey(menuSections(), 'z')).toBeUndefined();
+    // P (upper case) switches the project, p picks tests
+    expect(entryByKey(menuSections(), 'P')?.action).toBe('switch');
+    expect(entryByKey(menuSections(), 'p')?.action).toBe('browse');
   });
 
   it('lists every agent in the AI section', () => {
@@ -37,13 +40,15 @@ describe('menu model', () => {
   });
 
   it('names the command behind every screen', () => {
-    const entries = entriesOf(menuSections()).filter((entry) => !['log', 'exit'].includes(entry.action));
+    const entries = entriesOf(menuSections()).filter(
+      (entry) => !['log', 'switch', 'exit'].includes(entry.action),
+    );
     expect(entries.every((entry) => entry.command?.startsWith('cova '))).toBe(true);
   });
 
-  it('leaves P, S and the keys of the app free', () => {
+  it('leaves S and the keys of the app free', () => {
     const keys = entriesOf(menuSections({ lastCommand: 'x' })).map((entry) => entry.key);
-    for (const key of ['?', ':', 'P', 'S']) {
+    for (const key of ['?', ':', 'S']) {
       expect(keys).not.toContain(key);
     }
   });

@@ -379,7 +379,7 @@ describe('chat screen', () => {
     await settle();
     await view.press('l');
     expect(view.frame()).toContain('The chat with the agent runs here, with GitHub Copilot CLI.');
-    await view.press(keys.enter, keys.enter);
+    await view.press(keys.enter);
     await settle(200);
     expect(view.store.get().route.id).toBe('chat');
     expect(view.store.get().busy).toBe('Plan tests – chat');

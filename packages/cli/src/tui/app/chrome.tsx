@@ -40,13 +40,29 @@ const cut = (text: string, width: number) =>
 
 /**
  * Top bar: name, project and stage of the session (P / S change them), version. When the session reaches a
- * production stage it turns into a red warning band.
+ * production stage it turns into a red warning band. On the start screen (`session` false) only name and version.
  */
-export function Header({ version, width }: { version: string; width: number }) {
+export function Header({
+  version,
+  width,
+  session = true,
+}: {
+  version: string;
+  width: number;
+  session?: boolean;
+}) {
   const scope = useAppState((state) => state.scope);
   const production = useAppState((state) => state.production) ?? [];
-  const project = scope.project ?? 'all projects';
-  const stage = scope.stage ?? 'default stage';
+  const project = scope.project ?? 'no project';
+  const stage = scope.stage ?? 'no stage';
+  if (!session) {
+    return (
+      <Box width={width} justifyContent="space-between">
+        <Text wrap="truncate-end">{`${style.onAccent(' COVA ')} ${style.dim(voice.title.toLowerCase())}`}</Text>
+        <Text>{style.dim(`v${version} `)}</Text>
+      </Box>
+    );
+  }
   if (production.length > 0) {
     const left = ` COVA  ▲ PRODUCTION: ${production.join(', ')} – tests run against real systems`;
     const right = `P ${project}  │  S ${stage}  │  v${version} `;
@@ -59,7 +75,7 @@ export function Header({ version, width }: { version: string; width: number }) {
   }
   const left = `${style.onAccent(' COVA ')} ${style.dim(voice.title.toLowerCase())}`;
   const right = [
-    `${style.onSecondary(' P ')} ${scope.project ? style.bold(project) : style.dim(project)}`,
+    `${style.onSecondary(' P ')} ${style.bold(project)}`,
     `${style.onSecondary(' S ')} ${scope.stage ? style.bold(stage) : style.dim(stage)}`,
     style.dim(`v${version} `),
   ].join('  ');
@@ -189,8 +205,11 @@ const MENU_HINTS =
   '↑↓ move · Enter or key open · Tab screen · P project · S stage · : palette · ? help · q quit';
 const CONTENT_HINTS = 'Esc menu · Ctrl+P palette';
 
-/** Bottom bar: where the keys go (a block), their hints or a message, and whether a task runs. */
-export function StatusBar({ width }: { width: number }) {
+/**
+ * Bottom bar: where the keys go (a block), their hints or a message, and whether a task runs; `text` replaces the
+ * hints (start screen).
+ */
+export function StatusBar({ width, text }: { width: number; text?: string }) {
   const { focus, hints, toast, busy, overlay } = useAppState((state) => state);
   const [frame, setFrame] = useState(0);
   useEffect(() => {
@@ -201,11 +220,13 @@ export function StatusBar({ width }: { width: number }) {
     return () => clearInterval(timer);
   }, [busy]);
 
-  const mode = overlay
-    ? style.onAccent(' DIALOG ')
-    : focus === 'menu'
-      ? style.onSecondary(' MENU ')
-      : style.onSecondary(' SCREEN ');
+  const mode = text
+    ? style.onAccent(' START ')
+    : overlay
+      ? style.onAccent(' DIALOG ')
+      : focus === 'menu'
+        ? style.onSecondary(' MENU ')
+        : style.onSecondary(' SCREEN ');
   const tone = {
     info: [style.onSecondary, style.secondary],
     success: [style.onGreen, style.green],
@@ -214,11 +235,13 @@ export function StatusBar({ width }: { width: number }) {
   } as const;
   const message = toast
     ? `${tone[toast.tone][0](toast.tone === 'error' ? ' ✘ ' : toast.tone === 'success' ? ' ✔ ' : ' ! ')} ${tone[toast.tone][1](toast.text)}`
-    : overlay
-      ? style.dim('Esc close')
-      : focus === 'menu'
-        ? style.dim(MENU_HINTS)
-        : style.dim([hints, busy ? 'Ctrl+C stop' : CONTENT_HINTS].filter(Boolean).join(' · '));
+    : text
+      ? style.dim(text)
+      : overlay
+        ? style.dim('Esc close')
+        : focus === 'menu'
+          ? style.dim(MENU_HINTS)
+          : style.dim([hints, busy ? 'Ctrl+C stop' : CONTENT_HINTS].filter(Boolean).join(' · '));
   const right = busy ? style.onAccent(` ${SPINNER[frame]!} ${busy} `) : style.onGray(' ● idle ');
   return (
     <Box width={width} justifyContent="space-between">

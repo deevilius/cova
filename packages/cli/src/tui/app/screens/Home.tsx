@@ -7,7 +7,7 @@ import { banner, inkColor, style, symbols, voice } from '../../../ui/theme.js';
 import type { ProjectInfo } from '../../../workspace.js';
 import { collectRuns, type RunRecord } from '../../results/model.js';
 import { runLine } from '../../results/Results.js';
-import { useApi, useContentSize } from '../context.js';
+import { useApi, useAppState, useContentSize } from '../context.js';
 import { useProjects } from './common.js';
 import { resultBar, trendLine } from './Results.js';
 
@@ -75,7 +75,8 @@ const SHOWN = 3;
 export function Home() {
   const { version } = useApi();
   const { width, height } = useContentSize();
-  const { projects } = useProjects();
+  const { projects, scoped } = useProjects();
+  const stage = useAppState((state) => state.scope.stage);
   const data = useMemo(() => homeData(projects), [projects]);
   const logo = banner(version).split('\n').filter(Boolean);
   const half = Math.floor((width - 1) / 2);
@@ -105,7 +106,7 @@ export function Home() {
           style.dim('in the last run of every stage'),
         ];
   const setup = [
-    `${style.green(symbols.ok)} ${data.projects} project${data.projects === 1 ? '' : 's'}`,
+    `${style.green(symbols.ok)} ${style.bold(scoped?.name ?? 'no project')} on ${style.bold(stage ?? 'its first stage')} ${style.dim('· P switches')}`,
     data.copilot
       ? `${style.green(symbols.ok)} GitHub Copilot CLI – the agents chat here`
       : `${style.yellow(symbols.warn)} no Copilot CLI – the agents give you a prompt`,
@@ -139,9 +140,9 @@ export function Home() {
         <Text wrap="truncate-end">
           {style.dim('Press the letter of a menu entry, or move with ↑↓ and Enter. ')}
           {style.accent('P')}
-          {style.dim(' / ')}
+          {style.dim(' switches the project, ')}
           {style.accent('S')}
-          {style.dim(' choose project and stage for all screens, ')}
+          {style.dim(' the stage, ')}
           {style.accent(':')}
           {style.dim(' finds anything, ')}
           {style.accent('?')}

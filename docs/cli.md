@@ -44,18 +44,20 @@ The commands were regrouped; the old names are gone and say what to type instead
 ## Interactive mode
 
 `cova` without a command opens a full-screen terminal app – the easiest start for everyone who doesn't know the
-options by heart. The menu stays on the left, the open screen fills the rest – each in a frame with its title, the
+options by heart. It first asks **which project** you test and **on which stage** (pre-selected: the last session;
+started inside a project folder it only asks for the stage, a project with one stage needs no question). The whole
+session then works in this project and stage – no screen asks for them again. The menu stays on the left, the open screen fills the rest – each in a frame with its title, the
 frame of what has the keys in colour – and the status bar shows where the keys go and what they do:
 
 ```
  COVA  comdirect validation engine                            P  saucedemo   S  test  v0.4.0
-╭─ Menu ───────────────────╮╭─ Run tests · choose, check the preview, Enter starts ────────╮
-│ ▶ TEST                   ││ ❯ Projects  ◼ saucedemo              ╭──────────────────────╮│
-│   . Repeat last run      ││   Stages    ◼ test  ◻ prod ⚠         │ This run · 10 tests  ││
-│ ▌ r Run tests            ││   Browsers  ◼ chromium  ◻ firefox    │ ✔ saucedemo · test   ││
-│   p Pick tests           ││   Tags      ◻ @smoke  ◻ @prod-safe   │ cova run -p sauce…   ││
+╭─ Menu ───────────────────╮╭─ Run tests · stage test (S changes it) · Enter starts ───────╮
+│ ▶ TEST                   ││ ❯ Browsers  ◼ chromium  ◻ firefox    ╭──────────────────────╮│
+│   . Repeat last run      ││   Tags      ◻ @smoke  ◻ @prod-safe   │ This run · 10 tests  ││
+│ ▌ r Run tests            ││                                      │ ✔ saucedemo · test   ││
+│   p Pick tests           ││ [ Start 10 tests ]  Enter            │ cova run -p sauce…   ││
 │   o Results              ││                                      ╰──────────────────────╯│
-│   d Debug a test         ││ [ Start 10 tests ]  Enter                                    │
+│   d Debug a test         ││                                                              │
 │ ✦ AI                     ││                                                              │
 │   l Plan tests           ││                                                              │
 │   w Write tests          ││                                                              │
@@ -73,6 +75,7 @@ frame of what has the keys in colour – and the status bar shows where the keys
 │   h Docs                 ││                                                              │
 │   m Messages             ││                                                              │
 │ ──────────────────────── ││                                                              │
+│   P Switch project       ││                                                              │
 │   q Exit                 ││                                                              │
 ╰──────────────────────────╯╰──────────────────────────────────────────────────────────────╯
  SCREEN  ↑↓ move · Space choose · a all · Enter start · Esc menu                     ● idle
@@ -80,13 +83,14 @@ frame of what has the keys in colour – and the status bar shows where the keys
 
 - **Menu**: press the letter of an entry, or move with ↑↓ and press Enter. Tab (or →) goes to the open screen, Esc
   back to the menu. `?` shows the keys, `q` or Ctrl+C in the idle menu ends `cova`.
-- **Project and stage of the session**: `P` and `S` choose them (shown in the header); every screen starts with them.
-  When they reach a production stage, the header turns into a red warning band.
+- **Project and stage of the session**: shown in the header. `P` (_Switch project_) goes back to the start screen
+  (Esc returns to where you were), `S` changes only the stage. A production stage must be typed out to be chosen,
+  and the header turns into a red warning band. Runs of several projects at once stay a command: `cova run -p a,b`.
 - **Command palette**: `:` in the menu or Ctrl+P anywhere finds every screen and action by name – also docs topics
   and AI agents.
-- **Run tests** is a form: projects, stages, browsers and tags, with a preview of how many tests run per project,
+- **Run tests** is a form: browsers and tags (the project and stage are the session's), with a preview of how many tests run per project,
   stage and browser and the equivalent `cova run …` command line. Enter starts the run.
-- **Start screen**: tiles for the last run (with its trend), unstable tests, the set-up and the test plans.
+- **Home**: tiles for the last run (with its trend), unstable tests, the set-up and the test plans.
 - **Live run**: a progress bar over all tests and a tile per outcome, then the run dashboard with the running tests and failures above, the Playwright output below
   (PgUp/PgDn). Afterwards: `r` re-runs the failed tests, `s` / `p` open the Serenity/JS or Playwright report, `a` asks
   the AI healer, `o` opens the results. While a task runs the menu is locked – one task at a time; Ctrl+C stops it.
@@ -97,7 +101,7 @@ frame of what has the keys in colour – and the status bar shows where the keys
   tree – run, debug or open any of them in the editor.
 - **Check setup** ticks off the checks of `cova doctor --setup` as they come; Enter shows the fix.
 - **Debug, UI mode, Record and traces** take over the terminal and come back to `cova` when they end.
-- **AI**: every agent has its own menu entry. Its form asks for the project (←→) and what the agent needs (spec,
+- **AI**: every agent has its own menu entry. It works in the project of the session; its form asks for what the agent needs (spec,
   plan, page or text); Enter goes to the next field and starts on the last one. The chat runs inside the app: the
   conversation in the content area, before each change or command the agent asks (Allow once, Deny – never
   "always") and shows what an edit would change as a diff, and after each answer you reply or press Enter on an
@@ -109,8 +113,8 @@ frame of what has the keys in colour – and the status bar shows where the keys
 - **Reports** open in the browser while `cova` stays usable; their servers run in the background until `cova` ends
   (no Ctrl+C needed).
 - **Messages** (`m`) shows what commands printed while the app was open.
-- **Remembered choices**: the last run is kept in `target/.cova/last.json` (git-ignored) – as _Repeat last run_ and as
-  the preselection next time. `target/.cova/history.json` keeps the last 200 runs for the trends.
+- **Remembered choices**: the last run and the project and stage of the last session are kept in
+  `target/.cova/last.json` (git-ignored) – as _Repeat last run_ and as the preselection next time. `target/.cova/history.json` keeps the last 200 runs for the trends.
 - **Dialogs** (help, palette, pickers, confirmations) open over the screen.
 - **Look**: `NO_COLOR` turns colours off, `COVA_THEME=light` uses colours that read well on a light terminal,
   `COVA_ICONS=nerd` shows Nerd Font icons in the menu. Windows narrower than 100 columns get a narrow menu.
