@@ -38,6 +38,7 @@ export function Form({
   aside,
   onEscape,
   active = true,
+  stepwise = false,
 }: {
   fields: Field[];
   values: Values;
@@ -51,6 +52,8 @@ export function Form({
   /** Esc goes here instead of back to the menu (e.g. a step back). */
   onEscape?: () => void;
   active?: boolean;
+  /** Enter goes to the next field and submits only on the last one – for forms filled in top to bottom. */
+  stepwise?: boolean;
 }) {
   const focused = useContentFocus() && active;
   const [focus, setFocus] = useState(0);
@@ -110,6 +113,14 @@ export function Form({
           return true;
         }
         return false;
+      }
+      if (key.return && stepwise && current < fields.length - 1) {
+        const problem = validate([field], values)[field.name];
+        setErrors((known) => ({ ...known, [field.name]: problem ?? '' }));
+        if (!problem) {
+          move(1);
+        }
+        return true;
       }
       if (key.return) {
         const problems = validate(fields, values);
@@ -219,7 +230,9 @@ export function Form({
           ) : (
             <Text>
               {focused ? style.accent(style.bold(`[ ${submitLabel} ]`)) : style.dim(`[ ${submitLabel} ]`)}
-              {focused ? style.dim('  Enter') : ''}
+              {focused
+                ? style.dim(stepwise && current < fields.length - 1 ? '  Enter: next field' : '  Enter')
+                : ''}
             </Text>
           )}
         </Box>

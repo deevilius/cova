@@ -23,7 +23,14 @@ export interface AppApi {
    * Runs work that locks the menu until it is done (one task at a time). Ctrl+C aborts the signal. Errors end up
    * in a toast and the log; the result is then `undefined`.
    */
-  task<T>(label: string, work: (signal: AbortSignal) => Promise<T>): Promise<T | undefined>;
+  task<T>(
+    label: string,
+    work: (signal: AbortSignal) => Promise<T>,
+    options?: {
+      /** Ctrl+C calls this instead of aborting the signal – e.g. a chat stops the agent's step first. */
+      onInterrupt?: () => void;
+    },
+  ): Promise<T | undefined>;
   /** Stops the running task (Ctrl+C). */
   interrupt(): void;
   /**

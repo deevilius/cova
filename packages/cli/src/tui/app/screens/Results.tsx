@@ -3,7 +3,8 @@ import { useMemo, useState } from 'react';
 
 import { debug } from '../../../commands/debug.js';
 import { showTrace } from '../../../commands/report.js';
-import { formatDuration, style, symbols } from '../../../ui/theme.js';
+import { type HistoryEntry, historyOf, readHistory } from '../../../ui/history.js';
+import { bar, formatDuration, inkColor, sparkline, style, symbols } from '../../../ui/theme.js';
 import { visibleWindow } from '../../components/Select.js';
 import {
   actionsFor,
@@ -43,6 +44,29 @@ function countsLine(run: RunRecord): string {
     .join(' ');
 }
 
+/** The outcome of a run as one coloured cell: green, yellow (flaky) or red. */
+const outcome = (entry: HistoryEntry) =>
+  entry.failed > 0 ? style.red('█') : entry.flaky > 0 ? style.yellow('█') : style.green('█');
+
+/** Passed, flaky, failed and skipped tests of a run as one bar. */
+export function resultBar(run: RunRecord, width: number): string {
+  const { passed, failed, flaky, skipped } = run.summary;
+  return bar(passed + failed + flaky + skipped, width, [
+    [passed, style.green],
+    [flaky, style.yellow],
+    [failed, style.red],
+    [skipped, style.dim],
+  ]);
+}
+
+/** The trend of a project in a stage: outcome of each run and their durations, oldest first. */
+export function trendLine(history: HistoryEntry[]): string | undefined {
+  if (history.length < 2) {
+    return undefined;
+  }
+  return `${history.map(outcome).join('')} ${style.secondary(sparkline(history.map((entry) => entry.duration)))} ${style.dim('last ' + history.length + ' runs')}`;
+}
+
 /**
  * Results of the last runs as master / detail: runs on the left, their failed and flaky tests on the right, the
  * error of the test under the cursor below – and from there re-run, trace, debug and reports.
@@ -58,6 +82,7 @@ export function Results() {
     pane: 'runs' as 'runs' | 'tests',
   });
   const [now] = useState(Date.now());
+  const history = useMemo(() => readHistory(), []);
   const runIndex = Math.min(position.run, Math.max(0, runs.length - 1));
   const run = runs[runIndex];
   const tests = testRows(run);
@@ -151,7 +176,7 @@ export function Results() {
           borderTop={false}
           borderBottom={false}
           borderLeft={false}
-          borderColor={position.pane === 'runs' ? 'cyan' : 'gray'}
+          borderColor={inkColor(position.pane === 'runs' ? 'focus' : 'frame')}
         >
           {runs.slice(runStart, runEnd).map((candidate, offset) => {
             const active = runStart + offset === runIndex;
@@ -164,10 +189,22 @@ export function Results() {
                   {mark} {active ? style.bold(name) : name} {style.dim(ago(candidate.finished, now))}
                 </Text>
                 {active ? (
-                  <Text wrap="truncate-end">
-                    {'    '}
-                    {countsLine(candidate)}
-                  </Text>
+                  <Box flexDirection="column">
+                    <Text wrap="truncate-end">
+                      {'    '}
+                      {countsLine(candidate)}
+                    </Text>
+                    <Text>
+                      {'    '}
+                      {resultBar(candidate, RUNS_WIDTH - 6)}
+                    </Text>
+                    {trendLine(historyOf(history, candidate.project.name, candidate.stage)) ? (
+                      <Text wrap="truncate-end">
+                        {'    '}
+                        {trendLine(historyOf(history, candidate.project.name, candidate.stage))}
+                      </Text>
+                    ) : null}
+                  </Box>
                 ) : null}
               </Box>
             );
@@ -198,7 +235,7 @@ export function Results() {
           {details ? (
             <Box
               borderStyle="round"
-              borderColor="red"
+              borderColor={inkColor('danger')}
               paddingX={1}
               flexDirection="column"
               height={Math.max(3, height - testsHeight - 5)}

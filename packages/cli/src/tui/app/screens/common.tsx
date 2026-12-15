@@ -3,22 +3,19 @@ import { Box, Text } from 'ink';
 import { useEffect, useState } from 'react';
 
 import { loadEnvironments } from '../../../project.js';
-import { style } from '../../../ui/theme.js';
+import { style, themedColor } from '../../../ui/theme.js';
 import type { ProjectInfo } from '../../../workspace.js';
-import { useAppState } from '../context.js';
+import { useApi, useAppState } from '../context.js';
 import type { Choice } from '../form/model.js';
 import * as model from '../model.js';
 
-/** The title line of a screen. */
+/** The title of a screen: shown in the top line of the frame around it, so it takes no row of the screen. */
 export function Title({ title, subtitle }: { title: string; subtitle?: string }) {
-  return (
-    <Box marginBottom={1}>
-      <Text wrap="truncate-end">
-        {style.bold(style.accent(title))}
-        {subtitle ? style.dim(`  ${subtitle}`) : ''}
-      </Text>
-    </Box>
-  );
+  const { store } = useApi();
+  useEffect(() => {
+    store.set((state) => model.setFrame(state, { title, subtitle }));
+  }, [store, title, subtitle]);
+  return null;
 }
 
 /** A message box: errors, results, next steps. */
@@ -41,7 +38,7 @@ export function Panel({
       ? [...lines.slice(0, height - 1), style.dim(`… ${lines.length - height + 1} more lines`)]
       : lines;
   return (
-    <Box flexDirection="column" borderStyle="round" borderColor={color} paddingX={1}>
+    <Box flexDirection="column" borderStyle="round" borderColor={themedColor(color)} paddingX={1}>
       {title ? <Text>{style.bold(title)}</Text> : null}
       {shown.map((line, index) => (
         <Text key={index} wrap={wrap ? 'wrap' : 'truncate-end'}>

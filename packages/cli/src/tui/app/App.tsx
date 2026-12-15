@@ -4,7 +4,7 @@ import type { EnvironmentDefinition } from '@comdirect-qa/cova-core';
 import { Box, Text, useApp, useInput, useWindowSize } from 'ink';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 
-import { agentNames, agents } from '../../commands/agent.js';
+import { type AgentName, agentNames, agents } from '../../commands/agent.js';
 import { docTopics } from '../../commands/docs.js';
 import { projectOverview } from '../../commands/list.js';
 import { isUserError } from '../../output.js';
@@ -12,10 +12,10 @@ import { loadEnvironments } from '../../project.js';
 import { fitStages } from '../../runProjects.js';
 import { productionStages } from '../../ui/guard.js';
 import { Cancelled } from '../../ui/prompts.js';
-import { style } from '../../ui/theme.js';
+import { colorful, inkColor, style } from '../../ui/theme.js';
 import { EmbeddedContext } from '../components/Embedded.js';
 import { entriesOf, type MenuEntry, menuSections } from '../menu/model.js';
-import { Header, screenOf, Sidebar, SIDEBAR_WIDTH, StatusBar } from './chrome.js';
+import { FramePanel, Header, screenOf, Sidebar, sidebarWidth, StatusBar } from './chrome.js';
 import { type ConsoleControl, passThroughConsole } from './console.js';
 import { type AppApi, AppContext } from './context.js';
 import type { Choice } from './form/model.js';
@@ -57,6 +57,7 @@ function useAppApi(
 ): AppApi {
   const { exit, suspendTerminal } = useApp();
   const abort = useRef<AbortController | undefined>(undefined);
+  const onInterrupt = useRef<(() => void) | undefined>(undefined);
 
   return useMemo(() => {
     const toast: AppApi['toast'] = (text, tone = 'info') =>
@@ -100,13 +101,14 @@ function useAppApi(
             }),
           ),
         ),
-      async task(label, work) {
+      async task(label, work, options = {}) {
         if (store.get().busy) {
           toast(`${store.get().busy} – one task at a time.`, 'warn');
           return undefined;
         }
         const controller = new AbortController();
         abort.current = controller;
+        onInterrupt.current = options.onInterrupt;
         store.set((state) => model.setToast(model.setBusy(state, label), undefined));
         try {
           return await work(controller.signal);
@@ -115,10 +117,15 @@ function useAppApi(
           return undefined;
         } finally {
           abort.current = undefined;
+          onInterrupt.current = undefined;
           store.set((state) => model.setBusy(state, undefined));
         }
       },
       interrupt() {
+        if (onInterrupt.current) {
+          onInterrupt.current();
+          return;
+        }
         if (abort.current && !abort.current.signal.aborted) {
           abort.current.abort();
           toast('Stopping …', 'warn');
@@ -248,8 +255,27 @@ export function App({
   const [stageOptions, setStageOptions] = useState<Choice[]>();
 
   const tooSmall = columns < MIN_COLUMNS || rows < MIN_ROWS;
-  const contentWidth = Math.max(20, columns - SIDEBAR_WIDTH - 5);
+  const menuWidth = sidebarWidth(columns);
+  // two frames side by side: the menu (+2 for its frame), the screen (+2 frame, +2 padding)
+  const contentWidth = Math.max(20, columns - menuWidth - 6);
   const contentHeight = Math.max(5, rows - 4);
+
+  // the header warns while the session's project and stage reach production
+  const scoped = model.scopedProject(state);
+  useEffect(() => {
+    let cancelled = false;
+    const roots = (scoped ? [scoped] : projects).map((project) => project.root);
+    productionStages(roots, state.scope.stage)
+      .catch(() => [])
+      .then((stages) => {
+        if (!cancelled) {
+          store.set((current) => model.setProduction(current, state.scope.stage ? stages : []));
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [scoped, projects, state.scope.stage]);
 
   // the toast goes away after a while
   useEffect(() => {
@@ -297,9 +323,12 @@ export function App({
       if (remembered) {
         api.startRun(remembered.projects, remembered.options);
       }
+    } else if (entry.agent) {
+      const agent = entry.agent;
+      store.set((current) => model.openAgent(current, agent));
     } else {
       const id = screenOf[entry.action];
-      if (id && id !== 'live') {
+      if (id && id !== 'live' && id !== 'chat') {
         api.navigate({ id });
       }
     }
@@ -307,7 +336,7 @@ export function App({
 
   const paletteItems = useMemo((): PaletteItem[] => {
     const items: PaletteItem[] = entries
-      .filter((entry) => entry.action !== 'exit')
+      .filter((entry) => entry.action !== 'exit' && !entry.agent) // the agents have their own items below
       .map((entry) => ({
         id: `menu:${entry.action}`,
         label: entry.label,
@@ -350,8 +379,7 @@ export function App({
     } else if (kind === 'docs') {
       void openDocs(api, name);
     } else if (kind === 'agent') {
-      store.set((current) => model.setScreenState(current, 'agent.values', { agent: name }));
-      api.navigate({ id: 'agent' });
+      store.set((current) => model.openAgent(current, name as AgentName));
     } else if (id === 'help') {
       store.set((current) => model.openOverlay(current, { kind: 'help' }));
     } else if (id === 'exit') {
@@ -431,85 +459,43 @@ export function App({
   const overlay = state.overlay;
   const closeOverlay = () => store.set(model.closeOverlay);
   const overlayRows = Math.max(3, contentHeight - 8);
+  const route = state.route;
+  const openEntry = entries.find((entry) =>
+    entry.agent ? entry.agent === model.openAgentOf(state) : screenOf[entry.action] === route.id,
+  );
+  const frame = state.frame ?? { title: openEntry?.label ?? (route.id === 'live' ? 'Run' : 'COVA') };
 
   return (
     <AppContext.Provider value={context}>
       <Box flexDirection="column" width={columns} height={rows}>
         <Header version={version} width={columns} />
-        <Box
-          flexDirection="row"
-          borderStyle="round"
-          borderColor={state.focus === 'menu' ? 'gray' : 'cyan'}
-          height={rows - 2}
-          width={columns}
-        >
-          <Box
-            borderStyle="single"
-            borderTop={false}
-            borderBottom={false}
-            borderLeft={false}
-            borderColor="gray"
+        <Box flexDirection="row" height={rows - 2} width={columns}>
+          <FramePanel
+            title="Menu"
+            focused={state.focus === 'menu' && !overlay}
+            width={menuWidth + 2}
+            height={rows - 2}
           >
-            <Sidebar sections={sections} height={contentHeight} />
-          </Box>
-          <Box
-            flexDirection="column"
+            <Sidebar sections={sections} height={contentHeight} width={menuWidth} />
+          </FramePanel>
+          <FramePanel
+            title={frame.title}
+            subtitle={frame.subtitle}
+            focused={state.focus === 'content' && !overlay}
+            width={columns - menuWidth - 2}
+            height={rows - 2}
             paddingX={1}
-            width={contentWidth + 2}
-            height={contentHeight}
-            overflow="hidden"
           >
-            {overlay?.kind === 'help' ? <HelpDialog onClose={closeOverlay} /> : null}
-            {overlay?.kind === 'palette' ? (
-              <Palette
-                items={paletteItems}
-                rows={overlayRows}
-                onRun={runPaletteItem}
-                onClose={closeOverlay}
-              />
-            ) : null}
-            {overlay?.kind === 'project' ? (
-              <PickList
-                title="Project of this session"
-                rows={overlayRows}
-                initial={state.scope.project ?? ''}
-                options={[
-                  { value: '', label: 'all projects', hint: 'screens ask when they need one' },
-                  ...projects.map((project) => ({
-                    value: project.name,
-                    label: project.name,
-                    hint: project.description ?? path.relative(process.cwd(), project.root),
-                  })),
-                ]}
-                onPick={(value) =>
-                  store.set((current) => model.closeOverlay(model.setProject(current, value || undefined)))
-                }
-                onClose={closeOverlay}
-              />
-            ) : null}
-            {overlay?.kind === 'stage' ? (
-              stageOptions ? (
-                <PickList
-                  title="Stage of this session"
-                  rows={overlayRows}
-                  initial={state.scope.stage ?? ''}
-                  options={stageOptions}
-                  onPick={(value) =>
-                    store.set((current) => model.closeOverlay(model.setStage(current, value || undefined)))
-                  }
-                  onClose={closeOverlay}
-                />
-              ) : (
-                <Text>{style.dim('Reading stages …')}</Text>
-              )
-            ) : null}
-            {overlay?.kind === 'confirm' ? (
-              <ConfirmDialog request={overlay.request} onAnswer={overlay.request.resolve} />
-            ) : null}
-            <Box display={overlay ? 'none' : 'flex'} flexDirection="column" flexGrow={1}>
+            <Box display={overlay && !colorful ? 'none' : 'flex'} flexDirection="column" flexGrow={1}>
               <EmbeddedContext.Provider value={{ active: state.focus === 'content' && !overlay }}>
                 <ScreenBoundary
-                  screen={state.route.id === 'live' ? `live.${state.route.run.id}` : state.route.id}
+                  screen={
+                    state.route.id === 'live'
+                      ? `live.${state.route.run.id}`
+                      : state.route.id === 'chat'
+                        ? `chat.${state.route.chat.id}`
+                        : state.route.id
+                  }
                   onBack={api.focusMenu}
                   onError={(error) => {
                     store.set((current) => model.appendLog(current, error.stack ?? error.message));
@@ -520,7 +506,71 @@ export function App({
                 </ScreenBoundary>
               </EmbeddedContext.Provider>
             </Box>
-          </Box>
+            {overlay ? (
+              // the dialog lies over the screen (which stays visible behind it when there are colours)
+              <Box
+                position="absolute"
+                width={contentWidth}
+                height={contentHeight}
+                justifyContent="center"
+                alignItems="center"
+              >
+                <Box flexDirection="column" backgroundColor={inkColor('backdrop')} maxWidth={contentWidth}>
+                  {overlay?.kind === 'help' ? <HelpDialog onClose={closeOverlay} /> : null}
+                  {overlay?.kind === 'palette' ? (
+                    <Palette
+                      items={paletteItems}
+                      rows={overlayRows}
+                      onRun={runPaletteItem}
+                      onClose={closeOverlay}
+                    />
+                  ) : null}
+                  {overlay?.kind === 'project' ? (
+                    <PickList
+                      title="Project of this session"
+                      rows={overlayRows}
+                      initial={state.scope.project ?? ''}
+                      options={[
+                        { value: '', label: 'all projects', hint: 'screens ask when they need one' },
+                        ...projects.map((project) => ({
+                          value: project.name,
+                          label: project.name,
+                          hint: project.description ?? path.relative(process.cwd(), project.root),
+                        })),
+                      ]}
+                      onPick={(value) =>
+                        store.set((current) =>
+                          model.closeOverlay(model.setProject(current, value || undefined)),
+                        )
+                      }
+                      onClose={closeOverlay}
+                    />
+                  ) : null}
+                  {overlay?.kind === 'stage' ? (
+                    stageOptions ? (
+                      <PickList
+                        title="Stage of this session"
+                        rows={overlayRows}
+                        initial={state.scope.stage ?? ''}
+                        options={stageOptions}
+                        onPick={(value) =>
+                          store.set((current) =>
+                            model.closeOverlay(model.setStage(current, value || undefined)),
+                          )
+                        }
+                        onClose={closeOverlay}
+                      />
+                    ) : (
+                      <Text>{style.dim('Reading stages …')}</Text>
+                    )
+                  ) : null}
+                  {overlay?.kind === 'confirm' ? (
+                    <ConfirmDialog request={overlay.request} onAnswer={overlay.request.resolve} />
+                  ) : null}
+                </Box>
+              </Box>
+            ) : null}
+          </FramePanel>
         </Box>
         <StatusBar width={columns} />
       </Box>

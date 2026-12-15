@@ -190,4 +190,31 @@ describe('output', () => {
     failing.error('Listing tests failed');
     expect(stripAnsi(terminal.frames.join(''))).toContain('✘ Listing tests failed');
   });
+
+  it('takes Ctrl+C as a key at a terminal, so no signal reaches child processes', async () => {
+    const stdin = process.stdin as NodeJS.ReadStream & { setRawMode?: (raw: boolean) => unknown };
+    const saved = { isTTY: stdin.isTTY, isRaw: stdin.isRaw, setRawMode: stdin.setRawMode };
+    const modes: boolean[] = [];
+    Object.defineProperty(stdin, 'isTTY', { value: true, configurable: true });
+    Object.defineProperty(stdin, 'isRaw', { value: false, configurable: true });
+    stdin.setRawMode = (raw: boolean) => (modes.push(raw), stdin);
+    try {
+      const onCancel = vi.fn();
+      const spinner = prompts.spinner({ onCancel, cancelMessage: 'Stopping the agent' });
+      spinner.start('Thinking');
+      expect(modes).toEqual([true]);
+      stdin.emit('data', Buffer.from('x'));
+      expect(onCancel).not.toHaveBeenCalled();
+      stdin.emit('data', Buffer.from('\u0003'));
+      expect(onCancel).toHaveBeenCalledOnce();
+      expect(spinner.isCancelled).toBe(true);
+      expect(modes).toEqual([true, false]);
+      expect(stdin.listenerCount('data')).toBe(0);
+      expect(stripAnsi(terminal.frames.join(''))).toContain('▲ Stopping the agent');
+    } finally {
+      Object.defineProperty(stdin, 'isTTY', { value: saved.isTTY, configurable: true });
+      Object.defineProperty(stdin, 'isRaw', { value: saved.isRaw, configurable: true });
+      stdin.setRawMode = saved.setRawMode;
+    }
+  });
 });

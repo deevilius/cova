@@ -122,10 +122,24 @@ export function spinner({
     onCancel?.();
   };
 
+  // Ctrl+C as a key (raw mode) – then no Ctrl+C signal reaches child processes on the same console (Copilot)
+  const stdin = process.stdin;
+  const raw = Boolean(onCancel && stdin.isTTY && !stdin.isRaw);
+  const onKey = (data: Buffer | string) => {
+    if (data.toString().includes('\u0003')) {
+      interrupt();
+    }
+  };
+
   const draw = () => instance?.rerender(<Text>{`${style.accent(FRAMES[frame]!)} ${text}`}</Text>);
   const finish = (line: string | undefined) => {
     clearInterval(timer);
     process.off('SIGINT', interrupt);
+    if (raw) {
+      stdin.off('data', onKey);
+      stdin.setRawMode(false);
+      stdin.pause();
+    }
     if (line === undefined) {
       instance?.clear();
     } else {
@@ -141,6 +155,11 @@ export function spinner({
       instance = render(<Text>{`${style.accent(FRAMES[0]!)} ${text}`}</Text>, { patchConsole: false });
       if (onCancel) {
         process.on('SIGINT', interrupt);
+      }
+      if (raw) {
+        stdin.setRawMode(true);
+        stdin.on('data', onKey);
+        stdin.resume();
       }
       timer = setInterval(() => {
         frame = (frame + 1) % FRAMES.length;

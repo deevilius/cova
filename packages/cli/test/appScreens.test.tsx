@@ -6,6 +6,9 @@ import { keys, renderApp, settle } from './appHarness.js';
 import { bank, greenRun, overview, redRun, shop } from './screenData.js';
 
 const mocks = vi.hoisted(() => ({
+  agentChatRequest: vi.fn((): never => {
+    throw new Error('The agent cova-planner is not in .github/agents.');
+  }),
   productionStages: vi.fn(async (): Promise<string[]> => []),
   runProjectsMonitored: vi.fn(),
   servers: [] as Array<{ kill: ReturnType<typeof vi.fn> }>,
@@ -74,6 +77,7 @@ vi.mock('../src/commands/agent.js', async (original) => ({
   findCopilot: mocks.findCopilot,
   runAgent: mocks.runAgent,
   listPlans: mocks.listPlans,
+  agentChatRequest: mocks.agentChatRequest,
 }));
 vi.mock('../src/commands/check.js', async (original) => ({
   ...(await original<typeof import('../src/commands/check.js')>()),
@@ -331,39 +335,55 @@ describe('pick tests', () => {
 
 describe('ai agents', () => {
   it('shows the prompt for Copilot Chat without Copilot CLI', async () => {
-    const app = await open('a');
-    expect(app.frame()).toContain('without Copilot CLI: you get the prompt for Copilot Chat');
+    const app = await open('l');
+    expect(app.frame()).toContain('GitHub Copilot CLI not found: you get the prompt for Copilot Chat.');
     expect(app.frame()).toContain('Plan tests');
+    // Enter goes from field to field: project, input – and starts on the last one
+    expect(app.frame()).toMatch(/❯ Project/);
+    await app.press(keys.enter);
+    expect(app.frame()).toMatch(/❯ Input/);
+    expect(mocks.runAgent).not.toHaveBeenCalled();
+    expect(app.frame()).not.toContain('Enter: next field'); // the last field starts
     await app.press(keys.enter);
     await settle();
     expect(mocks.runAgent).toHaveBeenCalledWith('planner', { project: shop, input: '' }, { print: true });
     expect(app.frame()).toContain('Prompt for Copilot Chat');
     expect(app.frame()).toContain('Plan the user story.');
     await app.press(keys.down, keys.up, keys.escape);
-    expect(app.frame()).toContain('AI agents');
+    expect(app.frame()).toContain('Show the prompt'); // back to the form
   });
 
-  it('hands the terminal to Copilot CLI when it is installed', async () => {
+  it('opens the chat with the agent when Copilot CLI is installed', async () => {
     mocks.findCopilot.mockReturnValue('/bin/copilot');
-    const app = await open('a');
-    await app.press(keys.enter);
+    const app = await open('l');
+    const seen: string[] = [];
+    const unsubscribe = app.store.subscribe(() => seen.push(app.store.get().route.id));
+    await app.press(keys.enter, keys.enter);
     await settle();
-    expect(mocks.runAgent).toHaveBeenCalledWith('planner', { project: shop, input: '' });
-    expect(app.store.get().busy).toBeUndefined();
+    unsubscribe();
+    expect(seen).toContain('chat');
+    expect(mocks.agentChatRequest).toHaveBeenCalledWith('planner', { project: shop, input: '' });
+    // the chat could not start (here: no agent files) – back to the form, with the reason
+    expect(app.store.get().route.id).toBe('agent');
+    expect(app.store.get().toast).toEqual({
+      text: 'The agent cova-planner is not in .github/agents.',
+      tone: 'error',
+    });
+    expect(mocks.runAgent).not.toHaveBeenCalled();
     mocks.findCopilot.mockReturnValue(undefined);
   });
 
   it('asks each agent for what it needs', () => {
     const names = (fields: ReturnType<typeof agentFields>) => fields.map((field) => field.name);
-    expect(names(agentFields('analyst', [shop], shop))).toEqual(['agent', 'page']);
-    const page = agentFields('analyst', [shop], shop)[1]!;
+    expect(names(agentFields('analyst', [shop], shop))).toEqual(['page']);
+    const page = agentFields('analyst', [shop], shop)[0]!;
     expect(page.kind === 'text' && page.validate?.('')).toBe('Required');
     expect(page.kind === 'text' && page.validate?.('12345')).toBeUndefined();
-    expect(names(agentFields('healer', [bank, shop], shop))).toEqual(['agent', 'project', 'spec']);
-    expect(names(agentFields('generator', [shop], shop))).toEqual(['agent', 'text']);
+    expect(names(agentFields('healer', [bank, shop], shop))).toEqual(['project', 'spec']);
+    expect(names(agentFields('generator', [shop], shop))).toEqual(['text']);
     mocks.listPlans.mockReturnValue(['plans/cart.md']);
-    expect(names(agentFields('generator', [shop], shop))).toEqual(['agent', 'plan']);
-    const reviewer = agentFields('reviewer', [bank, shop], undefined)[1]!;
+    expect(names(agentFields('generator', [shop], shop))).toEqual(['plan']);
+    const reviewer = agentFields('reviewer', [bank, shop], undefined)[0]!;
     expect(reviewer.kind === 'choice' && reviewer.options[0]).toEqual({
       value: '',
       label: 'whole repository',

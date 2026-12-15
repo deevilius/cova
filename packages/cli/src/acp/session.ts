@@ -9,7 +9,8 @@ export interface ToolCall {
   status?: 'pending' | 'in_progress' | 'completed' | 'failed';
   locations?: { path: string; line?: number }[];
   /** For edits: `{ type: 'diff', path }` per changed file. */
-  content?: { type?: string; path?: string }[];
+  /** What the call works on; edits carry a diff (`oldText` is null for a new file). */
+  content?: { type?: string; path?: string; oldText?: string | null; newText?: string }[];
   rawInput?: unknown;
 }
 

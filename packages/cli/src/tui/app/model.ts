@@ -1,12 +1,14 @@
 import type { ProjectOverview } from '../../commands/list.js';
+import type { AgentName } from '../../commands/agent.js';
 import type { RunOptions } from '../../commands/run.js';
 import type { ProjectInfo, ProjectSelection } from '../../workspace.js';
 
-/** The screens of the app; every menu entry opens one, `live` follows a run, `home` is the start. */
+/** The screens of the app; every menu entry opens one, `live` follows a run, `chat` talks to an agent, `home` is the start. */
 export type ScreenId =
   | 'home'
   | 'run'
   | 'live'
+  | 'chat'
   | 'browse'
   | 'results'
   | 'tree'
@@ -27,7 +29,19 @@ export interface RunRequest {
   id: number;
 }
 
-export type Route = { id: Exclude<ScreenId, 'live'> } | { id: 'live'; run: RunRequest };
+/** What a chat screen talks to: an agent, the project it works on and the first input. */
+export interface ChatRoute {
+  agent: AgentName;
+  project?: ProjectInfo;
+  input: string;
+  /** Counts up with every chat, like {@link RunRequest.id}. */
+  id: number;
+}
+
+export type Route =
+  | { id: Exclude<ScreenId, 'live' | 'chat'> }
+  | { id: 'live'; run: RunRequest }
+  | { id: 'chat'; chat: ChatRoute };
 
 export interface ConfirmRequest {
   title: string;
@@ -76,6 +90,15 @@ export interface AppState {
   runs: number;
   /** Set when the app should end. */
   exit?: { code: number };
+  /** Title of the open screen, shown in the frame around it (screens set it with `<Title>`). */
+  frame?: FrameTitle;
+  /** Production stages the session's project and stage reach – the header turns into a warning then. */
+  production?: string[];
+}
+
+export interface FrameTitle {
+  title: string;
+  subtitle?: string;
 }
 
 /** Lines of captured console output kept. */
@@ -119,7 +142,17 @@ export function navigate(state: AppState, route: Route): AppState {
   if (state.busy && route.id !== 'live') {
     return { ...state, toast: { text: `${state.busy} – wait for it or stop it with Ctrl+C.`, tone: 'warn' } };
   }
-  return { ...state, route, focus: 'content', overlay: undefined, toast: undefined };
+  return { ...state, route, focus: 'content', overlay: undefined, toast: undefined, frame: undefined };
+}
+
+export function setFrame(state: AppState, frame: FrameTitle | undefined): AppState {
+  return state.frame?.title === frame?.title && state.frame?.subtitle === frame?.subtitle
+    ? state
+    : { ...state, frame };
+}
+
+export function setProduction(state: AppState, production: string[]): AppState {
+  return (state.production ?? []).join() === production.join() ? state : { ...state, production };
 }
 
 /** Back to the menu; while a task runs the focus stays with it. */
@@ -176,6 +209,25 @@ export function appendLog(state: AppState, text: string): AppState {
   return { ...state, log: [...state.log, ...lines].slice(-LOG_LINES) };
 }
 
+/** The agent whose screen is open (its form or a chat with it), if any. */
+export function openAgentOf(state: AppState): AgentName | undefined {
+  if (state.route.id === 'chat') {
+    return state.route.chat.agent;
+  }
+  if (state.route.id === 'agent') {
+    return ((state.screens['agent.values'] as { agent?: AgentName } | undefined)?.agent ??
+      'planner') as AgentName;
+  }
+  return undefined;
+}
+
+/** Opens the form of an agent; `values` pre-fills it (e.g. the spec to heal), the project of the form stays. */
+export function openAgent(state: AppState, agent: AgentName, values: Record<string, string> = {}): AppState {
+  const before = state.screens['agent.values'] as { project?: string } | undefined;
+  const project = before?.project !== undefined ? { project: before.project } : {};
+  return navigate(setScreenState(state, 'agent.values', { ...project, ...values, agent }), { id: 'agent' });
+}
+
 export function setScreenState(state: AppState, key: string, value: unknown): AppState {
   return { ...state, screens: { ...state.screens, [key]: value } };
 }
@@ -188,4 +240,10 @@ export function addOverview(state: AppState, overview: ProjectOverview): AppStat
 export function startRun(state: AppState, projects: ProjectInfo[], options: RunOptions): AppState {
   const runs = state.runs + 1;
   return navigate({ ...state, runs }, { id: 'live', run: { projects, options, id: runs } });
+}
+
+/** A new chat with an agent. */
+export function startChat(state: AppState, chat: Omit<ChatRoute, 'id'>): AppState {
+  const runs = state.runs + 1;
+  return navigate({ ...state, runs }, { id: 'chat', chat: { ...chat, id: runs } });
 }

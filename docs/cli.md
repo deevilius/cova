@@ -44,57 +44,76 @@ The commands were regrouped; the old names are gone and say what to type instead
 ## Interactive mode
 
 `cova` without a command opens a full-screen terminal app – the easiest start for everyone who doesn't know the
-options by heart. The menu stays on the left, the open screen fills the rest, and the status bar shows the keys of
-that screen:
+options by heart. The menu stays on the left, the open screen fills the rest – each in a frame with its title, the
+frame of what has the keys in colour – and the status bar shows where the keys go and what they do:
 
 ```
- COVA  comdirect validation engine                          P saucedemo  │  S test  │  v0.4.0
-╭──────────────────────────────────────────────────────────────────────────────────────────╮
-│ TEST                     │ Run tests  choose, check the preview, Enter starts            │
-│ ❯ . Repeat last run      │                                                               │
-│ ▌ r Run tests            │ ❯ Projects  ◼ saucedemo              ╭──────────────────────╮ │
-│   p Pick tests           │   Stages    ◼ test  ◻ prod ⚠         │ This run · 10 tests  │ │
-│   o Results              │   Browsers  ◼ chromium  ◻ firefox    │ ✔ saucedemo · test   │ │
-│   d Debug a test         │   Tags      ◻ @smoke  ◻ @prod-safe   │ cova run -p sauce…   │ │
-│ TOOLS                    │                                      ╰──────────────────────╯ │
-│   t Projects & tests     │ [ Start 10 tests ]  Enter                                     │
-│   u UI mode              │                                                               │
-│   c Record selectors     │                                                               │
-│   k Check setup          │                                                               │
-│   n Create …             │                                                               │
-│ HELP                     │                                                               │
-│   a AI agents            │                                                               │
-│   h Docs                 │                                                               │
-│   m Messages             │                                                               │
-│   q Exit                 │                                                               │
-│ LAST RUN                 │                                                               │
-│ ✔ saucedemo · test ✔ 10  │                                                               │
-╰──────────────────────────────────────────────────────────────────────────────────────────╯
- ↑↓ move · Space choose · a all · Enter start · Esc menu · Ctrl+P palette             ● idle
+ COVA  comdirect validation engine                            P  saucedemo   S  test  v0.4.0
+╭─ Menu ───────────────────╮╭─ Run tests · choose, check the preview, Enter starts ────────╮
+│ ▶ TEST                   ││ ❯ Projects  ◼ saucedemo              ╭──────────────────────╮│
+│   . Repeat last run      ││   Stages    ◼ test  ◻ prod ⚠         │ This run · 10 tests  ││
+│ ▌ r Run tests            ││   Browsers  ◼ chromium  ◻ firefox    │ ✔ saucedemo · test   ││
+│   p Pick tests           ││   Tags      ◻ @smoke  ◻ @prod-safe   │ cova run -p sauce…   ││
+│   o Results              ││                                      ╰──────────────────────╯│
+│   d Debug a test         ││ [ Start 10 tests ]  Enter                                    │
+│ ✦ AI                     ││                                                              │
+│   l Plan tests           ││                                                              │
+│   w Write tests          ││                                                              │
+│   f Fix a failing test   ││                                                              │
+│   v Review changes       ││                                                              │
+│   e Check requirement    ││                                                              │
+│   x Explore the app      ││                                                              │
+│ ⚒ TOOLS                  ││                                                              │
+│   t Projects & tests     ││                                                              │
+│   u UI mode              ││                                                              │
+│   c Record selectors     ││                                                              │
+│   k Check setup          ││                                                              │
+│   n Create …             ││                                                              │
+│ ? HELP                   ││                                                              │
+│   h Docs                 ││                                                              │
+│   m Messages             ││                                                              │
+│ ──────────────────────── ││                                                              │
+│   q Exit                 ││                                                              │
+╰──────────────────────────╯╰──────────────────────────────────────────────────────────────╯
+ SCREEN  ↑↓ move · Space choose · a all · Enter start · Esc menu                     ● idle
 ```
 
 - **Menu**: press the letter of an entry, or move with ↑↓ and press Enter. Tab (or →) goes to the open screen, Esc
   back to the menu. `?` shows the keys, `q` or Ctrl+C in the idle menu ends `cova`.
 - **Project and stage of the session**: `P` and `S` choose them (shown in the header); every screen starts with them.
+  When they reach a production stage, the header turns into a red warning band.
 - **Command palette**: `:` in the menu or Ctrl+P anywhere finds every screen and action by name – also docs topics
   and AI agents.
 - **Run tests** is a form: projects, stages, browsers and tags, with a preview of how many tests run per project,
   stage and browser and the equivalent `cova run …` command line. Enter starts the run.
-- **Live run**: the run dashboard with the running tests and failures above, the Playwright output below
+- **Start screen**: tiles for the last run (with its trend), unstable tests, the set-up and the test plans.
+- **Live run**: a progress bar over all tests and a tile per outcome, then the run dashboard with the running tests and failures above, the Playwright output below
   (PgUp/PgDn). Afterwards: `r` re-runs the failed tests, `s` / `p` open the Serenity/JS or Playwright report, `a` asks
   the AI healer, `o` opens the results. While a task runs the menu is locked – one task at a time; Ctrl+C stops it.
-- **Results**: runs on the left, their failed and flaky tests on the right, the error below; open the trace, debug
+- **Results**: runs on the left – the selected one with a bar of its outcomes and the trend of its last runs (one
+  coloured cell per run, a sparkline of the durations) – their failed and flaky tests on the right, the error below; open the trace, debug
   the test or re-run the failures from there.
 - **Pick tests** filters and selects single tests, **Projects & tests** shows projects, stages, files and tests as a
   tree – run, debug or open any of them in the editor.
 - **Check setup** ticks off the checks of `cova doctor --setup` as they come; Enter shows the fix.
-- **Debug, UI mode, Record, traces and AI agents with Copilot CLI** take over the terminal and come back to `cova`
-  when they end. Without Copilot CLI the AI agents screen shows the prompt for Copilot Chat.
+- **Debug, UI mode, Record and traces** take over the terminal and come back to `cova` when they end.
+- **AI**: every agent has its own menu entry. Its form asks for the project (←→) and what the agent needs (spec,
+  plan, page or text); Enter goes to the next field and starts on the last one. The chat runs inside the app: the
+  conversation in the content area, before each change or command the agent asks (Allow once, Deny – never
+  "always") and shows what an edit would change as a diff, and after each answer you reply or press Enter on an
+  empty line to finish. The agent's Markdown is formatted; three or more steps in a row fold into one line (Ctrl+O
+  shows them all).
+  Ctrl+C stops the agent's step, twice ends the chat. At the end it lists the changed files and offers the next step
+  (e.g. the generator for a new plan, or running the new specs). Without Copilot CLI the screen shows the prompt for
+  Copilot Chat; a Copilot CLI without ACP mode takes over the terminal instead.
 - **Reports** open in the browser while `cova` stays usable; their servers run in the background until `cova` ends
   (no Ctrl+C needed).
 - **Messages** (`m`) shows what commands printed while the app was open.
 - **Remembered choices**: the last run is kept in `target/.cova/last.json` (git-ignored) – as _Repeat last run_ and as
-  the preselection next time.
+  the preselection next time. `target/.cova/history.json` keeps the last 200 runs for the trends.
+- **Dialogs** (help, palette, pickers, confirmations) open over the screen.
+- **Look**: `NO_COLOR` turns colours off, `COVA_THEME=light` uses colours that read well on a light terminal,
+  `COVA_ICONS=nerd` shows Nerd Font icons in the menu. Windows narrower than 100 columns get a narrow menu.
 - A production stage asks you to type its name before anything starts on it.
 
 The app needs a terminal of at least 80 × 20 characters.

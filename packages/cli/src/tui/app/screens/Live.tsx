@@ -3,7 +3,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 
 import { findCopilot } from '../../../commands/agent.js';
 import { fitStages, type ProjectRun, runProjectsMonitored } from '../../../runProjects.js';
-import { style, symbols } from '../../../ui/theme.js';
+import { bar, inkColor, style, symbols } from '../../../ui/theme.js';
 import { visibleWindow } from '../../components/Select.js';
 import { createStore } from '../../dashboard/index.js';
 import {
@@ -11,6 +11,8 @@ import {
   appendLog,
   applyEvent,
   beginRun,
+  countsOf,
+  type DashboardState,
   endRun,
   finish,
   logLines,
@@ -24,6 +26,56 @@ import type { RunRequest } from '../model.js';
 import { Title } from './common.js';
 
 const RUNNING_SHOWN = 4;
+
+/** All runs together: tests done of all, and how they ended. */
+export function overall(state: DashboardState) {
+  return state.runs.reduce(
+    (sum, run) => {
+      const counts = countsOf(run);
+      return {
+        total: sum.total + run.total,
+        done: sum.done + counts.done,
+        passed: sum.passed + counts.passed,
+        failed: sum.failed + counts.failed,
+        flaky: sum.flaky + counts.flaky,
+        skipped: sum.skipped + counts.skipped,
+      };
+    },
+    { total: 0, done: 0, passed: 0, failed: 0, flaky: 0, skipped: 0 },
+  );
+}
+
+/** The progress of the whole run as a bar and a tile per outcome. */
+function Progress({ state, width }: { state: DashboardState; width: number }) {
+  const sum = overall(state);
+  if (sum.total === 0) {
+    return null;
+  }
+  const percent = Math.round((sum.done / sum.total) * 100);
+  const label = ` ${sum.done}/${sum.total} · ${percent}%`;
+  const tiles = [
+    style.onGreen(` ${symbols.ok} ${sum.passed} passed `),
+    sum.failed > 0
+      ? style.onRed(` ${symbols.fail} ${sum.failed} failed `)
+      : style.dim(` ${symbols.fail} 0 failed `),
+    sum.flaky > 0 ? style.onAccent(` ${symbols.flaky} ${sum.flaky} flaky `) : '',
+    sum.skipped > 0 ? style.onGray(` ${symbols.skip} ${sum.skipped} skipped `) : '',
+  ].filter(Boolean);
+  return (
+    <Box flexDirection="column" marginBottom={1}>
+      <Text>
+        {bar(sum.total, Math.max(10, width - label.length - 1), [
+          [sum.passed, style.green],
+          [sum.flaky, style.yellow],
+          [sum.failed, style.red],
+          [sum.skipped, style.dim],
+        ])}
+        {style.bold(label)}
+      </Text>
+      <Text>{tiles.join(' ')}</Text>
+    </Box>
+  );
+}
 
 interface LiveRun {
   store: Store;
@@ -75,7 +127,7 @@ function useLiveRun(request: RunRequest): LiveRun {
 /** A run, followed live: progress per browser, running tests, failures with their error, Playwright's output. */
 export function Live({ request }: { request: RunRequest }) {
   const api = useApi();
-  const { height } = useContentSize();
+  const { width, height } = useContentSize();
   const live = useLiveRun(request);
   const state = useSyncExternalStore(live.store.subscribe, live.store.get);
   const [now, setNow] = useState(Date.now());
@@ -148,17 +200,10 @@ export function Live({ request }: { request: RunRequest }) {
     } else if (done && input === 'p') {
       showReport(true);
     } else if (done && input === 'a' && failed) {
-      api.store.set((current) =>
-        model.setScreenState(current, 'agent.values', {
-          agent: 'healer',
-          project: projectOf().name,
-          spec: '',
-        }),
-      );
+      api.store.set((current) => model.openAgent(current, 'healer', { project: projectOf().name, spec: '' }));
       if (!findCopilot()) {
         api.toast('Copilot CLI not found – the AI screen shows the prompt for Copilot Chat.', 'warn');
       }
-      api.navigate({ id: 'agent' });
     } else if (done && input === 'o') {
       api.navigate({ id: 'results' });
     } else {
@@ -198,6 +243,7 @@ export function Live({ request }: { request: RunRequest }) {
         subtitle={subtitle}
       />
       {state.runs.length === 0 ? <Text>{style.dim('Starting Playwright …')}</Text> : null}
+      <Progress state={state} width={width} />
       {state.runs.map((run, index) => (
         <RunHeader key={index} run={run} now={now} />
       ))}
@@ -266,7 +312,7 @@ export function Live({ request }: { request: RunRequest }) {
         <Box
           flexDirection="column"
           borderStyle="single"
-          borderColor="gray"
+          borderColor={inkColor('frame')}
           borderLeft={false}
           borderRight={false}
           borderBottom={false}

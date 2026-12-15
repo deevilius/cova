@@ -5,19 +5,58 @@ export const colors = pc.createColors(
   pc.isColorSupported && (Boolean(process.stdout.isTTY) || Boolean(process.env.FORCE_COLOR)),
 );
 
+/** Whether cova draws in colour (off for pipes, files and NO_COLOR). */
+export const colorful = colors.isColorSupported;
+
+/**
+ * COVA_THEME=light: colours that stay readable on a light background (yellow on white is not) – the default suits
+ * dark terminals.
+ */
+export const lightTheme = process.env.COVA_THEME === 'light';
+
 export const style = {
   bold: colors.bold,
   dim: colors.dim,
   italic: colors.italic,
   underline: colors.underline,
-  accent: colors.yellow, // brand colour
-  secondary: colors.cyan,
+  inverse: colors.inverse,
+  accent: lightTheme ? colors.magenta : colors.yellow, // brand colour
+  secondary: lightTheme ? colors.blue : colors.cyan,
   green: colors.green,
   red: colors.red,
-  yellow: colors.yellow,
-  cyan: colors.cyan,
+  yellow: lightTheme ? colors.magenta : colors.yellow,
+  cyan: lightTheme ? colors.blue : colors.cyan,
   magenta: colors.magenta,
+  /** Text on a coloured block, e.g. the status bar. */
+  onAccent: (text: string) =>
+    colors.bold(lightTheme ? colors.bgMagenta(colors.white(text)) : colors.bgYellow(colors.black(text))),
+  onSecondary: (text: string) =>
+    lightTheme ? colors.bgBlue(colors.white(text)) : colors.bgCyan(colors.black(text)),
+  onGray: (text: string) => colors.bgBlackBright(colors.white(text)),
+  onRed: (text: string) => colors.bold(colors.bgRed(colors.white(text))),
+  onGreen: (text: string) => colors.bgGreen(colors.black(text)),
 };
+
+/** A colour name for Ink's props (borders) in the theme: blue for cyan and magenta for yellow on light terminals,
+ * `undefined` without colours. */
+export const themedColor = (name: string): string | undefined =>
+  colorful ? (lightTheme ? ({ cyan: 'blue', yellow: 'magenta' }[name] ?? name) : name) : undefined;
+
+/** Colours of Ink's own props (borders, backgrounds), by role – `undefined` without colours. */
+export const inkColor = (
+  role: 'focus' | 'frame' | 'danger' | 'ok' | 'accent' | 'backdrop',
+): string | undefined =>
+  colorful
+    ? {
+        focus: lightTheme ? 'blue' : 'cyan',
+        frame: 'gray',
+        danger: 'red',
+        ok: 'green',
+        accent: lightTheme ? 'magenta' : 'yellow',
+        // behind dialogs: covers the screen under them
+        backdrop: lightTheme ? 'white' : 'black',
+      }[role]
+    : undefined;
 
 export const symbols = {
   ok: '✔',
@@ -30,6 +69,39 @@ export const symbols = {
   arrow: '→',
   section: '◆',
 };
+
+/** Icons of the menu sections: Unicode, or a Nerd Font's (COVA_ICONS=nerd) when the terminal has one. */
+export const sectionIcons: Record<string, string> =
+  process.env.COVA_ICONS === 'nerd'
+    ? { Test: '\uf0c3', AI: '\uf544', Tools: '\uf0ad', Help: '\uf059' }
+    : { Test: '▶', AI: '✦', Tools: '⚒', Help: '?' };
+
+/** A bar of `width` cells, `parts` filled in their colours one after the other (the rest is empty). */
+export function bar(total: number, width: number, parts: Array<[number, (text: string) => string]>): string {
+  if (total <= 0) {
+    return style.dim('░'.repeat(width));
+  }
+  let used = 0;
+  let filled = '';
+  for (const [count, color] of parts) {
+    const cells = Math.min(width - used, Math.round(((count + 0) / total) * width));
+    if (cells > 0) {
+      filled += color('█'.repeat(cells));
+      used += cells;
+    }
+  }
+  return filled + style.dim('░'.repeat(Math.max(0, width - used)));
+}
+
+const SPARKS = ['▁', '▂', '▃', '▄', '▅', '▆', '▇', '█'];
+
+/** A sparkline of the values, e.g. `▁▃▅█` – the highest value is the full block. */
+export function sparkline(values: number[]): string {
+  const max = Math.max(0, ...values);
+  return values
+    .map((value) => (max === 0 ? SPARKS[0] : SPARKS[Math.round((value / max) * (SPARKS.length - 1))]))
+    .join('');
+}
 
 // eslint-disable-next-line no-control-regex -- matching terminal colour codes is the point
 const ANSI = /\x1b\[[0-9;]*m/g;

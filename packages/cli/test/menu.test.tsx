@@ -20,7 +20,20 @@ describe('menu model', () => {
     expect(new Set(keys).size).toBe(keys.length);
     expect(entryByKey(menuSections(), 'R')?.action).toBe('run');
     expect(entryByKey(menuSections(), 't')?.action).toBe('list');
-    expect(entryByKey(menuSections(), 'x')).toBeUndefined();
+    expect(entryByKey(menuSections(), 'z')).toBeUndefined();
+  });
+
+  it('lists every agent in the AI section', () => {
+    const ai = menuSections().find((section) => section.title === 'AI')!;
+    expect(ai.entries.map((entry) => [entry.agent, entry.key, entry.command])).toEqual([
+      ['planner', 'l', 'cova ai plan'],
+      ['generator', 'w', 'cova ai write'],
+      ['healer', 'f', 'cova ai heal'],
+      ['reviewer', 'v', 'cova ai review'],
+      ['analyst', 'e', 'cova ai check'],
+      ['explorer', 'x', 'cova ai explore'],
+    ]);
+    expect(menuSections().map((section) => section.title)).toEqual(['Test', 'AI', 'Tools', 'Help', '']);
   });
 
   it('names the command behind every screen', () => {

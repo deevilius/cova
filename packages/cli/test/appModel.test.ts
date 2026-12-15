@@ -73,6 +73,22 @@ describe('app model', () => {
     expect(logged.log).toHaveLength(model.LOG_LINES);
     expect(logged.log.at(-1)).toBe(`line ${model.LOG_LINES - 1}`);
   });
+
+  it('opens the form of an agent and knows which agent is open', () => {
+    expect(model.openAgentOf(state())).toBeUndefined();
+    const filled = model.setScreenState(state(), 'agent.values', {
+      agent: 'planner',
+      project: 'bank',
+      text: 'x',
+    });
+    const healer = model.openAgent(filled, 'healer', { spec: '' });
+    expect(healer.route).toEqual({ id: 'agent' });
+    // the project stays, what the planner was asked does not
+    expect(healer.screens['agent.values']).toEqual({ project: 'bank', spec: '', agent: 'healer' });
+    expect(model.openAgentOf(healer)).toBe('healer');
+    const chat = model.startChat(healer, { agent: 'generator', input: 'plan.md' });
+    expect(model.openAgentOf(chat)).toBe('generator');
+  });
 });
 
 describe('command palette', () => {

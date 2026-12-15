@@ -1,3 +1,5 @@
+import type { AgentName } from '../../commands/agent.js';
+
 /** Everything the menu can do. */
 export type MenuAction =
   | 'repeat'
@@ -23,7 +25,19 @@ export interface MenuEntry {
   key: string;
   /** The same as a command, e.g. `cova run`. */
   command?: string;
+  /** The agent an `agent` entry opens. */
+  agent?: AgentName;
 }
+
+/** One entry per COVA agent: [agent, label, key, shortcut of `cova ai`, hint]. */
+const agentEntries: Array<[AgentName, string, string, string, string]> = [
+  ['planner', 'Plan tests', 'l', 'plan', 'user story → test plan in specs-plan/'],
+  ['generator', 'Write tests', 'w', 'write', 'plan or description → Screenplay code + specs'],
+  ['healer', 'Fix a failing test', 'f', 'heal', 'test, app bug, environment or flaky?'],
+  ['reviewer', 'Review changes', 'v', 'review', 'read-only review against the rulebook'],
+  ['analyst', 'Check requirement', 'e', 'check', 'Confluence page → review comment with questions'],
+  ['explorer', 'Explore the app', 'x', 'explore', 'find and reproduce bugs → report in specs-plan/'],
+];
 
 export interface MenuSection {
   title: string;
@@ -83,6 +97,17 @@ export function menuSections({ lastCommand }: MenuContext = {}): MenuSection[] {
       ],
     },
     {
+      title: 'AI',
+      entries: agentEntries.map(([agent, label, key, shortcut, hint]) => ({
+        action: 'agent' as const,
+        agent,
+        label,
+        hint,
+        key,
+        command: `cova ai ${shortcut}`,
+      })),
+    },
+    {
       title: 'Tools',
       entries: [
         {
@@ -119,13 +144,6 @@ export function menuSections({ lastCommand }: MenuContext = {}): MenuSection[] {
     {
       title: 'Help',
       entries: [
-        {
-          action: 'agent',
-          label: 'AI agents',
-          hint: 'plan, write, heal, review, check, explore',
-          key: 'a',
-          command: 'cova ai',
-        },
         { action: 'docs', label: 'Docs', hint: 'offline in your browser', key: 'h', command: 'cova docs' },
         { action: 'log', label: 'Messages', hint: 'everything cova printed in this session', key: 'm' },
       ],

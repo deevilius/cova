@@ -1,7 +1,7 @@
 import { Box, Text, useInput } from 'ink';
 import { type ReactNode, useState } from 'react';
 
-import { pad, style } from '../../ui/theme.js';
+import { pad, style, themedColor } from '../../ui/theme.js';
 import { visibleWindow } from '../components/Select.js';
 import { type Choice, filterChoices, labelOf } from './form/model.js';
 import type { ConfirmRequest } from './model.js';
@@ -23,7 +23,13 @@ export function Dialog({
   children: ReactNode;
 }) {
   return (
-    <Box flexDirection="column" borderStyle="round" borderColor={color} paddingX={1} width={width}>
+    <Box
+      flexDirection="column"
+      borderStyle="round"
+      borderColor={themedColor(color)}
+      paddingX={1}
+      width={width}
+    >
       <Text>{style.bold(title)}</Text>
       <Box flexDirection="column" marginTop={1}>
         {children}
@@ -256,7 +262,7 @@ const HELP: Array<[string, string]> = [
   ['Session', 'P chooses the project, S the stage – every screen starts with them'],
   ['Palette', ': in the menu or Ctrl+P anywhere: every screen and action by name'],
   ['Running', 'one task at a time; Ctrl+C stops it, Ctrl+C in the idle menu ends cova'],
-  ['Terminal', 'Debug, UI mode, traces and AI agents take over the terminal and come back here'],
+  ['Terminal', 'Debug, UI mode, Record and traces take over the terminal and come back here'],
   ['Reports', 'open in the browser; their servers run until cova ends'],
   ['Commands', 'everything is also a command: cova help lists them, cova docs start explains COVA'],
 ];

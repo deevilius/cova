@@ -16,6 +16,7 @@ import { url } from '../../../ui/validators.js';
 import type { ProjectInfo } from '../../../workspace.js';
 import { useApi, useContentSize, useHints, useScreenInput, useScreenState } from '../context.js';
 import { type Field, Form, textValue, type Values } from '../form/Form.js';
+import * as model from '../model.js';
 import { Panel, projectChoices, Title, useProjects } from './common.js';
 
 /** The fields of an agent: its project and what it needs to know (spec, plan, page, user story). */
@@ -24,20 +25,8 @@ export function agentFields(
   projects: ProjectInfo[],
   project: ProjectInfo | undefined,
 ): Field[] {
-  const agentField: Field = {
-    kind: 'list',
-    name: 'agent',
-    label: 'Agent',
-    rows: agentNames.length,
-    options: agentNames.map((name) => ({
-      value: name,
-      label: agents[name].title,
-      hint: `${agents[name].hint} · cova ai ${agents[name].shortcut}`,
-    })),
-  };
   if (agent === 'analyst') {
     return [
-      agentField,
       {
         kind: 'text',
         name: 'page',
@@ -64,7 +53,6 @@ export function agentFields(
       : [];
   if (agent === 'healer' && project) {
     return [
-      agentField,
       ...projectField,
       {
         kind: 'list',
@@ -81,7 +69,6 @@ export function agentFields(
   if (agent === 'generator' && project) {
     const plans = listPlans(project.root);
     return [
-      agentField,
       ...projectField,
       plans.length > 0
         ? {
@@ -98,7 +85,6 @@ export function agentFields(
     ];
   }
   return [
-    agentField,
     ...projectField,
     ...(agents[agent].ask
       ? [{ kind: 'text' as const, name: 'text', label: 'Input', placeholder: agents[agent].ask }]
@@ -106,7 +92,7 @@ export function agentFields(
   ];
 }
 
-/** AI agents: choose one and what it should work on; Copilot CLI takes over the terminal, or you get the prompt. */
+/** The form of an agent (opened from its menu entry): what it should work on; then the chat, or the prompt. */
 export function Agent() {
   const api = useApi();
   const { projects, scoped } = useProjects();
@@ -124,7 +110,11 @@ export function Agent() {
       : (projects.find((candidate) => candidate.name === textValue(values.project)) ?? scoped ?? projects[0]);
   const fields = agentFields(agent, projects, project);
   const copilot = findCopilot();
-  useHints(prompt ? '↑↓ scroll the prompt · Esc back to the form' : 'Tab/↑↓ field · ←→ choose · Enter start');
+  useHints(
+    prompt
+      ? '↑↓ scroll the prompt · Esc back to the form'
+      : 'Tab/↑↓ field · ←→ choose · Enter next field, on the last one start',
+  );
 
   const start = async (submitted: Values) => {
     const input = textValue(submitted.spec ?? submitted.plan ?? submitted.text ?? '');
@@ -138,9 +128,9 @@ export function Agent() {
       return;
     }
     if (copilot) {
-      await api.terminal(`${agents[agent].title} – GitHub Copilot CLI (exit with /exit)`, () =>
-        runAgent(agent, { project, input }),
-      );
+      // the chat runs on its own screen; it hands over to Copilot CLI only when Copilot has no ACP mode
+      api.store.set((state) => model.startChat(state, { agent, project, input }));
+      return;
     } else {
       setPrompt(await api.capture(() => runAgent(agent, { project, input }, { print: true })));
     }
@@ -186,20 +176,27 @@ export function Agent() {
   return (
     <Box flexDirection="column">
       <Title
-        title="AI agents"
-        subtitle={
-          copilot
-            ? 'GitHub Copilot CLI takes over the terminal'
-            : 'without Copilot CLI: you get the prompt for Copilot Chat'
-        }
+        title={agents[agent].title}
+        subtitle={`${agents[agent].hint} · cova ai ${agents[agent].shortcut}`}
       />
       <Form
+        key={agent}
         fields={fields}
         values={values}
         onChange={setValues}
         onSubmit={(submitted) => void start(submitted)}
-        submitLabel={copilot ? `Start ${agents[agent].title.toLowerCase()}` : 'Show the prompt'}
+        stepwise
+        submitLabel={copilot ? 'Start the chat' : 'Show the prompt'}
       />
+      <Box marginTop={1}>
+        <Text>
+          {style.dim(
+            copilot
+              ? 'The chat with the agent runs here, with GitHub Copilot CLI.'
+              : 'GitHub Copilot CLI not found: you get the prompt for Copilot Chat.',
+          )}
+        </Text>
+      </Box>
     </Box>
   );
 }

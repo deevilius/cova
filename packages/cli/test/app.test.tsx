@@ -76,7 +76,7 @@ describe('cova app', () => {
     await view.press('sh', keys.enter);
     expect(view.store.get().scope.project).toBe('shop');
     expect(view.store.get().overlay).toBeUndefined();
-    expect(view.frame()).toMatch(/P shop/);
+    expect(view.frame()).toMatch(/P\s+shop/);
   });
 
   it('chooses the stage of the session with S, production in red', async () => {
@@ -97,6 +97,18 @@ describe('cova app', () => {
     expect(view.frame()).toContain('Command palette');
     await view.press('messa', keys.enter);
     expect(view.store.get().route).toEqual({ id: 'log' });
+  });
+
+  it('keeps the section titles of the menu in a low window', async () => {
+    const titles =
+      /TEST[\s\S]*AI[\s\S]*l Plan tests[\s\S]*x Explore the app[\s\S]*TOOLS[\s\S]*HELP[\s\S]*q Exit/;
+    for (const rows of [40, 30]) {
+      view = renderApp(workspace, { columns: 120, rows });
+      await settle();
+      expect(view.frame()).toMatch(titles);
+      view.instance.unmount();
+    }
+    view = undefined;
   });
 
   it('shows the help with ?', async () => {
