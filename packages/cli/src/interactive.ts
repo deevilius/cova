@@ -28,6 +28,7 @@ import { findWorkspace, type ProjectInfo, type ProjectSelection } from './worksp
 type Action =
   | 'repeat'
   | 'run'
+  | 'browse'
   | 'debug'
   | 'report'
   | 'ui'
@@ -85,6 +86,11 @@ export async function interactiveMenu(selection: ProjectSelection, version: stri
                 ? [{ value: 'repeat' as const, label: 'Repeat the last run', hint: last.command }]
                 : []),
               { value: 'run', label: 'Run tests', hint: 'project, stage – preview before it starts' },
+              {
+                value: 'browse',
+                label: 'Pick tests',
+                hint: 'browse, filter by title or tag, run a selection',
+              },
               { value: 'debug', label: 'Debug a test', hint: 'headed browser + Playwright Inspector' },
               { value: 'report', label: 'Open a report', hint: 'of the last run' },
               ...(session.project || session.stage
@@ -187,6 +193,8 @@ export const actions: Record<
   (selection: ProjectSelection) => Promise<number>
 > = {
   run: runWizard,
+
+  browse: (selection) => browseWizard(selection),
 
   async debug(selection) {
     const p = await loadPrompts();
@@ -468,32 +476,7 @@ async function runWizard(selection: ProjectSelection): Promise<number> {
     overviews.flatMap((overview) => overview.environments),
     (environment) => environment.name,
   );
-  const remembered = [session.stage, memory.stage]
-    .flatMap((stage) => stage?.split(',') ?? [])
-    .filter((stage) => environments.some((environment) => environment.name === stage));
-  const stages =
-    environments.length === 1
-      ? [environments[0]!.name]
-      : await answer(
-          await p.multiselect({
-            message: 'Which stages?',
-            options: environments.map((environment) => ({
-              value: environment.name,
-              label: environment.production
-                ? `${environment.name} ${style.red('production')}`
-                : environment.name,
-              hint: [
-                environment.description,
-                environment.onlyTags?.length ? `only ${environment.onlyTags.join(', ')}` : '',
-              ]
-                .filter(Boolean)
-                .join(' · '),
-            })),
-            initialValues: remembered.length > 0 ? [...new Set(remembered)] : [environments[0]!.name],
-            required: true,
-          }),
-        );
-
+  const stages = await chooseStages(environments, memory);
   const browsers = [...new Set(overviews.flatMap((overview) => overview.browsers))];
   const tags = tagCounts(overviews.flatMap((overview) => overview.catalog.tests));
   let chosenBrowsers = browsers.slice(0, 1);
@@ -543,14 +526,7 @@ async function runWizard(selection: ProjectSelection): Promise<number> {
     }
     if (next === 'filter') {
       if (browsers.length > 1) {
-        chosenBrowsers = await answer(
-          await p.multiselect({
-            message: 'Which browsers?',
-            options: browsers.map((browser) => ({ value: browser, label: browser })),
-            initialValues: chosenBrowsers,
-            required: true,
-          }),
-        );
+        chosenBrowsers = await chooseBrowsers(browsers, chosenBrowsers);
       }
       if (tags.length > 0) {
         chosenTags = await answer(
@@ -573,11 +549,93 @@ async function runWizard(selection: ProjectSelection): Promise<number> {
   }
 }
 
+/** Presets of the test browser from the command line (`cova browse -s int -b chromium --plain`). */
+export interface BrowsePreset {
+  stage?: string;
+  browsers?: string;
+  plain?: boolean;
+}
+
+/** Test browser: pick tests of one project by title, file or tag, then stage and browsers, then run them. */
+export async function browseWizard(selection: ProjectSelection, preset: BrowsePreset = {}): Promise<number> {
+  const p = await loadPrompts();
+  const [project] = await chooseProjects(selection, { multiple: false, message: 'Tests of which project?' });
+  const overview = await withSpinner(`Reading ${project!.name}`, () => projectOverview(project!));
+  cacheTags(overview);
+  const tests = overview.catalog.tests;
+  if (tests.length === 0) {
+    p.log.warn(`No tests found in ${project!.name}.`);
+    return 0;
+  }
+  const { browseTests, locationArgs } = await import('./tui/browser/index.js');
+  const chosen = await browseTests({ message: 'Which tests?', tests, tags: tagCounts(tests) });
+  if (!chosen) {
+    throw new Cancelled();
+  }
+  const stages = preset.stage
+    ? preset.stage.split(',')
+    : await chooseStages(overview.environments, readMemory());
+  const browsers = preset.browsers
+    ? preset.browsers.split(',')
+    : overview.browsers.length > 1
+      ? await chooseBrowsers(overview.browsers, overview.browsers.slice(0, 1))
+      : overview.browsers;
+  const options: RunOptions = {
+    env: stages.join(','),
+    browsers:
+      browsers.length > 0 && browsers.length < overview.browsers.length ? browsers.join(',') : undefined,
+    extraArgs: locationArgs(chosen, tests),
+  };
+  return startRun([project!], options, [project!], { plain: preset.plain });
+}
+
+async function chooseBrowsers(browsers: string[], initial: string[]): Promise<string[]> {
+  const p = await loadPrompts();
+  return answer(
+    await p.multiselect({
+      message: 'Which browsers?',
+      options: browsers.map((browser) => ({ value: browser, label: browser })),
+      initialValues: initial,
+      required: true,
+    }),
+  );
+}
+
+/** The stages to run in: asked only if there is more than one, the ones of the menu session or last run first. */
+async function chooseStages(environments: EnvironmentDefinition[], memory: Memory): Promise<string[]> {
+  const p = await loadPrompts();
+  const remembered = [session.stage, memory.stage]
+    .flatMap((stage) => stage?.split(',') ?? [])
+    .filter((stage) => environments.some((environment) => environment.name === stage));
+  return environments.length === 1
+    ? [environments[0]!.name]
+    : await answer(
+        await p.multiselect({
+          message: 'Which stages?',
+          options: environments.map((environment) => ({
+            value: environment.name,
+            label: environment.production
+              ? `${environment.name} ${style.red('production')}`
+              : environment.name,
+            hint: [
+              environment.description,
+              environment.onlyTags?.length ? `only ${environment.onlyTags.join(', ')}` : '',
+            ]
+              .filter(Boolean)
+              .join(' · '),
+          })),
+          initialValues: remembered.length > 0 ? [...new Set(remembered)] : [environments[0]!.name],
+          required: true,
+        }),
+      );
+}
+
 /** Production check, run, remember, then: re-run failures, reports, AI help or back to the menu. */
 async function startRun(
   projects: ProjectInfo[],
   options: RunOptions,
   reportProjects: ProjectInfo[],
+  { plain = false }: { plain?: boolean } = {},
 ): Promise<number> {
   const p = await loadPrompts();
   if (
@@ -602,7 +660,7 @@ async function startRun(
     session.project = projects[0];
   }
 
-  const view = { dashboard: canUseDashboard(options, { interactive: true }) };
+  const view = { dashboard: canUseDashboard(options, { interactive: true, plain }) };
   let runs: ProjectRun[] = await runProjects(projects, options, view);
   while (true) {
     const failed = runs.some((projectRun) => projectRun.exitCode !== 0);

@@ -1,6 +1,7 @@
 import type { CommandSpec } from '../commandSpec.js';
 import { CliError } from '../output.js';
 import { aiCommand } from './ai.js';
+import { browseCommand } from './browse.js';
 import { completionCommand } from './completion.js';
 import { confluenceCommand } from './confluence.js';
 import type { CommandContext, CommandHandler } from './context.js';
@@ -34,6 +35,7 @@ export interface CommandDefinition {
  */
 export const commands: Record<string, CommandDefinition> = {
   run: { handler: runCommand },
+  browse: { handler: browseCommand },
   debug: { handler: debugCommand },
   ui: { handler: uiCommand },
   record: { handler: recordCommand },
