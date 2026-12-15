@@ -76,6 +76,7 @@ export async function interactiveMenu(selection: ProjectSelection, version: stri
         );
       }
       let action: Action;
+      let inSubmenu = false;
       try {
         action = await answer(
           await p.select<Action>({
@@ -100,6 +101,7 @@ export async function interactiveMenu(selection: ProjectSelection, version: stri
           }),
         );
         if (action === 'more') {
+          inSubmenu = true;
           action = await answer(
             await p.select<Action>({
               message: 'More',
@@ -125,6 +127,10 @@ export async function interactiveMenu(selection: ProjectSelection, version: stri
         }
       } catch (error) {
         if (error instanceof Cancelled) {
+          // Esc in "More …" goes back to the main menu; only in the main menu does it end cova
+          if (inSubmenu) {
+            continue;
+          }
           break;
         }
         throw error;
