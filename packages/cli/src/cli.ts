@@ -15,7 +15,7 @@ import {
 import { type CliValues, createContext, dispatch, resolveSubcommand } from './handlers/index.js';
 import { commandHelp, globalHelp, usageLine } from './help.js';
 import { interactiveMenu } from './interactive.js';
-import { CliError, didYouMean, isInteractive } from './output.js';
+import { CliError, didYouMean, isInteractive, isUserError } from './output.js';
 import { style } from './ui/theme.js';
 import { selectProjects } from './workspace.js';
 import { version } from './version.js';
@@ -159,9 +159,10 @@ export function runCli(argv: string[] = process.argv.slice(2)): Promise<void> {
       process.exitCode = code;
     },
     (error: unknown) => {
-      if (error instanceof CliError) {
-        console.error(error.exitCode === 130 ? dim('Cancelled.') : style.red(`✘ ${error.message}`));
-        process.exitCode = error.exitCode;
+      if (isUserError(error)) {
+        const exitCode = error.exitCode ?? 1;
+        console.error(exitCode === 130 ? dim('Cancelled.') : style.red(`✘ ${error.message}`));
+        process.exitCode = exitCode;
       } else if (
         error instanceof Error &&
         'code' in error &&

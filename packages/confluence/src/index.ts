@@ -3,6 +3,7 @@ import { CloudClient } from './cloud.js';
 import { ServerClient } from './server.js';
 
 export * from './client.js';
+export { ConfluenceError } from './errors.js';
 export { markdownToStorage, storageToMarkdown, storageToText } from './convert.js';
 export { describeRef, type PageRef, parsePageRef } from './pageRef.js';
 export { CloudClient } from './cloud.js';
