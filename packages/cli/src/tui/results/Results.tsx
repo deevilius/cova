@@ -22,20 +22,20 @@ function counts(run: RunRecord): string {
     .join('  ');
 }
 
+/** One line about a run: `✔ shop · int  ✔ 8  ✘ 1  10 tests · 6.2s  5 min ago` – also shown by the menu. */
+export function runLine(run: RunRecord, now = Date.now(), bold = false): string {
+  const mark = run.summary.failed > 0 ? style.red(symbols.fail) : style.green(symbols.ok);
+  const name = `${run.project.name} · ${run.stage}`;
+  return `${mark} ${bold ? style.bold(name) : name}  ${counts(run)}  ${style.dim(ago(run.finished, now))}`;
+}
+
 function RowLine({ row, active, now }: { row: ResultRow; active: boolean; now: number }) {
   const pointer = active ? style.secondary('❯ ') : '  ';
   if (row.kind === 'run') {
-    const { run } = row;
-    const mark = run.summary.failed > 0 ? style.red(symbols.fail) : style.green(symbols.ok);
-    const name = `${run.project.name} · ${run.stage}`;
     return (
       <Text wrap="truncate-end">
         {pointer}
-        {mark} {active ? style.bold(name) : name}
-        {'  '}
-        {counts(run)}
-        {'  '}
-        {style.dim(ago(run.finished, now))}
+        {runLine(row.run, now, active)}
       </Text>
     );
   }
