@@ -15,8 +15,8 @@ npm run docs                         # documentation with live reload
   package goes into both lists. `npm run build:clean` removes all outputs; `npm run build -w <package>` builds one
   package with what it needs.
 - **Coverage**: `npm run test:coverage` measures the unit tests of each package (V8) and fails when a package falls
-  below its thresholds in `vitest.config.mts` (shared settings: `vitest.coverage.mjs`). Jenkins and GitHub CI run
-  it in `Verify`; the pre-push hook keeps the faster `test:unit`. Raise a threshold when coverage grows; never
+  below its thresholds in `vitest.config.mts` (shared settings: `vitest.coverage.mjs`). It is part of
+  `npm run verify`, so Jenkins, GitHub CI and the pre-push hook all check the thresholds. Raise a threshold when coverage grows; never
   lower it to make a build green – write the missing test.
 - Code style: `npm run lint` and `npm run format` (ESLint + Prettier); `npm run format:check` checks without writing.
 - **Commit messages follow Conventional Commits** (`feat(cli): …`, `fix(core): …`) – the `commit-msg` hook checks
@@ -33,11 +33,11 @@ npm run docs                         # documentation with live reload
 
 - **pre-commit** – ESLint (`--fix`) and Prettier on the staged files only. Fixes are committed with them; an
   error that can't be fixed automatically stops the commit.
-- **pre-push** – `npm run build`, `npm run typecheck` and `npm run test:unit`, the same checks as the
-  Jenkins `Verify` stage.
+- **pre-push** – `npm run verify` (lint, format check, build, typecheck, unit tests with coverage), the same script as the
+  Jenkins `Verify` stage and the GitHub CI.
 
 Skip them with `git commit --no-verify` / `git push --no-verify` only in an emergency – Jenkins runs the same
-checks (plus `npm run format:check`) and turns the build red anyway. Set `HUSKY=0` to disable the hooks for a
+checks and turns the build red anyway. Set `HUSKY=0` to disable the hooks for a
 shell session.
 
 ## AI assistant rules

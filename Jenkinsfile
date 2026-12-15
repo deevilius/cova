@@ -150,12 +150,9 @@ pipeline {
 
     stage('Verify') {
       steps {
-        sh 'npm run lint'
-        sh 'npm run format:check'
-        sh 'npm run build'
-        sh 'npm run typecheck'
-        // unit tests with coverage: a package below its thresholds (vitest.config.mts) fails the build
-        sh 'npm run test:coverage'
+        // lint, format check, build, typecheck, unit tests with coverage – the same script as the pre-push hook;
+        // a package below its thresholds (vitest.config.mts) fails the build
+        sh 'npm run verify'
         // known vulnerabilities in runtime dependencies mark the build unstable, they don't block it
         configFileProvider([configFile(fileId: 'cova-npmrc', variable: 'NPM_CONFIG_USERCONFIG')]) {
           catchError(buildResult: 'UNSTABLE', stageResult: 'UNSTABLE') {

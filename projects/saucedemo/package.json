@@ -1,7 +1,8 @@
 {
-  "name": "saucedemo",
+  "name": "@comdirect-qa/cova-saucedemo",
   "version": "0.1.0",
   "private": true,
+  "description": "Automatisierte Tests: Sauce Demo (öffentliche Demo-Seite)",
   "scripts": {
     "test": "cova run",
     "test:smoke": "cova run --tag @smoke",
@@ -10,18 +11,17 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@comdirect-qa/cova-core": "*",
     "@serenity-js/assertions": "^3.49.1",
     "@serenity-js/core": "^3.49.1",
     "@serenity-js/html-reporter": "^3.49.1",
     "@serenity-js/playwright-test": "^3.49.1",
     "@serenity-js/rest": "^3.49.1",
-    "@serenity-js/web": "^3.49.1",
-    "@comdirect-qa/cova-cli": "^0.4.0",
-    "@comdirect-qa/cova-core": "^0.4.0"
+    "@serenity-js/web": "^3.49.1"
   },
   "devDependencies": {
+    "@comdirect-qa/cova-cli": "*",
     "@playwright/test": "~1.65.2",
-    "@types/node": "^24.0.0",
-    "typescript": "~6.0.3"
+    "@types/node": "^24.0.0"
   }
 }
