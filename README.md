@@ -37,6 +37,7 @@ npm run docs             # documentation with live reload at http://localhost:51
 | -------------------------------------------------- | ------------------------------------------------------------- |
 | [`packages/core`](packages/core)                   | `@comdirect-qa/cova-core` – the framework                     |
 | [`packages/comdirect`](packages/comdirect)         | `@comdirect-qa/cova-comdirect` – stages, tags, test customers |
+| [`packages/confluence`](packages/confluence)       | `@comdirect-qa/cova-confluence` – Confluence client           |
 | [`packages/cli`](packages/cli)                     | `@comdirect-qa/cova-cli` – the `cova` command                 |
 | [`projects/comdirect-web`](projects/comdirect-web) | tests of the comdirect website (skeleton)                     |
 | [`projects/comdirect-api`](projects/comdirect-api) | tests of the comdirect API (skeleton)                         |

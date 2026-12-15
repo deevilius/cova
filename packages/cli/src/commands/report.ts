@@ -2,9 +2,10 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { CliError } from '../output';
-import type { ProjectInfo } from '../workspace';
-import { listStageReports, resolvePlaywrightCli, type StageReport } from './run';
+import { CliError } from '../output.js';
+import type { ProjectInfo } from '../workspace.js';
+import { listStageReports, resolvePlaywrightCli, type StageReport } from './run.js';
+import { createRequire } from 'node:module';
 
 export interface ReportOptions {
   playwright?: boolean;
@@ -52,9 +53,23 @@ export async function report(root: string, options: ReportOptions = {}): Promise
   });
 }
 
+/** Opens a Playwright trace (`trace.zip`) in the trace viewer; returns when it is closed. */
+export function showTrace(root: string, trace: string): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [resolvePlaywrightCli(root), 'show-trace', trace], {
+      cwd: root,
+      stdio: 'inherit',
+    });
+    child.on('error', reject);
+    child.on('exit', (code) => resolve(code ?? 0));
+  });
+}
+
 function resolveHtmlReporterCli(root: string): string {
   try {
-    const manifest = require.resolve('@serenity-js/html-reporter/package.json', { paths: [root] });
+    const manifest = createRequire(import.meta.url).resolve('@serenity-js/html-reporter/package.json', {
+      paths: [root],
+    });
     return path.join(path.dirname(manifest), 'bin', 'html-reporter.mjs');
   } catch {
     throw new CliError(`@serenity-js/html-reporter is not installed in ${root}. Run "npm install" first.`);

@@ -8,8 +8,8 @@ import {
   notFound,
   type Page,
   type PostedComment,
-} from './client';
-import type { PageRef } from './pageRef';
+} from './client.js';
+import type { PageRef } from './pageRef.js';
 
 interface Content {
   id: string;

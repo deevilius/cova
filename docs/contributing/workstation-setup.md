@@ -77,7 +77,10 @@ git-ignored.
 ### Plugins
 
 Pipeline, Bitbucket Branch Source, NodeJS, Config File Provider, Credentials Binding, SSH Agent, JUnit,
-HTML Publisher, Copy Artifact, Timestamper.
+HTML Publisher, Copy Artifact, Timestamper, Coverage.
+
+_Coverage_ shows the unit test coverage of the framework packages (`recordCoverage` in the `Verify` stage, Cobertura
+files from `npm run test:coverage`) with its trend and a view per file.
 
 _Copy Artifact_ carries the Serenity/JS report history from build to build. The `Jenkinsfile` allows the branch jobs of
 the multibranch project to copy from each other (`copyArtifactPermission`), so pull requests can start from the

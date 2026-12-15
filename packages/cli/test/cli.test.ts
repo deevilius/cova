@@ -4,15 +4,15 @@ import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { init } from '../src/commands/init';
-import { newEnvironment, registerEnvironment } from '../src/commands/newEnvironment';
-import { newSpec } from '../src/commands/newSpec';
-import { findPlaceholders } from '../src/commands/doctor';
-import { playwrightInvocation } from '../src/commands/run';
-import { workstationChecks } from '../src/commands/setup';
-import { main } from '../src/cli';
-import { CliError, suggest } from '../src/output';
-import { identifier, secretPrefix } from '../src/project';
+import { init } from '../src/commands/init.js';
+import { newEnvironment, registerEnvironment } from '../src/commands/newEnvironment.js';
+import { newSpec } from '../src/commands/newSpec.js';
+import { findPlaceholders } from '../src/commands/doctor.js';
+import { playwrightInvocation } from '../src/commands/run.js';
+import { workstationChecks } from '../src/commands/setup.js';
+import { main } from '../src/cli.js';
+import { CliError, suggest } from '../src/output.js';
+import { identifier, secretPrefix } from '../src/project.js';
 
 let dir: string;
 

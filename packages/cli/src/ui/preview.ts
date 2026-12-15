@@ -1,9 +1,9 @@
 import { tagRestriction } from '@comdirect-qa/cova-core/config';
 
-import type { ProjectOverview } from '../commands/list';
-import type { RunOptions } from '../commands/run';
-import { selectStages } from '../project';
-import { style, symbols } from './theme';
+import type { ProjectOverview } from '../commands/list.js';
+import type { RunOptions } from '../commands/run.js';
+import { selectStages } from '../project.js';
+import { style, symbols } from './theme.js';
 
 export interface PreviewRow {
   project: string;

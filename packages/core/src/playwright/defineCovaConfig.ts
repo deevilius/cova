@@ -14,6 +14,7 @@ import { DEFAULT_TRACE, OUTPUT_DIR, stageOutput } from '../config/output';
 import type { EnvironmentDefinition } from '../config/schema';
 import { listPlaintextValues, listSecrets } from '../config/secrets';
 import { selectEnvironments } from '../config/selectEnvironments';
+import { COVA_EVENTS } from '../reporting/CovaEventReporter';
 import type { CovaWorkerOptions } from './fixtures';
 
 export const browserDevices = {
@@ -115,6 +116,14 @@ export function defineCovaConfig(options: CovaConfigOptions): PlaywrightTestConf
     ];
   });
 
+  // only the NAMES of the secret variables: the reporter options end up in files such as results.json, so the
+  // values are looked up by the reporters themselves
+  const redact = {
+    keys: options.report?.redactKeys ?? [],
+    variables: secretVariables(environments),
+    values: plaintextValues(environments),
+  };
+
   const reporter: ReporterDescription[] = [
     [isCI ? 'dot' : 'list'],
     ['html', { open: 'never', outputFolder: output.playwrightReport }],
@@ -136,19 +145,25 @@ export function defineCovaConfig(options: CovaConfigOptions): PlaywrightTestConf
                 ...(options.report?.title ? { title: options.report.title } : {}),
                 maxHistory: options.report?.maxHistory ?? DEFAULT_MAX_HISTORY,
               },
-              // only the NAMES of the secret variables: the reporter options end up in files such as
-              // results.json, so the values are looked up by the reporter itself
-              redact: {
-                keys: options.report?.redactKeys ?? [],
-                variables: secretVariables(environments),
-                values: plaintextValues(environments),
-              },
+              redact,
             },
           ],
         ],
       },
     ],
   ];
+
+  // live progress for the dashboard of `cova run`, only when it asks for it and listens on an IPC channel
+  if (process.env[COVA_EVENTS] === 'ipc' && typeof process.send === 'function') {
+    // same extension as this file: .js when built, .ts when run from source (unit tests)
+    const eventReporter = path.join(
+      __dirname,
+      '..',
+      'reporting',
+      `CovaEventReporter${path.extname(__filename)}`,
+    );
+    reporter.push([eventReporter, { redact }]);
+  }
 
   return defineConfig({
     testDir: path.resolve(rootDir, options.testDir ?? 'spec'),

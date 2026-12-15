@@ -1,12 +1,12 @@
-import { CliError } from '../output';
+import { CliError } from '../output.js';
 
-/** @clack/prompts is ESM-only; loaded on demand so that non-interactive use (CI) never needs it. */
-export type Prompts = typeof import('@clack/prompts', { with: { 'resolution-mode': 'import' } });
+/** COVA's Ink prompts (React); loaded on demand so that non-interactive use (CI) never loads React or Ink. */
+export type Prompts = typeof import('../tui/prompts.js');
 
 let prompts: Promise<Prompts> | undefined;
 
 export function loadPrompts(): Promise<Prompts> {
-  prompts ??= import('@clack/prompts');
+  prompts ??= import('../tui/prompts.js');
   return prompts;
 }
 

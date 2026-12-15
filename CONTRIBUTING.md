@@ -3,11 +3,21 @@
 ```sh
 npm install
 npx playwright install chromium
-npm run build && npm run test:unit   # unit tests of core, comdirect and CLI
+npm run build && npm run test:unit   # unit tests of core, comdirect, confluence and CLI
+npm run test:coverage                # the same with coverage (packages/*/coverage/index.html)
 npm test                             # end-to-end tests of the example project
 npm run docs                         # documentation with live reload
 ```
 
+- **Build**: `npm run build` is `tsc -b tsconfig.build.json` – TypeScript project references. The root
+  `tsconfig.build.json` lists the framework packages; each package's `tsconfig.build.json` names the packages it
+  imports (`references`), so they are built first and only when something changed (`dist/.tsbuildinfo`). A new
+  package goes into both lists. `npm run build:clean` removes all outputs; `npm run build -w <package>` builds one
+  package with what it needs.
+- **Coverage**: `npm run test:coverage` measures the unit tests of each package (V8) and fails when a package falls
+  below its thresholds in `vitest.config.mts` (shared settings: `vitest.coverage.mjs`). It is part of
+  `npm run verify`, so Jenkins, GitHub CI and the pre-push hook all check the thresholds. Raise a threshold when coverage grows; never
+  lower it to make a build green – write the missing test.
 - Code style: `npm run lint` and `npm run format` (ESLint + Prettier); `npm run format:check` checks without writing.
 - **Commit messages follow Conventional Commits** (`feat(cli): …`, `fix(core): …`) – the `commit-msg` hook checks
   them. Versions and the changelog are generated from them by `npm run release`; see
@@ -23,7 +33,7 @@ npm run docs                         # documentation with live reload
 
 - **pre-commit** – ESLint (`--fix`) and Prettier on the staged files only. Fixes are committed with them; an
   error that can't be fixed automatically stops the commit.
-- **pre-push** – `npm run verify` (lint, format check, build, typecheck, unit tests), the same script as the
+- **pre-push** – `npm run verify` (lint, format check, build, typecheck, unit tests with coverage), the same script as the
   Jenkins `Verify` stage and the GitHub CI.
 
 Skip them with `git commit --no-verify` / `git push --no-verify` only in an emergency – Jenkins runs the same

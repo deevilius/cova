@@ -5,15 +5,15 @@ import path from 'node:path';
 import { defineEnvironment, secret } from '@comdirect-qa/cova-core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { codegenUrl, debugInvocation, uiInvocation } from '../src/commands/debug';
-import { complete, type CompletionContext, completionScript, scanTags } from '../src/commands/completion';
-import { browsersOf, catalogFromReport, tagCounts } from '../src/commands/list';
-import { formatSummary, summarize, type JsonResults } from '../src/commands/summary';
-import { isInteractive } from '../src/output';
-import { commandLine } from '../src/runProjects';
-import { databaseLabel, runReadout } from '../src/ui/runContext';
-import { banner, box, formatDuration, stripAnsi, table, visibleWidth, voice } from '../src/ui/theme';
-import { findWorkspace, selectProjects } from '../src/workspace';
+import { codegenUrl, debugInvocation, uiInvocation } from '../src/commands/debug.js';
+import { complete, type CompletionContext, completionScript, scanTags } from '../src/commands/completion.js';
+import { browsersOf, catalogFromReport, tagCounts } from '../src/commands/list.js';
+import { formatSummary, summarize, type JsonResults } from '../src/commands/summary.js';
+import { isInteractive } from '../src/output.js';
+import { commandLine } from '../src/runProjects.js';
+import { databaseLabel, runReadout } from '../src/ui/runContext.js';
+import { banner, box, formatDuration, stripAnsi, table, visibleWidth, voice } from '../src/ui/theme.js';
+import { findWorkspace, selectProjects } from '../src/workspace.js';
 
 let dir: string;
 
@@ -225,7 +225,23 @@ describe('summary', () => {
                 file: 'web/home.spec.ts',
                 line: 9,
                 tests: [
-                  { projectName: 'int-chromium', status: 'flaky', results: [] },
+                  {
+                    projectName: 'int-chromium',
+                    status: 'flaky',
+                    results: [
+                      {
+                        status: 'failed',
+                        retry: 0,
+                        error: { message: 'Timeout' },
+                        attachments: [{ name: 'trace', path: '/t/trace-0.zip' }],
+                      },
+                      {
+                        status: 'passed',
+                        retry: 1,
+                        attachments: [{ name: 'trace', path: '/t/trace-1.zip' }],
+                      },
+                    ],
+                  },
                   { projectName: 'int-firefox', status: 'skipped', results: [] },
                   { projectName: 'int-chromium', status: 'expected', results: [] },
                 ],
@@ -247,6 +263,20 @@ describe('summary', () => {
         location: 'web/home.spec.ts:7',
         project: 'int-firefox',
         error: 'Error: expected 2',
+        details: 'Error: expected 2\n  at …',
+      },
+    ]);
+  });
+
+  it('collects flaky tests with the trace of their last attempt', () => {
+    expect(summarize(results).flakes).toEqual([
+      {
+        title: 'Home › logs in',
+        location: 'web/home.spec.ts:9',
+        project: 'int-chromium',
+        error: 'Timeout',
+        details: 'Timeout',
+        trace: '/t/trace-1.zip',
       },
     ]);
   });
@@ -301,7 +331,7 @@ describe('completion', () => {
   };
 
   it('completes commands, options and values', async () => {
-    expect(await complete(['r'], context)).toEqual(['run', 'report', 'record']);
+    expect(await complete(['r'], context)).toEqual(['run', 'report', 'results', 'record']);
     expect(await complete(['run', '--e'], context)).toEqual(['--exclude-tag']);
     expect(await complete(['run', '-s', 'i'], context)).toEqual(['int']);
     expect(await complete(['run', '-p', 'pro'], context)).toEqual(['protrader']);

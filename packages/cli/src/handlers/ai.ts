@@ -1,0 +1,38 @@
+import { agentByName, runAgent } from '../commands/agent.js';
+import { runCheck } from '../commands/check.js';
+import { actions } from '../interactive.js';
+import { CliError } from '../output.js';
+import type { CommandHandler } from './context.js';
+
+/** `cova ai`: runs an AI agent (GitHub Copilot CLI) or the requirement check; without one, the menu's wizard. */
+export const aiCommand: CommandHandler = async ({
+  subcommand,
+  args,
+  values,
+  interactive,
+  selection,
+  project,
+}) => {
+  if (!subcommand) {
+    return actions.agent(selection());
+  }
+  const agent = agentByName(subcommand)!;
+  const input = args.slice(1).join(' ');
+  if (agent === 'analyst') {
+    return runCheck(input, { print: values.print, yes: values.yes, interactive });
+  }
+  if (values.yes) {
+    throw new CliError(`--yes only applies to "cova ai check".`, 2);
+  }
+  // the reviewer needs no project; the others ask for one when it is not clear
+  const current = selection();
+  const chosen =
+    agent === 'reviewer'
+      ? current.projects.length === 1
+        ? current.projects[0]
+        : undefined
+      : current.projects.length > 0 || current.candidates.length === 1 || interactive
+        ? await project()
+        : undefined;
+  return runAgent(agent, { project: chosen, input }, { print: values.print });
+};
