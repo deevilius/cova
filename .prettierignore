@@ -8,3 +8,4 @@ docs/api
 docs/.vitepress/dist
 docs/.vitepress/cache
 packages/cli/docs
+.claude/worktrees
