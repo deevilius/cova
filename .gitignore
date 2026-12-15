@@ -22,3 +22,6 @@ dist-transfer/
 
 # documentation bundled into the CLI package at release time (npm run copy-docs -w @comdirect-qa/cova-cli)
 packages/cli/docs/
+
+# unit test coverage (npm run test:coverage)
+coverage/

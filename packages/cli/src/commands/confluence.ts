@@ -12,11 +12,11 @@ import {
   type Page,
   parsePageRef,
   storageToMarkdown,
-} from '../confluence';
-import { CliError, isInteractive } from '../output';
-import { answer, loadPrompts } from '../ui/prompts';
-import { style, symbols } from '../ui/theme';
-import { findWorkspace } from '../workspace';
+} from '@comdirect-qa/cova-confluence';
+import { CliError, isInteractive } from '../output.js';
+import { answer, loadPrompts } from '../ui/prompts.js';
+import { style, symbols } from '../ui/theme.js';
+import { findWorkspace } from '../workspace.js';
 
 /** The repository root (npm workspace), else the current directory. */
 export function repositoryRoot(cwd = process.cwd()): string {

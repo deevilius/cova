@@ -8,18 +8,18 @@ import {
   type ConfluenceClient,
   type Page,
   parsePageRef,
-} from '../confluence';
-import { CliError, isInteractive } from '../output';
-import { answer, loadPrompts } from '../ui/prompts';
-import { style, symbols } from '../ui/theme';
-import { COPILOT_INSTALL_HINT, type CopilotCommand, findCopilot } from './agent';
+} from '@comdirect-qa/cova-confluence';
+import { CliError, isInteractive } from '../output.js';
+import { answer, loadPrompts } from '../ui/prompts.js';
+import { style, symbols } from '../ui/theme.js';
+import { COPILOT_INSTALL_HINT, type CopilotCommand, findCopilot } from './agent.js';
 import {
   commentsToMarkdown,
   confirmAndPost,
   confluenceClient,
   pageToMarkdown,
   repositoryRoot,
-} from './confluence';
+} from './confluence.js';
 
 /** The central criteria catalog, relative to the repository root. */
 export const CATALOG_FILE = 'requirements/catalog.md';

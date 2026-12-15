@@ -5,13 +5,13 @@ import path from 'node:path';
 import { defineEnvironment } from '@comdirect-qa/cova-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { ProjectOverview } from '../src/commands/list';
-import { CliError } from '../src/output';
-import { confirmProduction } from '../src/ui/guard';
-import { readMemory, writeMemory } from '../src/ui/memory';
-import { previewRun } from '../src/ui/preview';
-import { stripAnsi } from '../src/ui/theme';
-import { formatPreview } from '../src/ui/preview';
+import type { ProjectOverview } from '../src/commands/list.js';
+import { CliError } from '../src/output.js';
+import { confirmProduction } from '../src/ui/guard.js';
+import { readMemory, writeMemory } from '../src/ui/memory.js';
+import { previewRun } from '../src/ui/preview.js';
+import { stripAnsi } from '../src/ui/theme.js';
+import { formatPreview } from '../src/ui/preview.js';
 
 const local = defineEnvironment({ name: 'local', baseUrl: 'https://shop.example.com/' });
 const prod = defineEnvironment({

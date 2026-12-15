@@ -2,10 +2,10 @@ import path from 'node:path';
 
 import type { EnvironmentDefinition } from '@comdirect-qa/cova-core';
 
-import { CliError, warn } from '../output';
-import { loadEnvironments, selectStages } from '../project';
-import { answer, loadPrompts } from './prompts';
-import { style } from './theme';
+import { CliError, warn } from '../output.js';
+import { loadEnvironments, selectStages } from '../project.js';
+import { answer, loadPrompts } from './prompts.js';
+import { style } from './theme.js';
 
 export interface ProductionGuardOptions {
   /** `--allow-production`: the person decided on the command line. */

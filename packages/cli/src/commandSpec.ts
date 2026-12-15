@@ -1,4 +1,4 @@
-import { specKinds } from './templates';
+import { specKinds } from './templates.js';
 
 /** An option of a command, as `node:util` parseArgs understands it, plus what the help says about it. */
 export interface OptionSpec {
@@ -135,6 +135,11 @@ export const commandSpecs: CommandSpec[] = [
       },
       { name: 'last-failed', type: 'boolean', description: 'only the tests that failed in the last run' },
       { name: 'dry-run', type: 'boolean', description: 'only show what would run, run nothing' },
+      {
+        name: 'plain',
+        type: 'boolean',
+        description: "Playwright's own output instead of the live dashboard (always so in CI and when piped)",
+      },
       option.allowProduction,
     ],
     examples: [
@@ -144,6 +149,23 @@ export const commandSpecs: CommandSpec[] = [
       'cova run -- spec/web/home.spec.ts --headed',
     ],
     passThrough: true,
+  },
+  {
+    name: 'browse',
+    group: 'core',
+    summary: 'pick tests by title, file or tag and run them (at a terminal)',
+    usage: ['[-s <stages>] [-b <browsers>] [--plain]'],
+    options: [
+      option.stage,
+      option.browsers,
+      {
+        name: 'plain',
+        type: 'boolean',
+        description: "Playwright's own output instead of the live dashboard",
+      },
+      option.allowProduction,
+    ],
+    examples: ['cova browse', 'cova browse -p saucedemo -s int -b chromium'],
   },
   {
     name: 'debug',
@@ -173,6 +195,14 @@ export const commandSpecs: CommandSpec[] = [
       },
     ],
     examples: ['cova report', 'cova report -s int --playwright', 'cova report -p all --collect reports'],
+  },
+  {
+    name: 'results',
+    group: 'core',
+    summary: 'last runs with failed and flaky tests: re-run, trace, debug, reports (at a terminal)',
+    usage: [''],
+    options: [],
+    examples: ['cova results', 'cova results -p saucedemo'],
   },
   {
     name: 'list',

@@ -1,4 +1,4 @@
-import { CliError } from '../output';
+import { ConfluenceError } from './errors.js';
 
 /** A Confluence page as the tester gives it: by id, or by space and title (`/display/KEY/Title` on Server). */
 export type PageRef = { id: string } | { spaceKey: string; title: string };
@@ -21,7 +21,7 @@ export function parsePageRef(input: string): PageRef {
   try {
     url = new URL(value);
   } catch {
-    throw new CliError(`"${input}" is neither a Confluence page id nor a page URL.`);
+    throw new ConfluenceError(`"${input}" is neither a Confluence page id nor a page URL.`);
   }
 
   const pageId = url.searchParams.get('pageId');
@@ -37,12 +37,12 @@ export function parsePageRef(input: string): PageRef {
     return { spaceKey: decode(display[1]!), title: decode(display[2]!) };
   }
   if (/\/x\/[^/]+/.test(url.pathname)) {
-    throw new CliError(
+    throw new ConfluenceError(
       'Short links (/x/…) cannot be resolved. Open the page and use its full URL or its page id ' +
         '(page menu "…" → "Page information").',
     );
   }
-  throw new CliError(`Cannot find a page id in ${value}. Use the full page URL or the page id.`);
+  throw new ConfluenceError(`Cannot find a page id in ${value}. Use the full page URL or the page id.`);
 }
 
 function decode(part: string): string {

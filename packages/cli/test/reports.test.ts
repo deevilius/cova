@@ -4,12 +4,12 @@ import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { complete, type CompletionContext } from '../src/commands/completion';
-import { docTopics, resolveDocFile, topicPage } from '../src/commands/docs';
-import { collectReports, overviewPage } from '../src/commands/report';
-import { listStageReports, stagePaths } from '../src/commands/run';
-import { formatSummary, readSummary } from '../src/commands/summary';
-import { stripAnsi } from '../src/ui/theme';
+import { complete, type CompletionContext } from '../src/commands/completion.js';
+import { docTopics, resolveDocFile, topicPage } from '../src/commands/docs.js';
+import { collectReports, overviewPage } from '../src/commands/report.js';
+import { listStageReports, stagePaths } from '../src/commands/run.js';
+import { formatSummary, readSummary } from '../src/commands/summary.js';
+import { stripAnsi } from '../src/ui/theme.js';
 
 let dir: string;
 
@@ -75,6 +75,7 @@ describe('stage reports', () => {
           duration: 1,
           projects: {},
           failures: [{ title: 't', location: 'spec/a.spec.ts:1', project: 'int-chromium', error: 'boom' }],
+          flakes: [],
         },
         { stage: 'int' },
       ),

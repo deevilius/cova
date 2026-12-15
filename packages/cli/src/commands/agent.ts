@@ -2,9 +2,9 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { CliError } from '../output';
-import { style, symbols } from '../ui/theme';
-import { findWorkspace, type ProjectInfo } from '../workspace';
+import { CliError } from '../output.js';
+import { style, symbols } from '../ui/theme.js';
+import { findWorkspace, type ProjectInfo } from '../workspace.js';
 
 export type AgentName = 'planner' | 'generator' | 'healer' | 'reviewer' | 'analyst';
 

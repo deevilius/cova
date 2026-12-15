@@ -1,10 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { CliError, info, ok } from '../output';
-import { ENVIRONMENTS_DIR, ENVIRONMENTS_INDEX, identifier, writeFile } from '../project';
-import { environmentFile, type EnvironmentOptions, environmentSecrets } from '../templates';
-import { validateUrl } from './init';
+import { CliError, info, ok } from '../output.js';
+import { ENVIRONMENTS_DIR, ENVIRONMENTS_INDEX, identifier, writeFile } from '../project.js';
+import { environmentFile, type EnvironmentOptions, environmentSecrets } from '../templates.js';
+import { validateUrl } from './init.js';
 
 /**
  * `cova new env <name>` – creates `environments/<name>.ts`, registers it in `environments/index.ts`
