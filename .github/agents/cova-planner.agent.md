@@ -1,7 +1,7 @@
 ---
 name: cova-planner
 description: 'Plans COVA tests from user stories: explores the app with playwright-cli and writes a reviewable test plan. Writes no test code.'
-tools: ['read', 'search', 'edit', 'execute', 'todo']
+tools: ['read', 'search', 'edit', 'execute', 'todo', 'ask_user']
 skills: ['plan-tests', 'playwright-cli']
 ---
 

@@ -4,7 +4,7 @@ import { actions } from '../interactive.js';
 import { CliError } from '../output.js';
 import type { CommandHandler } from './context.js';
 
-/** `cova ai`: runs an AI agent (GitHub Copilot CLI) or the requirement check; without one, the menu's wizard. */
+/** `cova ai`: runs an AI agent (GitHub Copilot CLI, chat inside cova or handed over) or the requirement check; without one, the menu's wizard. */
 export const aiCommand: CommandHandler = async ({
   subcommand,
   args,
@@ -34,5 +34,8 @@ export const aiCommand: CommandHandler = async ({
       : current.projects.length > 0 || current.candidates.length === 1 || interactive
         ? await project()
         : undefined;
-  return runAgent(agent, { project: chosen, input }, { print: values.print });
+  if (values.print && values.handover) {
+    throw new CliError('Use either --print or --handover.', 2);
+  }
+  return runAgent(agent, { project: chosen, input }, { print: values.print, handover: values.handover });
 };

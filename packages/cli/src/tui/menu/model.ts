@@ -78,7 +78,12 @@ export function menuSections({ lastCommand, scoped }: MenuContext): MenuSection[
     {
       title: 'Help',
       entries: [
-        { action: 'agent', label: 'Ask an AI agent', hint: 'plan, write, heal, review, check', key: 'a' },
+        {
+          action: 'agent',
+          label: 'Ask an AI agent',
+          hint: 'plan, write, heal, review, check, explore',
+          key: 'a',
+        },
         { action: 'docs', label: 'Read the docs', hint: 'offline in your browser', key: 'h' },
       ],
     },

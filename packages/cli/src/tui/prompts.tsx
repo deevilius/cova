@@ -73,7 +73,8 @@ const indent = (message: string) => message.split('\n').join('\n  ');
 
 /** Log lines in the style of the questions, e.g. `log.warn('…')`. */
 export const log = {
-  message: (message: string) => console.log(`${style.dim('│')} ${indent(message)}`),
+  message: (message: string, { symbol = style.dim('│') }: { symbol?: string } = {}) =>
+    console.log(`${symbol} ${indent(message)}`),
   info: (message: string) => console.log(`${style.secondary(symbols.info)} ${indent(message)}`),
   success: (message: string) => console.log(`${style.green(symbols.ok)} ${indent(message)}`),
   step: (message: string) => console.log(`${style.dim(marks.answered)} ${indent(message)}`),
@@ -101,17 +102,35 @@ export function note(message: string, title?: string): void {
 
 const FRAMES = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'];
 
-/** A spinner for work that takes a moment: `start`, optionally `message`, then `stop` or `error`. */
-export function spinner() {
+/**
+ * A spinner for work that takes a moment: `start`, optionally `message`, then `stop`, `error` or `clear`. With
+ * `onCancel`, Ctrl+C while it spins calls it (instead of ending the process) and ends the spinner with
+ * `cancelMessage`.
+ */
+export function spinner({
+  onCancel,
+  cancelMessage = 'Cancelled',
+}: { onCancel?: () => void; cancelMessage?: string } = {}) {
   let instance: ReturnType<typeof render> | undefined;
   let timer: NodeJS.Timeout | undefined;
   let frame = 0;
   let text = '';
+  let cancelled = false;
+  const interrupt = () => {
+    cancelled = true;
+    finish(`${style.yellow(symbols.warn)} ${cancelMessage}`);
+    onCancel?.();
+  };
 
   const draw = () => instance?.rerender(<Text>{`${style.accent(FRAMES[frame]!)} ${text}`}</Text>);
-  const finish = (line: string) => {
+  const finish = (line: string | undefined) => {
     clearInterval(timer);
-    instance?.rerender(<Text>{line}</Text>);
+    process.off('SIGINT', interrupt);
+    if (line === undefined) {
+      instance?.clear();
+    } else {
+      instance?.rerender(<Text>{line}</Text>);
+    }
     instance?.unmount();
     instance = undefined;
   };
@@ -120,6 +139,9 @@ export function spinner() {
     start(message: string) {
       text = message;
       instance = render(<Text>{`${style.accent(FRAMES[0]!)} ${text}`}</Text>, { patchConsole: false });
+      if (onCancel) {
+        process.on('SIGINT', interrupt);
+      }
       timer = setInterval(() => {
         frame = (frame + 1) % FRAMES.length;
         draw();
@@ -134,6 +156,14 @@ export function spinner() {
     },
     error(message = text) {
       finish(`${style.red(symbols.fail)} ${message}`);
+    },
+    /** Ends the spinner without a line. */
+    clear() {
+      finish(undefined);
+    },
+    /** Whether Ctrl+C ended it. */
+    get isCancelled() {
+      return cancelled;
     },
   };
 }

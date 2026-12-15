@@ -259,8 +259,8 @@ export const commandSpecs: CommandSpec[] = [
   {
     name: 'ai',
     group: 'core',
-    summary: 'AI agents (GitHub Copilot CLI): plan, write, heal, review, check',
-    usage: ['<plan|write|heal|review|check> [<text>] [--print]'],
+    summary: 'AI agents (GitHub Copilot CLI): plan, write, heal, review, check, explore',
+    usage: ['<plan|write|heal|review|check|explore> [<text>] [--print | --handover]'],
     subcommands: [
       { name: 'plan', usage: '[<user story>]', summary: 'user story → test plan' },
       { name: 'write', usage: '[<plan file | description>]', summary: 'Screenplay code + specs' },
@@ -271,9 +271,15 @@ export const commandSpecs: CommandSpec[] = [
         usage: '<confluence page> [--yes]',
         summary: 'requirement → criteria catalog → comment',
       },
+      { name: 'explore', usage: '[<area | charter>]', summary: 'find and reproduce bugs → report' },
     ],
     options: [
       { name: 'print', type: 'boolean', description: 'only print the prompt – for Copilot Chat or any chat' },
+      {
+        name: 'handover',
+        type: 'boolean',
+        description: "hand the terminal over to Copilot CLI's own chat instead of chatting inside cova",
+      },
       option.yes,
     ],
     examples: ['cova ai plan', 'cova ai heal spec/web/cart.spec.ts:12 -p saucedemo', 'cova ai check 123456'],
@@ -339,7 +345,7 @@ export const renamedCommands: Record<string, string> = {
   codegen: 'cova record',
   env: 'cova list --stages',
   init: 'cova new project <name>',
-  agent: 'cova ai <plan|write|heal|review|check>',
+  agent: 'cova ai <plan|write|heal|review|check|explore>',
   plan: 'cova ai plan',
   write: 'cova ai write',
   heal: 'cova ai heal',
