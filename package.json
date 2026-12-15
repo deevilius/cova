@@ -11,7 +11,8 @@
     "node": ">=22"
   },
   "scripts": {
-    "build": "npm run build -w @comdirect-qa/cova-core && npm run build -w @comdirect-qa/cova-comdirect && npm run build -w @comdirect-qa/cova-confluence && npm run build -w @comdirect-qa/cova-cli",
+    "build": "tsc -b tsconfig.build.json",
+    "build:clean": "tsc -b tsconfig.build.json --clean",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "eslint .",
     "format": "prettier --write .",
