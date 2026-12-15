@@ -33,11 +33,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm run lint
-      - run: npm run format:check
-      - run: npm run build
-      - run: npm run typecheck
-      - run: npm run test:unit
+      # lint, format check, build, typecheck, unit tests – the same script as Jenkins and the pre-push hook
+      - run: npm run verify
       # known vulnerabilities in runtime dependencies are reported, they don't block (Jenkins: UNSTABLE)
       - name: npm audit
         continue-on-error: true
@@ -49,6 +46,21 @@ jobs:
           name: cova-docs
           path: docs/.vitepress/dist
           retention-days: 14
+
+  # early warning for the next Node.js LTS: informative only, until the engines in package.json include it
+  verify-next-node:
+    name: Verify (Node.js 26)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npm run verify
 
   e2e:
     name: End-to-end (${{ matrix.project }})

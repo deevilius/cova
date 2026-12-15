@@ -43,20 +43,13 @@ export function comdirectEnvironment(input: ComdirectEnvironmentInput): Environm
   const stageDefaults = defaults[stage];
   const isProd = stage === 'prod';
 
-  const databases = Object.fromEntries(
-    Object.entries(rest.databases ?? {}).map(([alias, database]) => [
-      alias,
-      isProd ? { ...database, readOnly: true } : database,
-    ]),
-  );
-
+  // `production: true` makes all databases read-only – enforced once, in the environment schema of cova-core
   return defineEnvironment({
     ...stageDefaults,
     ...rest,
     name: name ?? stage,
     timeouts: { ...stageDefaults.timeouts, ...rest.timeouts },
     accessibility: { standard: 'wcag21aa', ...rest.accessibility },
-    databases,
     onlyTags: isProd ? unique([Tags.prodSafe, ...(rest.onlyTags ?? [])]) : rest.onlyTags,
     excludeTags: isProd ? unique([Tags.destructive, ...(rest.excludeTags ?? [])]) : rest.excludeTags,
     production: isProd || rest.production,

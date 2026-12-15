@@ -60,7 +60,7 @@ Requirements in Confluence can be checked against a criteria catalog before test
 
 ## Moving to the work PC
 
-`npm run export-bundle` writes the whole repository into one Git bundle file. Importing it, pushing to Bitbucket,
+`npm run export-bundle` writes `main` with its full history and all tags into one Git bundle file. Importing it, pushing to Bitbucket,
 Nexus, certificates, proxy and Jenkins: [Workstation & Jenkins setup](docs/contributing/workstation-setup.md).
 
 ## Documentation and versioning

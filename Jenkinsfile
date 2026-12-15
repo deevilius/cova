@@ -150,11 +150,8 @@ pipeline {
 
     stage('Verify') {
       steps {
-        sh 'npm run lint'
-        sh 'npm run format:check'
-        sh 'npm run build'
-        sh 'npm run typecheck'
-        sh 'npm run test:unit'
+        // lint, format check, build, typecheck, unit tests – the same script as the pre-push hook
+        sh 'npm run verify'
         // known vulnerabilities in runtime dependencies mark the build unstable, they don't block it
         configFileProvider([configFile(fileId: 'cova-npmrc', variable: 'NPM_CONFIG_USERCONFIG')]) {
           catchError(buildResult: 'UNSTABLE', stageResult: 'UNSTABLE') {

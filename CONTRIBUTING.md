@@ -23,11 +23,11 @@ npm run docs                         # documentation with live reload
 
 - **pre-commit** – ESLint (`--fix`) and Prettier on the staged files only. Fixes are committed with them; an
   error that can't be fixed automatically stops the commit.
-- **pre-push** – `npm run build`, `npm run typecheck` and `npm run test:unit`, the same checks as the
-  Jenkins `Verify` stage.
+- **pre-push** – `npm run verify` (lint, format check, build, typecheck, unit tests), the same script as the
+  Jenkins `Verify` stage and the GitHub CI.
 
 Skip them with `git commit --no-verify` / `git push --no-verify` only in an emergency – Jenkins runs the same
-checks (plus `npm run format:check`) and turns the build red anyway. Set `HUSKY=0` to disable the hooks for a
+checks and turns the build red anyway. Set `HUSKY=0` to disable the hooks for a
 shell session.
 
 ## AI assistant rules
