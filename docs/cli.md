@@ -46,28 +46,44 @@ The commands were regrouped; the old names are gone and say what to type instead
 `cova` without a command opens a short menu – the easiest start for everyone who doesn't know the options by heart:
 
 ```
-┌   COVA online. What shall we validate?
-│
-◇  project saucedemo · stage test
-│
-◆  What do you want to do?
-│  ● Repeat the last run (cova run -p saucedemo --stage test --tag @smoke)
-│  ○ Run tests
-│  ○ Pick tests (browse, filter by title or tag, run a selection)
-│  ○ Debug a test
-│  ○ Results & reports (last runs, failures, traces, reports)
-│  ○ Switch project / stage
-│  ○ More … (UI mode, record, list, check, create, AI agents, docs)
-│  ○ Exit
-└
+◆ What do you want to do?
+  project saucedemo · stage test
+
+  TEST
+  ❯ . Repeat the last run    cova run -p saucedemo --stage test --tag @smoke
+    r Run tests
+    p Pick tests
+    o Results & reports
+    d Debug a test
+
+  TOOLS
+    u Open UI mode
+    c Record selectors
+    l Show projects & tests
+    k Check setup
+    n Create …
+
+  HELP
+    a Ask an AI agent
+    h Read the docs
+
+    w Switch project / stage
+    q Exit
+
+  Last run  ✔ saucedemo · test  ✔ 10  10 tests · 5.9s  4 min ago
+  ↑↓ move · Enter or key choose · ? help · q quit
 ```
+
+- **One page, one key per entry**: press the key to start right away, or move with ↑↓ and press Enter. The hint of
+  the entry under the cursor explains it; `?` shows a short help. _Last run_ is the most recent result of the
+  projects in view – details under _Results & reports_.
 
 - **Run tests** asks only for projects and stages, then shows a preview – how many tests run per project, stage and
   browser – with the equivalent command line. Browsers and tags are chosen only if you want to (_Choose browsers and
   tags first_). Nothing starts before you confirm.
 - **Remembered choices**: the menu keeps the project and stage you chose while it is open, and remembers the last run
   in `target/.cova/last.json` (git-ignored) – as _Repeat the last run_ and as the preselection next time.
-- **Esc or Ctrl+C** in a question brings you back to the menu; in the menu itself it ends `cova`.
+- **Esc or Ctrl+C** in a question brings you back to the menu; in the menu itself it ends `cova` (so does `q`).
 - After a run: re-run the failed tests, open a report, or ask the AI healer why a test failed.
 
 Commands called without required arguments (`cova new spec`, `cova ai`, `cova run` at the repository root) ask

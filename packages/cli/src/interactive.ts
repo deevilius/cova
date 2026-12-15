@@ -22,25 +22,11 @@ import { confirmProduction, productionStages } from './ui/guard.js';
 import { type Memory, readMemory, writeMemory } from './ui/memory.js';
 import { formatPreview, previewRun } from './ui/preview.js';
 import { answer, Cancelled, loadPrompts } from './ui/prompts.js';
+import { type MenuAction, menuSections } from './tui/menu/model.js';
 import { banner, style, symbols, voice } from './ui/theme.js';
 import { findWorkspace, type ProjectInfo, type ProjectSelection } from './workspace.js';
 
-type Action =
-  | 'repeat'
-  | 'run'
-  | 'browse'
-  | 'debug'
-  | 'report'
-  | 'ui'
-  | 'record'
-  | 'list'
-  | 'doctor'
-  | 'new'
-  | 'agent'
-  | 'docs'
-  | 'switch'
-  | 'more'
-  | 'exit';
+type Action = MenuAction;
 
 /** What the menu remembers while it is open: the project and stage chosen last, so it asks only once. */
 const session: { active: boolean; project?: ProjectInfo; stage?: string } = { active: false };
@@ -51,10 +37,11 @@ export async function interactiveMenu(selection: ProjectSelection, version: stri
   console.log(banner(version));
   p.intro(style.bold(` ${voice.greeting} `));
   p.log.message(
-    style.dim(`New here? Choose "More …" → "Read the docs", or run ${style.secondary('cova docs start')}.`) +
+    style.dim(`New here? Press h for the docs or ? for help, or run ${style.secondary('cova docs start')}.`) +
       '\n' +
       style.dim('Esc or Ctrl+C in a question brings you back here.'),
   );
+  const { chooseMenuAction } = await import('./tui/menu/index.js');
   session.active = true;
   session.project = selection.projects.length === 1 ? selection.projects[0] : undefined;
   session.stage = undefined;
@@ -64,75 +51,15 @@ export async function interactiveMenu(selection: ProjectSelection, version: stri
     while (true) {
       const memory = readMemory();
       const last = lastRun(memory, selection);
-      if (session.project || session.stage) {
-        p.log.info(
-          style.dim(
-            [
-              session.project ? `project ${style.bold(session.project.name)}` : '',
-              session.stage ? `stage ${style.bold(session.stage)}` : '',
-            ]
-              .filter(Boolean)
-              .join(' · '),
-          ),
-        );
-      }
-      let action: Action;
-      try {
-        action = await answer(
-          await p.select<Action>({
-            message: 'What do you want to do?',
-            options: [
-              ...(last
-                ? [{ value: 'repeat' as const, label: 'Repeat the last run', hint: last.command }]
-                : []),
-              { value: 'run', label: 'Run tests', hint: 'project, stage – preview before it starts' },
-              {
-                value: 'browse',
-                label: 'Pick tests',
-                hint: 'browse, filter by title or tag, run a selection',
-              },
-              { value: 'debug', label: 'Debug a test', hint: 'headed browser + Playwright Inspector' },
-              { value: 'report', label: 'Results & reports', hint: 'last runs, failures, traces, reports' },
-              ...(session.project || session.stage
-                ? [{ value: 'switch' as const, label: 'Switch project / stage' }]
-                : []),
-              {
-                value: 'more',
-                label: 'More …',
-                hint: 'UI mode, record, list, check, create, AI agents, docs',
-              },
-              { value: 'exit', label: 'Exit' },
-            ],
-          }),
-        );
-        if (action === 'more') {
-          action = await answer(
-            await p.select<Action>({
-              message: 'More',
-              options: [
-                { value: 'ui', label: 'Open UI mode', hint: 'watch, filter and time-travel through tests' },
-                { value: 'record', label: 'Record selectors', hint: 'Playwright codegen on a stage' },
-                { value: 'list', label: 'Show projects & tests' },
-                { value: 'doctor', label: 'Check setup', hint: 'machine, stages, secrets' },
-                { value: 'new', label: 'Create …', hint: 'project, stage or spec' },
-                { value: 'agent', label: 'Ask an AI agent', hint: 'plan, write, heal, review, check' },
-                { value: 'docs', label: 'Read the docs', hint: 'offline in your browser' },
-                { value: 'exit', label: style.dim('← Back') },
-              ],
-            }),
-          );
-          if (action === 'exit') {
-            continue;
-          }
-        }
-      } catch (error) {
-        if (error instanceof Cancelled) {
-          break;
-        }
-        throw error;
-      }
-
-      if (action === 'exit') {
+      const action = await chooseMenuAction(
+        menuSections({ lastCommand: last?.command, scoped: Boolean(session.project || session.stage) }),
+        {
+          project: session.project?.name,
+          stage: session.stage,
+          lastRun: await lastRunLine(scoped(selection)),
+        },
+      );
+      if (!action || action === 'exit') {
         break;
       }
       if (action === 'switch') {
@@ -144,9 +71,7 @@ export async function interactiveMenu(selection: ProjectSelection, version: stri
         exitCode =
           action === 'repeat' && last
             ? await startRun(last.projects, last.options, last.projects)
-            : await actions[action as Exclude<Action, 'repeat' | 'switch' | 'more' | 'exit'>](
-                scoped(selection),
-              );
+            : await actions[action as Exclude<Action, 'repeat' | 'switch' | 'exit'>](scoped(selection));
       } catch (error) {
         if (error instanceof Cancelled) {
           p.log.info(style.dim('Cancelled – back to the menu.'));
@@ -165,6 +90,14 @@ export async function interactiveMenu(selection: ProjectSelection, version: stri
 
   p.outro(style.dim('Bye 👋'));
   return exitCode;
+}
+
+/** The most recent run of the projects in view, as one line for the menu. */
+async function lastRunLine(selection: ProjectSelection): Promise<string | undefined> {
+  const projects = selection.projects.length > 0 ? selection.projects : selection.candidates;
+  const { collectRuns, runLine } = await import('./tui/results/index.js');
+  const [latest] = collectRuns(projects);
+  return latest ? runLine(latest) : undefined;
 }
 
 /** The selection with the project of this menu session, if one was chosen. */
@@ -189,7 +122,7 @@ function lastRun(memory: Memory, selection: ProjectSelection) {
 
 /** The wizards of the menu, also used by commands called without their required arguments. */
 export const actions: Record<
-  Exclude<Action, 'repeat' | 'switch' | 'more' | 'exit'>,
+  Exclude<Action, 'repeat' | 'switch' | 'exit'>,
   (selection: ProjectSelection) => Promise<number>
 > = {
   run: runWizard,
