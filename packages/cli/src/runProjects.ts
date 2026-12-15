@@ -1,10 +1,10 @@
 import path from 'node:path';
 
-import { printRunBanner } from './ui/runContext';
-import { heading, style, voice } from './ui/theme';
-import type { ProjectInfo } from './workspace';
-import { run, type RunOptions } from './commands/run';
-import { formatSummary, type RunSummary } from './commands/summary';
+import { printRunBanner } from './ui/runContext.js';
+import { heading, style, voice } from './ui/theme.js';
+import type { ProjectInfo } from './workspace.js';
+import { run, type RunOptions } from './commands/run.js';
+import { formatSummary, type RunSummary } from './commands/summary.js';
 
 export interface ProjectRun {
   project: ProjectInfo;

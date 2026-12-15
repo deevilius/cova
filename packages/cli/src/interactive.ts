@@ -2,28 +2,28 @@ import path from 'node:path';
 
 import { type EnvironmentDefinition } from '@comdirect-qa/cova-core';
 
-import { runCheck } from './commands/check';
-import { type AgentName, agentNames, agents, findCopilot, listPlans, runAgent } from './commands/agent';
-import { codegen, debug, ui } from './commands/debug';
-import { doctor } from './commands/doctor';
-import { init } from './commands/init';
-import { listSpecs, writeTagsCache } from './commands/completion';
-import { printOverview, projectOverview, type ProjectOverview, tagCounts } from './commands/list';
-import { newEnvironment } from './commands/newEnvironment';
-import { newSpec } from './commands/newSpec';
-import { docs, docTopics } from './commands/docs';
-import { report } from './commands/report';
-import type { RunOptions, StageReport } from './commands/run';
-import { CliError } from './output';
-import { loadEnvironments, selectStages } from './project';
-import { commandLine, exitCodeOf, type ProjectRun, runProjects } from './runProjects';
-import { specKinds } from './templates';
-import { confirmProduction, productionStages } from './ui/guard';
-import { type Memory, readMemory, writeMemory } from './ui/memory';
-import { formatPreview, previewRun } from './ui/preview';
-import { answer, Cancelled, loadPrompts } from './ui/prompts';
-import { banner, style, symbols, voice } from './ui/theme';
-import { findWorkspace, type ProjectInfo, type ProjectSelection } from './workspace';
+import { runCheck } from './commands/check.js';
+import { type AgentName, agentNames, agents, findCopilot, listPlans, runAgent } from './commands/agent.js';
+import { codegen, debug, ui } from './commands/debug.js';
+import { doctor } from './commands/doctor.js';
+import { init } from './commands/init.js';
+import { listSpecs, writeTagsCache } from './commands/completion.js';
+import { printOverview, projectOverview, type ProjectOverview, tagCounts } from './commands/list.js';
+import { newEnvironment } from './commands/newEnvironment.js';
+import { newSpec } from './commands/newSpec.js';
+import { docs, docTopics } from './commands/docs.js';
+import { report } from './commands/report.js';
+import type { RunOptions, StageReport } from './commands/run.js';
+import { CliError } from './output.js';
+import { loadEnvironments, selectStages } from './project.js';
+import { commandLine, exitCodeOf, type ProjectRun, runProjects } from './runProjects.js';
+import { specKinds } from './templates.js';
+import { confirmProduction, productionStages } from './ui/guard.js';
+import { type Memory, readMemory, writeMemory } from './ui/memory.js';
+import { formatPreview, previewRun } from './ui/preview.js';
+import { answer, Cancelled, loadPrompts } from './ui/prompts.js';
+import { banner, style, symbols, voice } from './ui/theme.js';
+import { findWorkspace, type ProjectInfo, type ProjectSelection } from './workspace.js';
 
 type Action =
   | 'repeat'

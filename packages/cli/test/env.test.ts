@@ -4,10 +4,10 @@ import path from 'node:path';
 import { defineEnvironment, plaintext, secret } from '@comdirect-qa/cova-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { main } from '../src/cli';
-import { complete, type CompletionContext } from '../src/commands/completion';
-import { summarizeEnvironments } from '../src/commands/env';
-import { CliError } from '../src/output';
+import { main } from '../src/cli.js';
+import { complete, type CompletionContext } from '../src/commands/completion.js';
+import { summarizeEnvironments } from '../src/commands/env.js';
+import { CliError } from '../src/output.js';
 
 const staging = defineEnvironment({
   name: 'staging',
@@ -105,7 +105,7 @@ describe('cova env (end to end, no TTY)', () => {
 
   beforeEach(() => {
     // inside the workspace, so that environments/index.ts can import @comdirect-qa/cova-core
-    dir = fs.mkdtempSync(path.join(__dirname, '.tmp-env-'));
+    dir = fs.mkdtempSync(path.join(import.meta.dirname, '.tmp-env-'));
     fs.writeFileSync(path.join(dir, 'playwright.config.ts'), 'export default {};\n');
     fs.mkdirSync(path.join(dir, 'environments'));
     fs.writeFileSync(

@@ -1,5 +1,5 @@
-import { type CommandSpec, commandSpecs, globalOptions, type OptionSpec } from './commandSpec';
-import { banner, pad, style } from './ui/theme';
+import { type CommandSpec, commandSpecs, globalOptions, type OptionSpec } from './commandSpec.js';
+import { banner, pad, style } from './ui/theme.js';
 
 const { bold, dim, secondary: c } = style;
 

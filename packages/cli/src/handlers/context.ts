@@ -1,8 +1,8 @@
-import type { CommandSpec } from '../commandSpec';
-import { chooseProjects } from '../interactive';
-import { CliError } from '../output';
-import { confirmProduction, productionStages } from '../ui/guard';
-import { type ProjectInfo, type ProjectSelection, selectProjects } from '../workspace';
+import type { CommandSpec } from '../commandSpec.js';
+import { chooseProjects } from '../interactive.js';
+import { CliError } from '../output.js';
+import { confirmProduction, productionStages } from '../ui/guard.js';
+import { type ProjectInfo, type ProjectSelection, selectProjects } from '../workspace.js';
 
 /** The parsed options of a command line, by their long name (see `commandSpec.ts`). */
 export interface CliValues {

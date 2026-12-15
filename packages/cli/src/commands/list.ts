@@ -3,12 +3,12 @@ import path from 'node:path';
 
 import type { EnvironmentDefinition } from '@comdirect-qa/cova-core';
 
-import { CliError } from '../output';
-import { loadEnvironments } from '../project';
-import { box, heading, style, symbols, table } from '../ui/theme';
-import type { ProjectInfo } from '../workspace';
-import { findPlaceholders } from './doctor';
-import { resolvePlaywrightCli } from './run';
+import { CliError } from '../output.js';
+import { loadEnvironments } from '../project.js';
+import { box, heading, style, symbols, table } from '../ui/theme.js';
+import type { ProjectInfo } from '../workspace.js';
+import { findPlaceholders } from './doctor.js';
+import { resolvePlaywrightCli } from './run.js';
 
 export interface TestCase {
   file: string;

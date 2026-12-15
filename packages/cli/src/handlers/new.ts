@@ -1,15 +1,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { init } from '../commands/init';
-import { newEnvironment } from '../commands/newEnvironment';
-import { newSpec } from '../commands/newSpec';
-import { actions } from '../interactive';
-import { CliError } from '../output';
-import { projectFiles, specDirectory, type SpecKind, specKinds } from '../templates';
-import { answer, loadPrompts } from '../ui/prompts';
-import { findWorkspace } from '../workspace';
-import type { CommandHandler } from './context';
+import { init } from '../commands/init.js';
+import { newEnvironment } from '../commands/newEnvironment.js';
+import { newSpec } from '../commands/newSpec.js';
+import { actions } from '../interactive.js';
+import { CliError } from '../output.js';
+import { projectFiles, specDirectory, type SpecKind, specKinds } from '../templates.js';
+import { answer, loadPrompts } from '../ui/prompts.js';
+import { findWorkspace } from '../workspace.js';
+import type { CommandHandler } from './context.js';
 
 /** At a terminal: lists the files `--force` would overwrite and asks. Returns false when the person says no. */
 export async function confirmOverwrite(

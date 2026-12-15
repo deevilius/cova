@@ -1,7 +1,7 @@
-import { writeTagsCache } from '../commands/completion';
-import { printEnvironments, projectEnvironments } from '../commands/env';
-import { overviewJson, printOverview, projectOverview, tagCounts } from '../commands/list';
-import type { CommandHandler } from './context';
+import { writeTagsCache } from '../commands/completion.js';
+import { printEnvironments, projectEnvironments } from '../commands/env.js';
+import { overviewJson, printOverview, projectOverview, tagCounts } from '../commands/list.js';
+import type { CommandHandler } from './context.js';
 
 /** `cova list`: projects with stages, browsers, tags and tests – or the stage details with `--stages`. */
 export const listCommand: CommandHandler = async ({ values, projects }) => {

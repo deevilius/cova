@@ -1,9 +1,9 @@
 import path from 'node:path';
 
-import { collectReports, report } from '../commands/report';
-import { chooseStageReport } from '../interactive';
-import { style } from '../ui/theme';
-import type { CommandHandler } from './context';
+import { collectReports, report } from '../commands/report.js';
+import { chooseStageReport } from '../interactive.js';
+import { style } from '../ui/theme.js';
+import type { CommandHandler } from './context.js';
 
 /** `cova report`: opens the report of the last run, or collects all reports with `--collect`. */
 export const reportCommand: CommandHandler = async ({ values, interactive, projects, project }) => {

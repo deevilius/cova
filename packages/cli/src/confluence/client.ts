@@ -1,6 +1,6 @@
-import { CliError } from '../output';
-import { storageToText } from './convert';
-import { describeRef, type PageRef } from './pageRef';
+import { CliError } from '../output.js';
+import { storageToText } from './convert.js';
+import { describeRef, type PageRef } from './pageRef.js';
 
 /** The first line of every review comment COVA posts – how COVA recognises its own comments. */
 export const COVA_COMMENT_TITLE = 'COVA Anforderungsprüfung';

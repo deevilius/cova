@@ -45,7 +45,7 @@
     }
   },
   "lint-staged": {
-    "*.{ts,mts,cts,js,mjs,cjs}": [
+    "*.{ts,tsx,mts,cts,js,mjs,cjs}": [
       "eslint --fix --no-warn-ignored",
       "prettier --write"
     ],

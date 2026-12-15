@@ -1,23 +1,23 @@
-import type { CommandSpec } from '../commandSpec';
-import { CliError } from '../output';
-import { aiCommand } from './ai';
-import { completionCommand } from './completion';
-import { confluenceCommand } from './confluence';
-import type { CommandContext, CommandHandler } from './context';
-import { debugCommand } from './debug';
-import { docsCommand } from './docs';
-import { doctorCommand } from './doctor';
-import { listCommand } from './list';
-import { newCommand } from './new';
-import { recordCommand } from './record';
-import { reportCommand } from './report';
-import { runCommand } from './run';
-import { subcommand } from './subcommand';
-import { uiCommand } from './ui';
+import type { CommandSpec } from '../commandSpec.js';
+import { CliError } from '../output.js';
+import { aiCommand } from './ai.js';
+import { completionCommand } from './completion.js';
+import { confluenceCommand } from './confluence.js';
+import type { CommandContext, CommandHandler } from './context.js';
+import { debugCommand } from './debug.js';
+import { docsCommand } from './docs.js';
+import { doctorCommand } from './doctor.js';
+import { listCommand } from './list.js';
+import { newCommand } from './new.js';
+import { recordCommand } from './record.js';
+import { reportCommand } from './report.js';
+import { runCommand } from './run.js';
+import { subcommand } from './subcommand.js';
+import { uiCommand } from './ui.js';
 
-export { type CliValues, type CommandContext, type CommandHandler, createContext } from './context';
-export { confirmOverwrite } from './new';
-export { subcommand } from './subcommand';
+export { type CliValues, type CommandContext, type CommandHandler, createContext } from './context.js';
+export { confirmOverwrite } from './new.js';
+export { subcommand } from './subcommand.js';
 
 /** How `cova <name>` is carried out. */
 export interface CommandDefinition {

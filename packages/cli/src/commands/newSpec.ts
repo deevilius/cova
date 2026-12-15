@@ -1,8 +1,8 @@
 import path from 'node:path';
 
-import { CliError, didYouMean, ok } from '../output';
-import { writeFile } from '../project';
-import { specDirectory, specFile, type SpecKind, specKinds } from '../templates';
+import { CliError, didYouMean, ok } from '../output.js';
+import { writeFile } from '../project.js';
+import { specDirectory, specFile, type SpecKind, specKinds } from '../templates.js';
 
 /** `cova new spec <kind> <name>` – creates `spec/<kind>/<name>.spec.ts` from a template. */
 export function newSpec(root: string, kind: string, name: string, { force = false } = {}): string {

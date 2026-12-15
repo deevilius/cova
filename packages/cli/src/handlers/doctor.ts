@@ -1,6 +1,6 @@
-import { doctor } from '../commands/doctor';
-import { style } from '../ui/theme';
-import type { CommandHandler } from './context';
+import { doctor } from '../commands/doctor.js';
+import { style } from '../ui/theme.js';
+import type { CommandHandler } from './context.js';
 
 /** `cova doctor`: checks the stages of the selected projects (and this machine with `--setup`). */
 export const doctorCommand: CommandHandler = async ({ values, projects }) => {

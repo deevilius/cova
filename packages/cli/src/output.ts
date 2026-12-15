@@ -1,4 +1,4 @@
-import { style, symbols } from './ui/theme';
+import { style, symbols } from './ui/theme.js';
 
 export const { bold, dim, green, red, yellow, cyan } = style;
 

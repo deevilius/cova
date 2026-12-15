@@ -1,6 +1,6 @@
-import { type CommandSpec } from '../commandSpec';
-import { usageLine } from '../help';
-import { CliError, didYouMean } from '../output';
+import { type CommandSpec } from '../commandSpec.js';
+import { usageLine } from '../help.js';
+import { CliError, didYouMean } from '../output.js';
 
 /** The subcommand of `new`, `ai` and `confluence`, or an error with what exists. */
 export function subcommand(

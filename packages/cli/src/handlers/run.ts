@@ -1,9 +1,9 @@
-import { projectOverview } from '../commands/list';
-import type { RunOptions } from '../commands/run';
-import { exitCodeOf, runProjects } from '../runProjects';
-import { formatPreview, previewRun } from '../ui/preview';
-import { style } from '../ui/theme';
-import type { CommandHandler } from './context';
+import { projectOverview } from '../commands/list.js';
+import type { RunOptions } from '../commands/run.js';
+import { exitCodeOf, runProjects } from '../runProjects.js';
+import { formatPreview, previewRun } from '../ui/preview.js';
+import { style } from '../ui/theme.js';
+import type { CommandHandler } from './context.js';
 
 /** `cova run`: runs the tests of the selected projects (or only shows them with `--dry-run`). */
 export const runCommand: CommandHandler = async ({ values, extraArgs, projects, productionOk }) => {

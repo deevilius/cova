@@ -1,4 +1,4 @@
-import { CliError } from '../output';
+import { CliError } from '../output.js';
 
 /** A Confluence page as the tester gives it: by id, or by space and title (`/display/KEY/Title` on Server). */
 export type PageRef = { id: string } | { spaceKey: string; title: string };
