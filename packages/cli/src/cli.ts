@@ -181,6 +181,7 @@ export async function main(argv: string[]): Promise<number> {
     name?: string;
     force?: boolean;
     print?: boolean;
+    handover?: boolean;
     yes?: boolean;
     file?: string;
   };
@@ -489,7 +490,10 @@ export async function main(argv: string[]): Promise<number> {
           : current.projects.length > 0 || current.candidates.length === 1 || interactive
             ? await project()
             : undefined;
-      return runAgent(agent, { project: chosen, input }, { print: values.print });
+      if (values.print && values.handover) {
+        throw new CliError('Use either --print or --handover.', 2);
+      }
+      return runAgent(agent, { project: chosen, input }, { print: values.print, handover: values.handover });
     }
 
     case 'docs':

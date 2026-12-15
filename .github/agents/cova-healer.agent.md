@@ -1,7 +1,7 @@
 ---
 name: cova-healer
 description: 'Diagnoses failing COVA tests (test problem, application bug, environment, flaky) from error-context and traces, and fixes only real test problems - never by weakening assertions.'
-tools: ['read', 'search', 'edit', 'execute', 'todo']
+tools: ['read', 'search', 'edit', 'execute', 'todo', 'ask_user']
 skills: ['fix-test', 'playwright-cli']
 ---
 

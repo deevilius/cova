@@ -230,7 +230,7 @@ export const commandSpecs: CommandSpec[] = [
     name: 'ai',
     group: 'core',
     summary: 'AI agents (GitHub Copilot CLI): plan, write, heal, review, check, explore',
-    usage: ['<plan|write|heal|review|check|explore> [<text>] [--print]'],
+    usage: ['<plan|write|heal|review|check|explore> [<text>] [--print | --handover]'],
     subcommands: [
       { name: 'plan', usage: '[<user story>]', summary: 'user story → test plan' },
       { name: 'write', usage: '[<plan file | description>]', summary: 'Screenplay code + specs' },
@@ -245,6 +245,11 @@ export const commandSpecs: CommandSpec[] = [
     ],
     options: [
       { name: 'print', type: 'boolean', description: 'only print the prompt – for Copilot Chat or any chat' },
+      {
+        name: 'handover',
+        type: 'boolean',
+        description: "hand the terminal over to Copilot CLI's own chat instead of chatting inside cova",
+      },
       option.yes,
     ],
     examples: ['cova ai plan', 'cova ai heal spec/web/cart.spec.ts:12 -p saucedemo', 'cova ai check 123456'],

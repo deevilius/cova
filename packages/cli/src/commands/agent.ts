@@ -2,9 +2,14 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { AcpUnavailable } from '../acp/session';
 import { CliError } from '../output';
+import { runAgentChat } from '../ui/agentChat';
 import { style, symbols } from '../ui/theme';
 import { findWorkspace, type ProjectInfo } from '../workspace';
+
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- the version of this package, as cli.ts reads it
+const { version } = require('../../package.json') as { version: string };
 
 export type AgentName = 'planner' | 'generator' | 'healer' | 'reviewer' | 'analyst' | 'explorer';
 
@@ -243,17 +248,76 @@ export const COPILOT_INSTALL_HINT =
 export interface RunAgentOptions {
   /** Only print the prompt (for Copilot Chat or any other chat) instead of starting Copilot CLI. */
   print?: boolean;
+  /** Hand the terminal over to Copilot CLI (its own chat) instead of talking to the agent inside cova. */
+  handover?: boolean;
+}
+
+export interface AgentOutcome {
+  exitCode: number;
+  /** Files the agent changed (paths from the repository root) – only known for a chat inside cova. */
+  changedFiles: string[];
+}
+
+/** A step the menu offers after an agent: the next agent with its input, or a run of specs. */
+export type NextStep = { label: string; agent: AgentName; input: string } | { label: string; run: string[] };
+
+/**
+ * What to do after an agent, from the files it changed: a report → plan tests, a plan → write tests,
+ * specs → run them. Spec paths are relative to the project, as `cova run` takes them.
+ */
+export function nextSteps(agent: AgentName, files: string[], project?: ProjectInfo): NextStep[] {
+  const inProject = (file: string) => (project ? file.startsWith(`projects/${project.name}/`) : true);
+  const plans = files.filter((file) => inProject(file) && /\/specs-plan\/[^/]+\.md$/.test(file));
+  const specs = files
+    .filter((file) => inProject(file) && file.endsWith('.spec.ts'))
+    .map((file) => (project ? file.slice(`projects/${project.name}/`.length) : file));
+  const reports = plans.filter((file) => /\/explore-[^/]*\.md$/.test(file));
+  const testPlans = plans.filter((file) => !reports.includes(file));
+  switch (agent) {
+    case 'explorer':
+      return reports.map((report) => ({
+        label: `Plan regression tests from ${report}`,
+        agent: 'planner',
+        input: report,
+      }));
+    case 'planner':
+      return testPlans.map((plan) => ({
+        label: `Write the tests of ${plan}`,
+        agent: 'generator',
+        input: plan,
+      }));
+    case 'generator':
+    case 'healer':
+      return specs.length > 0 ? [{ label: `Run ${specs.join(', ')}`, run: specs }] : [];
+    default:
+      return [];
+  }
+}
+
+/** A chat inside cova needs a terminal on both ends; everything else keeps the hand-over. */
+function canChat(): boolean {
+  return Boolean(process.stdin.isTTY && process.stdout.isTTY);
 }
 
 /**
- * `cova ai <plan|write|heal|review|explore>` – hands over to GitHub Copilot CLI with a COVA agent, started in the repository root so
- * Copilot finds the rulebook, skills and agents in `.github/`.
+ * `cova ai <plan|write|heal|review|explore>` – talks to a COVA agent of GitHub Copilot CLI. In a terminal the chat
+ * runs inside cova (over ACP); with `--handover` (or without a terminal) cova hands the terminal over to Copilot.
+ * Copilot is started in the repository root, so it finds the rulebook, skills and agents in `.github/`.
  */
 export async function runAgent(
   agent: AgentName,
   request: AgentRequest,
-  { print = false }: RunAgentOptions = {},
+  options: RunAgentOptions = {},
 ): Promise<number> {
+  return (await runAgentSession(agent, request, options)).exitCode;
+}
+
+/** {@link runAgent}, with the files the agent changed – the menu offers the next step from them. */
+export async function runAgentSession(
+  agent: AgentName,
+  request: AgentRequest,
+  { print = false, handover = false }: RunAgentOptions = {},
+): Promise<AgentOutcome> {
   const workspace = findWorkspace(request.project?.root ?? process.cwd());
   const workspaceRoot = workspace?.root ?? process.cwd();
   if (!fs.existsSync(path.join(workspaceRoot, '.github', 'agents', `${agents[agent].id}.agent.md`))) {
@@ -273,7 +337,7 @@ export async function runAgent(
         ),
       );
     }
-    return 0;
+    return { exitCode: 0, changedFiles: [] };
   }
 
   const copilot = findCopilot();
@@ -282,6 +346,34 @@ export async function runAgent(
   }
 
   const prompt = agentPrompt(agent, request, workspaceRoot);
+  if (!handover && canChat()) {
+    try {
+      const result = await runAgentChat({
+        agent: agents[agent].id,
+        title: agents[agent].title,
+        firstPrompt: prompt,
+        workspaceRoot,
+        version,
+        copilot,
+      });
+      return { exitCode: 0, changedFiles: result.changedFiles };
+    } catch (error) {
+      if (!(error instanceof AcpUnavailable)) {
+        throw error;
+      }
+      console.log(style.yellow(`${symbols.warn} ${error.message} Handing over to Copilot CLI instead.\n`));
+    }
+  }
+  return { exitCode: await handOver(copilot, agent, prompt, workspaceRoot), changedFiles: [] };
+}
+
+/** The terminal belongs to Copilot CLI until the tester exits it. */
+function handOver(
+  copilot: CopilotCommand,
+  agent: AgentName,
+  prompt: string,
+  workspaceRoot: string,
+): Promise<number> {
   console.log(
     `${style.accent(symbols.section)} ${style.bold(`Handing over to ${agents[agent].id}`)} ${style.dim('– GitHub Copilot CLI')}`,
   );

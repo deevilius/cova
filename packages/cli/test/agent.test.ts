@@ -5,6 +5,8 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { main, HELP } from '../src/cli';
+import { commandSpec } from '../src/commandSpec';
+import { commandHelp } from '../src/help';
 import {
   agentByName,
   agentInvocation,
@@ -172,6 +174,13 @@ describe('cova agent commands', () => {
     await expect(main(['ai', 'hacker', '--no-interactive'])).rejects.toThrow(CliError);
     await expect(main(['ai', 'haal', '--no-interactive'])).rejects.toThrow(/Did you mean "heal"/);
     await expect(main(['heal', '--no-interactive'])).rejects.toThrow(/is now "cova ai heal"/);
+  });
+
+  it('offer the hand-over to Copilot CLI, but not together with --print', async () => {
+    expect(commandHelp(commandSpec('ai')!)).toMatch(/--handover/);
+    await expect(main(['ai', 'plan', '--print', '--handover', '--no-interactive'])).rejects.toThrow(
+      /either --print or --handover/,
+    );
   });
 
   it('complete agent names and specs', async () => {

@@ -1,7 +1,7 @@
 ---
 name: cova-explorer
 description: 'Explores the application under test with playwright-cli, reproduces each finding from a fresh start and writes a findings report. Writes no test code.'
-tools: ['read', 'search', 'edit', 'execute', 'todo']
+tools: ['read', 'search', 'edit', 'execute', 'todo', 'ask_user']
 skills: ['explore-app', 'playwright-cli']
 ---
 
