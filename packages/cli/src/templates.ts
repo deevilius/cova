@@ -1,7 +1,5 @@
-import { secretPrefix } from './project';
-
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const cliVersion: string = require('../package.json').version;
+import { version } from './version.js';
+import { secretPrefix } from './project.js';
 
 const SERENITY_VERSION = '^3.49.1';
 const PLAYWRIGHT_VERSION = '~1.65.2';
@@ -40,8 +38,8 @@ export function projectFiles(options: ProjectOptions): Record<string, string> {
           '@serenity-js/playwright-test': SERENITY_VERSION,
           '@serenity-js/rest': SERENITY_VERSION,
           '@serenity-js/web': SERENITY_VERSION,
-          '@comdirect-qa/cova-cli': `^${cliVersion}`,
-          '@comdirect-qa/cova-core': `^${cliVersion}`,
+          '@comdirect-qa/cova-cli': `^${version}`,
+          '@comdirect-qa/cova-core': `^${version}`,
         },
         devDependencies: {
           '@playwright/test': PLAYWRIGHT_VERSION,

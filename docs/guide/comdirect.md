@@ -9,7 +9,8 @@
 | `projects/protrader`     | Protrader web app | Chromium                  |
 
 ::: warning Skeleton
-The projects contain **placeholder addresses** (`https://<project>.<stage>.placeholder.invalid/`) and placeholder
+The addresses of all stages are kept in one place, `systems` in `packages/comdirect/src/systems.ts`, and are still
+**placeholders** (`https://<system>.<stage>.placeholder.invalid/`), like the placeholder
 selectors marked with `TODO(work PC)`. `cova doctor` fails until the placeholders are replaced.
 :::
 
@@ -17,11 +18,11 @@ selectors marked with `TODO(work PC)`. `cova doctor` fails until the placeholder
 
 ```ts
 // projects/protrader/environments/int.ts
-import { comdirectEnvironment, testCustomers } from '@comdirect-qa/cova-comdirect';
+import { comdirectEnvironment, systemUrl, testCustomers } from '@comdirect-qa/cova-comdirect';
 
 export default comdirectEnvironment({
   stage: 'int',
-  baseUrl: 'https://protrader.int.placeholder.invalid/',
+  baseUrl: systemUrl('protrader', 'int'), // address from packages/comdirect/src/systems.ts
   credentials: testCustomers('int', ['depotkunde']),
 });
 ```

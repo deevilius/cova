@@ -5,7 +5,7 @@ import { type EnvironmentDefinition, selectEnvironments } from '@comdirect-qa/co
 import { config as loadDotenv } from 'dotenv';
 import { createJiti } from 'jiti';
 
-import { CliError, didYouMean } from './output';
+import { CliError, didYouMean } from './output.js';
 
 export const CONFIG_FILE = 'playwright.config.ts';
 export const ENVIRONMENTS_DIR = 'environments';
@@ -36,7 +36,7 @@ export async function loadEnvironments(root: string): Promise<EnvironmentDefinit
     throw new CliError(`Missing ${ENVIRONMENTS_INDEX} in ${root}. It must export "environments".`);
   }
 
-  const jiti = createJiti(__filename, { moduleCache: false });
+  const jiti = createJiti(import.meta.url, { moduleCache: false });
   const module = (await jiti.import(file)) as {
     environments?: EnvironmentDefinition[];
     default?: EnvironmentDefinition[];

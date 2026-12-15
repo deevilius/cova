@@ -1,9 +1,8 @@
-import { comdirectEnvironment, testCustomers } from '@comdirect-qa/cova-comdirect';
+import { comdirectEnvironment, systemUrl, testCustomers } from '@comdirect-qa/cova-comdirect';
 
-// TODO(work PC): replace the placeholder address – `cova doctor` fails until then.
 export default comdirectEnvironment({
   stage: 'dev',
-  baseUrl: 'https://comdirect-api.dev.placeholder.invalid/',
-  apiUrl: 'https://comdirect-api.dev.placeholder.invalid/',
+  baseUrl: systemUrl('comdirect-api', 'dev'),
+  apiUrl: systemUrl('comdirect-api', 'dev'),
   credentials: testCustomers('dev', ['admin']),
 });

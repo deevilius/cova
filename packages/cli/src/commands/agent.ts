@@ -2,14 +2,12 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { AcpUnavailable } from '../acp/session';
-import { CliError } from '../output';
-import { runAgentChat } from '../ui/agentChat';
-import { style, symbols } from '../ui/theme';
-import { findWorkspace, type ProjectInfo } from '../workspace';
-
-// eslint-disable-next-line @typescript-eslint/no-require-imports -- the version of this package, as cli.ts reads it
-const { version } = require('../../package.json') as { version: string };
+import { AcpUnavailable } from '../acp/session.js';
+import { CliError } from '../output.js';
+import { runAgentChat } from '../ui/agentChat.js';
+import { style, symbols } from '../ui/theme.js';
+import { version } from '../version.js';
+import { findWorkspace, type ProjectInfo } from '../workspace.js';
 
 export type AgentName = 'planner' | 'generator' | 'healer' | 'reviewer' | 'analyst' | 'explorer';
 

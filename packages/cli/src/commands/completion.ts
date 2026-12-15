@@ -1,12 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { CliError } from '../output';
-import { loadEnvironments } from '../project';
-import { specKinds } from '../templates';
-import { findWorkspace, selectProjects } from '../workspace';
-import { commandNames, commandSpec, optionFlags } from '../commandSpec';
-import { docTopics } from './docs';
+import { CliError } from '../output.js';
+import { loadEnvironments } from '../project.js';
+import { specKinds } from '../templates.js';
+import { findWorkspace, selectProjects } from '../workspace.js';
+import { commandNames, commandSpec, optionFlags } from '../commandSpec.js';
+import { docTopics } from './docs.js';
 
 export const commands = [...commandNames, 'help'];
 

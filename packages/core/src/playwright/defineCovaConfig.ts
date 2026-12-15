@@ -10,10 +10,12 @@ import {
 import type { SerenityFixtures, SerenityWorkerFixtures } from '@serenity-js/playwright-test';
 import { config as loadDotenv } from 'dotenv';
 
+import { isRunningOnCI } from '../config/ci';
 import { DEFAULT_TRACE, OUTPUT_DIR, stageOutput } from '../config/output';
 import type { EnvironmentDefinition } from '../config/schema';
 import { listPlaintextValues, listSecrets } from '../config/secrets';
 import { selectEnvironments } from '../config/selectEnvironments';
+import { COVA_EVENTS } from '../reporting/CovaEventReporter';
 import type { CovaWorkerOptions } from './fixtures';
 
 export const browserDevices = {
@@ -75,7 +77,7 @@ export interface CovaConfigOptions {
  */
 export function defineCovaConfig(options: CovaConfigOptions): PlaywrightTestConfig {
   const rootDir = options.rootDir ?? process.cwd();
-  const isCI = Boolean(process.env.CI);
+  const isCI = isRunningOnCI();
 
   const environments = selectEnvironments(options.environments, process.env.TEST_ENV);
   const output = stageOutput(
@@ -115,6 +117,14 @@ export function defineCovaConfig(options: CovaConfigOptions): PlaywrightTestConf
     ];
   });
 
+  // only the NAMES of the secret variables: the reporter options end up in files such as results.json, so the
+  // values are looked up by the reporters themselves
+  const redact = {
+    keys: options.report?.redactKeys ?? [],
+    variables: secretVariables(environments),
+    values: plaintextValues(environments),
+  };
+
   const reporter: ReporterDescription[] = [
     [isCI ? 'dot' : 'list'],
     ['html', { open: 'never', outputFolder: output.playwrightReport }],
@@ -136,19 +146,25 @@ export function defineCovaConfig(options: CovaConfigOptions): PlaywrightTestConf
                 ...(options.report?.title ? { title: options.report.title } : {}),
                 maxHistory: options.report?.maxHistory ?? DEFAULT_MAX_HISTORY,
               },
-              // only the NAMES of the secret variables: the reporter options end up in files such as
-              // results.json, so the values are looked up by the reporter itself
-              redact: {
-                keys: options.report?.redactKeys ?? [],
-                variables: secretVariables(environments),
-                values: plaintextValues(environments),
-              },
+              redact,
             },
           ],
         ],
       },
     ],
   ];
+
+  // live progress for the dashboard of `cova run`, only when it asks for it and listens on an IPC channel
+  if (process.env[COVA_EVENTS] === 'ipc' && typeof process.send === 'function') {
+    // same extension as this file: .js when built, .ts when run from source (unit tests)
+    const eventReporter = path.join(
+      __dirname,
+      '..',
+      'reporting',
+      `CovaEventReporter${path.extname(__filename)}`,
+    );
+    reporter.push([eventReporter, { redact }]);
+  }
 
   return defineConfig({
     testDir: path.resolve(rootDir, options.testDir ?? 'spec'),
@@ -210,7 +226,7 @@ function projectSettings(environment: EnvironmentDefinition, isCI: boolean) {
 
 function tagsPattern(tags: string[]): RegExp {
   const escaped = tags.map((tag) => tag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-  return new RegExp(`(${escaped.join('|')})(?![\\w-])`);
+  return new RegExp(`(?<![\\w@-])(${escaped.join('|')})(?![\\w-])`);
 }
 
 function selectBrowsers(configured: BrowserName[], selector: string | undefined): BrowserName[] {

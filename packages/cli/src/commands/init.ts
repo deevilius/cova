@@ -1,9 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { CliError, dim, info, ok } from '../output';
-import { writeFile } from '../project';
-import { projectFiles } from '../templates';
+import { CliError, dim, info, ok } from '../output.js';
+import { writeFile } from '../project.js';
+import { projectFiles } from '../templates.js';
 
 export interface InitOptions {
   dir: string;

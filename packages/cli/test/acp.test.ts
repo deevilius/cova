@@ -3,10 +3,10 @@ import { PassThrough } from 'node:stream';
 
 import { describe, expect, it } from 'vitest';
 
-import { isAutoApproved, loadAutoApproveRules } from '../src/acp/autoApprove';
-import { AcpConnection, AcpError, METHOD_NOT_FOUND } from '../src/acp/connection';
-import { AcpUnavailable, openAgentSession, type SessionEvents, type ToolCall } from '../src/acp/session';
-import { nextSteps } from '../src/commands/agent';
+import { isAutoApproved, loadAutoApproveRules } from '../src/acp/autoApprove.js';
+import { AcpConnection, AcpError, METHOD_NOT_FOUND } from '../src/acp/connection.js';
+import { AcpUnavailable, openAgentSession, type SessionEvents, type ToolCall } from '../src/acp/session.js';
+import { nextSteps } from '../src/commands/agent.js';
 import {
   ChatView,
   changedFiles,
@@ -14,7 +14,7 @@ import {
   formFields,
   permissionChoices,
   toolLabel,
-} from '../src/ui/agentChat';
+} from '../src/ui/agentChat.js';
 
 interface Wire {
   jsonrpc: string;

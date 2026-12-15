@@ -1,6 +1,6 @@
 import path from 'node:path';
 
-import { spawnCopilotAcp } from '../acp/connection';
+import { spawnCopilotAcp } from '../acp/connection.js';
 import {
   AcpUnavailable,
   type ElicitationRequest,
@@ -11,10 +11,10 @@ import {
   type SessionEvents,
   type StopReason,
   type ToolCall,
-} from '../acp/session';
-import { type AutoApproveRules, isAutoApproved, loadAutoApproveRules } from '../acp/autoApprove';
-import { type Prompts, loadPrompts } from './prompts';
-import { style, symbols } from './theme';
+} from '../acp/session.js';
+import { type AutoApproveRules, isAutoApproved, loadAutoApproveRules } from '../acp/autoApprove.js';
+import { type Prompts, loadPrompts } from './prompts.js';
+import { style, symbols } from './theme.js';
 
 // ---------------------------------------------------------------------------------------------------------------
 // Pure helpers (unit-tested)

@@ -1,9 +1,9 @@
 import { type EnvironmentDefinition, listPlaintextValues, listSecrets } from '@comdirect-qa/cova-core';
 
-import { bold, dim, fail, ok, warn } from '../output';
-import { box, heading, style, symbols, voice } from '../ui/theme';
-import { loadDotenvFiles, loadEnvironments, selectStages } from '../project';
-import { gatherWorkstationFacts, printChecks, workstationChecks } from './setup';
+import { bold, dim, fail, ok, warn } from '../output.js';
+import { box, heading, style, symbols, voice } from '../ui/theme.js';
+import { loadDotenvFiles, loadEnvironments, selectStages } from '../project.js';
+import { gatherWorkstationFacts, printChecks, workstationChecks } from './setup.js';
 
 export interface DoctorResult {
   problems: number;

@@ -4,9 +4,9 @@ import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { main, HELP } from '../src/cli';
-import { commandSpec } from '../src/commandSpec';
-import { commandHelp } from '../src/help';
+import { main, HELP } from '../src/cli.js';
+import { commandSpec } from '../src/commandSpec.js';
+import { commandHelp } from '../src/help.js';
 import {
   agentByName,
   agentInvocation,
@@ -16,11 +16,11 @@ import {
   portablePrompt,
   runAgent,
   repositoryPath,
-} from '../src/commands/agent';
-import { complete, type CompletionContext } from '../src/commands/completion';
-import { workstationChecks } from '../src/commands/setup';
-import { CliError } from '../src/output';
-import type { ProjectInfo } from '../src/workspace';
+} from '../src/commands/agent.js';
+import { complete, type CompletionContext } from '../src/commands/completion.js';
+import { workstationChecks } from '../src/commands/setup.js';
+import { CliError } from '../src/output.js';
+import type { ProjectInfo } from '../src/workspace.js';
 
 let dir: string;
 let project: ProjectInfo;

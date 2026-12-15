@@ -33,11 +33,15 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm run lint
-      - run: npm run format:check
-      - run: npm run build
-      - run: npm run typecheck
-      - run: npm run test:unit
+      # lint, format check, build, typecheck, unit tests with coverage – the same script as Jenkins and the pre-push
+      # hook; a package below its thresholds (vitest.config.mts) fails the job
+      - run: npm run verify
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: unit-coverage
+          path: packages/*/coverage
+          retention-days: 14
       # known vulnerabilities in runtime dependencies are reported, they don't block (Jenkins: UNSTABLE)
       - name: npm audit
         continue-on-error: true
@@ -50,6 +54,21 @@ jobs:
           path: docs/.vitepress/dist
           retention-days: 14
 
+  # early warning for the next Node.js LTS: informative only, until the engines in package.json include it
+  verify-next-node:
+    name: Verify (Node.js 26)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npm run verify
+
   e2e:
     name: End-to-end (${{ matrix.project }})
     needs: verify
@@ -58,30 +77,18 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        project: [example, saucedemo]
+        project: [saucedemo]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
           cache: npm
-      # local Oracle Database Free for the DB and hybrid specs of projects/example (started early, it takes a while)
-      - name: Start Oracle
-        if: matrix.project == 'example'
-        working-directory: projects/example
-        run: docker compose up -d oracle
       - run: npm ci
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - name: Wait for Oracle
-        if: matrix.project == 'example'
-        working-directory: projects/example
-        run: docker compose up -d --wait oracle
       - name: Run tests
         working-directory: projects/${{ matrix.project }}
-        env:
-          # well-known password of the throwaway CI database (docker-compose.yml), not a secret
-          LOCAL_DB_PASSWORD: cova
         run: |
           npx cova doctor --stage local
           npx cova run --stage local

@@ -1,7 +1,7 @@
 import { type ChildProcess, spawn } from 'node:child_process';
 import type { Readable, Writable } from 'node:stream';
 
-import { CliError } from '../output';
+import { CliError } from '../output.js';
 
 /** A JSON-RPC error as the agent sends it. */
 export interface RpcError {

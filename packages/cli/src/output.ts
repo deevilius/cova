@@ -1,4 +1,4 @@
-import { style, symbols } from './ui/theme';
+import { style, symbols } from './ui/theme.js';
 
 export const { bold, dim, green, red, yellow, cyan } = style;
 
@@ -9,6 +9,14 @@ export const ok = (text: string, indent = 0) => line(green(symbols.ok), text, in
 export const fail = (text: string, indent = 0) => line(red(symbols.fail), text, indent);
 export const warn = (text: string, indent = 0) => line(yellow(symbols.warn), text, indent);
 export const info = (text: string, indent = 0) => line(cyan(symbols.info), text, indent);
+
+/**
+ * Whether an error is meant for the user as it is – a {@link CliError} or an error of a COVA package such as
+ * `ConfluenceError` – rather than a bug that needs its stack trace.
+ */
+export function isUserError(error: unknown): error is Error & { exitCode?: number } {
+  return error instanceof CliError || (error instanceof Error && error.name === 'ConfluenceError');
+}
 
 export class CliError extends Error {
   constructor(

@@ -11,8 +11,10 @@ On the current machine, commit everything, then:
 npm run export-bundle
 ```
 
-This writes `dist-transfer/cova-<date>-<commit>.bundle` – the complete history with all branches and tags in a
-single file – and a `.sha256` checksum next to it. Copy both to the work PC using a channel approved for this.
+This writes `dist-transfer/cova-<date>-<commit>.bundle` – the complete history of `main` and all tags in a single
+file – and a `.sha256` checksum next to it. The script stops if `main` is behind `origin/main`
+(`git fetch origin main:main`) and lists local branches whose commits would be left out: merge them first, or add
+them with `npm run export-bundle -- --branches main,feature/x` (`--all` for every local branch). Copy both to the work PC using a channel approved for this.
 The bundle contains no secrets: `.env*` files and `.npmrc` are git-ignored.
 
 ## 2. Import on the work PC
@@ -59,7 +61,8 @@ git push origin --tags
 
 Search for `placeholder.invalid` and `TODO(work PC)`:
 
-- `projects/*/environments/*.ts` – the real addresses of the stages (`cova doctor` fails until done),
+- `packages/comdirect/src/systems.ts` – the real addresses of all systems and stages, in one table (`cova doctor`
+  fails until done),
 - `CookieConsent.selector` in `packages/comdirect`, `LoginPage` of Protrader and the other selectors,
 - the health endpoint of the API in `projects/comdirect-api/spec/api/health.spec.ts`,
 - the test data procedures in `comdirectCustomerProcedures` (`packages/comdirect/src/customers/procedures.ts`):
@@ -74,7 +77,10 @@ git-ignored.
 ### Plugins
 
 Pipeline, Bitbucket Branch Source, NodeJS, Config File Provider, Credentials Binding, SSH Agent, JUnit,
-HTML Publisher, Copy Artifact, Timestamper.
+HTML Publisher, Copy Artifact, Timestamper, Coverage.
+
+_Coverage_ shows the unit test coverage of the framework packages (`recordCoverage` in the `Verify` stage, Cobertura
+files from `npm run test:coverage`) with its trend and a view per file.
 
 _Copy Artifact_ carries the Serenity/JS report history from build to build. The `Jenkinsfile` allows the branch jobs of
 the multibranch project to copy from each other (`copyArtifactPermission`), so pull requests can start from the

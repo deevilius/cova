@@ -5,11 +5,9 @@ import {
   selectEnvironments,
 } from '@comdirect-qa/cova-core/config';
 
-import { loadEnvironments } from '../project';
-import { banner, readout } from './theme';
-
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const { version } = require('../../package.json') as { version: string };
+import { loadEnvironments } from '../project.js';
+import { banner, readout } from './theme.js';
+import { version } from '../version.js';
 
 export interface RunContext {
   /** The selected environments, in run order. */

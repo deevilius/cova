@@ -81,8 +81,8 @@ Keep application-specific code in `src/screenplay/`, grouped by business capabil
 
 ```
 src/screenplay/
-  bookings/   Booking.ts (data + schema), tasks.ts
-  todos/      TodoList.ts (page elements, questions), tasks.ts
+  login/      LoginPage.ts (page elements, questions), tasks.ts
+  cart/       CartPage.ts, tasks.ts
 ```
 
-The example project in `projects/example` shows all of this with real, passing tests.
+The saucedemo project in `projects/saucedemo` shows all of this with real, passing tests.

@@ -1,5 +1,5 @@
-import { CliError } from '../output';
-import { AcpConnection } from './connection';
+import { CliError } from '../output.js';
+import { AcpConnection } from './connection.js';
 
 /** A tool call as ACP reports it (`tool_call` / `tool_call_update`); only the fields cova uses. */
 export interface ToolCall {

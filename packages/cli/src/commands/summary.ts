@@ -3,14 +3,22 @@ import path from 'node:path';
 
 import { OUTPUT_DIR } from '@comdirect-qa/cova-core/config';
 
-import { box, formatDuration, stripAnsi, style, symbols } from '../ui/theme';
+import { box, formatDuration, stripAnsi, style, symbols } from '../ui/theme.js';
 
 export interface FailedTest {
   title: string;
   location: string;
   project: string;
+  /** First line of the error. */
   error: string;
+  /** The error message as Playwright wrote it, without colours (at most `ERROR_LINES` lines). */
+  details?: string;
+  /** Absolute path of the trace of the last attempt, if one was recorded. */
+  trace?: string;
 }
+
+/** Lines of an error message kept for the details. */
+export const ERROR_LINES = 20;
 
 export interface RunSummary {
   passed: number;
@@ -21,6 +29,8 @@ export interface RunSummary {
   /** Per Playwright project, e.g. `{ 'int-chromium': { passed: 3, failed: 1, ... } }`. */
   projects: Record<string, { passed: number; failed: number; flaky: number; skipped: number }>;
   failures: FailedTest[];
+  /** Tests that failed first and passed on a retry. */
+  flakes: FailedTest[];
 }
 
 export interface JsonResultSuite {
@@ -33,7 +43,12 @@ export interface JsonResultSuite {
     tests: Array<{
       projectName: string;
       status: 'expected' | 'unexpected' | 'flaky' | 'skipped';
-      results: Array<{ status: string; error?: { message?: string } }>;
+      results: Array<{
+        status: string;
+        retry?: number;
+        error?: { message?: string };
+        attachments?: Array<{ name: string; path?: string; contentType?: string }>;
+      }>;
     }>;
   }>;
   suites?: JsonResultSuite[];
@@ -54,6 +69,7 @@ export function summarize(results: JsonResults): RunSummary {
     duration: results.stats.duration,
     projects: {},
     failures: [],
+    flakes: [],
   };
   const statusKey = { expected: 'passed', unexpected: 'failed', flaky: 'flaky', skipped: 'skipped' } as const;
 
@@ -71,18 +87,25 @@ export function summarize(results: JsonResults): RunSummary {
           skipped: 0,
         });
         project[key]++;
-        if (test.status === 'unexpected') {
-          const error = test.results.map((result) => result.error?.message).find(Boolean) ?? '';
-          summary.failures.push({
+        if (test.status === 'unexpected' || test.status === 'flaky') {
+          const message = stripAnsi(test.results.map((result) => result.error?.message).find(Boolean) ?? '');
+          const trace = test.results
+            .flatMap((result) => result.attachments ?? [])
+            .filter((attachment) => attachment.name === 'trace' && attachment.path)
+            .at(-1)?.path;
+          const entry: FailedTest = {
             title: [...path, spec.title].join(' › '),
             location: `${spec.file.replaceAll('\\', '/')}:${spec.line}`,
             project: test.projectName,
             error:
-              stripAnsi(error)
+              message
                 .split('\n')
                 .map((line) => line.trim())
                 .find(Boolean) ?? '',
-          });
+            ...(message ? { details: message.trimEnd().split('\n').slice(0, ERROR_LINES).join('\n') } : {}),
+            ...(trace ? { trace } : {}),
+          };
+          (test.status === 'unexpected' ? summary.failures : summary.flakes).push(entry);
         }
       }
     }
