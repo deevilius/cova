@@ -3,11 +3,16 @@
 ```sh
 npm install
 npx playwright install chromium
-npm run build && npm run test:unit   # unit tests of core, comdirect and CLI
+npm run build && npm run test:unit   # unit tests of core, comdirect, confluence and CLI
 npm test                             # end-to-end tests of the example project
 npm run docs                         # documentation with live reload
 ```
 
+- **Build**: `npm run build` is `tsc -b tsconfig.build.json` – TypeScript project references. The root
+  `tsconfig.build.json` lists the framework packages; each package's `tsconfig.build.json` names the packages it
+  imports (`references`), so they are built first and only when something changed (`dist/.tsbuildinfo`). A new
+  package goes into both lists. `npm run build:clean` removes all outputs; `npm run build -w <package>` builds one
+  package with what it needs.
 - Code style: `npm run lint` and `npm run format` (ESLint + Prettier); `npm run format:check` checks without writing.
 - **Commit messages follow Conventional Commits** (`feat(cli): …`, `fix(core): …`) – the `commit-msg` hook checks
   them. Versions and the changelog are generated from them by `npm run release`; see
