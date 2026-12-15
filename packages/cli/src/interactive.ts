@@ -14,7 +14,7 @@ import { newSpec } from './commands/newSpec.js';
 import { docs, docTopics } from './commands/docs.js';
 import { report, showTrace } from './commands/report.js';
 import type { RunOptions, StageReport } from './commands/run.js';
-import { CliError } from './output.js';
+import { isUserError } from './output.js';
 import { loadEnvironments, selectStages } from './project.js';
 import { canUseDashboard, commandLine, exitCodeOf, type ProjectRun, runProjects } from './runProjects.js';
 import { specKinds } from './templates.js';
@@ -75,9 +75,9 @@ export async function interactiveMenu(selection: ProjectSelection, version: stri
       } catch (error) {
         if (error instanceof Cancelled) {
           p.log.info(style.dim('Cancelled – back to the menu.'));
-        } else if (error instanceof CliError) {
+        } else if (isUserError(error)) {
           p.log.error(error.message);
-          exitCode = error.exitCode;
+          exitCode = error.exitCode ?? 1;
         } else {
           throw error;
         }

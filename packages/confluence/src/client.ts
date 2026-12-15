@@ -1,4 +1,4 @@
-import { CliError } from '../output.js';
+import { ConfluenceError } from './errors.js';
 import { storageToText } from './convert.js';
 import { describeRef, type PageRef } from './pageRef.js';
 
@@ -69,7 +69,7 @@ export const CONFLUENCE_VARIABLES = [
  */
 export function confluenceSettings(env: NodeJS.ProcessEnv = process.env): ConfluenceSettings {
   const missing = (name: string) =>
-    new CliError(
+    new ConfluenceError(
       `${name} is not set. Put CONFLUENCE_URL and CONFLUENCE_TOKEN (Cloud: also CONFLUENCE_EMAIL) into the ` +
         '.env file in the repository root (see .env.example) – more: cova docs requirements',
     );
@@ -81,7 +81,9 @@ export function confluenceSettings(env: NodeJS.ProcessEnv = process.env): Conflu
   try {
     url = new URL(rawUrl);
   } catch {
-    throw new CliError(`CONFLUENCE_URL "${rawUrl}" is not a URL (e.g. https://confluence.example.com).`);
+    throw new ConfluenceError(
+      `CONFLUENCE_URL "${rawUrl}" is not a URL (e.g. https://confluence.example.com).`,
+    );
   }
   const token = env.CONFLUENCE_TOKEN?.trim();
   if (!token) {
@@ -89,7 +91,7 @@ export function confluenceSettings(env: NodeJS.ProcessEnv = process.env): Conflu
   }
   const configured = env.CONFLUENCE_FLAVOR?.trim().toLowerCase();
   if (configured && configured !== 'server' && configured !== 'cloud') {
-    throw new CliError(`CONFLUENCE_FLAVOR must be "server" or "cloud", not "${configured}".`);
+    throw new ConfluenceError(`CONFLUENCE_FLAVOR must be "server" or "cloud", not "${configured}".`);
   }
   const flavor: Flavor =
     (configured as Flavor | undefined) ?? (url.hostname.endsWith('.atlassian.net') ? 'cloud' : 'server');
@@ -143,7 +145,7 @@ export class Http {
       const cause = (error as { cause?: { code?: string; message?: string } }).cause;
       const detail = cause?.code ?? cause?.message ?? (error as Error).message;
       const certificate = /CERT|SELF_SIGNED|UNABLE_TO_VERIFY/i.test(String(detail));
-      throw new CliError(
+      throw new ConfluenceError(
         `Cannot reach ${this.settings.baseUrl} (${detail}).` +
           (certificate
             ? ' The server certificate is not trusted: point NODE_EXTRA_CA_CERTS to the company CA file.'
@@ -151,7 +153,7 @@ export class Http {
       );
     }
     if (!response.ok) {
-      throw new CliError(await this.describeError(response, what));
+      throw new ConfluenceError(await this.describeError(response, what));
     }
     const text = await response.text();
     return (text ? JSON.parse(text) : {}) as T;
@@ -180,8 +182,8 @@ export class Http {
   }
 }
 
-export function notFound(ref: PageRef): CliError {
-  return new CliError(
+export function notFound(ref: PageRef): ConfluenceError {
+  return new ConfluenceError(
     `Confluence: ${describeRef(ref)} not found – check the URL, or the id and your permission.`,
   );
 }

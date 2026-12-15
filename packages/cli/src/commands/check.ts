@@ -8,7 +8,7 @@ import {
   type ConfluenceClient,
   type Page,
   parsePageRef,
-} from '../confluence/index.js';
+} from '@comdirect-qa/cova-confluence';
 import { CliError, isInteractive } from '../output.js';
 import { answer, loadPrompts } from '../ui/prompts.js';
 import { style, symbols } from '../ui/theme.js';

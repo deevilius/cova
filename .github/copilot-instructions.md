@@ -12,6 +12,7 @@ Answer in the language the user writes in (usually German). Code, identifiers, t
 | --------------------------------------- | --------------------------------------------------------------------------------- |
 | `packages/core`                         | `@comdirect-qa/cova-core` – fixtures, config, environments, Screenplay blocks     |
 | `packages/comdirect`                    | `@comdirect-qa/cova-comdirect` – `Tags`, roles, stages, comdirect helpers         |
+| `packages/confluence`                   | `@comdirect-qa/cova-confluence` – Confluence client (pages, comments, Markdown)   |
 | `packages/cli`                          | `cova` CLI                                                                        |
 | `projects/<name>`                       | one test project per application                                                  |
 | `projects/<name>/environments/`         | `defineEnvironment(...)` per environment, `index.ts` lists them (first = default) |
