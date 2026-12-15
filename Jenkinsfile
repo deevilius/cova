@@ -154,12 +154,26 @@ pipeline {
         sh 'npm run format:check'
         sh 'npm run build'
         sh 'npm run typecheck'
-        sh 'npm run test:unit'
+        // unit tests with coverage: a package below its thresholds (vitest.config.mts) fails the build
+        sh 'npm run test:coverage'
         // known vulnerabilities in runtime dependencies mark the build unstable, they don't block it
         configFileProvider([configFile(fileId: 'cova-npmrc', variable: 'NPM_CONFIG_USERCONFIG')]) {
           catchError(buildResult: 'UNSTABLE', stageResult: 'UNSTABLE') {
             sh 'npm audit --omit=dev --audit-level=high'
           }
+        }
+      }
+      post {
+        always {
+          // Coverage plugin: trend and per-file view of the unit test coverage of the framework packages
+          recordCoverage(
+            id: 'unit-coverage',
+            name: 'Unit test coverage',
+            tools: [[parser: 'COBERTURA', pattern: 'packages/*/coverage/cobertura-coverage.xml']],
+            sourceDirectories: [[path: 'packages']],
+            sourceCodeRetention: 'LAST_BUILD',
+            skipPublishingChecks: true,
+          )
         }
       }
     }

@@ -30,7 +30,8 @@
     "build": "tsc -b tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
-    "copy-docs": "node scripts/copy-docs.mjs"
+    "copy-docs": "node scripts/copy-docs.mjs",
+    "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
     "@comdirect-qa/cova-confluence": "^0.4.0",
