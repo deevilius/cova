@@ -13,7 +13,9 @@ npm run docs                         # documentation with live reload
   `tsconfig.build.json` lists the framework packages; each package's `tsconfig.build.json` names the packages it
   imports (`references`), so they are built first and only when something changed (`dist/.tsbuildinfo`). A new
   package goes into both lists. `npm run build:clean` removes all outputs; `npm run build -w <package>` builds one
-  package with what it needs.
+  package with what it needs. In a git checkout `cova` checks on every start whether a package's `src/` or
+  `tsconfig.build.json` is newer than its `dist/.tsbuildinfo` and then runs the same build
+  (`packages/cli/bin/ensure-build.js`; `COVA_SKIP_BUILD_CHECK=1` turns it off).
 - **Coverage**: `npm run test:coverage` measures the unit tests of each package (V8) and fails when a package falls
   below its thresholds in `vitest.config.mts` (shared settings: `vitest.coverage.mjs`). It is part of
   `npm run verify`, so Jenkins, GitHub CI and the pre-push hook all check the thresholds. Raise a threshold when coverage grows; never

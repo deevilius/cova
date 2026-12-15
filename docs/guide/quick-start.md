@@ -17,6 +17,9 @@ npx playwright install chromium
 npm run build
 ```
 
+After a `git pull` or a branch switch you don't need to build again: `cova` notices changed framework sources and
+rebuilds them on its next start.
+
 ## 2. Run the tests of a project
 
 ```sh
