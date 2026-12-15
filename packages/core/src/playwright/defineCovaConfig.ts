@@ -10,6 +10,7 @@ import {
 import type { SerenityFixtures, SerenityWorkerFixtures } from '@serenity-js/playwright-test';
 import { config as loadDotenv } from 'dotenv';
 
+import { isRunningOnCI } from '../config/ci';
 import { DEFAULT_TRACE, OUTPUT_DIR, stageOutput } from '../config/output';
 import type { EnvironmentDefinition } from '../config/schema';
 import { listPlaintextValues, listSecrets } from '../config/secrets';
@@ -76,7 +77,7 @@ export interface CovaConfigOptions {
  */
 export function defineCovaConfig(options: CovaConfigOptions): PlaywrightTestConfig {
   const rootDir = options.rootDir ?? process.cwd();
-  const isCI = Boolean(process.env.CI);
+  const isCI = isRunningOnCI();
 
   const environments = selectEnvironments(options.environments, process.env.TEST_ENV);
   const output = stageOutput(
@@ -225,7 +226,7 @@ function projectSettings(environment: EnvironmentDefinition, isCI: boolean) {
 
 function tagsPattern(tags: string[]): RegExp {
   const escaped = tags.map((tag) => tag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-  return new RegExp(`(${escaped.join('|')})(?![\\w-])`);
+  return new RegExp(`(?<![\\w@-])(${escaped.join('|')})(?![\\w-])`);
 }
 
 function selectBrowsers(configured: BrowserName[], selector: string | undefined): BrowserName[] {
