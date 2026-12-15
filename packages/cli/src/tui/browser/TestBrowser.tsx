@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import type { TestCase } from '../../commands/list.js';
 import { style } from '../../ui/theme.js';
 import { Frame, isCancelKey, type Outcome } from '../components/Frame.js';
+import { useQuestionActive } from '../components/Embedded.js';
 import { visibleWindow } from '../components/Select.js';
 import { buildRows, filterTests, type Row, selectionState, testId, testsOf, toggle } from './model.js';
 
@@ -48,18 +49,22 @@ export function TestBrowser({
   message,
   tests,
   tags,
+  visibleRows = VISIBLE_ROWS,
   onDone,
 }: {
   message: string;
   tests: TestCase[];
   /** Tags with the number of tests carrying them, shown as a hint for the filter. */
   tags: Array<[string, number]>;
+  /** Rows of tests shown at once. */
+  visibleRows?: number;
   onDone: (result: { value: TestCase[] } | undefined) => void;
 }) {
   const [query, setQuery] = useState('');
   const [cursor, setCursor] = useState(0);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [outcome, setOutcome] = useState<Outcome>({ state: 'open' });
+  const active = useQuestionActive(outcome.state === 'open');
 
   const shown = useMemo(() => filterTests(tests, query), [tests, query]);
   const rows = useMemo(() => buildRows(shown), [shown]);
@@ -82,9 +87,9 @@ export function TestBrowser({
       } else if (key.downArrow) {
         setCursor(Math.min(rows.length - 1, current + 1));
       } else if (key.pageUp) {
-        setCursor(Math.max(0, current - VISIBLE_ROWS));
+        setCursor(Math.max(0, current - visibleRows));
       } else if (key.pageDown) {
-        setCursor(Math.min(rows.length - 1, current + VISIBLE_ROWS));
+        setCursor(Math.min(rows.length - 1, current + visibleRows));
       } else if (input === ' ') {
         const row = rows[current];
         if (row) {
@@ -106,10 +111,10 @@ export function TestBrowser({
         changeQuery(query + input);
       }
     },
-    { isActive: outcome.state === 'open' },
+    { isActive: active },
   );
 
-  const [start, end] = visibleWindow(rows.length, current, VISIBLE_ROWS);
+  const [start, end] = visibleWindow(rows.length, current, visibleRows);
   const hint = [
     'type to filter',
     '↑↓ move',

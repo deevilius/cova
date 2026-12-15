@@ -2,6 +2,7 @@ import { Box, Text, useApp } from 'ink';
 import { type ReactNode, useEffect } from 'react';
 
 import { style } from '../../ui/theme.js';
+import { useEmbedded } from './Embedded.js';
 
 /** How a question ended: still open, answered (with the answer shown in the scrollback) or cancelled. */
 export type Outcome = { state: 'open' } | { state: 'answered'; summary: string } | { state: 'cancelled' };
@@ -27,20 +28,21 @@ export function Frame({
   children: ReactNode;
 }) {
   const { exit } = useApp();
+  const embedded = useEmbedded();
   useEffect(() => {
-    if (outcome.state !== 'open') {
+    if (outcome.state !== 'open' && !embedded) {
       exit();
     }
-  }, [outcome, exit]);
+  }, [outcome, exit, embedded]);
 
-  if (outcome.state === 'answered') {
+  if (outcome.state === 'answered' && !embedded) {
     return (
       <Text>
         {style.dim(marks.answered)} {message} {style.dim(`· ${outcome.summary}`)}
       </Text>
     );
   }
-  if (outcome.state === 'cancelled') {
+  if (outcome.state === 'cancelled' && !embedded) {
     return (
       <Text>
         {style.red(marks.cancelled)} {message} {style.dim('· cancelled')}

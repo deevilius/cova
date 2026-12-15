@@ -177,8 +177,10 @@ export function spawnCopilotAcp(
   const child = spawn(copilot.command, [...copilot.args, '--acp', `--agent=${agent}`], {
     cwd,
     stdio: ['pipe', 'pipe', 'pipe'],
-    // own process group / no console: Ctrl+C in cova cancels the turn instead of killing Copilot
-    detached: true,
+    // own process group: Ctrl+C in cova cancels the turn instead of killing Copilot. Not on Windows – there a
+    // detached Copilot has no console, so the real copilot.exe behind a shim (VS Code's) opens a window of its
+    // own; cova reads Ctrl+C as a key in raw mode there, so no Ctrl+C signal reaches Copilot.
+    detached: process.platform !== 'win32',
     windowsHide: true,
   });
   const kill = () => child.kill();

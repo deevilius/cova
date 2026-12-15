@@ -23,8 +23,9 @@ npm run build
 npx cova
 ```
 
-`cova` without a command opens a menu. Choose **Run tests**, then a project, a stage and – if you like – browsers and
-tags. Finally the menu shows the same run as a command line, so you can repeat it next time without questions:
+`cova` without a command opens the COVA terminal app. Choose **Run tests** (key `r`), then a project, a stage and – if
+you like – browsers and tags. The preview next to the form shows the same run as a command line, so you can repeat it
+next time without the app:
 
 ```sh
 npx cova run -p saucedemo --stage test --tag @smoke

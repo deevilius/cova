@@ -8,6 +8,7 @@ import type { CovaRunEvent } from '@comdirect-qa/cova-core/reporting';
 
 import { CliError } from '../output.js';
 import { loadEnvironments, selectStages } from '../project.js';
+import { recordRun } from '../ui/history.js';
 import { readSummary, type RunSummary } from './summary.js';
 
 export interface RunOptions {
@@ -95,6 +96,9 @@ export async function run(
     monitor?.onStage?.(stage);
     const exitCode = await spawnPlaywright(root, args, env, monitor);
     const result = { stage, exitCode, summary: readSummary(root, stage, started) };
+    if (result.summary) {
+      recordRun(root, stage, result.summary);
+    }
     results.push(result);
     onResult?.(result, stages);
   }

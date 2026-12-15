@@ -1,3 +1,5 @@
+import type { AgentName } from '../../commands/agent.js';
+
 /** Everything the menu can do. */
 export type MenuAction =
   | 'repeat'
@@ -12,7 +14,7 @@ export type MenuAction =
   | 'new'
   | 'agent'
   | 'docs'
-  | 'switch'
+  | 'log'
   | 'exit';
 
 export interface MenuEntry {
@@ -21,7 +23,21 @@ export interface MenuEntry {
   hint?: string;
   /** Pressing it chooses the entry at once. */
   key: string;
+  /** The same as a command, e.g. `cova run`. */
+  command?: string;
+  /** The agent an `agent` entry opens. */
+  agent?: AgentName;
 }
+
+/** One entry per COVA agent: [agent, label, key, shortcut of `cova ai`, hint]. */
+const agentEntries: Array<[AgentName, string, string, string, string]> = [
+  ['planner', 'Plan tests', 'l', 'plan', 'user story → test plan in specs-plan/'],
+  ['generator', 'Write tests', 'w', 'write', 'plan or description → Screenplay code + specs'],
+  ['healer', 'Fix a failing test', 'f', 'heal', 'test, app bug, environment or flaky?'],
+  ['reviewer', 'Review changes', 'v', 'review', 'read-only review against the rulebook'],
+  ['analyst', 'Check requirement', 'e', 'check', 'Confluence page → review comment with questions'],
+  ['explorer', 'Explore the app', 'x', 'explore', 'find and reproduce bugs → report in specs-plan/'],
+];
 
 export interface MenuSection {
   title: string;
@@ -31,68 +47,110 @@ export interface MenuSection {
 export interface MenuContext {
   /** The command line of the last run, if it can be repeated. */
   lastCommand?: string;
-  /** Whether a project or stage is chosen for this menu session (then it can be switched). */
-  scoped: boolean;
 }
 
-/** The menu: one page, grouped, every entry with its own key – no submenus. */
-export function menuSections({ lastCommand, scoped }: MenuContext): MenuSection[] {
+/** The menu of the app: grouped, every entry with its own key – no submenus. */
+export function menuSections({ lastCommand }: MenuContext = {}): MenuSection[] {
   return [
     {
       title: 'Test',
       entries: [
         ...(lastCommand
-          ? [{ action: 'repeat' as const, label: 'Repeat the last run', hint: lastCommand, key: '.' }]
+          ? [
+              {
+                action: 'repeat' as const,
+                label: 'Repeat last run',
+                hint: lastCommand,
+                key: '.',
+                command: lastCommand,
+              },
+            ]
           : []),
-        { action: 'run', label: 'Run tests', hint: 'project, stage – preview before it starts', key: 'r' },
+        {
+          action: 'run',
+          label: 'Run tests',
+          hint: 'projects, stages, browsers, tags – preview before it starts',
+          key: 'r',
+          command: 'cova run',
+        },
         {
           action: 'browse',
           label: 'Pick tests',
           hint: 'browse, filter by title or tag, run a selection',
           key: 'p',
+          command: 'cova browse',
         },
         {
           action: 'report',
-          label: 'Results & reports',
+          label: 'Results',
           hint: 'last runs, failures, traces, reports',
           key: 'o',
+          command: 'cova results',
         },
-        { action: 'debug', label: 'Debug a test', hint: 'headed browser + Playwright Inspector', key: 'd' },
+        {
+          action: 'debug',
+          label: 'Debug a test',
+          hint: 'headed browser + Playwright Inspector',
+          key: 'd',
+          command: 'cova debug',
+        },
       ],
+    },
+    {
+      title: 'AI',
+      entries: agentEntries.map(([agent, label, key, shortcut, hint]) => ({
+        action: 'agent' as const,
+        agent,
+        label,
+        hint,
+        key,
+        command: `cova ai ${shortcut}`,
+      })),
     },
     {
       title: 'Tools',
       entries: [
         {
+          action: 'list',
+          label: 'Projects & tests',
+          hint: 'stages, spec files and tests as a tree',
+          key: 't',
+          command: 'cova list --tests',
+        },
+        {
           action: 'ui',
-          label: 'Open UI mode',
+          label: 'UI mode',
           hint: 'watch, filter and time-travel through tests',
           key: 'u',
+          command: 'cova ui',
         },
-        { action: 'record', label: 'Record selectors', hint: 'Playwright codegen on a stage', key: 'c' },
-        { action: 'list', label: 'Show projects & tests', key: 'l' },
-        { action: 'doctor', label: 'Check setup', hint: 'machine, stages, secrets', key: 'k' },
-        { action: 'new', label: 'Create …', hint: 'project, stage or spec', key: 'n' },
+        {
+          action: 'record',
+          label: 'Record selectors',
+          hint: 'Playwright codegen on a stage',
+          key: 'c',
+          command: 'cova record',
+        },
+        {
+          action: 'doctor',
+          label: 'Check setup',
+          hint: 'machine, stages, secrets',
+          key: 'k',
+          command: 'cova doctor --setup',
+        },
+        { action: 'new', label: 'Create …', hint: 'project, stage or spec', key: 'n', command: 'cova new' },
       ],
     },
     {
       title: 'Help',
       entries: [
-        {
-          action: 'agent',
-          label: 'Ask an AI agent',
-          hint: 'plan, write, heal, review, check, explore',
-          key: 'a',
-        },
-        { action: 'docs', label: 'Read the docs', hint: 'offline in your browser', key: 'h' },
+        { action: 'docs', label: 'Docs', hint: 'offline in your browser', key: 'h', command: 'cova docs' },
+        { action: 'log', label: 'Messages', hint: 'everything cova printed in this session', key: 'm' },
       ],
     },
     {
       title: '',
-      entries: [
-        ...(scoped ? [{ action: 'switch' as const, label: 'Switch project / stage', key: 'w' }] : []),
-        { action: 'exit', label: 'Exit', key: 'q' },
-      ],
+      entries: [{ action: 'exit', label: 'Exit', key: 'q' }],
     },
   ];
 }

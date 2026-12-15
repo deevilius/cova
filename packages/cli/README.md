@@ -3,7 +3,7 @@
 The `cova` command of COVA.
 
 ```sh
-cova                                          # interactive menu: run, debug, record, reports, setup, create
+cova                                          # terminal app: run, debug, record, results, setup, create, AI
 cova run -p protrader --stage int --tag @smoke  # run tests, then a summary of the results
 cova debug spec/web/home.spec.ts:7            # headed browser + Playwright Inspector
 cova ui --stage int                             # Playwright UI mode

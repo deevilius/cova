@@ -52,6 +52,25 @@ export async function loadEnvironments(root: string): Promise<EnvironmentDefinit
 }
 
 /**
+ * The stages of `selector` a project has, for runs of several projects whose stages differ: the selector itself
+ * without names or with `all`; `none` when the project has none of the named stages.
+ */
+export function ownStages(
+  environments: EnvironmentDefinition[],
+  selector: string | undefined,
+): { env?: string; none: boolean } {
+  const requested = (selector ?? '')
+    .split(',')
+    .map((name) => name.trim())
+    .filter(Boolean);
+  if (requested.length === 0 || requested.includes('all')) {
+    return { env: selector, none: false };
+  }
+  const own = requested.filter((name) => environments.some((environment) => environment.name === name));
+  return { env: own.length > 0 ? own.join(',') : undefined, none: own.length === 0 };
+}
+
+/**
  * The stages a selector stands for (comma-separated names or `all`; empty: `fallback`, else the first stage).
  * Unknown names end with a hint at the closest stage, e.g. `Unknown stage "tset". Did you mean "test"?`.
  */

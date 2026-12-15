@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import { style } from '../../ui/theme.js';
 import { Frame, isCancelKey, type Outcome } from './Frame.js';
+import { useQuestionActive } from './Embedded.js';
 
 /** Returns an error message, or nothing when the value is fine. */
 export type Validate = (value: string | undefined) => string | Error | undefined;
@@ -29,6 +30,7 @@ export function TextField({
   const [value, setValue] = useState(initialValue);
   const [error, setError] = useState<string>();
   const [outcome, setOutcome] = useState<Outcome>({ state: 'open' });
+  const active = useQuestionActive(outcome.state === 'open');
 
   useInput(
     (input, key) => {
@@ -56,7 +58,7 @@ export function TextField({
         setValue((current) => current + input.replace(/[\r\n]+/g, ''));
       }
     },
-    { isActive: outcome.state === 'open' },
+    { isActive: active },
   );
 
   return (

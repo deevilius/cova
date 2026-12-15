@@ -2,9 +2,7 @@ import { defineEnvironment, type EnvironmentDefinition } from '@comdirect-qa/cov
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ProjectOverview, TestCase } from '../src/commands/list.js';
-import { CliError } from '../src/output.js';
 import type { ResultAction, RunRecord } from '../src/tui/results/model.js';
-import { CANCEL } from '../src/tui/prompts.js';
 import type { ProjectInfo, ProjectSelection } from '../src/workspace.js';
 
 /** Prompts that answer from a script: every question takes the next answer (a value or a function of the question). */
@@ -52,7 +50,7 @@ const mocks = vi.hoisted(() => ({
   doctor: vi.fn(async () => ({ problems: 0, warnings: 0 })),
   docs: vi.fn(async () => 0),
   loadEnvironments: vi.fn(),
-  chooseMenuAction: vi.fn(),
+  startApp: vi.fn(async () => 0),
   browseTests: vi.fn(),
   collectRuns: vi.fn((): RunRecord[] => []),
   showResults: vi.fn(),
@@ -97,7 +95,7 @@ vi.mock('../src/project.js', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../src/project.js')>()),
   loadEnvironments: mocks.loadEnvironments,
 }));
-vi.mock('../src/tui/menu/index.js', () => ({ chooseMenuAction: mocks.chooseMenuAction }));
+vi.mock('../src/tui/app/index.js', () => ({ startApp: mocks.startApp }));
 vi.mock('../src/tui/browser/index.js', async () => ({
   browseTests: mocks.browseTests,
   locationArgs: (await import('../src/tui/browser/model.js')).locationArgs,
@@ -153,10 +151,7 @@ function script(...answers: unknown[]) {
   fake.state.answers.push(...answers);
 }
 
-beforeEach(async () => {
-  // a fresh menu session: no stage remembered from an earlier test
-  mocks.chooseMenuAction.mockResolvedValueOnce('exit');
-  await interactiveMenu(selection, '0.4.0');
+beforeEach(() => {
   fake.state.answers.length = 0;
   fake.state.questions.length = 0;
   fake.state.output.length = 0;
@@ -175,53 +170,10 @@ afterEach(() => {
   expect(fake.state.answers).toEqual([]);
 });
 
-describe('menu', () => {
-  it('runs the chosen action and comes back until Exit', async () => {
-    mocks.chooseMenuAction.mockResolvedValueOnce('docs').mockResolvedValueOnce('exit');
-    script('start');
+describe('cova without a command', () => {
+  it('starts the app', async () => {
     await expect(interactiveMenu(selection, '0.4.0')).resolves.toBe(0);
-    expect(mocks.docs).toHaveBeenCalledWith('start');
-    expect(fake.state.output.at(-1)).toContain('Bye');
-  });
-
-  it('shows the session and the last run, and offers to repeat it', async () => {
-    mocks.readMemory.mockReturnValue({ projects: ['shop'], stage: 'int', tags: ['@smoke'] });
-    mocks.collectRuns.mockReturnValue([{} as RunRecord]);
-    mocks.chooseMenuAction.mockResolvedValueOnce('repeat').mockResolvedValueOnce(undefined);
-    script('menu');
-    await interactiveMenu(selection, '0.4.0');
-
-    const [sections, status] = mocks.chooseMenuAction.mock.calls[0]!;
-    expect(sections[0].entries[0]).toMatchObject({
-      action: 'repeat',
-      hint: 'cova run -p shop --stage int --tag @smoke',
-    });
-    expect(status).toEqual({ project: 'shop', stage: undefined, lastRun: '✔ shop · int' });
-    expect(mocks.runProjects).toHaveBeenCalledWith(
-      [shop],
-      { env: 'int', tags: ['@smoke'] },
-      { dashboard: false },
-    );
-    // after the run the menu knows the stage
-    expect(mocks.chooseMenuAction.mock.calls[1]![1]).toMatchObject({ project: 'shop', stage: 'int' });
-  });
-
-  it('forgets project and stage on Switch', async () => {
-    mocks.chooseMenuAction.mockResolvedValueOnce('switch').mockResolvedValueOnce('exit');
-    await interactiveMenu(selection, '0.4.0');
-    expect(mocks.chooseMenuAction.mock.calls[1]![1]).toMatchObject({ project: undefined });
-  });
-
-  it('goes back to the menu after a cancelled question and reports errors of an action', async () => {
-    mocks.chooseMenuAction
-      .mockResolvedValueOnce('docs')
-      .mockResolvedValueOnce('docs')
-      .mockResolvedValueOnce('exit');
-    script(CANCEL, 'start');
-    mocks.docs.mockRejectedValueOnce(new CliError('Docs are not built.', 3));
-    await expect(interactiveMenu(selection, '0.4.0')).resolves.toBe(3);
-    expect(fake.state.output).toContain('Cancelled – back to the menu.');
-    expect(fake.state.output).toContain('Docs are not built.');
+    expect(mocks.startApp).toHaveBeenCalledWith(selection, '0.4.0');
   });
 });
 

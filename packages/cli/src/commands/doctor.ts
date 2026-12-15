@@ -10,6 +10,165 @@ export interface DoctorResult {
   warnings: number;
 }
 
+/** A check of `cova doctor`: ok, a warning or a problem, with an optional hint and help topic. */
+export interface DoctorCheck {
+  status: 'ok' | 'warn' | 'fail';
+  message: string;
+  /** Extra detail, shown dimmed (e.g. the variable's path). */
+  detail?: string;
+  hint?: string;
+  /** `cova docs <topic>` that helps with a problem. */
+  help?: string;
+}
+
+/** What `cova doctor` finds, in order: sections (with their checks), stages (with their facts and checks). */
+export type DoctorItem =
+  | { kind: 'section'; title: string; checks: DoctorCheck[] }
+  | { kind: 'stage'; name: string; description?: string; facts: Array<[string, string]> }
+  | { kind: 'check'; check: DoctorCheck };
+
+/**
+ * The checks of `cova doctor` one by one, so a screen can show them as they come: workstation (with `setup`),
+ * Node.js (without), then every selected stage with its addresses, placeholders, plaintext values and secrets.
+ */
+export async function* doctorItems(
+  root: string,
+  selector?: string,
+  options: { setup?: boolean } = {},
+): AsyncGenerator<DoctorItem> {
+  if (options.setup) {
+    yield {
+      kind: 'section',
+      title: 'Workstation',
+      checks: workstationChecks(gatherWorkstationFacts(root)),
+    };
+  } else {
+    const major = Number(process.versions.node.split('.')[0]);
+    yield {
+      kind: 'section',
+      title: 'Runtime',
+      checks: [
+        [22, 24].includes(major)
+          ? { status: 'ok', message: `Node.js ${process.versions.node}` }
+          : {
+              status: 'warn',
+              message: `Node.js ${process.versions.node} – Serenity/JS supports Node.js 22 and 24`,
+            },
+      ],
+    };
+  }
+
+  let environments: EnvironmentDefinition[];
+  try {
+    environments = await loadEnvironments(root);
+  } catch (error) {
+    yield {
+      kind: 'section',
+      title: 'Environments',
+      checks: [
+        {
+          status: 'fail',
+          message: error instanceof Error ? error.message : String(error),
+          help: 'environments',
+        },
+      ],
+    };
+    return;
+  }
+  yield { kind: 'section', title: 'Environments', checks: [] };
+
+  const selected = selectStages(environments, selector, { fallback: 'all' });
+  loadDotenvFiles(
+    root,
+    selected.map((environment) => environment.name),
+  );
+
+  for (const environment of selected) {
+    yield {
+      kind: 'stage',
+      name: environment.name,
+      description: environment.description,
+      facts: [
+        ['web', environment.baseUrl],
+        ['api', environment.apiUrl ?? environment.baseUrl],
+        ...Object.entries(environment.databases).map(
+          ([alias, database]) =>
+            ['db', `${alias}${database.readOnly ? ' (read-only)' : ''}`] as [string, string],
+        ),
+        ...(environment.production
+          ? [['guard', 'production (read-only databases, onlyTags required)'] as [string, string]]
+          : []),
+        ...(environment.onlyTags.length > 0
+          ? [['only', environment.onlyTags.join(', ')] as [string, string]]
+          : []),
+        ...(environment.excludeTags.length > 0
+          ? [['excludes', environment.excludeTags.join(', ')] as [string, string]]
+          : []),
+      ],
+    };
+
+    for (const placeholder of findPlaceholders(environment)) {
+      yield {
+        kind: 'check',
+        check: {
+          status: 'fail',
+          message: `${placeholder} is a placeholder – replace it with the real address`,
+          help: 'environments',
+        },
+      };
+    }
+
+    for (const usage of listPlaintextValues(environment)) {
+      yield {
+        kind: 'check',
+        check: { status: 'warn', message: `${usage.path} is stored in plain text`, detail: usage.reason },
+      };
+    }
+
+    const secrets = listSecrets(environment);
+    if (secrets.length === 0) {
+      yield { kind: 'check', check: { status: 'ok', message: 'no secrets required' } };
+    }
+    for (const secret of secrets) {
+      const present = Boolean(process.env[secret.variable]);
+      yield {
+        kind: 'check',
+        check: present
+          ? { status: 'ok', message: secret.variable, detail: secret.path }
+          : secret.optional
+            ? { status: 'warn', message: `${secret.variable} not set, optional`, detail: secret.path }
+            : {
+                status: 'fail',
+                message: `${secret.variable} not set`,
+                detail: secret.path,
+                hint: `Set it in Jenkins or in .env.${environment.name}`,
+                help: 'secrets',
+              },
+      };
+    }
+  }
+}
+
+/** Problems, warnings and help topics of all checks. */
+export function doctorVerdict(items: DoctorItem[]): DoctorResult & { helpTopics: string[] } {
+  const checks = items.flatMap((item) =>
+    item.kind === 'section' ? item.checks : item.kind === 'check' ? [item.check] : [],
+  );
+  return {
+    problems: checks.filter((check) => check.status === 'fail').length,
+    warnings: checks.filter((check) => check.status === 'warn').length,
+    helpTopics: [
+      ...new Set(checks.flatMap((check) => (check.status === 'fail' && check.help ? [check.help] : []))),
+    ],
+  };
+}
+
+const printCheck = (check: DoctorCheck, indent: number) =>
+  ({ ok, warn, fail })[check.status](
+    `${check.message}${check.detail ? ` ${dim(`(${check.detail})`)}` : ''}`,
+    indent,
+  );
+
 /**
  * `cova doctor` – validates all environment definitions and checks that the secrets of the selected
  * environments are available (from the shell, CI or .env files).
@@ -19,102 +178,58 @@ export async function doctor(
   selector?: string,
   options: { setup?: boolean } = {},
 ): Promise<DoctorResult> {
+  const items: DoctorItem[] = [];
   let problems = 0;
   let warnings = 0;
-  const helpTopics = new Set<string>();
-
-  if (options.setup) {
-    const result = printChecks('Workstation', workstationChecks(gatherWorkstationFacts(root)));
-    problems += result.problems;
-    warnings += result.warnings;
-    console.log('');
-  }
-
-  if (!options.setup) {
-    console.log(heading('Runtime'));
-    const major = Number(process.versions.node.split('.')[0]);
-    if ([22, 24].includes(major)) {
-      ok(`Node.js ${process.versions.node}`);
-    } else {
-      warn(`Node.js ${process.versions.node} – Serenity/JS supports Node.js 22 and 24`);
-      warnings++;
-    }
-    console.log('');
-  }
-
-  console.log(heading('Environments'));
-  let environments: EnvironmentDefinition[];
-  try {
-    environments = await loadEnvironments(root);
-  } catch (error) {
-    fail(error instanceof Error ? error.message : String(error));
-    console.log(dim(`    Help: ${style.secondary('cova docs environments')}`));
-    return { problems: problems + 1, warnings };
-  }
-
-  const selected = selectStages(environments, selector, { fallback: 'all' });
-  loadDotenvFiles(
-    root,
-    selected.map((environment) => environment.name),
-  );
-
-  for (const environment of selected) {
-    console.log(
-      `\n  ${style.accent('▸')} ${bold(environment.name)}${environment.description ? dim(` · ${environment.description}`) : ''}`,
-    );
-    const facts: Array<[string, string]> = [
-      ['web', environment.baseUrl],
-      ['api', environment.apiUrl ?? environment.baseUrl],
-      ...Object.entries(environment.databases).map(
-        ([alias, database]) =>
-          ['db', `${alias}${database.readOnly ? ' (read-only)' : ''}`] as [string, string],
-      ),
-      ...(environment.production
-        ? [['guard', 'production (read-only databases, onlyTags required)'] as [string, string]]
-        : []),
-      ...(environment.onlyTags.length > 0
-        ? [['only', environment.onlyTags.join(', ')] as [string, string]]
-        : []),
-      ...(environment.excludeTags.length > 0
-        ? [['excludes', environment.excludeTags.join(', ')] as [string, string]]
-        : []),
-    ];
-    for (const [label, value] of facts) {
-      console.log(`    ${dim(label.padEnd(8))} ${value}`);
-    }
-
-    for (const placeholder of findPlaceholders(environment)) {
-      fail(`${placeholder} is a placeholder – replace it with the real address`, 4);
-      problems++;
-      helpTopics.add('environments');
-    }
-
-    for (const usage of listPlaintextValues(environment)) {
-      warn(`${usage.path} is stored in plain text ${dim(`(${usage.reason})`)}`, 4);
-      warnings++;
-    }
-
-    const secrets = listSecrets(environment);
-    if (secrets.length === 0) {
-      ok('no secrets required', 4);
-    }
-    for (const secret of secrets) {
-      const present = Boolean(process.env[secret.variable]);
-      if (present) {
-        ok(`${secret.variable} ${dim(`(${secret.path})`)}`, 4);
-      } else if (secret.optional) {
-        warn(`${secret.variable} not set, optional ${dim(`(${secret.path})`)}`, 4);
-        warnings++;
-      } else {
-        fail(`${secret.variable} not set ${dim(`(${secret.path})`)}`, 4);
-        problems++;
-        helpTopics.add('secrets');
+  for await (const item of doctorItems(root, selector, options)) {
+    items.push(item);
+    if (item.kind === 'section' && item.title === 'Workstation') {
+      const result = printChecks('Workstation', item.checks);
+      problems += result.problems;
+      warnings += result.warnings;
+      console.log('');
+    } else if (item.kind === 'section') {
+      console.log(heading(item.title));
+      for (const check of item.checks) {
+        printCheck(check, 0);
+        if (check.help) {
+          console.log(dim(`    Help: ${style.secondary(`cova docs ${check.help}`)}`));
+        }
       }
+      if (item.title === 'Runtime') {
+        console.log('');
+      }
+    } else if (item.kind === 'stage') {
+      console.log(
+        `\n  ${style.accent('▸')} ${bold(item.name)}${item.description ? dim(` · ${item.description}`) : ''}`,
+      );
+      for (const [label, value] of item.facts) {
+        console.log(`    ${dim(label.padEnd(8))} ${value}`);
+      }
+    } else {
+      printCheck(item.check, 4);
     }
+  }
+  const verdict = doctorVerdict(items);
+  // the workstation checks are counted by printChecks (its result is what tests and CI see)
+  const workstation = items.find((item) => item.kind === 'section' && item.title === 'Workstation');
+  if (workstation?.kind === 'section') {
+    const own = doctorVerdict([workstation]);
+    problems += verdict.problems - own.problems;
+    warnings += verdict.warnings - own.warnings;
+  } else {
+    problems = verdict.problems;
+    warnings = verdict.warnings;
+  }
+  const failedToLoad = items.some(
+    (item) => item.kind === 'section' && item.title === 'Environments' && item.checks.length > 0,
+  );
+  if (failedToLoad) {
+    return { problems, warnings };
   }
 
   console.log('');
-  const verdict =
+  const lines =
     problems > 0
       ? [
           style.red(`${symbols.fail} ${voice.problems(problems)}`) +
@@ -123,7 +238,7 @@ export async function doctor(
               : ''),
           dim('Replace placeholders; set missing secrets in Jenkins or in .env.<stage>.'),
           dim(
-            `Help: ${[...(helpTopics.size > 0 ? helpTopics : ['environments'])].map((topic) => style.secondary(`cova docs ${topic}`)).join('  ·  ')}`,
+            `Help: ${(verdict.helpTopics.length > 0 ? verdict.helpTopics : ['environments']).map((topic) => style.secondary(`cova docs ${topic}`)).join('  ·  ')}`,
           ),
         ]
       : [
@@ -132,7 +247,7 @@ export async function doctor(
               ? style.yellow(`  ${symbols.warn} ${warnings} warning${warnings === 1 ? '' : 's'}`)
               : ''),
         ];
-  console.log(box(verdict, { title: voice.systemsCheck, color: problems > 0 ? style.red : style.green }));
+  console.log(box(lines, { title: voice.systemsCheck, color: problems > 0 ? style.red : style.green }));
 
   return { problems, warnings };
 }

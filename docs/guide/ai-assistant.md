@@ -131,7 +131,9 @@ The prompt starts with _"Act as the COVA agent cova-healer: read .github/agents/
 assistant follows the same agent and rulebook. One difference: only Copilot enforces the agent's tool list (e.g. the
 reviewer cannot edit files) – in a plain chat that is a rule the assistant is asked to follow, not a lock.
 
-In the menu (`npx cova`) choose **Ask an agent**: it lists the specs and test plans of the project to pick from.
+In the terminal app (`npx cova`) every agent has its own entry in the **AI** section of the menu (e.g. **Plan tests**,
+key `l`; **Fix a failing test**, key `f`): its form lists the specs and test plans of the project to pick from, and the chat with the agent runs right in the app – it asks before each change, shows the files it changed
+and offers the next step.
 
 Set-up once: install GitHub Copilot CLI (`npm install -g @github/copilot`, or let VS Code install it) and sign in by
 running `copilot`. `npx cova doctor --setup` checks that it is there. The rules above apply unchanged – Copilot asks before it runs
