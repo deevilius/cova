@@ -142,6 +142,7 @@ export function commandLine(projects: string[], options: RunOptions): string {
     options.browsers ? `--browsers ${quote(options.browsers)}` : '',
     ...(options.tags ?? []).map((tag) => `--tag ${quote(tag)}`),
     options.lastFailed ? '--last-failed' : '',
+    ...(options.extraArgs?.length ? ['--', ...options.extraArgs.map(quote)] : []),
   ]
     .filter(Boolean)
     .join(' ');

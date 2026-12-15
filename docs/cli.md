@@ -6,6 +6,7 @@ with `npx cova` – or set up [tab completion](#completion), which also makes `c
 ```
 cova                     interactive menu
 cova run      [-s <stages>] [-b <browsers>] [-t <tags>] [--exclude-tag <tags>] [--last-failed] [--dry-run] [--plain] [-- <playwright args>]
+cova browse   [-s <stages>] [-b <browsers>] [--plain]
 cova debug    [<spec>[:line]] [-s <stage>] [-b <browser>]
 cova report   [-s <stage>] [--playwright]  |  --collect <dir>
 cova list     [--tests] [--json]  |  --stages [-s <stages>] [--json]
@@ -142,6 +143,29 @@ the reports:
 │ Step through a test: cova debug <spec>:<line> · cova ai heal │
 ╰────────────────────────────────────────────────────────────────╯
 ```
+
+## browse
+
+The test browser: all tests of a project, grouped by spec file, with their tags. Type to filter by title, file or tag
+(`@smoke`; several words separated by commas must all match), choose tests with <kbd>Space</kbd> – on a file row all
+its tests – or all shown tests with <kbd>Tab</kbd>, and start them with <kbd>Enter</kbd> (without a selection: the
+test or file under the cursor). Then come stage and browser (or `-s` / `-b`), the production check, and the run in the
+[live dashboard](#run). <kbd>Esc</kbd> clears the filter, a second <kbd>Esc</kbd> goes back. Also in the menu as
+"Pick tests".
+
+```
+◆ Which tests?
+  Filter @smoke▌  2 tests of 10  1 selected
+  Tags   @smoke 4  @a11y 3  @destructive 1
+
+  ❯ ◧ web/cart.spec.ts (2)
+      ◼ lets a customer add a product to the cart :8 @smoke
+      ◻ lets a customer remove a product :20 @smoke
+  type to filter · ↑↓ move · Space select · Tab all shown · Enter run 1 test · Esc clear
+```
+
+The selection is passed to Playwright as locations – a whole file as its path, single tests as `file:line` – and the
+command line to repeat the run shows them: `cova run -p saucedemo --stage int -- web/cart.spec.ts:8`.
 
 ## debug
 

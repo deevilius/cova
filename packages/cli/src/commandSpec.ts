@@ -151,6 +151,23 @@ export const commandSpecs: CommandSpec[] = [
     passThrough: true,
   },
   {
+    name: 'browse',
+    group: 'core',
+    summary: 'pick tests by title, file or tag and run them (at a terminal)',
+    usage: ['[-s <stages>] [-b <browsers>] [--plain]'],
+    options: [
+      option.stage,
+      option.browsers,
+      {
+        name: 'plain',
+        type: 'boolean',
+        description: "Playwright's own output instead of the live dashboard",
+      },
+      option.allowProduction,
+    ],
+    examples: ['cova browse', 'cova browse -p saucedemo -s int -b chromium'],
+  },
+  {
     name: 'debug',
     group: 'core',
     summary: 'step through a test: headed browser + Playwright Inspector',
