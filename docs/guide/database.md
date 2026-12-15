@@ -90,11 +90,11 @@ test.skip(({ env }) => databaseUnavailable(env) !== undefined, 'Oracle database 
 
 ## Local database
 
-The example project contains a `docker-compose.yml` with Oracle Database Free and a seed schema:
+For local experiments, run Oracle Database Free in a container and point a `local` environment at it:
 
 ```sh
-cd projects/example
-npm run db:up                      # docker compose up -d --wait oracle
-echo LOCAL_DB_PASSWORD=cova > .env.local
+docker run -d --name cova-oracle -p 1521:1521 -e ORACLE_PASSWORD=<sys password> \
+  -e APP_USER=cova -e APP_USER_PASSWORD=<password> gvenzl/oracle-free:23-slim-faststart
+echo LOCAL_DB_PASSWORD=<password> > .env.local   # databases.main: localhost:1521/FREEPDB1, user cova
 npx cova run -- spec/db
 ```

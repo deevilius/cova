@@ -7,14 +7,15 @@ description: 'How to write COVA page elements, tasks and questions (Screenplay)'
 
 One folder per business capability: `src/screenplay/<capability>/` (`login`, `cart`, `orders`, …).
 
-| File                          | Content                                                                                     |
-| ----------------------------- | ------------------------------------------------------------------------------------------- |
-| `<Name>Page.ts` / `<Name>.ts` | page elements and questions of one page or component (PascalCase)                           |
-| `tasks.ts`                    | business actions as `Task` factories (PascalCase functions)                                 |
-| `<Name>.ts`                   | API data types, zod schemas and `Builder`s (see `projects/example/src/screenplay/bookings`) |
-| `index.ts`                    | barrel: `export * from './…'` for every file                                                |
+| File                          | Content                                                              |
+| ----------------------------- | -------------------------------------------------------------------- |
+| `<Name>Page.ts` / `<Name>.ts` | page elements and questions of one page or component (PascalCase)    |
+| `tasks.ts`                    | business actions as `Task` factories (PascalCase functions)          |
+| `<Name>.ts`                   | API data types, zod schemas and `Builder`s (see `docs/guide/api.md`) |
+| `index.ts`                    | barrel: `export * from './…'` for every file                         |
 
-Reference: `projects/example/src/screenplay/todos/` (web), `bookings/` (API), `projects/protrader/src/screenplay/login/`.
+Reference: `projects/saucedemo/src/screenplay/` (`login/`, `inventory/`, `cart/`, `checkout/`),
+`projects/protrader/src/screenplay/login/`.
 
 ## Page elements
 

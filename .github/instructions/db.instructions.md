@@ -5,7 +5,7 @@ description: 'How to write COVA Oracle database tests'
 
 # Database specs
 
-Reference: `projects/example/spec/db/orders.spec.ts`, guide `docs/guide/database.md`.
+Reference: guide `docs/guide/database.md`.
 
 - `ExecuteQuery.of(sql, binds)` and `QueryResult.valueOf('COLUMN')` / `QueryResult.rowCount()`.
 - Always bind variables (`:reference`) – never build SQL with string concatenation.
