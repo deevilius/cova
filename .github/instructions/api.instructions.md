@@ -5,8 +5,7 @@ description: 'How to write COVA API tests'
 
 # API specs
 
-Reference: `projects/example/spec/api/bookings.spec.ts`, `projects/example/src/screenplay/bookings/`,
-guide `docs/guide/api.md`.
+Reference: guide `docs/guide/api.md` (examples of requests, schemas and builders), `projects/comdirect-api/`.
 
 - Requests with `Send.a(GetRequest.to('path'))`, `PostRequest.to('path').with(body)` etc. from `@serenity-js/rest`;
   paths are relative to `apiUrl` of the environment.

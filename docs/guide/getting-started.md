@@ -20,14 +20,14 @@ In a hurry? The [Quick start](./quick-start) gets you to a green test in 5 minut
 ```
 packages/core/      @comdirect-qa/cova-core – the framework, independent of any application under test
 packages/cli/       @comdirect-qa/cova-cli  – the cova command
-projects/example/   example project and template for your own projects
+projects/saucedemo/ reference project against a public demo shop
 docs/               this documentation
 ```
 
 Each application under test gets its own project in `projects/`. Projects only contain what is specific to the
 application: environments, page elements, tasks, questions and specs.
 
-## Try the example project
+## Try the reference project
 
 ```sh
 npm install
@@ -35,11 +35,11 @@ npx playwright install chromium
 npm test
 ```
 
-`npm test` builds the packages and runs the example project against its default environment.
+`npm test` builds the packages and runs the saucedemo project against its default environment.
 Open the report with:
 
 ```sh
-cd projects/example
+cd projects/saucedemo
 npx cova report
 ```
 

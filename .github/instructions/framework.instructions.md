@@ -14,4 +14,5 @@ Changes here affect every test project. Prefer a project-level solution when one
 - Keep the public API backwards compatible; breaking changes need `!` after the type (`feat(core)!: …`)
   or a `BREAKING CHANGE:` footer, and a note in the guide.
 - Update `docs/guide/` when behaviour changes.
-- Verify: `npm run verify` (lint, format check, build, typecheck, unit tests), then `npm test` (example project).
+- Verify: `npm run verify` (lint, format check, build, typecheck, unit tests with coverage), then `npm test` (saucedemo
+  project).

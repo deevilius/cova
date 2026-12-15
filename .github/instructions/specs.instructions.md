@@ -8,24 +8,29 @@ description: 'How to write COVA specs (test files)'
 A spec is a readable list of business steps. Everything technical lives in `src/screenplay/`.
 
 ```ts
+// projects/saucedemo/spec/web/cart.spec.ts
 import { Ensure, equals } from '@serenity-js/assertions';
 import { describe, it } from '@comdirect-qa/cova-core';
 
-import { AddTodos, StartWithAnEmptyList, TodoList } from '../../src/screenplay/todos';
+import { CartPage } from '../../src/screenplay/cart';
+import { AddToCart, InventoryPage, OpenCart } from '../../src/screenplay/inventory';
+import { LogInAs } from '../../src/screenplay/login';
 
-describe('Todo list (web)', () => {
-  it('lets the user record new todos', { tag: ['@smoke'] }, async ({ actor }) => {
+describe('Cart', () => {
+  it('lets a customer add products to the cart', { tag: ['@smoke'] }, async ({ actor }) => {
     await actor.attemptsTo(
-      StartWithAnEmptyList(),
-      AddTodos('Write the test strategy', 'Automate the smoke tests'),
-      Ensure.that(TodoList.itemTitles(), equals(['Write the test strategy', 'Automate the smoke tests'])),
+      LogInAs('customer'),
+      AddToCart('Sauce Labs Backpack', 'Sauce Labs Bike Light'),
+      Ensure.that(InventoryPage.cartBadge(), equals('2')),
+      OpenCart(),
+      Ensure.that(CartPage.itemNames(), equals(['Sauce Labs Backpack', 'Sauce Labs Bike Light'])),
     );
   });
 });
 ```
 
-Reference specs: `projects/example/spec/web/todos.spec.ts`, `spec/api/bookings.spec.ts`,
-`spec/hybrid/bookings-to-todos.spec.ts`, `spec/db/orders.spec.ts`, `spec/web/accessibility.spec.ts`.
+Reference specs: `projects/saucedemo/spec/web/` (`login.spec.ts`, `cart.spec.ts`, `checkout.spec.ts`,
+`accessibility.spec.ts`); API, hybrid and DB specs: the guides `docs/guide/api.md`, `hybrid.md`, `database.md`.
 
 ## Rules
 

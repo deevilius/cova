@@ -7,7 +7,8 @@ description: 'How to define COVA environments'
 
 One file per environment, `export default defineEnvironment({...})`; `environments/index.ts` exports the list, the
 first entry is the default. New environment: `npx cova new stage <name> --base-url <url> -p <project>`.
-Reference: `projects/example/environments/*.ts`, guide: `docs/guide/environments.md`.
+Reference: `projects/saucedemo/environments/*.ts`, `projects/protrader/environments/*.ts` (comdirect stages), guide:
+`docs/guide/environments.md`.
 
 - `baseUrl` (UI) and `apiUrl` (API) – paths in tests are relative to them.
 - `credentials.<role>: { username, password }` – the role name is what tests use (`LogIn.as('customer')`).

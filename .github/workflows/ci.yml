@@ -77,30 +77,18 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        project: [example, saucedemo]
+        project: [saucedemo]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
           cache: npm
-      # local Oracle Database Free for the DB and hybrid specs of projects/example (started early, it takes a while)
-      - name: Start Oracle
-        if: matrix.project == 'example'
-        working-directory: projects/example
-        run: docker compose up -d oracle
       - run: npm ci
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - name: Wait for Oracle
-        if: matrix.project == 'example'
-        working-directory: projects/example
-        run: docker compose up -d --wait oracle
       - name: Run tests
         working-directory: projects/${{ matrix.project }}
-        env:
-          # well-known password of the throwaway CI database (docker-compose.yml), not a secret
-          LOCAL_DB_PASSWORD: cova
         run: |
           npx cova doctor --stage local
           npx cova run --stage local

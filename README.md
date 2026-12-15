@@ -26,7 +26,7 @@ Markdown in [`docs/guide`](docs/guide/quick-start.md) directly.
 ```sh
 npm install
 npx playwright install chromium
-npm test                 # builds the packages and runs projects/example against public demo sites
+npm test                 # builds the packages and runs projects/saucedemo against a public demo shop
 npx cova                   # menu: run, debug, reports, docs …
 npm run docs             # documentation with live reload at http://localhost:5173
 ```
@@ -42,12 +42,11 @@ npm run docs             # documentation with live reload at http://localhost:51
 | [`projects/comdirect-web`](projects/comdirect-web) | tests of the comdirect website (skeleton)                     |
 | [`projects/comdirect-api`](projects/comdirect-api) | tests of the comdirect API (skeleton)                         |
 | [`projects/protrader`](projects/protrader)         | tests of Protrader (skeleton)                                 |
-| [`projects/example`](projects/example)             | reference project against public demo sites                   |
-| [`projects/saucedemo`](projects/saucedemo)         | worked example of the AI (Copilot) workflow                   |
+| [`projects/saucedemo`](projects/saucedemo)         | reference project against a public demo shop, AI workflow     |
 | [`.github`](.github)                               | GitHub Copilot rulebook, skills and agents                    |
 | [`docs`](docs)                                     | documentation site (VitePress + TypeDoc API reference)        |
 | `Jenkinsfile`                                      | Jenkins pipeline                                              |
-| [`.github/workflows`](.github/workflows)           | GitHub Actions CI: verify, docs, example and saucedemo        |
+| [`.github/workflows`](.github/workflows)           | GitHub Actions CI: verify, docs and saucedemo                 |
 
 ## AI assistant
 

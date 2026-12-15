@@ -8,19 +8,19 @@ Answer in the language the user writes in (usually German). Code, identifiers, t
 
 ## Repository map
 
-| Path                                    | What it is                                                                        |
-| --------------------------------------- | --------------------------------------------------------------------------------- |
-| `packages/core`                         | `@comdirect-qa/cova-core` – fixtures, config, environments, Screenplay blocks     |
-| `packages/comdirect`                    | `@comdirect-qa/cova-comdirect` – `Tags`, roles, stages, comdirect helpers         |
-| `packages/confluence`                   | `@comdirect-qa/cova-confluence` – Confluence client (pages, comments, Markdown)   |
-| `packages/cli`                          | `cova` CLI                                                                        |
-| `projects/<name>`                       | one test project per application                                                  |
-| `projects/<name>/environments/`         | `defineEnvironment(...)` per environment, `index.ts` lists them (first = default) |
-| `projects/<name>/spec/<kind>/`          | specs; the folder (`web`, `api`, `hybrid`, `db`) decides how they run             |
-| `projects/<name>/src/screenplay/<cap>/` | page elements, tasks, questions and data of one business capability               |
-| `projects/example`                      | **the reference** – real, passing examples of every kind of test                  |
-| `requirements/catalog.md`               | criteria catalog for `cova ai check` (Confluence requirement review)              |
-| `docs/guide/`                           | user guide (`writing-tests.md`, `web.md`, `api.md`, `environments.md`, …)         |
+| Path                                    | What it is                                                                          |
+| --------------------------------------- | ----------------------------------------------------------------------------------- |
+| `packages/core`                         | `@comdirect-qa/cova-core` – fixtures, config, environments, Screenplay blocks       |
+| `packages/comdirect`                    | `@comdirect-qa/cova-comdirect` – `Tags`, roles, stages, comdirect helpers           |
+| `packages/confluence`                   | `@comdirect-qa/cova-confluence` – Confluence client (pages, comments, Markdown)     |
+| `packages/cli`                          | `cova` CLI                                                                          |
+| `projects/<name>`                       | one test project per application                                                    |
+| `projects/<name>/environments/`         | `defineEnvironment(...)` per environment, `index.ts` lists them (first = default)   |
+| `projects/<name>/spec/<kind>/`          | specs; the folder (`web`, `api`, `hybrid`, `db`) decides how they run               |
+| `projects/<name>/src/screenplay/<cap>/` | page elements, tasks, questions and data of one business capability                 |
+| `projects/saucedemo`                    | **the reference** – real, passing web and accessibility tests of a public demo shop |
+| `requirements/catalog.md`               | criteria catalog for `cova ai check` (Confluence requirement review)                |
+| `docs/guide/`                           | user guide (`writing-tests.md`, `web.md`, `api.md`, `environments.md`, …)           |
 
 ## MUST
 
@@ -43,7 +43,7 @@ Answer in the language the user writes in (usually German). Code, identifiers, t
    `DismissIfPresent`, `WaitForNetworkIdle`, `Environment.url/username/password/feature/variable`,
    `Authenticate`, `matchesSchema`, `ExecuteQuery`, `ExecuteStatement`, `InTransaction`, `EnsureAccessible`,
    `Accessibility`, `testData`, `Builder`, `uniqueId`, `ManageCleanup`, `SetLocalStorageItem`.
-   Look in `projects/example` and existing `src/screenplay/` folders before writing something new.
+   Look in `projects/saucedemo` and existing `src/screenplay/` folders before writing something new.
 8. **Secrets**: credentials only via `secret('UPPER_SNAKE')` in the environment and a git-ignored `.env.<env>`.
    A literal password is only allowed for public demo apps, as `plaintext(value, { reason: '…' })`.
    Tests read credentials with `Environment.username(role)` / `Environment.password(role)`.
