@@ -183,6 +183,21 @@ describe('defineCovaConfig – retries and timeouts', () => {
     expect(ci.workers).toBe(4);
   });
 
+  it.each(['', '  ', 'false', 'FALSE', 'False', '0'])('treats CI=%j as a local run', (value) => {
+    process.env.CI = value;
+    const config = configFor();
+
+    expect(project(config, 'int-chromium').retries).toBe(0);
+    expect(config.forbidOnly).toBe(false);
+    expect(config.workers).toBeUndefined();
+  });
+
+  it.each(['1', 'yes', 'TRUE', 'gitlab'])('treats CI=%j as a CI run', (value) => {
+    process.env.CI = value;
+
+    expect(project(configFor(), 'int-chromium').retries).toBe(2);
+  });
+
   it('uses the retries of the environment, also on CI', () => {
     process.env.TEST_ENV = 'abn';
     process.env.CI = 'true';
@@ -272,6 +287,28 @@ describe('defineCovaConfig – tag filters', () => {
     expect(runs(intProject, 'logs in', ['@axb'])).toBe(false);
     expect(runs(intProject, 'logs in', ['@smoke', '@slow'])).toBe(false);
     expect(runs(intProject, 'logs in', ['@smoke', '@slower'])).toBe(true);
+  });
+
+  it('does not match a tag that is only the end of another word or tag', () => {
+    const config = defineCovaConfig({
+      environments: [
+        defineEnvironment({
+          name: 'int',
+          baseUrl: 'https://int.example.com',
+          onlyTags: ['@smoke'],
+          excludeTags: ['@slow'],
+        }),
+      ],
+      rootDir: '/project',
+    });
+    const intProject = project(config, 'int-chromium');
+
+    expect(runs(intProject, 'logs in', ['x@smoke'])).toBe(false);
+    expect(runs(intProject, 'logs in', ['@@smoke'])).toBe(false);
+    expect(runs(intProject, 'logs in', ['pre-@smoke'])).toBe(false);
+    expect(runs(intProject, 'logs in (@smoke)', [])).toBe(true);
+    expect(runs(intProject, 'logs in', ['@smoke', 'very@slow'])).toBe(true);
+    expect(runs(intProject, 'logs in', ['@smoke', '@slow'])).toBe(false);
   });
 
   it('agrees with the tag guard of the fixtures', () => {
