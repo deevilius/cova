@@ -98,8 +98,7 @@ export async function docs(topic: string | undefined, { open = !process.env.CI }
   }
 
   const server = await serveStatic(root);
-  const { port } = server.address() as { port: number };
-  const url = `http://127.0.0.1:${port}/${page}`;
+  const url = `${serverUrl(server)}/${page}`;
   console.log(`${style.green('✔')} COVA docs: ${style.secondary(url)}  ${style.dim('(Ctrl+C to stop)')}`);
   openInBrowser(url);
 
@@ -109,6 +108,36 @@ export async function docs(topic: string | undefined, { open = !process.env.CI }
       resolve(0);
     });
   });
+}
+
+function serverUrl(server: http.Server): string {
+  const { port } = server.address() as { port: number };
+  return `http://127.0.0.1:${port}`;
+}
+
+/** A docs server that keeps running until it is closed – for the cova app, which opens many topics. */
+export interface DocsServer {
+  /** The URL of a topic (see {@link docTopics}); `undefined` for an unknown topic. */
+  urlOf(topic: string | undefined): string | undefined;
+  close(): void;
+}
+
+/** Serves the built documentation on 127.0.0.1 without blocking. */
+export async function startDocsServer(): Promise<DocsServer> {
+  const root = findDocs();
+  if (!root) {
+    throw new CliError(
+      'The documentation is not built. In the COVA repository run "npm run docs:build" (or "npm run docs" for a live preview).',
+    );
+  }
+  const server = await serveStatic(root);
+  return {
+    urlOf: (topic) => {
+      const page = topicPage(root, topic);
+      return page === undefined ? undefined : `${serverUrl(server)}/${page}`;
+    },
+    close: () => server.close(),
+  };
 }
 
 const contentTypes: Record<string, string> = {

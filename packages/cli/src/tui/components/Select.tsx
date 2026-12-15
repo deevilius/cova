@@ -3,6 +3,7 @@ import { type ReactNode, useState } from 'react';
 
 import { style } from '../../ui/theme.js';
 import { Frame, isCancelKey, type Outcome } from './Frame.js';
+import { useQuestionActive } from './Embedded.js';
 
 export interface Option<T> {
   value: T;
@@ -71,6 +72,7 @@ export function Select<T>({
   );
   const [cursor, setCursor] = useState(initial);
   const [outcome, setOutcome] = useState<Outcome>({ state: 'open' });
+  const active = useQuestionActive(outcome.state === 'open');
 
   useInput(
     (input, key) => {
@@ -87,7 +89,7 @@ export function Select<T>({
         setOutcome({ state: 'answered', summary: labelOf(chosen) });
       }
     },
-    { isActive: outcome.state === 'open' },
+    { isActive: active },
   );
 
   return (
@@ -128,6 +130,7 @@ export function MultiSelect<T>({
   );
   const [error, setError] = useState<string>();
   const [outcome, setOutcome] = useState<Outcome>({ state: 'open' });
+  const active = useQuestionActive(outcome.state === 'open');
 
   useInput(
     (input, key) => {
@@ -163,7 +166,7 @@ export function MultiSelect<T>({
         setOutcome({ state: 'answered', summary: chosen.map(labelOf).join(', ') || 'none' });
       }
     },
-    { isActive: outcome.state === 'open' },
+    { isActive: active },
   );
 
   return (

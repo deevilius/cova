@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 
 import { formatDuration, style, symbols } from '../../ui/theme.js';
 import { Frame, isCancelKey, type Outcome } from '../components/Frame.js';
+import { useQuestionActive } from '../components/Embedded.js';
 import { visibleWindow } from '../components/Select.js';
 import { actionsFor, ago, buildRows, type ResultAction, type ResultRow, type RunRecord } from './model.js';
 
@@ -69,6 +70,7 @@ export function Results({
   const [cursor, setCursor] = useState(0);
   const [expanded, setExpanded] = useState(true);
   const [outcome, setOutcome] = useState<Outcome>({ state: 'open' });
+  const active = useQuestionActive(outcome.state === 'open');
   const row = rows[cursor];
   const available = actionsFor(row);
 
@@ -94,7 +96,7 @@ export function Results({
         }
       }
     },
-    { isActive: outcome.state === 'open' },
+    { isActive: active },
   );
 
   const [start, end] = visibleWindow(rows.length, cursor, VISIBLE_ROWS);

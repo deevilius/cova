@@ -15,7 +15,7 @@ const BAR_WIDTH = 24;
 const RUNNING_SHOWN = 5;
 const FAILURES_SHOWN = 6;
 const LOG_SHOWN = 8;
-const SPINNER = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'];
+export const SPINNER = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'];
 
 /** `4.2s`, `1:05` */
 export function formatDuration(ms: number): string {
@@ -34,7 +34,12 @@ export function bar(done: number, total: number, failed: boolean, width = BAR_WI
   return color('█'.repeat(filled)) + style.dim('░'.repeat(width - filled));
 }
 
-function countsText(counts: { passed: number; failed: number; flaky: number; skipped: number }): string {
+export function countsText(counts: {
+  passed: number;
+  failed: number;
+  flaky: number;
+  skipped: number;
+}): string {
   return [
     style.green(`${symbols.ok} ${counts.passed}`),
     counts.failed > 0 ? style.red(`${symbols.fail} ${counts.failed}`) : '',
@@ -45,7 +50,7 @@ function countsText(counts: { passed: number; failed: number; flaky: number; ski
     .join('  ');
 }
 
-function RunHeader({ run, now }: { run: RunState; now: number }) {
+export function RunHeader({ run, now }: { run: RunState; now: number }) {
   const counts = countsOf(run);
   const elapsed = run.duration ?? now - run.startedAt;
   const mark =
@@ -72,7 +77,7 @@ function RunHeader({ run, now }: { run: RunState; now: number }) {
   );
 }
 
-function LaneLine({ lane, width }: { lane: Lane; width: number }) {
+export function LaneLine({ lane, width }: { lane: Lane; width: number }) {
   const done = lane.passed + lane.failed + lane.flaky + lane.skipped;
   return (
     <Text>

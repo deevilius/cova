@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { type ChildProcess, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -17,6 +17,45 @@ export interface ReportOptions {
 
 /** `cova report` – serves the Serenity/JS HTML report (or the Playwright report with --playwright) of a stage. */
 export async function report(root: string, options: ReportOptions = {}): Promise<number> {
+  const { command, args } = await reportServer(root, options);
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [command, ...args], { cwd: root, stdio: 'inherit' });
+    child.on('error', reject);
+    child.on('exit', (code) => resolve(code ?? 0));
+  });
+}
+
+/** A report server running in the background (the cova app): it opens the report in the browser itself. */
+export interface BackgroundReport {
+  stage: string;
+  child: ChildProcess;
+}
+
+/**
+ * Starts the report server of a stage without the terminal – its output goes to `onOutput` – so the report opens
+ * in the browser while cova stays usable. Stop it with `child.kill()`.
+ */
+export async function startReport(
+  root: string,
+  options: ReportOptions,
+  onOutput: (text: string) => void,
+): Promise<BackgroundReport> {
+  const { command, args, stage } = await reportServer(root, options);
+  const child = spawn(process.execPath, [command, ...args], {
+    cwd: root,
+    stdio: ['ignore', 'pipe', 'pipe'],
+    windowsHide: true,
+  });
+  child.stdout?.on('data', (chunk: Buffer) => onOutput(chunk.toString()));
+  child.stderr?.on('data', (chunk: Buffer) => onOutput(chunk.toString()));
+  return { stage, child };
+}
+
+/** The command that serves the report of a stage. */
+async function reportServer(
+  root: string,
+  options: ReportOptions,
+): Promise<{ command: string; args: string[]; stage: string }> {
   const kind = options.playwright ? 'playwright' : 'serenity';
   const reports = listStageReports(root, kind);
   if (reports.length === 0) {
@@ -46,11 +85,7 @@ export async function report(root: string, options: ReportOptions = {}): Promise
         ['serve', '--dir', selected!.directory, '--host', '127.0.0.1', '--open'],
       ];
 
-  return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [command, ...args], { cwd: root, stdio: 'inherit' });
-    child.on('error', reject);
-    child.on('exit', (code) => resolve(code ?? 0));
-  });
+  return { command, args, stage: selected!.stage };
 }
 
 /** Opens a Playwright trace (`trace.zip`) in the trace viewer; returns when it is closed. */

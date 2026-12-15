@@ -2,6 +2,8 @@ import path from 'node:path';
 
 import { run, type RunMonitor, type RunOptions } from './commands/run.js';
 import { formatSummary, type RunSummary } from './commands/summary.js';
+import { loadEnvironments, ownStages } from './project.js';
+import type { Dashboard } from './tui/dashboard/index.js';
 import { printRunBanner } from './ui/runContext.js';
 import { heading, style, symbols, voice } from './ui/theme.js';
 import type { ProjectInfo } from './workspace.js';
@@ -82,6 +84,79 @@ async function runPlain(projects: ProjectInfo[], options: RunOptions): Promise<P
   return runs;
 }
 
+/** What follows a run live: the dashboard of `cova run`, or the live screen of the app. */
+export type RunBoard = Pick<Dashboard, 'beginRun' | 'event' | 'output' | 'endRun'>;
+
+/**
+ * Runs the projects one after another, each stage as its own run, reported to a {@link RunBoard}. Returns the runs
+ * and their result boxes; an aborted signal skips the remaining runs.
+ */
+export async function runProjectsMonitored(
+  projects: ProjectInfo[],
+  options: RunOptions,
+  board: RunBoard,
+  signal: AbortSignal,
+  stages?: Record<string, string | undefined>,
+): Promise<{ runs: ProjectRun[]; summaries: string[] }> {
+  const runs: ProjectRun[] = [];
+  const summaries: string[] = [];
+  for (const project of projects) {
+    if (signal.aborted) {
+      break;
+    }
+    const monitor: RunMonitor = {
+      onStage: (stage) => board.beginRun(project.name, stage),
+      onEvent: (event) => board.event(event),
+      onOutput: (chunk) => board.output(chunk),
+      signal,
+    };
+    await run(
+      project.root,
+      stages && project.name in stages ? { ...options, env: stages[project.name] } : options,
+      (result, stages) => {
+        runs.push({ project, ...result });
+        board.endRun(result.exitCode);
+        if (result.summary) {
+          const title = summaryTitle(projects, project, stages, result.stage);
+          summaries.push(formatSummary(result.summary, { title, stage: result.stage }));
+        }
+      },
+      monitor,
+    );
+  }
+  return { runs, summaries };
+}
+
+/**
+ * Fits the stages of a run to each project, for a run of several projects whose stages differ (`int` for the one,
+ * `test` for the other): projects without any of the stages are left out. `stages` is set only where a project
+ * runs other stages than the selector names; a project whose stages cannot be read keeps the selector.
+ */
+export async function fitStages(
+  projects: ProjectInfo[],
+  selector: string | undefined,
+): Promise<{ projects: ProjectInfo[]; skipped: ProjectInfo[]; stages?: Record<string, string | undefined> }> {
+  if (projects.length < 2 || !selector) {
+    return { projects, skipped: [] };
+  }
+  const fitted = await Promise.all(
+    projects.map(async (project) => {
+      try {
+        return { project, ...ownStages(await loadEnvironments(project.root), selector) };
+      } catch {
+        return { project, env: selector, none: false };
+      }
+    }),
+  );
+  const running = fitted.filter((fit) => !fit.none);
+  const differs = running.some((fit) => fit.env !== selector);
+  return {
+    projects: running.map((fit) => fit.project),
+    skipped: fitted.filter((fit) => fit.none).map((fit) => fit.project),
+    ...(differs ? { stages: Object.fromEntries(running.map((fit) => [fit.project.name, fit.env])) } : {}),
+  };
+}
+
 /** The same runs, followed live in the dashboard; the result boxes follow once all runs are done. */
 async function runWithDashboard(projects: ProjectInfo[], options: RunOptions): Promise<ProjectRun[]> {
   const { startDashboard } = await import('./tui/dashboard/index.js');
@@ -89,36 +164,13 @@ async function runWithDashboard(projects: ProjectInfo[], options: RunOptions): P
   const stop = new AbortController();
   board.onInterrupt(() => stop.abort());
 
-  const runs: ProjectRun[] = [];
-  const summaries: string[] = [];
+  let result: { runs: ProjectRun[]; summaries: string[] };
   try {
-    for (const project of projects) {
-      if (stop.signal.aborted) {
-        break;
-      }
-      const monitor: RunMonitor = {
-        onStage: (stage) => board.beginRun(project.name, stage),
-        onEvent: (event) => board.event(event),
-        onOutput: (chunk) => board.output(chunk),
-        signal: stop.signal,
-      };
-      await run(
-        project.root,
-        options,
-        (result, stages) => {
-          runs.push({ project, ...result });
-          board.endRun(result.exitCode);
-          if (result.summary) {
-            const title = summaryTitle(projects, project, stages, result.stage);
-            summaries.push(formatSummary(result.summary, { title, stage: result.stage }));
-          }
-        },
-        monitor,
-      );
-    }
+    result = await runProjectsMonitored(projects, options, board, stop.signal);
   } finally {
     await board.finish();
   }
+  const { runs, summaries } = result;
   for (const summary of summaries) {
     console.log(`\n${summary}\n`);
   }

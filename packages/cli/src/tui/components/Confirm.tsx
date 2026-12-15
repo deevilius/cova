@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import { style } from '../../ui/theme.js';
 import { Frame, isCancelKey, type Outcome } from './Frame.js';
+import { useQuestionActive } from './Embedded.js';
 
 /** Yes or no: ←/→ or y/n to choose, Enter to confirm, Esc to cancel. */
 export function Confirm({
@@ -16,6 +17,7 @@ export function Confirm({
 }) {
   const [yes, setYes] = useState(initialValue);
   const [outcome, setOutcome] = useState<Outcome>({ state: 'open' });
+  const active = useQuestionActive(outcome.state === 'open');
 
   const answer = (value: boolean) => {
     onDone({ value });
@@ -37,7 +39,7 @@ export function Confirm({
         answer(yes);
       }
     },
-    { isActive: outcome.state === 'open' },
+    { isActive: active },
   );
 
   const choice = (label: string, active: boolean) =>
