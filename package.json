@@ -8,7 +8,7 @@
     "docs"
   ],
   "engines": {
-    "node": ">=22"
+    "node": "^22.12.0 || ^24.0.0"
   },
   "scripts": {
     "build": "tsc -b tsconfig.build.json",
@@ -17,6 +17,7 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "verify": "npm run lint && npm run format:check && npm run build && npm run typecheck && npm run test:coverage",
     "test:unit": "npm test -w @comdirect-qa/cova-core -w @comdirect-qa/cova-comdirect -w @comdirect-qa/cova-confluence -w @comdirect-qa/cova-cli && vitest run --config eslint/cova-rules/vitest.config.mjs",
     "test:coverage": "npm run test:coverage -w @comdirect-qa/cova-core -w @comdirect-qa/cova-comdirect -w @comdirect-qa/cova-confluence -w @comdirect-qa/cova-cli && vitest run --config eslint/cova-rules/vitest.config.mjs",
     "test": "npm run build && npm test -w @comdirect-qa/cova-example",

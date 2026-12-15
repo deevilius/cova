@@ -1,9 +1,8 @@
-import { comdirectEnvironment, testCustomers } from '@comdirect-qa/cova-comdirect';
+import { comdirectEnvironment, systemUrl, testCustomers } from '@comdirect-qa/cova-comdirect';
 
-// TODO(work PC): replace the placeholder address – `cova doctor` fails until then.
 export default comdirectEnvironment({
   stage: 'prod',
-  baseUrl: 'https://protrader.prod.placeholder.invalid/',
+  baseUrl: systemUrl('protrader', 'prod'),
   credentials: testCustomers('prod', ['depotkunde']),
   // production: only @prod-safe tests, never @destructive ones, databases read-only (enforced by comdirectEnvironment)
 });

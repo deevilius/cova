@@ -2,7 +2,7 @@
 
 Automated tests for Protrader, based on COVA (Serenity/JS + Playwright Test) and `@comdirect-qa/cova-comdirect`.
 
-> **Status:** skeleton. The environments in `environments/` contain placeholder addresses
+> **Status:** skeleton. The addresses of the stages (`systems` in `packages/comdirect/src/systems.ts`) are placeholders
 > (`*.placeholder.invalid`), so `cova doctor` fails until the real ones are filled in on the work PC.
 
 ```sh
