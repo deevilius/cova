@@ -5,7 +5,7 @@ with `npx cova` – or set up [tab completion](#completion), which also makes `c
 
 ```
 cova                     interactive menu
-cova run      [-s <stages>] [-b <browsers>] [-t <tags>] [--exclude-tag <tags>] [--last-failed] [--dry-run] [-- <playwright args>]
+cova run      [-s <stages>] [-b <browsers>] [-t <tags>] [--exclude-tag <tags>] [--last-failed] [--dry-run] [--plain] [-- <playwright args>]
 cova debug    [<spec>[:line]] [-s <stage>] [-b <browser>]
 cova report   [-s <stage>] [--playwright]  |  --collect <dir>
 cova list     [--tests] [--json]  |  --stages [-s <stages>] [--json]
@@ -99,6 +99,26 @@ npx cova run -s int,abn -b chromium,firefox -t @smoke
 npx cova run -s int --exclude-tag @destructive -- --headed --workers 1
 npx cova run --last-failed          # only the tests that failed last time
 npx cova run -p all -s int --dry-run  # only show what would run
+```
+
+At a terminal the run is shown in a **live dashboard**: a progress bar per Playwright project (stage × browser), the
+tests running right now with their time, and every failure as soon as it happens. Keys: <kbd>↑</kbd>/<kbd>↓</kbd>
+choose a failure, <kbd>Enter</kbd> shows its error, <kbd>l</kbd> shows Playwright's own output, <kbd>Ctrl+C</kbd>
+stops the run (remaining stages and projects are not started). In CI, when piped, with `--no-interactive`, with
+`--plain` or with `-- --ui` / `-- --debug`, Playwright's own output is shown instead. Error messages in the dashboard
+are redacted like the reports.
+
+```
+✘ saucedemo · int  7/10  ✔ 6  ✘ 1  4.3s
+  int-chromium ████████████████░░░░░░░░ 7/10    ✔ 6  ✘ 1
+
+Running (3)
+  › web/checkout.spec.ts:32 asks for the first name when it is missing 2.2s · int-chromium
+
+Failed (1)
+❯ ✘ web/cart.spec.ts:12 lets a customer add products to the cart · int-chromium
+
+↑↓ failures · Enter error · l log · Ctrl+C stop
 ```
 
 Tags may be given with or without `@` and comma-separated: `--tag smoke,a11y`. After the run a summary shows the

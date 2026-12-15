@@ -16,7 +16,7 @@ import { report } from './commands/report.js';
 import type { RunOptions, StageReport } from './commands/run.js';
 import { CliError } from './output.js';
 import { loadEnvironments, selectStages } from './project.js';
-import { commandLine, exitCodeOf, type ProjectRun, runProjects } from './runProjects.js';
+import { canUseDashboard, commandLine, exitCodeOf, type ProjectRun, runProjects } from './runProjects.js';
 import { specKinds } from './templates.js';
 import { confirmProduction, productionStages } from './ui/guard.js';
 import { type Memory, readMemory, writeMemory } from './ui/memory.js';
@@ -602,7 +602,8 @@ async function startRun(
     session.project = projects[0];
   }
 
-  let runs: ProjectRun[] = await runProjects(projects, options);
+  const view = { dashboard: canUseDashboard(options, { interactive: true }) };
+  let runs: ProjectRun[] = await runProjects(projects, options, view);
   while (true) {
     const failed = runs.some((projectRun) => projectRun.exitCode !== 0);
     const next = await answer(
@@ -623,7 +624,7 @@ async function startRun(
       return exitCodeOf(runs);
     }
     if (next === 'rerun') {
-      runs = await runProjects(projects, { ...options, lastFailed: true });
+      runs = await runProjects(projects, { ...options, lastFailed: true }, view);
       continue;
     }
     const [project] =

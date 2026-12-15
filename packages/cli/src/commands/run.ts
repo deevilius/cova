@@ -1,13 +1,14 @@
 import { spawn } from 'node:child_process';
+import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
 
 import { OUTPUT_DIR, stageOutput } from '@comdirect-qa/cova-core/config';
+import type { CovaRunEvent } from '@comdirect-qa/cova-core/reporting';
 
 import { CliError } from '../output.js';
 import { loadEnvironments, selectStages } from '../project.js';
 import { readSummary, type RunSummary } from './summary.js';
-import { createRequire } from 'node:module';
 
 export interface RunOptions {
   env?: string;
@@ -44,6 +45,20 @@ export function playwrightInvocation(options: RunOptions): { args: string[]; env
   return { args, env };
 }
 
+/**
+ * Follows a run live instead of attaching Playwright to the terminal: its output and the events of the COVA event
+ * reporter (over an IPC channel). Aborting the signal stops the run (exit code 130) and skips the next stages.
+ */
+export interface RunMonitor {
+  onStage?(stage: string): void;
+  onEvent(event: CovaRunEvent): void;
+  onOutput(chunk: string): void;
+  signal?: AbortSignal;
+}
+
+/** Exit code of a run stopped with Ctrl+C. */
+export const STOPPED = 130;
+
 export interface RunResult {
   /** The stage of this run, e.g. `int`. */
   stage: string;
@@ -67,13 +82,18 @@ export async function run(
   root: string,
   options: RunOptions,
   onResult?: (result: RunResult, stages: string[]) => void,
+  monitor?: RunMonitor,
 ): Promise<RunResult[]> {
   const stages = await resolveStages(root, options.env);
   const results: RunResult[] = [];
   for (const stage of stages) {
+    if (monitor?.signal?.aborted) {
+      break;
+    }
     const { args, env } = playwrightInvocation({ ...options, env: stage });
     const started = Date.now();
-    const exitCode = await spawnPlaywright(root, args, env);
+    monitor?.onStage?.(stage);
+    const exitCode = await spawnPlaywright(root, args, env, monitor);
     const result = { stage, exitCode, summary: readSummary(root, stage, started) };
     results.push(result);
     onResult?.(result, stages);
@@ -81,21 +101,45 @@ export async function run(
   return results;
 }
 
-/** Runs the Playwright CLI of a project with the terminal attached. */
+/** Runs the Playwright CLI of a project – with the terminal attached, or followed by a {@link RunMonitor}. */
 export function spawnPlaywright(
   root: string,
   args: string[],
   env: Record<string, string> = {},
+  monitor?: RunMonitor,
 ): Promise<number> {
   const cli = resolvePlaywrightCli(root);
   return new Promise((resolve, reject) => {
+    if (!monitor) {
+      const child = spawn(process.execPath, [cli, ...args], {
+        cwd: root,
+        stdio: 'inherit',
+        env: { ...process.env, ...env },
+      });
+      child.on('error', reject);
+      child.on('exit', (code, signal) => resolve(signal ? 1 : (code ?? 1)));
+      return;
+    }
+    if (monitor.signal?.aborted) {
+      resolve(STOPPED);
+      return;
+    }
     const child = spawn(process.execPath, [cli, ...args], {
       cwd: root,
-      stdio: 'inherit',
-      env: { ...process.env, ...env },
+      stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
+      // COVA_EVENTS: defineCovaConfig adds the event reporter; FORCE_COLOR keeps the colours of the log
+      env: { ...process.env, ...env, COVA_EVENTS: 'ipc', FORCE_COLOR: '1' },
     });
+    const stop = () => child.kill();
+    monitor.signal?.addEventListener('abort', stop, { once: true });
+    child.stdout?.on('data', (chunk: Buffer) => monitor.onOutput(chunk.toString()));
+    child.stderr?.on('data', (chunk: Buffer) => monitor.onOutput(chunk.toString()));
+    child.on('message', (message) => monitor.onEvent(message as CovaRunEvent));
     child.on('error', reject);
-    child.on('exit', (code, signal) => resolve(signal ? 1 : (code ?? 1)));
+    child.on('exit', (code, signal) => {
+      monitor.signal?.removeEventListener('abort', stop);
+      resolve(monitor.signal?.aborted ? STOPPED : signal ? 1 : (code ?? 1));
+    });
   });
 }
 
