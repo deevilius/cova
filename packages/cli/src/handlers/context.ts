@@ -31,7 +31,9 @@ export interface CliValues {
   name?: string;
   force?: boolean;
   print?: boolean;
+  strict?: boolean;
   handover?: boolean;
+  maintain?: boolean;
   yes?: boolean;
   file?: string;
 }

@@ -10,6 +10,7 @@ import { summarizeEnvironments } from '../src/commands/env.js';
 import { CliError } from '../src/output.js';
 
 const staging = defineEnvironment({
+  ai: 'auto',
   name: 'staging',
   description: 'Shared staging',
   baseUrl: 'https://web.staging.example.com/',
@@ -26,6 +27,7 @@ const staging = defineEnvironment({
 });
 
 const prod = defineEnvironment({
+  ai: 'blocked',
   name: 'prod',
   baseUrl: 'https://web.example.com/',
   apiUrl: 'https://api.example.com/',
@@ -33,7 +35,11 @@ const prod = defineEnvironment({
   onlyTags: ['@prod-safe'],
 });
 
-const placeholder = defineEnvironment({ name: 'int', baseUrl: 'https://web.int.placeholder.invalid/' });
+const placeholder = defineEnvironment({
+  ai: 'auto',
+  name: 'int',
+  baseUrl: 'https://web.int.placeholder.invalid/',
+});
 
 describe('cova env', () => {
   it('summarizes all environments, the first one as default', () => {
@@ -49,6 +55,7 @@ describe('cova env', () => {
         onlyTags: [],
         excludeTags: ['@destructive'],
         production: false,
+        ai: 'auto',
         placeholder: false,
       },
       {
@@ -61,6 +68,7 @@ describe('cova env', () => {
         onlyTags: ['@prod-safe'],
         excludeTags: [],
         production: true,
+        ai: 'blocked',
         placeholder: false,
       },
     ]);
@@ -113,11 +121,12 @@ describe('cova env (end to end, no TTY)', () => {
       `import { defineEnvironment, secret } from '@comdirect-qa/cova-core';
 export const environments = [
   defineEnvironment({
+    ai: 'auto',
     name: 'local',
     baseUrl: 'https://shop.example.com/',
     credentials: { customer: { username: 'u', password: secret('LOCAL_CUSTOMER_PASSWORD') } },
   }),
-  defineEnvironment({ name: 'test', baseUrl: 'https://test.shop.example.com/' }),
+  defineEnvironment({ ai: 'auto', name: 'test', baseUrl: 'https://test.shop.example.com/' }),
 ];
 `,
     );

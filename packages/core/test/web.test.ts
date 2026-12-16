@@ -18,6 +18,7 @@ const loginForm = {
 beforeEach(() => {
   const environment = resolveEnvironment(
     defineEnvironment({
+      ai: 'auto',
       name: 'int',
       baseUrl: 'https://int.example.com',
       credentials: {

@@ -260,7 +260,7 @@ export const commandSpecs: CommandSpec[] = [
     name: 'ai',
     group: 'core',
     summary: 'AI agents (GitHub Copilot CLI): plan, write, heal, review, check, explore',
-    usage: ['<plan|write|heal|review|check|explore> [<text>] [--print | --handover]'],
+    usage: ['<plan|write|heal|review|check|explore> [<text>] [--print | --handover | --maintain]'],
     subcommands: [
       { name: 'plan', usage: '[<user story>]', summary: 'user story → test plan' },
       { name: 'write', usage: '[<plan file | description>]', summary: 'Screenplay code + specs' },
@@ -272,6 +272,12 @@ export const commandSpecs: CommandSpec[] = [
         summary: 'requirement → criteria catalog → comment',
       },
       { name: 'explore', usage: '[<area | charter>]', summary: 'find and reproduce bugs → report' },
+      { name: 'audit', usage: '[<log file>]', summary: 'check the audit logs of AI sessions (hash chain)' },
+      {
+        name: 'commits',
+        usage: '[<base>] [--strict]',
+        summary: 'AI-assisted commits of the branch, for review and CI',
+      },
     ],
     options: [
       { name: 'print', type: 'boolean', description: 'only print the prompt – for Copilot Chat or any chat' },
@@ -280,9 +286,27 @@ export const commandSpecs: CommandSpec[] = [
         type: 'boolean',
         description: "hand the terminal over to Copilot CLI's own chat instead of chatting inside cova",
       },
+      {
+        name: 'maintain',
+        type: 'boolean',
+        description:
+          'maintenance session on a working branch: the agent may change guard-rail files, each with your OK',
+      },
       option.yes,
+      {
+        name: 'strict',
+        type: 'boolean',
+        description: 'cova ai commits: fail when an AI-assisted commit changes a guard-rail file',
+      },
     ],
-    examples: ['cova ai plan', 'cova ai heal spec/web/cart.spec.ts:12 -p saucedemo', 'cova ai check 123456'],
+    examples: [
+      'cova ai plan',
+      'cova ai heal spec/web/cart.spec.ts:12 -p saucedemo',
+      'cova ai check 123456',
+      'cova ai audit',
+      'cova ai commits main --strict',
+      'cova ai write "add a rule for date pickers" --maintain',
+    ],
   },
   {
     name: 'docs',
@@ -307,6 +331,19 @@ export const commandSpecs: CommandSpec[] = [
     usage: ['[<path>] [-s <stage>] [-b <browser>]'],
     options: [option.oneStage, option.browser, option.allowProduction],
     examples: ['cova record /login -s int'],
+  },
+  {
+    name: 'browser',
+    group: 'more',
+    summary: 'playwright-cli for AI agents: guard rails per environment, redacted output',
+    usage: ['[-s=<session>] <playwright-cli command> [args] [--confirmed]'],
+    options: [],
+    examples: [
+      'cova browser open https://www.saucedemo.com',
+      'cova browser snapshot',
+      'cova browser attr e15 data-test',
+      'cova browser click e21 --confirmed',
+    ],
   },
   {
     name: 'confluence',

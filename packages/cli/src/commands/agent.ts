@@ -2,6 +2,8 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { AuditLog } from '../acp/audit.js';
+import { maintenanceBranch, maintenancePrompt } from '../acp/maintenance.js';
 import { AcpUnavailable } from '../acp/session.js';
 import { CliError } from '../output.js';
 import { type ChatRequest, runAgentChat } from '../ui/agentChat.js';
@@ -248,6 +250,8 @@ export interface RunAgentOptions {
   print?: boolean;
   /** Hand the terminal over to Copilot CLI (its own chat) instead of talking to the agent inside cova. */
   handover?: boolean;
+  /** A maintenance session: guard-rail files may be changed, each with the tester's OK (see acp/maintenance.ts). */
+  maintain?: boolean;
 }
 
 export interface AgentOutcome {
@@ -314,9 +318,20 @@ export async function runAgent(
 export async function runAgentSession(
   agent: AgentName,
   request: AgentRequest,
-  { print = false, handover = false }: RunAgentOptions = {},
+  { print = false, handover = false, maintain = false }: RunAgentOptions = {},
 ): Promise<AgentOutcome> {
   const workspaceRoot = agentRoot(agent, request);
+  if (maintain) {
+    // only the chat inside cova, where the guard rails see every step – never a hand-over or a printed prompt
+    const branch = maintenanceBranch(workspaceRoot, { interactive: canChat() });
+    const chat = agentChatRequest(agent, request);
+    const result = await runAgentChat({
+      ...chat,
+      firstPrompt: `${maintenancePrompt(branch)}\n\n${chat.firstPrompt}`,
+      maintain: { branch },
+    });
+    return { exitCode: 0, changedFiles: result.changedFiles };
+  }
   if (print) {
     // the prompt alone on stdout, so it can be piped: cova ai heal … --print | clip
     console.log(portablePrompt(agent, request, workspaceRoot));
@@ -389,15 +404,22 @@ function handOver(
   console.log(style.dim(`  ${prompt.split('\n')[0]}`));
   console.log(style.dim('  Exit Copilot with /exit (or Ctrl+C twice) to return.\n'));
 
+  const audit = AuditLog.start(workspaceRoot, { agent: agents[agent].id, mode: 'handover', cova: version });
+  audit.write('prompt', { text: prompt });
+  audit.write('warning', {
+    message: 'Copilot CLI runs its own chat: its steps are not in this log, only start and end.',
+  });
   return new Promise((resolve, reject) => {
     const child = spawn(copilot.command, [...copilot.args, ...agentInvocation(agent, prompt)], {
       cwd: workspaceRoot,
       stdio: 'inherit',
     });
-    child.on('error', (error) =>
-      reject(new CliError(`Could not start GitHub Copilot CLI: ${error.message}. ${COPILOT_INSTALL_HINT}`)),
-    );
+    child.on('error', (error) => {
+      audit.write('session-end', { error: error.message });
+      reject(new CliError(`Could not start GitHub Copilot CLI: ${error.message}. ${COPILOT_INSTALL_HINT}`));
+    });
     child.on('exit', (code, signal) => {
+      audit.write('session-end', { exitCode: code, signal });
       if (code === 127) {
         // e.g. VS Code's copilot launcher when Copilot CLI itself is not installed yet
         console.log(style.yellow(`\n${symbols.warn} ${COPILOT_INSTALL_HINT}`));

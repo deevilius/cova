@@ -50,6 +50,7 @@ describe('cova init', () => {
     );
     expect(JSON.parse(read('package.json')).name).toBe('shop-tests');
     expect(read('environments/local.ts')).toContain(`apiUrl: 'https://api.shop.test/'`);
+    expect(read('environments/local.ts')).toContain(`ai: 'auto',`);
   });
 
   it('refuses to overwrite a non-empty directory and invalid input', () => {
@@ -69,6 +70,8 @@ describe('cova new env', () => {
     newEnvironment(dir, { name: 'staging-eu', baseUrl: 'https://staging.shop.test/', withDatabase: true });
 
     expect(read('environments/staging-eu.ts')).toContain(`secret('STAGING_EU_DB_PASSWORD')`);
+    // not a local/dev/feat/test name: every click of an agent is confirmed
+    expect(read('environments/staging-eu.ts')).toContain(`ai: 'ask',`);
     expect(read('environments/index.ts')).toContain(`import stagingEu from './staging-eu';`);
     expect(read('environments/index.ts')).toContain('export const environments = [local, stagingEu];');
     expect(read('.env.example')).toContain('STAGING_EU_DB_CONNECT_STRING=');
@@ -216,6 +219,7 @@ describe('findPlaceholders', () => {
   it('reports placeholder addresses', async () => {
     const { defineEnvironment } = await import('@comdirect-qa/cova-core');
     const environment = defineEnvironment({
+      ai: 'auto',
       ...base,
       baseUrl: 'https://web.int.placeholder.invalid/',
       apiUrl: 'https://api.example.com/',
@@ -236,7 +240,9 @@ describe('findPlaceholders', () => {
   it('accepts real addresses', async () => {
     const { defineEnvironment } = await import('@comdirect-qa/cova-core');
     expect(
-      findPlaceholders(defineEnvironment({ ...base, baseUrl: 'https://demo.playwright.dev/todomvc/' })),
+      findPlaceholders(
+        defineEnvironment({ ai: 'auto', ...base, baseUrl: 'https://demo.playwright.dev/todomvc/' }),
+      ),
     ).toEqual([]);
   });
 });

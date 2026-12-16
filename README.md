@@ -52,7 +52,7 @@ npm run docs             # documentation with live reload at http://localhost:51
 
 GitHub Copilot (VS Code and IntelliJ) follows the COVA rulebook in [`.github/`](.github/copilot-instructions.md) and
 offers guided workflows: `/plan-tests`, `/write-test`, `/fix-test`, `/review-tests`. No MCP – pages are explored with
-`playwright-cli`. See [AI assistant](docs/guide/ai-assistant.md).
+`cova browser`. See [AI assistant](docs/guide/ai-assistant.md).
 
 Requirements in Confluence can be checked against a criteria catalog before tests are planned:
 `cova ai check <page>` drafts one comment with questions and posts it after you confirm. See

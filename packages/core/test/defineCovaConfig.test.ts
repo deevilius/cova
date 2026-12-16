@@ -7,8 +7,9 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { defineEnvironment, type EnvironmentDefinition, tagRestriction } from '../src/config';
 import { browserDevices, defineCovaConfig } from '../src/playwright/defineCovaConfig';
 
-const int = defineEnvironment({ name: 'int', baseUrl: 'https://int.example.com' });
+const int = defineEnvironment({ ai: 'auto', name: 'int', baseUrl: 'https://int.example.com' });
 const abn = defineEnvironment({
+  ai: 'auto',
   name: 'abn',
   baseUrl: 'https://abn.example.com',
   apiUrl: 'https://api.abn.example.com',
@@ -16,6 +17,7 @@ const abn = defineEnvironment({
   timeouts: { test: 60_000, expect: 7_000, action: 5_000, navigation: 20_000 },
 });
 const prod = defineEnvironment({
+  ai: 'blocked',
   name: 'prod',
   baseUrl: 'https://example.com',
   production: true,
@@ -269,6 +271,7 @@ describe('defineCovaConfig – tag filters', () => {
     const config = defineCovaConfig({
       environments: [
         defineEnvironment({
+          ai: 'auto',
           name: 'int',
           baseUrl: 'https://int.example.com',
           onlyTags: ['@smoke', '@a.b'],
@@ -293,6 +296,7 @@ describe('defineCovaConfig – tag filters', () => {
     const config = defineCovaConfig({
       environments: [
         defineEnvironment({
+          ai: 'auto',
           name: 'int',
           baseUrl: 'https://int.example.com',
           onlyTags: ['@smoke'],

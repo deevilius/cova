@@ -23,8 +23,14 @@ vi.mock('../src/commands/setup.js', () => ({
 
 const base = { headers: {}, timeouts: {}, excludeTags: [], onlyTags: [], features: {}, vars: {} };
 
-const clean = defineEnvironment({ ...base, name: 'local', baseUrl: 'https://www.saucedemo.com/' });
+const clean = defineEnvironment({
+  ai: 'auto',
+  ...base,
+  name: 'local',
+  baseUrl: 'https://www.saucedemo.com/',
+});
 const messy = defineEnvironment({
+  ai: 'auto',
   ...base,
   name: 'int',
   description: 'integration',

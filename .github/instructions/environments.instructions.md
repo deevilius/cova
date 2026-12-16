@@ -10,6 +10,8 @@ first entry is the default. New environment: `npx cova new stage <name> --base-u
 Reference: `projects/saucedemo/environments/*.ts`, `projects/protrader/environments/*.ts` (comdirect stages), guide:
 `docs/guide/environments.md`.
 
+- `ai` (required): `'auto'` for local/dev/feat/test, `'ask'` for int/abn and other shared stages, `'blocked'` for
+  production. Never loosen it – changing `ai` is for a person, not for an AI agent.
 - `baseUrl` (UI) and `apiUrl` (API) – paths in tests are relative to them.
 - `credentials.<role>: { username, password }` – the role name is what tests use (`LogIn.as('customer')`).
 - Passwords, tokens, connect strings: **always** `secret('<ENV>_<ROLE>_PASSWORD')`. The value lives in the

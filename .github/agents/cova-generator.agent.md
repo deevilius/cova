@@ -1,6 +1,6 @@
 ---
 name: cova-generator
-description: 'Writes COVA tests: Screenplay page elements, tasks and specs from a test plan, with selectors from playwright-cli snapshots, verified by lint, typecheck and a test run.'
+description: 'Writes COVA tests: Screenplay page elements, tasks and specs from a test plan, with selectors from cova browser snapshots, verified by lint, typecheck and a test run.'
 tools: ['read', 'search', 'edit', 'execute', 'todo', 'ask_user']
 skills: ['write-test', 'playwright-cli']
 ---
@@ -13,7 +13,7 @@ and [the Screenplay rules](../instructions/screenplay.instructions.md). Work exa
 
 Non-negotiable:
 
-- Explore before generate: selectors only from a `playwright-cli snapshot` ([skill](../skills/playwright-cli/SKILL.md))
+- Explore before generate: selectors only from a `cova browser snapshot` ([skill](../skills/playwright-cli/SKILL.md))
   or codegen output from the tester. No MCP browser.
 - Propose first (files, tests, elements, `Confidence`), then implement in small steps.
 - Done means `npm run lint`, `npm run typecheck` and the test run are green – report the real result.

@@ -12,7 +12,9 @@ import {
   type StopReason,
   type ToolCall,
 } from '../acp/session.js';
+import { AuditLog, recordAiChanges } from '../acp/audit.js';
 import { type AutoApproveRules, isAutoApproved, loadAutoApproveRules } from '../acp/autoApprove.js';
+import { GuardedEvents } from '../acp/guardrails.js';
 import { type Prompts, loadPrompts } from './prompts.js';
 import { style, symbols } from './theme.js';
 
@@ -310,6 +312,8 @@ export interface ChatRequest {
   workspaceRoot: string;
   version: string;
   copilot: { command: string; args: string[] };
+  /** A maintenance session (`cova ai … --maintain`), with the branch it runs on. */
+  maintain?: { branch: string };
 }
 
 export interface ChatResult {
@@ -324,6 +328,22 @@ export interface ChatResult {
  */
 export async function runAgentChat(request: ChatRequest): Promise<ChatResult> {
   const p = await loadPrompts();
+  const maintain = request.maintain;
+  if (maintain) {
+    p.log.warn(
+      [
+        style.bold(`Maintenance session on branch ${maintain.branch}`),
+        'The agent may change guard-rail files: rules, skills, agents, environments, hooks, scripts, guard rails.',
+        'Each such change is asked – never auto-approved. .env files, the audit log, files outside the repository and',
+        'ways around the hooks stay closed. Commit on this branch and merge it through a reviewed pull request.',
+      ].join('\n'),
+    );
+    const start = await p.confirm({ message: 'Start the maintenance session?', initialValue: false });
+    if (p.isCancel(start) || !start) {
+      p.outro('Maintenance session not started.');
+      return { changedFiles: [] };
+    }
+  }
   const copilot = spawnCopilotAcp(request.copilot, { agent: request.agent, cwd: request.workspaceRoot });
 
   let session: Awaited<ReturnType<typeof openAgentSession>> | undefined;
@@ -336,9 +356,20 @@ export async function runAgentChat(request: ChatRequest): Promise<ChatResult> {
       copilot.child.kill();
     }
   };
-  const view = new ChatView(p, interrupt, {
+  const autoApprove = loadAutoApproveRules(request.workspaceRoot);
+  const view = new ChatView(p, interrupt, { root: request.workspaceRoot, autoApprove });
+  const audit = AuditLog.start(request.workspaceRoot, {
+    agent: request.agent,
+    mode: maintain ? 'maintain' : 'chat',
+    cova: request.version,
+    ...(maintain ? { branch: maintain.branch } : {}),
+  });
+  // the guard rails sit in front of the view: hard refusals first, then auto-approve, then the tester
+  const events = new GuardedEvents(view, {
     root: request.workspaceRoot,
-    autoApprove: loadAutoApproveRules(request.workspaceRoot),
+    autoApprove,
+    audit,
+    maintain: Boolean(maintain),
   });
   // Ctrl+C while no spinner is running (e.g. the agent is between steps): same as on the spinner
   const onSigint = () => interrupt();
@@ -349,19 +380,23 @@ export async function runAgentChat(request: ChatRequest): Promise<ChatResult> {
       agent: request.agent,
       cwd: request.workspaceRoot,
       version: request.version,
-      events: view,
+      events,
     });
+    audit.write('session-open', { sessionId: session.sessionId });
     let message: string | undefined = request.firstPrompt;
     p.log.message(style.dim(message), { symbol: style.dim(symbols.info) });
     while (message) {
       interrupts = 0;
       process.on('SIGINT', onSigint);
       let stopReason: StopReason;
+      audit.write('prompt', { text: message });
       try {
         stopReason = await session.prompt(message);
       } finally {
         process.removeListener('SIGINT', onSigint);
       }
+      events.flushText();
+      audit.write('turn-end', { stopReason });
       view.endTurn(stopReason);
       view.ring();
       const reply = await p.text({
@@ -383,6 +418,9 @@ export async function runAgentChat(request: ChatRequest): Promise<ChatResult> {
   }
 
   const files = changedFiles(view.calls.values(), request.workspaceRoot);
+  events.flushText();
+  audit.write('session-end', { changedFiles: files });
+  recordAiChanges(request.workspaceRoot, maintain ? `${request.agent} (maintenance)` : request.agent, files);
   p.outro(
     [
       files.length > 0 ? `Changed: ${files.map((file) => style.cyan(file)).join(', ')}` : 'No files changed.',

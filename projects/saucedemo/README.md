@@ -24,6 +24,6 @@ This project is the worked example of the Copilot workflow (see `docs/guide/ai-a
 
 - `specs-plan/shop-basics.md` – test plan as written by `/plan-tests` (agent `cova-planner`)
 - `src/screenplay/{login,inventory,cart,checkout}` – page elements and tasks, selectors taken from
-  `playwright-cli snapshot`
+  `cova browser snapshot`
 - `spec/web/{login,cart,checkout}.spec.ts` – the resulting specs
 - `OpenCart` shows the typical fix of `/fix-test` for a race: wait for the target page instead of sleeping

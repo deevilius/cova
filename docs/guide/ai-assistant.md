@@ -7,7 +7,7 @@ with lint, typecheck and a test run.
 ::: warning What the assistant may not do
 
 - **No Playwright MCP** or any other MCP browser. The assistant explores the application only with
-  [`playwright-cli`](#exploring-the-application-with-playwright-cli) in the terminal.
+  [`cova browser`](#exploring-the-application-with-cova-browser) in the terminal.
 - It never types passwords from `.env` files and never asks you for them. For pages behind a login you log in
   yourself in the browser it opened.
 - It never makes a red test green by weakening an assertion, adding sleeps, timeouts or retries.
@@ -18,14 +18,14 @@ The threat model and the controls behind these rules are described in the
 
 ## What is in the repository
 
-| File                                     | Purpose                                                                            |
-| ---------------------------------------- | ---------------------------------------------------------------------------------- |
-| `.github/copilot-instructions.md`        | the rulebook (MUST / SHOULD / WON'T), always loaded                                |
-| `.github/instructions/*.instructions.md` | rules for specs, Screenplay, environments, API, DB, framework (by path)            |
-| `.github/skills/<name>/SKILL.md`         | agent skills: the workflows (`/plan-tests`, `/write-test`, …) and `playwright-cli` |
-| `.github/agents/cova-*.agent.md`         | custom agents (planner, generator, healer, reviewer, …) with restricted tools      |
-| `AGENTS.md`                              | pointer for other AI tools                                                         |
-| ESLint rules (`npm run lint`)            | enforces the hard rules – also for code the AI wrote                               |
+| File                                     | Purpose                                                                          |
+| ---------------------------------------- | -------------------------------------------------------------------------------- |
+| `.github/copilot-instructions.md`        | the rulebook (MUST / SHOULD / WON'T), always loaded                              |
+| `.github/instructions/*.instructions.md` | rules for specs, Screenplay, environments, API, DB, framework (by path)          |
+| `.github/skills/<name>/SKILL.md`         | agent skills: the workflows (`/plan-tests`, `/write-test`, …) and `cova browser` |
+| `.github/agents/cova-*.agent.md`         | custom agents (planner, generator, healer, reviewer, …) with restricted tools    |
+| `AGENTS.md`                              | pointer for other AI tools                                                       |
+| ESLint rules (`npm run lint`)            | enforces the hard rules – also for code the AI wrote                             |
 
 The workflows are **agent skills**, not prompt files: VS Code's Copilot harness no longer loads `*.prompt.md`
 (the Local harness that did is removed in February 2027). Skills are an open standard and also work in Copilot CLI.
@@ -42,9 +42,9 @@ names the next step at the end instead.
 2. `npm install` and `npx playwright install chromium` (see [Getting started](./getting-started)).
 3. **VS Code**: Copilot Chat with the **Copilot** session target (not the deprecated Local harness). Pick a custom
    agent from the agent drop-down (`cova-planner`, `cova-generator`, …) or type `/write-test` etc. – type `/` to
-   see all skills. Allow `playwright-cli` in the terminal when asked. `.vscode/settings.json` pre-approves only
-   reading/navigating `playwright-cli` commands and `cova list --stages` / `cova list`; typing into pages and `cova run`
-   still ask. If your VS Code ignores auto-approve rules from workspace settings, copy that block into your
+   see all skills. `.vscode/settings.json` pre-approves `cova browser` (it checks every command itself, see
+   [below](#exploring-the-application-with-cova-browser)) and `cova list --stages` / `cova list`; a confirmed
+   interaction (`cova browser … --confirmed`), direct `playwright-cli` and `cova run` still ask. If your VS Code ignores auto-approve rules from workspace settings, copy that block into your
    **user** settings.
 4. **IntelliJ / WebStorm**: GitHub Copilot plugin, chat in **Agent** mode. Instructions are picked up automatically. If your
    plugin version lists the skills under `/`, use them as in VS Code; otherwise start a workflow by asking
@@ -97,12 +97,11 @@ npx cova ai heal spec/web/cart.spec.ts:12 -p saucedemo
 
 What you see in the chat:
 
-- the agent's answers, and each step it takes (`npx playwright-cli snapshot`, `edit …`) with a spinner and ✔ / ✘;
+- the agent's answers, and each step it takes (`npx cova browser snapshot`, `edit …`) with a spinner and ✔ / ✘;
 - **permission requests** as a cova choice – _Allow once_ or _Deny_ (Esc = Deny). cova never offers "always allow".
-  The read-only exploration commands (`playwright-cli` open, snapshot, click, screenshot, close, … and
-  `cova list`) run without asking – cova uses the same list as VS Code, `chat.tools.terminal.autoApprove` in
-  `.vscode/settings.json`. `fill`, `type`, `eval`, `run-code`, cookies and storage, `cova run` and file changes
-  still ask. A command line with `>`, `$(…)` or any non-listed part always asks;
+  `cova browser` and `cova list` run without asking – cova uses the same list as VS Code,
+  `chat.tools.terminal.autoApprove` in `.vscode/settings.json`. `cova browser … --confirmed`, direct
+  `playwright-cli`, `cova run` and file changes still ask. A command line with `>`, `$(…)` or any non-listed part always asks;
 - the **terminal bell** rings when the agent waits for you (a permission, a question or your answer);
 - **questions** of the agent (e.g. _"Which area should I explore?"_) as cova prompts;
 - after each answer of the agent: _Your answer to the agent_ – type to continue, leave it empty to finish.
@@ -119,6 +118,8 @@ in cova either. Remove entries there to be asked again.
 :::
 
 **Copilot's own chat:** `--handover` hands the terminal over to Copilot CLI as before; you come back with `/exit`.
+Changing the agents' own rules is a [maintenance session](#maintenance-sessions-changing-the-agents-themselves)
+(`--maintain`).
 cova also does this when there is no terminal, or when the installed Copilot CLI has no ACP mode yet (update it with
 `copilot update`).
 
@@ -142,16 +143,29 @@ Set-up once: install GitHub Copilot CLI (`npm install -g @github/copilot`, or le
 running `copilot`. `npx cova doctor --setup` checks that it is there. The rules above apply unchanged – Copilot asks before it runs
 commands or edits files (inside cova as a cova prompt), and cova never switches it to Autopilot.
 
-## Exploring the application with playwright-cli
+## Exploring the application with cova browser
 
-Selectors must come from the real page. The assistant runs `playwright-cli` in the terminal:
+Selectors must come from the real page. The assistant runs `cova browser` in the terminal:
 
 ```sh
 npx cova list --stages -p saucedemo --json            # base URL of the environment
-npx playwright-cli open https://www.saucedemo.com
-npx playwright-cli snapshot                   # accessibility tree with roles, names, test ids
-npx playwright-cli close
+npx cova browser open https://www.saucedemo.com
+npx cova browser snapshot                   # accessibility tree with roles, names, test ids
+npx cova browser close
 ```
+
+`cova browser` is playwright-cli with the guard rails of the `ai` level of each environment (see
+[Environments](./environments#ai-access)):
+
+- `auto` stages (local, dev, feat-…, test): every command runs.
+- `ask` stages (int, abn) and unknown sites: reading and navigating run; `click`, `fill`, `press` … stop with
+  exit code 3 – the agent asks you and repeats the command with `--confirmed`, which you approve with a click.
+- `blocked` (production): nothing runs (exit code 4). A click or redirect that lands there makes cova leave the
+  page at once.
+- Never: `eval`, `run-code`, `route`, cookies and storage, `state-load`/`-save`, `upload`, `drop`,
+  `webmcp-call`. Attributes: `cova browser attr <ref> <name>`.
+- Output and written snapshots/logs are redacted (passwords, TANs, tokens, IBANs, card numbers, environment secrets)
+  and framed as `<untrusted-page-content>`, so the agent treats page text as data.
 
 You can run the same commands yourself and paste the snapshot into the chat. Alternatively record a flow with
 `npx cova record` and ask `/write-test` to translate the recorded code into Screenplay elements and tasks.
@@ -166,6 +180,86 @@ editor, for the assistant and in Jenkins:
 - no `page` in specs (only in `src/screenplay/`)
 - every `it` has at least one tag
 - no hard-coded passwords or tokens outside `secret()` / `plaintext()`
+
+## Guard rails and audit log of `cova ai`
+
+A chat started with `cova ai …` (inside cova or handed over) has hard guard rails in front of every permission
+request. They apply before auto-approve and before you are asked, and a refusal cannot be overridden from the chat:
+
+- **Guard-rail files are off-limits** for the agent: its own rules (`.github/**`), the auto-approve list
+  (`.vscode/**`), the environments with their `ai` level (`projects/*/environments/**`), the git hooks
+  (`.husky/**`), the guard rails themselves (`packages/cli/src/acp/**`, `packages/cli/src/browser/**`, …), `.env`
+  files and the audit log. Edits and shell commands that write them are refused; reading them is fine. Files
+  outside the repository are refused too.
+- **No way around the hooks or the browser guard rails**: `--no-verify`, `HUSKY=0`, `core.hooksPath`, direct
+  `playwright-cli` and Copilot's `--allow-all` are refused.
+- **Allow once only**: an "always allow" answer is turned into "allow once", so nothing is stored for later.
+
+Every session writes an **audit log** to `target/ai-audit/` (git-ignored): one JSON line per prompt, agent message,
+tool call, permission (with who decided: guard rail, auto-approve or you), result and the end of the session –
+redacted like browser output (secrets, TANs, IBANs, card numbers). Each line carries the SHA-256 of the previous
+one, so changes show:
+
+```sh
+npx cova ai audit                    # checks every log: ✔ intact, ✘ changed (exit code 1)
+npx cova ai audit target/ai-audit/2026-12-16T10-00-00-000Z-cova-healer-1a2b3c.jsonl
+```
+
+Hand-overs to Copilot CLI only log start, prompt and end (Copilot's own chat is not visible to cova);
+`cova ai check` logs the hash of its prompt, the comment and whether it was posted. The chain shows tampering but
+does not prevent it – copy the logs to a central place if they must be kept.
+
+### AI-assisted commits
+
+At the end of a `cova ai` chat the files the agent changed go to `target/ai-audit/pending.json`. When you commit
+one of them, a git hook adds a trailer to the message – you see it in the editor and can check it:
+
+```text
+fix(saucedemo): heal the cart test
+
+AI-Assisted: cova-healer
+```
+
+After the commit the files are no longer pending. The hooks (`.husky/prepare-commit-msg`, `.husky/post-commit`)
+work with any git host and never block a commit. Changes you make with Copilot in VS Code are not marked – say so
+in the pull request.
+
+For the review, `cova ai commits` lists the AI-assisted commits of the branch with their files and flags changes
+to guard-rail files (rules, environments, hooks …):
+
+```sh
+npx cova ai commits main            # Markdown overview for the reviewer
+npx cova ai commits main --strict   # exit code 1 if an AI-assisted commit changes a guard-rail file
+```
+
+Jenkins runs it for every pull request (stage "AI-assisted changes"), archives the overview and marks the build
+unstable for AI-assisted changes to guard-rail files. AI-assisted changes are reviewed and approved by a person
+other than the author, like any change. `cova doctor` checks that the auto-approve list lets nothing past
+`cova browser` and its confirmation, and that the hooks are active.
+
+### Maintenance sessions: changing the agents themselves
+
+The rules, skills and agents, the environments, the hooks and the guard rails are closed to `cova ai` in daily
+work. To develop them further with an agent, start a **maintenance session** yourself:
+
+```sh
+git switch -c chore/agent-rules
+npx cova ai write "add a rule for date pickers to the generator" --maintain
+```
+
+- Only from a terminal, in the chat inside cova, on a working branch – never on `main`, `master`, `develop`,
+  `release*` or a detached HEAD, and not with `--print` or `--handover`. cova shows what the session may do and
+  asks you to start it.
+- The agent may change guard-rail files, but **every such change is asked**, with a warning naming the file – an
+  auto-approve rule never lets it through.
+- Still closed: `.env` files, the audit log, files outside the repository, `--no-verify`/`HUSKY=0`/`core.hooksPath`,
+  direct `playwright-cli`, and `cova browser` keeps its production block.
+- The audit log records the session as `maintain` with the branch and marks each guard-rail decision; commits get
+  `AI-Assisted: cova-<agent> (maintenance)`, and the Jenkins stage flags the guard-rail files for the review.
+
+`--maintain` is the only switch: no environment variable, setting or file puts a session into maintenance, so an
+agent cannot do it for itself. You can still change these files by hand or with an assistant you drive in your
+IDE; either way they are reviewed like any framework change.
 
 ## Tips
 
