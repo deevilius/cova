@@ -209,3 +209,32 @@ export function runAuditCheck(root: string, file: string | undefined, print = co
   );
   return broken === 0 ? 0 : 1;
 }
+
+/**
+ * The files cova ai sessions changed and that are not committed yet (`target/ai-audit/pending.json`). The git
+ * hooks of `scripts/ai-trailer.mjs` read it: a commit with such a file gets an `AI-Assisted: <agent>` trailer.
+ */
+export const PENDING_FILE = path.join(AUDIT_DIR, 'pending.json');
+
+export function recordAiChanges(root: string, agent: string, files: string[]): void {
+  if (files.length === 0) {
+    return;
+  }
+  const file = path.join(root, PENDING_FILE);
+  let pending: { version: 1; files: Record<string, string[]> } = { version: 1, files: {} };
+  try {
+    const data = JSON.parse(fs.readFileSync(file, 'utf8')) as { files?: Record<string, string[]> };
+    pending = { version: 1, files: data.files ?? {} };
+  } catch {
+    // no list yet
+  }
+  for (const changed of files) {
+    pending.files[changed] = [...new Set([...(pending.files[changed] ?? []), agent])].sort();
+  }
+  try {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, `${JSON.stringify(pending, null, 2)}\n`);
+  } catch {
+    // marking commits must never break a session
+  }
+}

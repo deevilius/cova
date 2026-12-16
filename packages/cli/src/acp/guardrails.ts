@@ -31,7 +31,7 @@ export const PROTECTED_PATHS = [
   'packages/core/src/config/aiAccess.ts',
   'packages/core/src/reporting/redact.ts',
   'requirements/catalog.md',
-  'scripts/check-commit-message.mjs',
+  'scripts/**',
   'eslint.config.mjs',
   'eslint/**',
   'target/ai-audit/**',

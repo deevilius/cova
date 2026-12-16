@@ -12,7 +12,7 @@ import {
   type StopReason,
   type ToolCall,
 } from '../acp/session.js';
-import { AuditLog } from '../acp/audit.js';
+import { AuditLog, recordAiChanges } from '../acp/audit.js';
 import { type AutoApproveRules, isAutoApproved, loadAutoApproveRules } from '../acp/autoApprove.js';
 import { GuardedEvents } from '../acp/guardrails.js';
 import { type Prompts, loadPrompts } from './prompts.js';
@@ -396,6 +396,7 @@ export async function runAgentChat(request: ChatRequest): Promise<ChatResult> {
   const files = changedFiles(view.calls.values(), request.workspaceRoot);
   events.flushText();
   audit.write('session-end', { changedFiles: files });
+  recordAiChanges(request.workspaceRoot, request.agent, files);
   p.outro(
     [
       files.length > 0 ? `Changed: ${files.map((file) => style.cyan(file)).join(', ')}` : 'No files changed.',

@@ -175,6 +175,24 @@ pipeline {
       }
     }
 
+    // pull requests: which commits cova ai sessions helped with (AI-Assisted trailer), for the reviewer – works with
+    // any git host; an AI-assisted change to guard-rail files (rules, environments, hooks …) marks the build unstable
+    stage('AI-assisted changes') {
+      when { changeRequest() }
+      steps {
+        catchError(buildResult: 'UNSTABLE', stageResult: 'UNSTABLE') {
+          sh '''
+            git fetch --no-tags origin "+refs/heads/$CHANGE_TARGET:refs/remotes/origin/$CHANGE_TARGET"
+            status=0
+            npx cova ai commits "origin/$CHANGE_TARGET" --strict > ai-assisted-changes.md || status=$?
+            cat ai-assisted-changes.md
+            exit $status
+          '''
+        }
+        archiveArtifacts artifacts: 'ai-assisted-changes.md', allowEmptyArchive: true
+      }
+    }
+
     stage('Documentation') {
       steps {
         sh 'npm run build -w @comdirect-qa/cova-docs'

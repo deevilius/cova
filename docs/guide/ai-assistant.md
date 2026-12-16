@@ -204,6 +204,34 @@ Hand-overs to Copilot CLI only log start, prompt and end (Copilot's own chat is 
 `cova ai check` logs the hash of its prompt, the comment and whether it was posted. The chain shows tampering but
 does not prevent it – copy the logs to a central place if they must be kept.
 
+### AI-assisted commits
+
+At the end of a `cova ai` chat the files the agent changed go to `target/ai-audit/pending.json`. When you commit
+one of them, a git hook adds a trailer to the message – you see it in the editor and can check it:
+
+```text
+fix(saucedemo): heal the cart test
+
+AI-Assisted: cova-healer
+```
+
+After the commit the files are no longer pending. The hooks (`.husky/prepare-commit-msg`, `.husky/post-commit`)
+work with any git host and never block a commit. Changes you make with Copilot in VS Code are not marked – say so
+in the pull request.
+
+For the review, `cova ai commits` lists the AI-assisted commits of the branch with their files and flags changes
+to guard-rail files (rules, environments, hooks …):
+
+```sh
+npx cova ai commits main            # Markdown overview for the reviewer
+npx cova ai commits main --strict   # exit code 1 if an AI-assisted commit changes a guard-rail file
+```
+
+Jenkins runs it for every pull request (stage "AI-assisted changes"), archives the overview and marks the build
+unstable for AI-assisted changes to guard-rail files. AI-assisted changes are reviewed and approved by a person
+other than the author, like any change. `cova doctor` checks that the auto-approve list lets nothing past
+`cova browser` and its confirmation, and that the hooks are active.
+
 **Changing the agents themselves** (rules, skills, environments, guard rails) is work for a person, or for an
 AI assistant you drive directly in your IDE on a branch – not for `cova ai`. Those changes are reviewed like any
 framework change; `cova browser` and its production block still apply.

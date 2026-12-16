@@ -1,5 +1,5 @@
 import { type AcpConnection, spawnCopilotAcp } from '../../../acp/connection.js';
-import { AuditLog } from '../../../acp/audit.js';
+import { AuditLog, recordAiChanges } from '../../../acp/audit.js';
 import { isAutoApproved, loadAutoApproveRules, type AutoApproveRules } from '../../../acp/autoApprove.js';
 import { GuardedEvents } from '../../../acp/guardrails.js';
 import {
@@ -179,6 +179,7 @@ export class ChatController implements SessionEvents {
     } finally {
       events.flushText();
       audit?.write('session-end', { changedFiles: this.state.changedFiles });
+      recordAiChanges(this.request.workspaceRoot, this.request.agent, this.state.changedFiles);
       copilot.connection.close();
       copilot.stop();
     }

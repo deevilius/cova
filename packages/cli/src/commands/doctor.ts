@@ -1,6 +1,12 @@
 import { type EnvironmentDefinition, listPlaintextValues, listSecrets } from '@comdirect-qa/cova-core';
 
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+
+import { isAutoApproved, loadAutoApproveRules } from '../acp/autoApprove.js';
 import { bold, dim, fail, ok, warn } from '../output.js';
+import { findWorkspace } from '../workspace.js';
 import { box, heading, style, symbols, voice } from '../ui/theme.js';
 import { loadDotenvFiles, loadEnvironments, selectStages } from '../project.js';
 import { gatherWorkstationFacts, printChecks, workstationChecks } from './setup.js';
@@ -58,6 +64,11 @@ export async function* doctorItems(
     };
   }
 
+  const workspace = findWorkspace(root);
+  if (workspace) {
+    yield { kind: 'section', title: 'AI harness', checks: aiHarnessChecks(workspace.root) };
+  }
+
   let environments: EnvironmentDefinition[];
   try {
     environments = await loadEnvironments(root);
@@ -95,6 +106,7 @@ export async function* doctorItems(
           ([alias, database]) =>
             ['db', `${alias}${database.readOnly ? ' (read-only)' : ''}`] as [string, string],
         ),
+        ['ai', AI_LEVEL_FACT[environment.ai]] as [string, string],
         ...(environment.production
           ? [['guard', 'production (read-only databases, onlyTags required)'] as [string, string]]
           : []),
@@ -147,6 +159,64 @@ export async function* doctorItems(
       };
     }
   }
+}
+
+const AI_LEVEL_FACT = {
+  auto: 'auto – agents may read and interact',
+  ask: 'ask – agents read; every interaction needs a person’s OK',
+  blocked: 'blocked – no agent access',
+} as const;
+
+/** Commands the auto-approve list must never let through without a person's click. */
+const MUST_ASK = [
+  'npx playwright-cli snapshot',
+  'npx playwright-cli click e1',
+  'npx cova browser click e1 --confirmed',
+  'npx cova run -p x',
+];
+
+/**
+ * The repository-wide guard rails of AI agents: the auto-approve list lets nothing past that bypasses
+ * `cova browser` or a person's confirmation, and the git hooks that mark AI-assisted commits are active.
+ */
+export function aiHarnessChecks(
+  workspaceRoot: string,
+  hooksPath: () => string | undefined = () => gitHooksPath(workspaceRoot),
+): DoctorCheck[] {
+  const checks: DoctorCheck[] = [];
+  const rules = loadAutoApproveRules(workspaceRoot);
+  const leaks = MUST_ASK.filter((command) => isAutoApproved(command, rules));
+  checks.push(
+    leaks.length > 0
+      ? {
+          status: 'fail',
+          message: `.vscode/settings.json auto-approves ${leaks.map((command) => `"${command}"`).join(', ')}`,
+          hint: 'Only "npx cova browser" without --confirmed and the read-only cova overviews may run without asking.',
+          help: 'ai-assistant',
+        }
+      : { status: 'ok', message: 'auto-approve: only cova browser and read-only overviews' },
+  );
+  const hooks = ['prepare-commit-msg', 'post-commit'].filter(
+    (hook) => !fs.existsSync(path.join(workspaceRoot, '.husky', hook)),
+  );
+  const active = hooksPath()?.replace(/\\/g, '/').replace(/\/$/, '');
+  checks.push(
+    hooks.length > 0
+      ? { status: 'fail', message: `git hooks missing: ${hooks.join(', ')}`, detail: '.husky/' }
+      : active !== '.husky/_'
+        ? {
+            status: 'warn',
+            message: 'git hooks are not active – AI-assisted commits are not marked',
+            hint: 'Run "npm install" in the repository root (it sets up husky).',
+          }
+        : { status: 'ok', message: 'git hooks mark AI-assisted commits (AI-Assisted trailer)' },
+  );
+  return checks;
+}
+
+function gitHooksPath(root: string): string | undefined {
+  const result = spawnSync('git', ['config', 'core.hooksPath'], { cwd: root, encoding: 'utf8' });
+  return result.status === 0 ? result.stdout.trim() : undefined;
 }
 
 /** Problems, warnings and help topics of all checks. */

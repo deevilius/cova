@@ -273,6 +273,11 @@ export const commandSpecs: CommandSpec[] = [
       },
       { name: 'explore', usage: '[<area | charter>]', summary: 'find and reproduce bugs → report' },
       { name: 'audit', usage: '[<log file>]', summary: 'check the audit logs of AI sessions (hash chain)' },
+      {
+        name: 'commits',
+        usage: '[<base>] [--strict]',
+        summary: 'AI-assisted commits of the branch, for review and CI',
+      },
     ],
     options: [
       { name: 'print', type: 'boolean', description: 'only print the prompt – for Copilot Chat or any chat' },
@@ -282,12 +287,18 @@ export const commandSpecs: CommandSpec[] = [
         description: "hand the terminal over to Copilot CLI's own chat instead of chatting inside cova",
       },
       option.yes,
+      {
+        name: 'strict',
+        type: 'boolean',
+        description: 'cova ai commits: fail when an AI-assisted commit changes a guard-rail file',
+      },
     ],
     examples: [
       'cova ai plan',
       'cova ai heal spec/web/cart.spec.ts:12 -p saucedemo',
       'cova ai check 123456',
       'cova ai audit',
+      'cova ai commits main --strict',
     ],
   },
   {
