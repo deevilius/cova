@@ -250,7 +250,12 @@ export function App({
   // the screens work in the project of the session
   const projects = useMemo(() => model.sessionProjects(state), [state.selection, state.scope.project]);
   const remembered = useMemo(() => rememberedRun(projects), [projects, state.runs, state.lastRun]);
-  const sections = useMemo(() => menuSections({ lastCommand: remembered?.command }), [remembered]);
+  // the announced agents only when the whole menu fits (section titles + entries), so Exit stays visible
+  const sections = useMemo(() => {
+    const full = menuSections({ lastCommand: remembered?.command });
+    const needed = full.length + entriesOf(full).length;
+    return needed <= rows - 4 ? full : menuSections({ lastCommand: remembered?.command, soon: false });
+  }, [remembered, rows]);
   const entries = entriesOf(sections);
   const [stageOptions, setStageOptions] = useState<Choice[]>();
 
@@ -318,6 +323,8 @@ export function App({
     store.set((current) => ({ ...current, menuCursor: entries.indexOf(entry) }));
     if (entry.action === 'exit') {
       api.exit(0);
+    } else if (entry.soon) {
+      api.toast(`${entry.label} – coming soon.`, 'info');
     } else if (entry.action === 'switch') {
       store.set(model.switchSession);
     } else if (entry.action === 'repeat') {
@@ -337,7 +344,7 @@ export function App({
 
   const paletteItems = useMemo((): PaletteItem[] => {
     const items: PaletteItem[] = entries
-      .filter((entry) => entry.action !== 'exit' && !entry.agent) // the agents have their own items below
+      .filter((entry) => entry.action !== 'exit' && !entry.agent && !entry.soon) // the agents have their own items below
       .map((entry) => ({
         id: `menu:${entry.action}`,
         label: entry.label,
@@ -429,7 +436,7 @@ export function App({
       } else if (input === 'S') {
         store.set((current) => model.openOverlay(current, { kind: 'stage' }));
       } else if (input) {
-        const entry = entries.find((candidate) => candidate.key === input);
+        const entry = entries.find((candidate) => candidate.key && candidate.key === input);
         if (entry) {
           choose(entry);
         }

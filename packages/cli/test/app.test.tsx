@@ -151,14 +151,37 @@ describe('cova app', () => {
 
   it('keeps the section titles of the menu in a low window', async () => {
     const titles =
-      /TEST[\s\S]*AI[\s\S]*l Plan tests[\s\S]*x Explore the app[\s\S]*TOOLS[\s\S]*HELP[\s\S]*q Exit/;
+      /TEST[\s\S]*AI · AUTOMATION[\s\S]*l Plan tests[\s\S]*x Explore the app[\s\S]*AI · MANUAL[\s\S]*e Check requirements[\s\S]*TOOLS[\s\S]*HELP[\s\S]*q Exit/;
     for (const rows of [40, 30]) {
       view = renderApp(workspace, { columns: 120, rows });
       await settle();
       expect(view.frame()).toMatch(titles);
+      // the announced agents only while there is room for them
+      expect(view.frame().includes('Write Gherkin soon')).toBe(rows === 40);
       view.instance.unmount();
     }
     view = undefined;
+  });
+
+  it('shows the big logo on the start screen when there is room', async () => {
+    for (const rows of [40, 24]) {
+      view = renderApp(workspace, { columns: 120, rows, state: { route: { id: 'start' }, scope: {} } });
+      await settle();
+      expect(view.frame().includes('/ ____// __ \\')).toBe(rows === 40);
+      expect(view.frame()).toContain('Which project do you test?');
+      view.instance.unmount();
+    }
+    view = undefined;
+  });
+
+  it('greys out announced agents and only says they are coming', async () => {
+    view = renderApp(workspace, { columns: 120, rows: 40 });
+    await settle();
+    expect(view.frame()).toMatch(/ {4}Manual tests soon/);
+    // from the top: Run, Pick, Results, Debug, five automation agents, Check requirements, Manual tests
+    await view.press(...Array.from({ length: 10 }, () => keys.down), keys.enter);
+    expect(view.store.get().route).toEqual({ id: 'home' });
+    expect(view.frame()).toContain('Manual tests – coming soon.');
   });
 
   it('shows the help with ?', async () => {

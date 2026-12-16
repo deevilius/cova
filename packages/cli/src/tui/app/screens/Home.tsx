@@ -3,7 +3,8 @@ import { useMemo } from 'react';
 
 import { findCopilot, listPlans } from '../../../commands/agent.js';
 import { historyOf, readHistory } from '../../../ui/history.js';
-import { banner, inkColor, style, symbols, voice } from '../../../ui/theme.js';
+import { Logo, LOGO_COLUMNS } from '../../components/Logo.js';
+import { inkColor, style, symbols, voice } from '../../../ui/theme.js';
 import type { ProjectInfo } from '../../../workspace.js';
 import { collectRuns, type RunRecord } from '../../results/model.js';
 import { runLine } from '../../results/Results.js';
@@ -78,7 +79,6 @@ export function Home() {
   const { projects, scoped } = useProjects();
   const stage = useAppState((state) => state.scope.stage);
   const data = useMemo(() => homeData(projects), [projects]);
-  const logo = banner(version).split('\n').filter(Boolean);
   const half = Math.floor((width - 1) / 2);
 
   const lastRun = data.latest
@@ -126,7 +126,7 @@ export function Home() {
 
   return (
     <Box flexDirection="column">
-      {height >= 30 ? logo.map((line, index) => <Text key={index}>{line}</Text>) : null}
+      {height >= 30 && width >= LOGO_COLUMNS ? <Logo version={version} /> : null}
       <Text>{style.bold(voice.greeting)}</Text>
       <Box flexDirection="row" gap={1} marginTop={1}>
         <Tile title="Last run" width={half} lines={lastRun} />

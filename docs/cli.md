@@ -58,13 +58,16 @@ frame of what has the keys in colour – and the status bar shows where the keys
 │   p Pick tests           ││ [ Start 10 tests ]  Enter            │ cova run -p sauce…   ││
 │   o Results              ││                                      ╰──────────────────────╯│
 │   d Debug a test         ││                                                              │
-│ ✦ AI                     ││                                                              │
+│ ✦ AI · AUTOMATION        ││                                                              │
 │   l Plan tests           ││                                                              │
 │   w Write tests          ││                                                              │
-│   f Fix a failing test   ││                                                              │
+│   f Fix tests            ││                                                              │
 │   v Review changes       ││                                                              │
-│   e Check requirement    ││                                                              │
 │   x Explore the app      ││                                                              │
+│ ✦ AI · MANUAL            ││                                                              │
+│   e Check requirements   ││                                                              │
+│     Manual tests soon    ││                                                              │
+│     Write Gherkin soon   ││                                                              │
 │ ⚒ TOOLS                  ││                                                              │
 │   t Projects & tests     ││                                                              │
 │   u UI mode              ││                                                              │
@@ -90,7 +93,7 @@ frame of what has the keys in colour – and the status bar shows where the keys
   and AI agents.
 - **Run tests** is a form: browsers and tags (the project and stage are the session's), with a preview of how many tests run per project,
   stage and browser and the equivalent `cova run …` command line. Enter starts the run.
-- **Home**: tiles for the last run (with its trend), unstable tests, the set-up and the test plans.
+- **Home**: the COVA logo in a colour gradient (in a tall enough window), tiles for the last run (with its trend), unstable tests, the set-up and the test plans.
 - **Live run**: a progress bar over all tests and a tile per outcome, then the run dashboard with the running tests and failures above, the Playwright output below
   (PgUp/PgDn). Afterwards: `r` re-runs the failed tests, `s` / `p` open the Serenity/JS or Playwright report, `a` asks
   the AI healer, `o` opens the results. While a task runs the menu is locked – one task at a time; Ctrl+C stops it.
@@ -101,9 +104,12 @@ frame of what has the keys in colour – and the status bar shows where the keys
   tree – run, debug or open any of them in the editor.
 - **Check setup** ticks off the checks of `cova doctor --setup` as they come; Enter shows the fix.
 - **Debug, UI mode, Record and traces** take over the terminal and come back to `cova` when they end.
-- **AI**: every agent has its own menu entry. It works in the project of the session; its form asks for what the agent needs (spec,
+- **AI**: every agent has its own menu entry, in two sections: **AI · Automation** for automated tests (plan, write,
+  fix, review, explore) and **AI · Manual** for manual testing (check requirements; manual test cases and Gherkin are
+  announced as _soon_ – greyed out, choosing them only says so, and in a low window they are left out). Every agent
+  works in the project of the session; its form asks for what the agent needs (spec,
   plan, page or text); Enter goes to the next field and starts on the last one. The chat runs inside the app: the
-  conversation in the content area, before each change or command the agent asks (Allow once, Deny – never
+  conversation in the content area – a header line with the speaker (_You_, the agent) whenever it changes –, before each change or command the agent asks (Allow once, Deny – never
   "always") and shows what an edit would change as a diff, and after each answer you reply or press Enter on an
   empty line to finish. The agent's Markdown is formatted; three or more steps in a row fold into one line (Ctrl+O
   shows them all).

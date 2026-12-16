@@ -152,6 +152,7 @@ export function Sidebar({
   const entries = entriesOf(sections);
   const cursorEntry = entries[menuCursor];
   const inner = width - 2;
+  const narrow = width < SIDEBAR_WIDTH;
   // when the window is low: first the blank lines between the sections go, then the last run – the titles stay
   const rows = sections.length + entries.length;
   const gaps = sections.length - 1;
@@ -165,7 +166,8 @@ export function Sidebar({
           {section.title ? (
             <Box marginTop={spaced && sectionIndex > 0 ? 1 : 0} flexShrink={0}>
               <Text wrap="truncate-end">
-                {style.accent(sectionIcons[section.title] ?? '·')} {style.dim(section.title.toUpperCase())}
+                {style.accent(sectionIcons[section.title] ?? '·')}{' '}
+                {style.dim((narrow ? (section.short ?? section.title) : section.title).toUpperCase())}
               </Text>
             </Box>
           ) : (
@@ -177,6 +179,18 @@ export function Sidebar({
             const isCursor = focus === 'menu' && entry === cursorEntry;
             const isOpen = entry.agent ? entry.agent === openAgent : screenOf[entry.action] === route.id;
             const label = cut(entry.label, inner - 4);
+            if (entry.soon) {
+              // announced, not there yet: greyed out, no key, "soon" when it fits
+              const tag = visibleWidth(label) + 9 <= inner ? ` ${SOON}` : '';
+              const text = isCursor
+                ? style.onSecondary(pad(`    ${label}${tag}`, inner))
+                : style.dim(`    ${label}${tag}`);
+              return (
+                <Box key={entry.label} flexShrink={0}>
+                  <Text wrap="truncate-end">{text}</Text>
+                </Box>
+              );
+            }
             const text = busy
               ? style.dim(`  ${entry.key} ${label}`)
               : isCursor
@@ -200,6 +214,9 @@ export function Sidebar({
     </Box>
   );
 }
+
+/** Tag of menu entries that are announced but not there yet. */
+const SOON = 'soon';
 
 const MENU_HINTS =
   '↑↓ move · Enter or key open · Tab screen · P project · S stage · : palette · ? help · q quit';
