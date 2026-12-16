@@ -5,6 +5,46 @@ Versions of the COVA framework – `@comdirect-qa/cova-core`, `@comdirect-qa/cov
 commits that touch `packages/*`; see [Releasing](docs/contributing/releasing.md). Nothing is published – a release is
 a commit and a Git tag `vX.Y.Z` in this repository.
 
+## 0.5.0 (2026-12-16)
+
+### Breaking changes
+
+- **comdirect:** use the stages dev, feat, test and prod (b985a27)
+- **comdirect:** switch the whole repository to English (35aecff)
+- **cli:** keep test artefacts in qa/ with front matter, checks and page snapshots (cec8343)
+- **core:** require an AI access level per environment (ea24798)
+- **cli:** simpler and safer commands and interactive menu (bd34404)
+
+### Features
+
+- **cli:** maintenance sessions with cova ai --maintain (8c5fc0a)
+- **cli:** mark AI-assisted commits and show them for review (793f91b)
+- **cli:** guard rails and audit log for cova ai sessions (0266020)
+- **cli:** cova browser – playwright-cli for AI agents with guard rails (6c1b60c)
+- **cli:** AI menu in automation and manual, chat speaker headers, gradient logo (624f43b)
+- **cli:** one project and stage per session of the terminal app (97e9812)
+- **cli:** rebuild dist automatically when the sources changed (50a37bd)
+- **cli:** agent chat in the app, AI menu section and a new look (d3aaffa)
+- **cli:** chat with the COVA agents inside cova over ACP (511366d)
+- **cli:** cova as a full-screen terminal app (a2f327b)
+- **cli:** main menu as an Ink app (1683e3c)
+- **cli:** results view of the last runs (e228abb)
+- **cli:** test browser to pick and run tests (2331f41)
+- **cli:** live dashboard for cova run (df80c23)
+- **cli:** Ink prompts instead of @clack/prompts, CLI package as ESM (700117f)
+- **comdirect:** central stage addresses and safer export for the work PC move (09c34b6)
+- **cli:** explore the app and reproduce findings with cova ai explore (3b1af25)
+- **cli:** review Confluence requirements against a criteria catalog (588fc4c)
+- **comdirect:** test customers as Serenity/JS personas (7a868a2)
+- **core:** log in with credentials the actor brings along (e2965ad)
+
+### Bug fixes
+
+- **core:** treat CI=false as local run and match whole tags in tag filters (139f5da)
+- **cli:** Esc in the "More …" menu goes back to the main menu (d540a03)
+- **cli:** link the cova command on a fresh npm ci (4f16a6a)
+- **core:** keep secret values out of results.json (89892a3)
+
 ## 0.4.0 (2026-12-11)
 
 ### Breaking changes

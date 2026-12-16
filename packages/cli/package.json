@@ -1,6 +1,6 @@
 {
   "name": "@comdirect-qa/cova-cli",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Command line interface for COVA: scaffold projects, environments and specs, check set-up, run tests",
   "keywords": [
     "testing",
@@ -34,8 +34,8 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
-    "@comdirect-qa/cova-confluence": "^0.4.0",
-    "@comdirect-qa/cova-core": "^0.4.0",
+    "@comdirect-qa/cova-confluence": "^0.5.0",
+    "@comdirect-qa/cova-core": "^0.5.0",
     "dotenv": "^18.0.10",
     "ink": "^8.0.0",
     "ink-gradient": "^4.0.1",
