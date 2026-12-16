@@ -143,10 +143,20 @@ menschliche Bestätigung.
 Die Erkennung schreibender Shell-Befehle ist eine Heuristik (Defense in Depth): ein absichtlich verschleierter
 Befehl, z. B. in einem Skript, kann durchrutschen. Die verlässliche Kontrolle ist das Review (K8).
 
-**Weiterentwicklung der Agenten.** K5 gilt nur im Tagesgeschäft mit `cova ai`. Regeln, Skills, Agenten, Umgebungen
-und die Guardrails selbst ändert ein Mensch – auch mit einem KI-Assistenten, den er direkt in der IDE führt – auf einem
-Branch; die Änderung durchläuft das Review wie jede Framework-Änderung (K8). `cova browser` mit der Prod-Sperre gilt
-dabei weiter.
+**Weiterentwicklung der Agenten: Wartungssitzung.** Regeln, Skills, Agenten, Umgebungen und die Guardrails selbst
+sollen auch mit KI-Unterstützung weiterentwickelt werden können, ohne den Schutz im Tagesgeschäft aufzugeben. Dafür
+startet ein Mensch eine Wartungssitzung mit `cova ai <agent> --maintain`:
+
+|              |                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Start**    | Nur im Chat innerhalb von cova an einem Terminal (nicht mit `--print`/`--handover`, nicht für `check`), nur auf einem Arbeitsbranch (nie `main`, `master`, `develop`, `release*`, losgelöster HEAD) und erst nach ausdrücklicher Bestätigung (Vorgabe: nein). `--maintain` ist der einzige Schalter: keine Umgebungsvariable, Einstellung oder Datei schaltet eine Session um – ein Agent kann den Modus nicht selbst aktivieren. |
+| **Wirkung**  | Änderungen an Guardrail-Dateien werden nicht mehr hart abgelehnt, sondern **jede einzeln** dem Tester vorgelegt, mit Warnung und Dateinamen; Auto-Approve greift dafür nie. Weiter gesperrt: `.env*`, das Audit-Log, Dateien außerhalb des Repos, die Hook-Umgehungen, direktes `playwright-cli`; `cova browser` behält die Prod-Sperre. Der Agent erhält zu Beginn einen Hinweis, was er ändern darf und was verboten bleibt.    |
+| **Nachweis** | Audit-Log mit Modus `maintain` und Branch, jede Guardrail-Entscheidung markiert (`guardRail`, `maintenance`); Commits tragen `AI-Assisted: cova-<agent> (maintenance)`; die Jenkins-Stufe aus K7 zeigt die Guardrail-Dateien im Pull Request. Das Ergebnis geht über Branch und Review (K8).                                                                                                                                      |
+| **Code-Ort** | `packages/cli/src/acp/maintenance.ts` (selbst ein Guardrail-Pfad), `checkToolCall(…, { maintain })` und `GuardedEvents` in `packages/cli/src/acp/guardrails.ts`                                                                                                                                                                                                                                                                   |
+| **Test**     | `packages/cli/test/guardrails.test.ts` (Wirkung, kein Auto-Approve, Audit-Felder, Startbedingungen), `packages/cli/test/agent.test.ts` (unzulässige Kombinationen)                                                                                                                                                                                                                                                                |
+
+Ohne Wartungssitzung bleibt der Weg wie bisher: ein Mensch ändert die Dateien selbst oder mit einem KI-Assistenten,
+den er direkt in der IDE führt – dann ohne die Kontrollen und das Audit-Log von `cova ai`.
 
 ### K6 – Audit-Trail
 
@@ -244,6 +254,9 @@ Hinweise:
 - **Screenshots und PDFs** von `cova browser` werden nicht geschwärzt (K3 wirkt nur auf Text); auf `auto`-Stufen
   mit synthetischen Daten ist das vertretbar.
 - **Shell-Erkennung ist heuristisch** (K5); ein verschleierter Befehl kann durchrutschen.
+- **Wartungssitzung** (K5): Die Branch-Prüfung gilt beim Start. Ob das Ergebnis später doch direkt auf einen
+  gemeinsamen Branch gelangt, verhindert nur der Branch-Schutz im Git-Host (K8). Die Entscheidung über jede
+  Guardrail-Änderung liegt beim Tester – sie ist so gut wie seine Prüfung.
 - **Prompt-Injection bleibt möglich** (siehe K4); begrenzt wird die Wirkung, nicht der Versuch.
 - **Audit-Log liegt lokal** (`target/ai-audit/`); die Hash-Kette erkennt Manipulationen, verhindert aber kein
   vollständiges Neuschreiben. Zentrale Ablage ist offen.
@@ -269,6 +282,7 @@ Stand: Dezember 2026. „Umgesetzt“ heißt: im genannten Pull Request, wirksam
 | K3 DLP-Schwärzen                      | umgesetzt (#34)                                                        |
 | K4 Prompt-Injection-Rahmung           | umgesetzt (#34)                                                        |
 | K5 Selbstschutz Guardrails            | umgesetzt (#35)                                                        |
+| K5 Wartungssitzung `--maintain`       | umgesetzt (#37)                                                        |
 | K6 Audit-Trail                        | umgesetzt (#35)                                                        |
 | K7 Kennzeichnung                      | umgesetzt (#36)                                                        |
 | K8 Vier Augen                         | teilweise: Approval-Regel im Git-Host einstellen, Owner-Freigabe offen |
