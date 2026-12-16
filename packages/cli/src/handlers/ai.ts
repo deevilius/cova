@@ -20,6 +20,13 @@ export const aiCommand: CommandHandler = async ({
     return actions.agent(selection());
   }
   const input = args.slice(1).join(' ');
+  const agent = agentByName(subcommand);
+  if (values.maintain && (!agent || agent === 'analyst')) {
+    throw new CliError(
+      '--maintain applies to the chats with an agent: plan, write, heal, review, explore.',
+      2,
+    );
+  }
   if (subcommand === 'commits') {
     return runAiCommits(findWorkspace(process.cwd())?.root ?? process.cwd(), input || undefined, {
       strict: values.strict,
@@ -28,7 +35,9 @@ export const aiCommand: CommandHandler = async ({
   if (subcommand === 'audit') {
     return runAuditCheck(findWorkspace(process.cwd())?.root ?? process.cwd(), input || undefined);
   }
-  const agent = agentByName(subcommand)!;
+  if (!agent) {
+    throw new CliError(`Unknown agent "${subcommand}".`, 2);
+  }
   if (agent === 'analyst') {
     return runCheck(input, { print: values.print, yes: values.yes, interactive });
   }
@@ -45,8 +54,12 @@ export const aiCommand: CommandHandler = async ({
       : current.projects.length > 0 || current.candidates.length === 1 || interactive
         ? await project()
         : undefined;
-  if (values.print && values.handover) {
-    throw new CliError('Use either --print or --handover.', 2);
+  if ([values.print, values.handover, values.maintain].filter(Boolean).length > 1) {
+    throw new CliError('Use only one of --print, --handover and --maintain.', 2);
   }
-  return runAgent(agent, { project: chosen, input }, { print: values.print, handover: values.handover });
+  return runAgent(
+    agent,
+    { project: chosen, input },
+    { print: values.print, handover: values.handover, maintain: values.maintain },
+  );
 };

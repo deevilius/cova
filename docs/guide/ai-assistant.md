@@ -115,6 +115,8 @@ in cova either. Remove entries there to be asked again.
 :::
 
 **Copilot's own chat:** `--handover` hands the terminal over to Copilot CLI as before; you come back with `/exit`.
+Changing the agents' own rules is a [maintenance session](#maintenance-sessions-changing-the-agents-themselves)
+(`--maintain`).
 cova also does this when there is no terminal, or when the installed Copilot CLI has no ACP mode yet (update it with
 `copilot update`).
 
@@ -232,9 +234,29 @@ unstable for AI-assisted changes to guard-rail files. AI-assisted changes are re
 other than the author, like any change. `cova doctor` checks that the auto-approve list lets nothing past
 `cova browser` and its confirmation, and that the hooks are active.
 
-**Changing the agents themselves** (rules, skills, environments, guard rails) is work for a person, or for an
-AI assistant you drive directly in your IDE on a branch – not for `cova ai`. Those changes are reviewed like any
-framework change; `cova browser` and its production block still apply.
+### Maintenance sessions: changing the agents themselves
+
+The rules, skills and agents, the environments, the hooks and the guard rails are closed to `cova ai` in daily
+work. To develop them further with an agent, start a **maintenance session** yourself:
+
+```sh
+git switch -c chore/agent-rules
+npx cova ai write "add a rule for date pickers to the generator" --maintain
+```
+
+- Only from a terminal, in the chat inside cova, on a working branch – never on `main`, `master`, `develop`,
+  `release*` or a detached HEAD, and not with `--print` or `--handover`. cova shows what the session may do and
+  asks you to start it.
+- The agent may change guard-rail files, but **every such change is asked**, with a warning naming the file – an
+  auto-approve rule never lets it through.
+- Still closed: `.env` files, the audit log, files outside the repository, `--no-verify`/`HUSKY=0`/`core.hooksPath`,
+  direct `playwright-cli`, and `cova browser` keeps its production block.
+- The audit log records the session as `maintain` with the branch and marks each guard-rail decision; commits get
+  `AI-Assisted: cova-<agent> (maintenance)`, and the Jenkins stage flags the guard-rail files for the review.
+
+`--maintain` is the only switch: no environment variable, setting or file puts a session into maintenance, so an
+agent cannot do it for itself. You can still change these files by hand or with an assistant you drive in your
+IDE; either way they are reviewed like any framework change.
 
 ## Tips
 

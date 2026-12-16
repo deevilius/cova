@@ -67,6 +67,16 @@ export function isProtectedPath(file: string): boolean {
   return !ENV_EXAMPLE.test(file) && protectedPatterns.some((pattern) => pattern.test(file));
 }
 
+/**
+ * Guard-rail files that stay closed in a maintenance session too: secrets and the audit log of the session itself.
+ */
+export const ALWAYS_PROTECTED_PATHS = ['target/ai-audit/**', '**/.env', '**/.env.*'];
+const alwaysProtectedPatterns = ALWAYS_PROTECTED_PATHS.map(toRegExp);
+
+function isAlwaysProtected(file: string): boolean {
+  return !ENV_EXAMPLE.test(file) && alwaysProtectedPatterns.some((pattern) => pattern.test(file));
+}
+
 /** Commands that only read – they may name a protected file (e.g. `git diff .github/`), the rest may not. */
 const READ_ONLY_COMMAND =
   /^(?:cat|type|less|more|head|tail|grep|rg|ls|dir|find|wc|diff|git (?:diff|log|show|status|blame)|Get-Content|Select-String|Get-ChildItem|npx (?:--no-install )?cova (?:list|env|doctor))\b/i;
@@ -86,10 +96,31 @@ const BYPASS: { pattern: RegExp; reason: string }[] = [
   { pattern: /\bcopilot\b.*--(?:allow-all|allow-tool|yolo)\b/i, reason: 'starts Copilot without asking' },
 ];
 
-export type GuardrailVerdict = { allowed: true } | { allowed: false; reason: string };
+/**
+ * `allowed` with `guardRail`: only in a maintenance session – the call changes a guard-rail file, so the tester
+ * decides it (never auto-approve).
+ */
+export type GuardrailVerdict = { allowed: true; guardRail?: string } | { allowed: false; reason: string };
+
+export interface GuardrailMode {
+  /**
+   * A maintenance session (`cova ai … --maintain`): guard-rail files may be changed with the tester's OK each
+   * time. Secrets, the audit log, files outside the repository and the bypasses stay closed.
+   */
+  maintain?: boolean;
+}
 
 /** The hard rules for one tool call: they apply before any auto-approval and before the tester is asked. */
-export function checkToolCall(call: ToolCall, root: string): GuardrailVerdict {
+export function checkToolCall(
+  call: ToolCall,
+  root: string,
+  { maintain = false }: GuardrailMode = {},
+): GuardrailVerdict {
+  const guarded = (file: string, refusal: string): GuardrailVerdict =>
+    maintain && !isAlwaysProtected(file)
+      ? { allowed: true, guardRail: file }
+      : { allowed: false, reason: refusal };
+  let guardRail: string | undefined;
   const command = shellCommand(call);
   if (command !== undefined) {
     const lines = command
@@ -104,13 +135,17 @@ export function checkToolCall(call: ToolCall, root: string): GuardrailVerdict {
     for (const part of lines) {
       const named = protectedMention(part);
       if (named && !(READ_ONLY_COMMAND.test(part) && !WRITES.test(part))) {
-        return {
-          allowed: false,
-          reason: `The command touches ${named}, a guard-rail file that only a person changes.`,
-        };
+        const verdict = guarded(
+          named,
+          `The command touches ${named}, a guard-rail file that only a person changes.`,
+        );
+        if (!verdict.allowed) {
+          return verdict;
+        }
+        guardRail ??= named;
       }
     }
-    return { allowed: true };
+    return guardRail ? { allowed: true, guardRail } : { allowed: true };
   }
 
   const files = [
@@ -127,13 +162,17 @@ export function checkToolCall(call: ToolCall, root: string): GuardrailVerdict {
       return { allowed: false, reason: `${file} is outside the repository.` };
     }
     if (isProtectedPath(relative)) {
-      return {
-        allowed: false,
-        reason: `${relative} is a guard-rail file (rules, environments, hooks, audit) that only a person changes.`,
-      };
+      const verdict = guarded(
+        relative,
+        `${relative} is a guard-rail file (rules, environments, hooks, audit) that only a person changes.`,
+      );
+      if (!verdict.allowed) {
+        return verdict;
+      }
+      guardRail ??= relative;
     }
   }
-  return { allowed: true };
+  return guardRail ? { allowed: true, guardRail } : { allowed: true };
 }
 
 function hasDiff(call: ToolCall): boolean {
@@ -159,7 +198,7 @@ function onceOption(options: PermissionOption[], kind: 'allow' | 'reject'): stri
   return options.find((option) => option.kind === `${kind}_once`)?.optionId;
 }
 
-export interface GuardrailOptions {
+export interface GuardrailOptions extends GuardrailMode {
   root: string;
   autoApprove: AutoApproveRules;
   audit?: AuditLog;
@@ -221,6 +260,7 @@ export class GuardedEvents implements SessionEvents {
       decidedBy: 'guardrail' | 'auto-approve' | 'tester',
       optionId?: string,
       reason?: string,
+      guardRail?: string,
     ) => {
       const option = request.options.find((candidate) => candidate.optionId === optionId);
       this.options.audit?.write('permission', {
@@ -228,18 +268,24 @@ export class GuardedEvents implements SessionEvents {
         decidedBy,
         outcome: !option ? 'cancelled' : option.kind.startsWith('allow') ? 'allowed' : 'denied',
         reason,
+        ...(guardRail ? { guardRail, maintenance: true } : {}),
       });
       return optionId;
     };
 
-    const verdict = checkToolCall(call, this.options.root);
+    const verdict = checkToolCall(call, this.options.root, { maintain: this.options.maintain });
     if (!verdict.allowed) {
       this.view.warn(`Guard rail: ${verdict.reason} Refused without asking.`);
       return record('guardrail', onceOption(request.options, 'reject'), verdict.reason);
     }
     const command = shellCommand(call);
     const allow = onceOption(request.options, 'allow');
-    if (command && allow && isAutoApproved(command, this.options.autoApprove)) {
+    if (verdict.guardRail) {
+      // maintenance: a guard-rail change is always the tester's decision, never auto-approved
+      this.view.warn(
+        `Maintenance: this changes the guard-rail file ${verdict.guardRail} – check it before you allow it.`,
+      );
+    } else if (command && allow && isAutoApproved(command, this.options.autoApprove)) {
       return record('auto-approve', allow);
     }
     let answer = await this.view.permission(request);
@@ -247,7 +293,7 @@ export class GuardedEvents implements SessionEvents {
     if (chosen?.kind.endsWith('_always')) {
       answer = onceOption(request.options, chosen.kind.startsWith('allow') ? 'allow' : 'reject') ?? answer;
     }
-    return record('tester', answer);
+    return record('tester', answer, undefined, verdict.guardRail);
   }
 
   async elicit(request: ElicitationRequest): Promise<ElicitationResult> {

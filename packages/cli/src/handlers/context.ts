@@ -33,6 +33,7 @@ export interface CliValues {
   print?: boolean;
   strict?: boolean;
   handover?: boolean;
+  maintain?: boolean;
   yes?: boolean;
   file?: string;
 }

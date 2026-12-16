@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { AuditLog, auditLogs, entryHash, runAuditCheck, verifyAuditLog } from '../src/acp/audit.js';
 import { checkToolCall, GuardedEvents, isProtectedPath } from '../src/acp/guardrails.js';
+import { maintenanceBranch, maintenancePrompt } from '../src/acp/maintenance.js';
 import type { PermissionRequest, SessionEvents, ToolCall } from '../src/acp/session.js';
 
 const root = path.resolve(os.tmpdir(), 'cova-guardrails-repo');
@@ -243,5 +244,113 @@ describe('audit log', () => {
   it('marks a log without an end', () => {
     const audit = AuditLog.start(dir, { agent: 'cova-healer', mode: 'chat' }, { user: 'tester' });
     expect(verifyAuditLog(audit.file)).toMatchObject({ ok: true, ended: false });
+  });
+});
+
+describe('maintenance session', () => {
+  const maintain = { maintain: true };
+
+  it('lets guard-rail changes through to the tester, but keeps secrets, the audit log and bypasses closed', () => {
+    expect(checkToolCall(edit('.github/agents/cova-healer.agent.md'), root, maintain)).toEqual({
+      allowed: true,
+      guardRail: '.github/agents/cova-healer.agent.md',
+    });
+    expect(
+      checkToolCall(shell('sed -i s/x/y/ projects/saucedemo/environments/local.ts'), root, maintain),
+    ).toEqual({
+      allowed: true,
+      guardRail: 'projects/saucedemo/environments/local.ts',
+    });
+    expect(checkToolCall(edit('projects/saucedemo/spec/web/cart.spec.ts'), root, maintain)).toEqual({
+      allowed: true,
+    });
+    for (const call of [
+      edit('projects/protrader/.env.int'),
+      edit('target/ai-audit/x.jsonl'),
+      shell('rm -rf target/ai-audit'),
+      shell('git commit --no-verify -m x'),
+      shell('HUSKY=0 git push'),
+      shell('npx playwright-cli click e1'),
+      { ...edit(), content: [{ type: 'diff', path: path.resolve(root, '..', 'elsewhere.txt') }] },
+    ]) {
+      expect(checkToolCall(call, root, maintain).allowed).toBe(false);
+    }
+  });
+
+  it('asks the tester for every guard-rail change, never auto-approves it, and logs it', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cova-maintain-'));
+    try {
+      const asked: PermissionRequest[] = [];
+      const warnings: string[] = [];
+      const audit = AuditLog.start(
+        dir,
+        { agent: 'cova-generator', mode: 'maintain', branch: 'chore/x' },
+        { user: 't' },
+      );
+      const events = new GuardedEvents(
+        {
+          text: () => undefined,
+          toolCall: () => undefined,
+          toolCallUpdate: () => undefined,
+          permission: async (request) => {
+            asked.push(request);
+            return 'once';
+          },
+          elicit: async () => ({ action: 'cancel' }),
+          warn: (message) => warnings.push(message),
+        },
+        // even a rule that would match the command does not let a guard-rail change through
+        { root: dir, autoApprove: [/^echo\s/], audit, maintain: true },
+      );
+      const options = [
+        { optionId: 'once', name: 'Allow once', kind: 'allow_once' },
+        { optionId: 'no', name: 'Deny', kind: 'reject_once' },
+      ];
+      const answer = await events.permission({
+        sessionId: 's',
+        toolCall: shell('echo rule >> .github/copilot-instructions.md'),
+        options,
+      });
+      expect(answer).toBe('once');
+      expect(asked).toHaveLength(1);
+      expect(warnings[0]).toMatch(/^Maintenance: .*\.github\/copilot-instructions\.md/);
+      const last = JSON.parse(fs.readFileSync(audit.file, 'utf8').trim().split('\n').at(-1)!) as Record<
+        string,
+        unknown
+      >;
+      expect(last).toMatchObject({
+        event: 'permission',
+        decidedBy: 'tester',
+        outcome: 'allowed',
+        guardRail: '.github/copilot-instructions.md',
+        maintenance: true,
+      });
+      expect(await events.permission({ sessionId: 's', toolCall: edit('.env'), options })).toBe('no');
+      expect(asked).toHaveLength(1);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('starts only at a terminal, on a working branch', () => {
+    const on = (name: string | undefined) => () => name;
+    expect(maintenanceBranch(root, { interactive: true, branch: on('chore/agent-rules') })).toBe(
+      'chore/agent-rules',
+    );
+    expect(() => maintenanceBranch(root, { interactive: false, branch: on('chore/x') })).toThrow(
+      /needs a terminal/,
+    );
+    expect(() => maintenanceBranch(root, { interactive: true, branch: on(undefined) })).toThrow(
+      /git repository/,
+    );
+    for (const shared of ['main', 'master', 'develop', 'release/1.2', 'release-2026']) {
+      expect(() => maintenanceBranch(root, { interactive: true, branch: on(shared) })).toThrow(
+        new RegExp(`shared branch "${shared}"`),
+      );
+    }
+    expect(() => maintenanceBranch(root, { interactive: true, branch: on('HEAD') })).toThrow(/detached HEAD/);
+    expect(maintenancePrompt('chore/x')).toMatch(
+      /maintenance session on branch "chore\/x"[\s\S]*Still never: \.env/,
+    );
   });
 });

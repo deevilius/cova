@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { AuditLog } from '../acp/audit.js';
+import { maintenanceBranch, maintenancePrompt } from '../acp/maintenance.js';
 import { AcpUnavailable } from '../acp/session.js';
 import { CliError } from '../output.js';
 import { type ChatRequest, runAgentChat } from '../ui/agentChat.js';
@@ -249,6 +250,8 @@ export interface RunAgentOptions {
   print?: boolean;
   /** Hand the terminal over to Copilot CLI (its own chat) instead of talking to the agent inside cova. */
   handover?: boolean;
+  /** A maintenance session: guard-rail files may be changed, each with the tester's OK (see acp/maintenance.ts). */
+  maintain?: boolean;
 }
 
 export interface AgentOutcome {
@@ -315,9 +318,20 @@ export async function runAgent(
 export async function runAgentSession(
   agent: AgentName,
   request: AgentRequest,
-  { print = false, handover = false }: RunAgentOptions = {},
+  { print = false, handover = false, maintain = false }: RunAgentOptions = {},
 ): Promise<AgentOutcome> {
   const workspaceRoot = agentRoot(agent, request);
+  if (maintain) {
+    // only the chat inside cova, where the guard rails see every step – never a hand-over or a printed prompt
+    const branch = maintenanceBranch(workspaceRoot, { interactive: canChat() });
+    const chat = agentChatRequest(agent, request);
+    const result = await runAgentChat({
+      ...chat,
+      firstPrompt: `${maintenancePrompt(branch)}\n\n${chat.firstPrompt}`,
+      maintain: { branch },
+    });
+    return { exitCode: 0, changedFiles: result.changedFiles };
+  }
   if (print) {
     // the prompt alone on stdout, so it can be piped: cova ai heal … --print | clip
     console.log(portablePrompt(agent, request, workspaceRoot));
