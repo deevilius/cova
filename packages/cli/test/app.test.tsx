@@ -15,6 +15,8 @@ vi.mock('../src/project.js', async (importOriginal) => ({
     { name: 'prod', production: true, onlyTags: ['@prod-safe'] },
   ]),
 }));
+const mocks = vi.hoisted(() => ({ writeMemory: vi.fn() }));
+vi.mock('../src/ui/memory.js', () => ({ readMemory: () => ({}), writeMemory: mocks.writeMemory }));
 vi.mock('../src/tui/results/model.js', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../src/tui/results/model.js')>()),
   collectRuns: () => [],
@@ -36,7 +38,7 @@ describe('cova app', () => {
     await settle();
     const frame = view.frame();
     expect(frame).toContain('COVA');
-    expect(frame).toContain('all projects');
+    expect(frame).toMatch(/P\s+bank/);
     expect(frame).toContain('v0.4.0');
     expect(frame).toMatch(/TEST/);
     expect(frame).toMatch(/r Run tests/);
@@ -68,15 +70,62 @@ describe('cova app', () => {
     expect(view.frame()).toContain('No results yet');
   });
 
-  it('chooses the project of the session with P', async () => {
+  it('starts on the start screen: project, then stage, then home', async () => {
+    view = renderApp(workspace, { state: { route: { id: 'start' }, scope: {} } });
+    await settle();
+    expect(view.frame()).toContain('Which project do you test?');
+    expect(view.frame()).not.toContain('Run tests'); // no menu yet
+    await view.press('sh', keys.enter);
+    await settle(100);
+    expect(view.frame()).toContain('Which stage of shop?');
+    expect(view.frame()).toContain('prod ⚠');
+    await view.press(keys.enter);
+    expect(view.store.get().scope).toEqual({ project: 'shop', stage: 'int' });
+    expect(view.store.get()).toMatchObject({ route: { id: 'home' }, focus: 'menu' });
+    expect(view.frame()).toMatch(/P\s+shop\s+S\s+int/);
+    expect(mocks.writeMemory).toHaveBeenCalledWith({ session: { project: 'shop', stage: 'int' } });
+  });
+
+  it('pre-selects the project and stage of the last session', async () => {
+    view = renderApp(workspace, {
+      state: { route: { id: 'start' }, scope: { project: 'shop', stage: 'prod' } },
+    });
+    await settle();
+    await view.press(keys.enter);
+    await settle(100);
+    expect(view.frame()).toContain('Which stage of shop?');
+    // prod is pre-selected and needs the name typed out
+    await view.press(keys.enter);
+    expect(view.frame()).toContain('Type prod to continue');
+    await view.press('prod', keys.enter);
+    expect(view.store.get().scope).toEqual({ project: 'shop', stage: 'prod' });
+  });
+
+  it('goes back with Esc: from the stage to the project', async () => {
+    view = renderApp(workspace, { state: { route: { id: 'start' }, scope: {} } });
+    await settle();
+    await view.press(keys.enter);
+    await settle(100);
+    expect(view.frame()).toContain('Which stage of bank?');
+    await view.press(keys.escape);
+    expect(view.frame()).toContain('Which project do you test?');
+    expect(view.store.get().route.id).toBe('start');
+  });
+
+  it('switches the project with P and comes back with Esc', async () => {
     view = renderApp(workspace);
     await settle();
-    await view.press('P');
-    expect(view.frame()).toContain('Project of this session');
-    await view.press('sh', keys.enter);
-    expect(view.store.get().scope.project).toBe('shop');
-    expect(view.store.get().overlay).toBeUndefined();
-    expect(view.frame()).toMatch(/P\s+shop/);
+    await view.press('m');
+    await view.press(keys.escape, 'P');
+    expect(view.frame()).toContain('Which project do you test?');
+    await view.press(keys.escape);
+    expect(view.store.get().route).toEqual({ id: 'log' });
+
+    await view.press(keys.escape, 'P', 'sh', keys.enter);
+    await settle(100);
+    await view.press(keys.enter);
+    expect(view.store.get().scope).toEqual({ project: 'shop', stage: 'int' });
+    expect(view.store.get().route).toEqual({ id: 'home' });
   });
 
   it('chooses the stage of the session with S, production in red', async () => {
@@ -84,9 +133,10 @@ describe('cova app', () => {
     await settle();
     await view.press('S');
     await settle(100);
-    expect(view.frame()).toContain('Stage of this session');
+    expect(view.frame()).toContain('Stage of shop');
     expect(view.frame()).toContain('prod (production)');
-    await view.press(keys.down, keys.enter);
+    expect(view.frame()).not.toContain('default stage');
+    await view.press(keys.enter);
     expect(view.store.get().scope.stage).toBe('int');
   });
 

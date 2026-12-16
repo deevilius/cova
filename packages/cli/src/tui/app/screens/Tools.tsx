@@ -46,21 +46,35 @@ function ToolScreen({ tool }: { tool: Tool }) {
   if (!project) {
     return <Text>{style.yellow('No COVA project in this folder.')}</Text>;
   }
+  // the stage of the session, when the project has it – the form then does not ask
+  const sessionStage = environments?.some((environment) => environment.name === scope.stage)
+    ? scope.stage
+    : undefined;
   const stage =
-    environments?.some((environment) => environment.name === values.stage) === true
+    sessionStage ??
+    (environments?.some((environment) => environment.name === values.stage) === true
       ? String(values.stage)
-      : initialStage(environments, scope.stage);
+      : initialStage(environments, scope.stage));
   const shown: Values = { ...values, project: project.name, ...(stage ? { stage } : {}) };
   const fields: Field[] = [
     ...(projects.length > 1
       ? [{ kind: 'choice' as const, name: 'project', label: 'Project', options: projectChoices(projects) }]
       : []),
-    { kind: 'choice', name: 'stage', label: 'Stage', options: stageChoices(environments ?? []) },
+    ...(sessionStage
+      ? []
+      : [
+          {
+            kind: 'choice' as const,
+            name: 'stage',
+            label: 'Stage',
+            options: stageChoices(environments ?? []),
+          },
+        ]),
     ...tool.fields(project),
   ];
 
   const start = async (submitted: Values) => {
-    const chosenStage = String(submitted.stage);
+    const chosenStage = sessionStage ?? String(submitted.stage);
     if (!(await api.guardProduction([project], chosenStage))) {
       return;
     }
@@ -70,7 +84,10 @@ function ToolScreen({ tool }: { tool: Tool }) {
 
   return (
     <Box flexDirection="column">
-      <Title title={tool.title} subtitle={tool.subtitle} />
+      <Title
+        title={tool.title}
+        subtitle={sessionStage ? `${tool.subtitle} · stage ${sessionStage} (S changes it)` : tool.subtitle}
+      />
       {error ? (
         <Panel title="Could not read the stages" lines={error.split('\n').slice(0, 6)} color="red" />
       ) : null}

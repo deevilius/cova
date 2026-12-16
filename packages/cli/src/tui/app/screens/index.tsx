@@ -16,6 +16,8 @@ import { Tree } from './Tree.js';
 /** The screen of a route; a new run gets a new live screen, a new chat a new chat screen. */
 export function Screen({ route }: { route: Route }) {
   switch (route.id) {
+    case 'start':
+      return null; // the app shows the start screen in place of menu and screen
     case 'home':
       return <Home />;
     case 'run':

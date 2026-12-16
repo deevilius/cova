@@ -159,8 +159,8 @@ describe('run screen', () => {
     expect(app.frame()).toContain('--browsers chromium');
     expect(app.frame()).toContain('[ Start 3 tests ]');
 
-    // only @smoke tests
-    await app.press(keys.down, keys.down, keys.down, keys.space);
+    // only @smoke tests (the project of the session needs no field: stages, browsers, tags)
+    await app.press(keys.down, keys.down, keys.space);
     expect(app.frame()).toContain('This run · 2 tests');
 
     await app.press(keys.enter);
@@ -264,8 +264,7 @@ describe('projects & tests', () => {
   it('opens projects and files as a tree and runs a single test', async () => {
     const app = await open('t');
     await settle(150);
-    // bank, shop: open shop
-    await app.press(keys.down, keys.right);
+    // the project of the session is open already
     await settle(150);
     expect(app.frame()).toContain('shop 3 tests · 2 stages · chromium, firefox');
     expect(app.frame()).toContain('stages int · prod ⚠');
@@ -338,9 +337,8 @@ describe('ai agents', () => {
     const app = await open('l');
     expect(app.frame()).toContain('GitHub Copilot CLI not found: you get the prompt for Copilot Chat.');
     expect(app.frame()).toContain('Plan tests');
-    // Enter goes from field to field: project, input – and starts on the last one
-    expect(app.frame()).toMatch(/❯ Project/);
-    await app.press(keys.enter);
+    // no project field: the agent works in the project of the session; Enter on the input starts
+    expect(app.frame()).not.toMatch(/❯ Project/);
     expect(app.frame()).toMatch(/❯ Input/);
     expect(mocks.runAgent).not.toHaveBeenCalled();
     expect(app.frame()).not.toContain('Enter: next field'); // the last field starts
@@ -358,7 +356,7 @@ describe('ai agents', () => {
     const app = await open('l');
     const seen: string[] = [];
     const unsubscribe = app.store.subscribe(() => seen.push(app.store.get().route.id));
-    await app.press(keys.enter, keys.enter);
+    await app.press(keys.enter);
     await settle();
     unsubscribe();
     expect(seen).toContain('chat');

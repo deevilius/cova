@@ -5,7 +5,7 @@ import type { ProjectSelection } from '../../workspace.js';
 import { App } from './App.js';
 import { captureConsole } from './console.js';
 import { appendLog, initialState, LOG_LINES } from './model.js';
-import { lastRunLine } from './runs.js';
+import { readMemory } from '../../ui/memory.js';
 import { createAppStore } from './store.js';
 
 export { LOG_LINES };
@@ -15,8 +15,8 @@ export { LOG_LINES };
  * and a status bar. Resolves with the exit code when it is closed.
  */
 export async function startApp(selection: ProjectSelection, version: string): Promise<number> {
-  const projects = selection.projects.length > 0 ? selection.projects : selection.candidates;
-  const store = createAppStore(initialState(selection, lastRunLine(projects)));
+  const store = createAppStore(initialState(selection, undefined, readMemory().session));
+  // the sidebar's last run belongs to the project of the session: known once it is chosen
   const consoleControl = captureConsole((text) => store.set((state) => appendLog(state, text)));
   const cleanups: Array<() => void> = [];
   const instance = render(

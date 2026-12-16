@@ -11,6 +11,8 @@ export interface Memory {
   stage?: string;
   browsers?: string;
   tags?: string[];
+  /** Project and stage of the last session of the app – its start screen pre-selects them. */
+  session?: { project?: string; stage?: string };
 }
 
 /** Git-ignored like everything under target/. */
@@ -29,12 +31,15 @@ export function readMemory(cwd = process.cwd()): Memory {
   }
 }
 
-/** Best effort: a read-only checkout must not break a run. */
+/**
+ * Remembers what is given; keys left out keep their value (a key given as `undefined` is forgotten). Best effort:
+ * a read-only checkout must not break a run.
+ */
 export function writeMemory(memory: Memory, cwd = process.cwd()): void {
   try {
     const file = memoryFile(cwd);
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, `${JSON.stringify(memory, null, 2)}\n`);
+    fs.writeFileSync(file, `${JSON.stringify({ ...readMemory(cwd), ...memory }, null, 2)}\n`);
   } catch {
     // ignore
   }

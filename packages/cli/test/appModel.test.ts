@@ -19,10 +19,51 @@ import { bank, overview, shop } from './screenData.js';
 describe('app model', () => {
   const state = () => model.initialState({ projects: [], candidates: [bank, shop] });
 
-  it('scopes a single project and starts on the home screen with the menu focused', () => {
-    expect(model.initialState({ projects: [shop], candidates: [] }).scope.project).toBe('shop');
-    expect(state().scope.project).toBeUndefined();
-    expect(state()).toMatchObject({ route: { id: 'home' }, focus: 'menu', runs: 0 });
+  it('starts on the start screen with the project of the folder or of the last session', () => {
+    expect(state()).toMatchObject({ route: { id: 'start' }, scope: {}, runs: 0 });
+    // inside a project folder: that project, even when another one was used last
+    const inside = model.initialState({ projects: [shop], candidates: [bank, shop] }, undefined, {
+      project: 'bank',
+      stage: 'int',
+    });
+    expect(inside.scope).toEqual({ project: 'shop', stage: undefined });
+    expect(model.fixedProject(inside.selection)).toBe(shop);
+    // at the root: the last session, if its project still exists
+    const root = { projects: [], candidates: [bank, shop] };
+    expect(model.initialState(root, undefined, { project: 'bank', stage: 'int' }).scope).toEqual({
+      project: 'bank',
+      stage: 'int',
+    });
+    expect(model.initialState(root, undefined, { project: 'gone', stage: 'int' }).scope).toEqual({
+      project: undefined,
+      stage: undefined,
+    });
+    expect(model.fixedProject(root)).toBeUndefined();
+    expect(model.fixedProject({ projects: [], candidates: [shop] })).toBe(shop);
+  });
+
+  it('works in the project of the session and forgets the screens of another one', () => {
+    expect(model.sessionProjects(state())).toEqual([]);
+    const filled = model.setScreenState(state(), 'run.values', { stages: ['int'] });
+    const started = model.startSession(filled, 'shop', 'int');
+    expect(started).toMatchObject({
+      route: { id: 'home' },
+      focus: 'menu',
+      scope: { project: 'shop', stage: 'int' },
+    });
+    expect(model.sessionProjects(started)).toEqual([shop]);
+    expect(started.screens).toEqual({});
+    // the same project with another stage keeps them
+    const kept = model.startSession(model.setScreenState(started, 'run.values', {}), 'shop', 'prod');
+    expect(kept.screens).toEqual({ 'run.values': {} });
+  });
+
+  it('switches back to the start screen and remembers where it came from', () => {
+    const open = model.navigate(model.startSession(state(), 'shop', 'int'), { id: 'results' });
+    const switching = model.switchSession(open);
+    expect(switching.route).toEqual({ id: 'start', back: { id: 'results' } });
+    expect(model.switchSession(switching).route).toEqual({ id: 'start', back: { id: 'results' } });
+    expect(model.switchSession(model.setBusy(open, 'Running tests')).route.id).toBe('results');
   });
 
   it('lists every project once', () => {

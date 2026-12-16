@@ -49,10 +49,10 @@ export function Panel({
   );
 }
 
-/** All projects of the session and the chosen one (header picker). */
+/** The project of the session – as a list, so screens made for several projects work with it. */
 export function useProjects(): { projects: ProjectInfo[]; scoped?: ProjectInfo } {
   const state = useAppState((current) => current);
-  return { projects: model.allProjects(state), scoped: model.scopedProject(state) };
+  return { projects: model.sessionProjects(state), scoped: model.scopedProject(state) };
 }
 
 export const projectChoices = (projects: ProjectInfo[]): Choice[] =>

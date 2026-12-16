@@ -259,7 +259,7 @@ const HELP: Array<[string, string]> = [
   ['Menu', '↑↓ move, Enter or the letter of an entry opens it, Tab goes to the open screen'],
   ['Screens', 'Esc goes back to the menu; the status bar shows the keys of the screen'],
   ['Forms', 'Tab / ↑↓ next field, ←→ and Space choose, a all, Enter starts'],
-  ['Session', 'P chooses the project, S the stage – every screen starts with them'],
+  ['Session', 'cova works in one project and stage: P in the menu switches the project, S the stage'],
   ['Palette', ': in the menu or Ctrl+P anywhere: every screen and action by name'],
   ['Running', 'one task at a time; Ctrl+C stops it, Ctrl+C in the idle menu ends cova'],
   ['Terminal', 'Debug, UI mode, Record and traces take over the terminal and come back here'],
