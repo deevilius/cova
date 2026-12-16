@@ -1,0 +1,1 @@
+node scripts/ai-trailer.mjs prepare-commit-msg "$1" "$2"

@@ -1,0 +1,1 @@
+node scripts/ai-trailer.mjs post-commit

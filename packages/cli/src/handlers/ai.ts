@@ -1,5 +1,6 @@
 import { runAuditCheck } from '../acp/audit.js';
 import { agentByName, runAgent } from '../commands/agent.js';
+import { runAiCommits } from '../commands/aiCommits.js';
 import { runCheck } from '../commands/check.js';
 import { actions } from '../interactive.js';
 import { CliError } from '../output.js';
@@ -19,6 +20,11 @@ export const aiCommand: CommandHandler = async ({
     return actions.agent(selection());
   }
   const input = args.slice(1).join(' ');
+  if (subcommand === 'commits') {
+    return runAiCommits(findWorkspace(process.cwd())?.root ?? process.cwd(), input || undefined, {
+      strict: values.strict,
+    });
+  }
   if (subcommand === 'audit') {
     return runAuditCheck(findWorkspace(process.cwd())?.root ?? process.cwd(), input || undefined);
   }
