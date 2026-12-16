@@ -9,6 +9,7 @@ import {
   type Page,
   parsePageRef,
 } from '@comdirect-qa/cova-confluence';
+import { AuditLog, sha256 } from '../acp/audit.js';
 import { CliError, isInteractive } from '../output.js';
 import { answer, loadPrompts } from '../ui/prompts.js';
 import { style, symbols } from '../ui/theme.js';
@@ -225,6 +226,8 @@ export interface CheckOptions {
   copilot?: CopilotCommand;
   run?: RunCopilot;
   edit?: (file: string) => Promise<void>;
+  /** The audit log; `false` for none (tests). */
+  audit?: false;
 }
 
 /**
@@ -259,9 +262,26 @@ export async function runCheck(input: string | undefined, options: CheckOptions 
       style.dim(`– version ${context.page.version}, ${context.comments.length} comment(s), one Copilot run`),
   );
   const { prompt, contextFile: material } = copilotPrompt(context, root);
+  const audit =
+    options.audit === false
+      ? undefined
+      : AuditLog.start(root, {
+          agent: 'cova-analyst',
+          mode: 'check',
+          page: { id: context.page.id, title: context.page.title, version: context.page.version },
+        });
+  // the material is the whole page: its hash makes the run traceable without copying the page into the log
+  audit?.write('prompt', {
+    sha256: sha256(`${prompt}${material ? fs.readFileSync(material, 'utf8') : ''}`),
+    length: prompt.length,
+    tools: 'none (--deny-tool=shell, --deny-tool=write, --no-ask-user)',
+  });
   let output: string;
   try {
     output = await (options.run ?? runCopilot)(copilot, checkInvocation(prompt), root);
+  } catch (error) {
+    audit?.write('session-end', { error: error instanceof Error ? error.message : String(error) });
+    throw error;
   } finally {
     if (material) {
       fs.rmSync(material, { force: true });
@@ -273,10 +293,18 @@ export async function runCheck(input: string | undefined, options: CheckOptions 
   }
   fs.mkdirSync(path.dirname(draft), { recursive: true });
   fs.writeFileSync(draft, comment);
+  audit?.write('agent-message', { text: comment, draft: path.relative(root, draft) });
+  const end = (decision: string, code: number) => {
+    audit?.write('session-end', { decision });
+    return code;
+  };
   const relative = path.relative(process.cwd(), draft);
 
   if (options.yes) {
-    return confirmAndPost(client, context.page, comment, { yes: true, interactive });
+    return end(
+      'posted (--yes)',
+      await confirmAndPost(client, context.page, comment, { yes: true, interactive }),
+    );
   }
   if (!interactive) {
     console.log(comment);
@@ -285,7 +313,7 @@ export async function runCheck(input: string | undefined, options: CheckOptions 
         `${symbols.info} Draft: ${relative} – post it after review: cova confluence comment ${context.page.id} --file ${relative}`,
       ),
     );
-    return 0;
+    return end('draft only (not interactive)', 0);
   }
 
   const p = await loadPrompts();
@@ -304,13 +332,17 @@ export async function runCheck(input: string | undefined, options: CheckOptions 
     );
     if (choice === 'cancel') {
       console.log(style.dim(`${symbols.info} Not posted. Draft: ${relative}`));
-      return 0;
+      return end('not posted', 0);
     }
     if (choice === 'edit') {
       await (options.edit ?? openInEditor)(draft);
       continue;
     }
-    return confirmAndPost(client, context.page, text, { yes: true, interactive });
+    audit?.write('tester-edit', { sha256: sha256(text), changed: text !== comment });
+    return end(
+      'posted by the tester',
+      await confirmAndPost(client, context.page, text, { yes: true, interactive }),
+    );
   }
 }
 

@@ -176,6 +176,38 @@ editor, for the assistant and in Jenkins:
 - every `it` has at least one tag
 - no hard-coded passwords or tokens outside `secret()` / `plaintext()`
 
+## Guard rails and audit log of `cova ai`
+
+A chat started with `cova ai …` (inside cova or handed over) has hard guard rails in front of every permission
+request. They apply before auto-approve and before you are asked, and a refusal cannot be overridden from the chat:
+
+- **Guard-rail files are off-limits** for the agent: its own rules (`.github/**`), the auto-approve list
+  (`.vscode/**`), the environments with their `ai` level (`projects/*/environments/**`), the git hooks
+  (`.husky/**`), the guard rails themselves (`packages/cli/src/acp/**`, `packages/cli/src/browser/**`, …), `.env`
+  files and the audit log. Edits and shell commands that write them are refused; reading them is fine. Files
+  outside the repository are refused too.
+- **No way around the hooks or the browser guard rails**: `--no-verify`, `HUSKY=0`, `core.hooksPath`, direct
+  `playwright-cli` and Copilot's `--allow-all` are refused.
+- **Allow once only**: an "always allow" answer is turned into "allow once", so nothing is stored for later.
+
+Every session writes an **audit log** to `target/ai-audit/` (git-ignored): one JSON line per prompt, agent message,
+tool call, permission (with who decided: guard rail, auto-approve or you), result and the end of the session –
+redacted like browser output (secrets, TANs, IBANs, card numbers). Each line carries the SHA-256 of the previous
+one, so changes show:
+
+```sh
+npx cova ai audit                    # checks every log: ✔ intact, ✘ changed (exit code 1)
+npx cova ai audit target/ai-audit/2026-12-16T10-00-00-000Z-cova-healer-1a2b3c.jsonl
+```
+
+Hand-overs to Copilot CLI only log start, prompt and end (Copilot's own chat is not visible to cova);
+`cova ai check` logs the hash of its prompt, the comment and whether it was posted. The chain shows tampering but
+does not prevent it – copy the logs to a central place if they must be kept.
+
+**Changing the agents themselves** (rules, skills, environments, guard rails) is work for a person, or for an
+AI assistant you drive directly in your IDE on a branch – not for `cova ai`. Those changes are reviewed like any
+framework change; `cova browser` and its production block still apply.
+
 ## Tips
 
 - Small steps: one feature, one spec at a time. Review before you continue.
