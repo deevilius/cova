@@ -21,6 +21,7 @@ identifiers, test titles, comments, documentation, QA artefacts and generated te
 | `projects/<name>/src/screenplay/<cap>/` | page elements, tasks, questions and data of one business capability                  |
 | `projects/<name>/qa/`                   | test artefacts: `features/<f>/plan.md`, `sessions/<date>-<area>/report.md`, `pages/` |
 | `projects/saucedemo`                    | **the reference** – real, passing web and accessibility tests of a public demo shop  |
+| `projects/restful-booker`               | **the API reference** – real, passing API tests of a public demo API                 |
 | `requirements/catalog.md`               | criteria catalog for `cova ai check` (Confluence requirement review)                 |
 | `docs/guide/`                           | user guide (`writing-tests.md`, `web.md`, `api.md`, `environments.md`, …)            |
 | `docs/decisions/`, `docs/specs/`        | design decisions (ADRs) and feature specs of the framework itself                    |
