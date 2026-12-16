@@ -45,7 +45,7 @@ describe('protected paths', () => {
     'projects/saucedemo/spec/web/cart.spec.ts',
     'projects/protrader/src/screenplay/login/LoginPage.ts',
     'projects/protrader/.env.example',
-    'projects/saucedemo/specs-plan/checkout.md',
+    'projects/saucedemo/qa/features/checkout/plan.md',
     'packages/core/src/screenplay/web/NavigateTo.ts',
   ])('%s is not protected', (file) => {
     expect(isProtectedPath(file)).toBe(false);

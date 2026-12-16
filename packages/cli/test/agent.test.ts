@@ -29,9 +29,10 @@ beforeEach(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cova-agent-'));
   const root = path.join(dir, 'projects', 'shop');
   fs.mkdirSync(path.join(root, 'spec', 'web'), { recursive: true });
-  fs.mkdirSync(path.join(root, 'specs-plan'), { recursive: true });
+  fs.mkdirSync(path.join(root, 'qa', 'features', 'cart'), { recursive: true });
+  fs.mkdirSync(path.join(root, 'qa', 'features', 'notes'), { recursive: true });
   fs.writeFileSync(path.join(root, 'spec', 'web', 'cart.spec.ts'), '');
-  fs.writeFileSync(path.join(root, 'specs-plan', 'cart.md'), '');
+  fs.writeFileSync(path.join(root, 'qa', 'features', 'cart', 'plan.md'), '');
   project = { name: 'shop', root };
   vi.spyOn(console, 'log').mockImplementation(() => undefined);
 });
@@ -71,8 +72,8 @@ describe('agentPrompt', () => {
       'Fix the failing test projects/shop/spec/web/cart.spec.ts:7 in project shop.',
     );
     expect(agentPrompt('healer', { project }, dir, dir)).toMatch(/failed in the last run/);
-    expect(agentPrompt('generator', { project, input: 'specs-plan/cart.md' }, dir, dir)).toBe(
-      'Write the tests for project shop from projects/shop/specs-plan/cart.md.',
+    expect(agentPrompt('generator', { project, input: 'qa/features/cart/plan.md' }, dir, dir)).toBe(
+      'Write the tests for project shop from projects/shop/qa/features/cart/plan.md.',
     );
     expect(agentPrompt('planner', { project, input: '  ' }, dir, dir)).toMatch(/Ask me for the user story/);
     expect(agentPrompt('planner', { project, input: 'As a customer …' }, dir, dir)).toContain(
@@ -127,7 +128,7 @@ describe('agentPrompt', () => {
   });
 
   it('lists the test plans of a project', () => {
-    expect(listPlans(project.root)).toEqual(['specs-plan/cart.md']);
+    expect(listPlans(project.root)).toEqual(['qa/features/cart/plan.md']);
   });
 });
 

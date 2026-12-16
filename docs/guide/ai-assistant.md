@@ -55,7 +55,7 @@ names the next step at the end instead.
 ## The workflow
 
 ```
-user story ──/plan-tests──► test plan (specs-plan/*.md) ──/write-test──► specs + Screenplay code
+user story ──/plan-tests──► test plan (qa/features/*/plan.md) ──/write-test──► specs + Screenplay code
                                                                      │
                      /review-tests ◄──── green ◄── lint, typecheck, run ──► red ──/fix-test──┘
 ```
@@ -63,8 +63,8 @@ user story ──/plan-tests──► test plan (specs-plan/*.md) ──/write-t
 | Step    | Skill / agent                           | You give                                   | You get                                                  |
 | ------- | --------------------------------------- | ------------------------------------------ | -------------------------------------------------------- |
 | Check   | `/review-requirements` · `cova-analyst` | a Confluence page (URL or id)              | one review comment with questions, posted after your OK  |
-| Explore | `/explore-app` · `cova-explorer`        | project + area, page or charter            | `projects/<p>/specs-plan/explore-<area>-<date>.md`       |
-| Plan    | `/plan-tests` · `cova-planner`          | project + user story / acceptance criteria | `projects/<p>/specs-plan/<feature>.md` to review         |
+| Explore | `/explore-app` · `cova-explorer`        | project + area, page or charter            | `projects/<p>/qa/sessions/<date>-<area>/report.md`       |
+| Plan    | `/plan-tests` · `cova-planner`          | project + user story / acceptance criteria | `projects/<p>/qa/features/<feature>/plan.md` to review   |
 | Write   | `/write-test` · `cova-generator`        | the plan file or a short description       | page elements, tasks, specs – lint, typecheck, run green |
 | Fix     | `/fix-test` · `cova-healer`             | failing spec or error output               | cause (test / app bug / environment / flaky) and a fix   |
 | Review  | `/review-tests` · `cova-reviewer`       | nothing (diff against `main`) or files     | report: must fix / should fix / nice to have             |
@@ -73,8 +73,9 @@ user story ──/plan-tests──► test plan (specs-plan/*.md) ──/write-t
 The assistant always **proposes first** (files, tests, selectors, `Confidence: 1–10`, open questions) and asks
 when its confidence is below 5. Read the proposal – this is where you catch misunderstandings cheaply.
 
-**Worked example:** `projects/saucedemo` – the plan in `specs-plan/shop-basics.md`, the Screenplay code in
-`src/screenplay/` and the specs in `spec/web/` were produced with this workflow.
+**Worked example:** `projects/saucedemo` – the plan in `qa/features/shop-basics/plan.md`, the Screenplay code in
+`src/screenplay/` and the specs in `spec/web/` were produced with this workflow. Where plans, reports, evidence and
+page snapshots go: [Test artefacts](./test-artifacts.md).
 
 ## From the terminal: `cova ai`
 
@@ -85,7 +86,7 @@ cova**:
 | Command                                 | Agent            | Starts with                                                               |
 | --------------------------------------- | ---------------- | ------------------------------------------------------------------------- |
 | `cova ai plan [<user story>]`           | `cova-planner`   | the user story, or asks you for it                                        |
-| `cova ai write [<plan \| description>]` | `cova-generator` | the plan file (`specs-plan/*.md`) or your description                     |
+| `cova ai write [<plan \| description>]` | `cova-generator` | the plan file (`qa/features/*/plan.md`) or your description               |
 | `cova ai heal [<spec>[:line]]`          | `cova-healer`    | the failing spec, or the failures of the last run                         |
 | `cova ai review [<base branch>]`        | `cova-reviewer`  | the changes against `main` (or the branch you give)                       |
 | `cova ai check <confluence page>`       | `cova-analyst`   | one run without chat – see [Checking requirements](./requirements-review) |

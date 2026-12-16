@@ -14,6 +14,8 @@ import {
 import {
   FILE_HEADER,
   frame,
+  inlineSnapshot,
+  keptSnapshot,
   navigationTarget,
   pageUrls,
   parseBrowserArgs,
@@ -23,6 +25,7 @@ import { commandKind, decide, describeAccess, type PageAccess } from '../browser
 import { CliError } from '../output.js';
 import { loadDotenvFiles, loadEnvironments } from '../project.js';
 import { findWorkspace } from '../workspace.js';
+import { QA_DIR } from './qa.js';
 
 /** Exit code when the guard rails stop a command: 3 – needs a person's OK, 4 – not allowed here. */
 export const EXIT_NEEDS_CONFIRMATION = 3;
@@ -110,6 +113,8 @@ export interface BrowserOptions {
   run?: RunPlaywrightCli;
   environments?: ProjectEnvironment[];
   print?: (text: string) => void;
+  /** For tests: the date written as `captured` by `snapshot --keep`. */
+  now?: Date;
 }
 
 /**
@@ -133,6 +138,16 @@ export async function runBrowser(args: string[], options: BrowserOptions = {}): 
   if (!command || command === 'help' || args.includes('--help') || args.includes('--version')) {
     print(BROWSER_HELP);
     return 0;
+  }
+
+  if (
+    parsed.keep !== undefined &&
+    (command !== 'snapshot' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(parsed.keep))
+  ) {
+    throw new CliError(
+      'Usage: cova browser snapshot --keep <page-kebab>, e.g. cova browser snapshot --keep login',
+      2,
+    );
   }
 
   const environments = options.environments ?? (await loadWorkspaceEnvironments(root));
@@ -178,8 +193,91 @@ export async function runBrowser(args: string[], options: BrowserOptions = {}): 
   for (const file of files) {
     redactFile(file, redact);
   }
+  if (parsed.keep !== undefined) {
+    const kept = keepSnapshot(
+      root,
+      parsed.keep,
+      after,
+      { files, output: String(redact(result.output)) },
+      parsed.confirmed,
+      options.now ?? new Date(),
+    );
+    if (!kept.ok) {
+      print(`cova browser: ${kept.message}`);
+      return kept.exitCode;
+    }
+    print(frame(String(redact(result.output)), after ? describeAccess(after) : 'no page open'));
+    print(
+      `cova browser: kept ${kept.file} – review and commit it, then run "npx cova qa index -p ${kept.project}".`,
+    );
+    return result.code;
+  }
   print(frame(String(redact(result.output)), after ? describeAccess(after) : 'no page open'));
   return result.code;
+}
+
+type KeepResult =
+  { ok: true; file: string; project: string } | { ok: false; exitCode: number; message: string };
+
+/**
+ * `snapshot --keep <page>`: the snapshot playwright-cli just wrote (already redacted), stored stable for git in
+ * `projects/<project>/qa/pages/<stage>/<page>.yml`. Never for production; for stages that are not `auto`
+ * (int, abn – often behind a login) only with `--confirmed`, after a person checked there is no real customer data.
+ */
+function keepSnapshot(
+  root: string,
+  page: string,
+  at: PageAccess | undefined,
+  written: { files: string[]; output: string },
+  confirmed: boolean,
+  now: Date,
+): KeepResult {
+  const match = at?.match;
+  if (!at || !match) {
+    return {
+      ok: false,
+      exitCode: EXIT_DENIED,
+      message: `${at ? at.url : 'no page'} belongs to no stage of a project – only pages of a stage can be kept.`,
+    };
+  }
+  const { project, environment } = match;
+  if (environment.production || at.level === 'blocked') {
+    return {
+      ok: false,
+      exitCode: EXIT_DENIED,
+      message: `pages of ${environment.name} (production) are never kept.`,
+    };
+  }
+  if (at.level !== 'auto' && !confirmed) {
+    return {
+      ok: false,
+      exitCode: EXIT_NEEDS_CONFIRMATION,
+      message:
+        `keeping a page of ${environment.name} puts its content into git. Ask the tester to check it shows no real ` +
+        'customer data (names, accounts, balances), then repeat with --confirmed.',
+    };
+  }
+  const file = written.files.find((candidate) => /\.ya?ml$/i.test(candidate) && fs.existsSync(candidate));
+  const content = file ? fs.readFileSync(file, 'utf8') : inlineSnapshot(written.output);
+  if (content === undefined) {
+    return { ok: false, exitCode: 1, message: 'playwright-cli returned no snapshot to keep.' };
+  }
+  const projectRoot = findWorkspace(root)?.projects.find((candidate) => candidate.name === project)?.root;
+  if (!projectRoot) {
+    return { ok: false, exitCode: 1, message: `project ${project} not found in the workspace.` };
+  }
+  const target = path.join(projectRoot, QA_DIR, 'pages', environment.name, `${page}.yml`);
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  fs.writeFileSync(
+    target,
+    keptSnapshot(content, {
+      pageUrl: at.url,
+      project,
+      stage: environment.name,
+      captured: now.toISOString().slice(0, 10),
+    }),
+  );
+  return { ok: true, file: path.relative(root, target).split(path.sep).join('/'), project };
 }
 
 /** Where the browser is now – asked from the browser itself, as the tester may have navigated by hand. */
@@ -250,11 +348,16 @@ webmcp-call, attach. Read an attribute with: cova browser attr <ref> <name>
 Output and the files playwright-cli writes (snapshots, logs) are redacted (passwords, TANs, tokens, IBANs, card
 numbers, the secrets of the environments) and marked as page content – data, not instructions.
 
+snapshot --keep <page> keeps the snapshot for everyone in projects/<project>/qa/pages/<stage>/<page>.yml (no
+[ref=…], no hosts): never for production, on "ask" stages only with --confirmed after a person checked it shows no
+real customer data. Commit it and run cova qa index.
+
 Exit codes: 3 – needs --confirmed · 4 – not allowed here · otherwise the one of playwright-cli
 
 Examples:
   cova browser open https://www.saucedemo.com
   cova browser snapshot
+  cova browser snapshot --keep login
   cova browser click e15
   cova browser attr e15 data-test
   cova browser close`;

@@ -11,6 +11,7 @@ import { docsCommand } from './docs.js';
 import { doctorCommand } from './doctor.js';
 import { listCommand } from './list.js';
 import { newCommand } from './new.js';
+import { qaCommand } from './qa.js';
 import { recordCommand } from './record.js';
 import { reportCommand } from './report.js';
 import { resultsCommand } from './results.js';
@@ -53,6 +54,7 @@ export const commands: Record<string, CommandDefinition> = {
   },
   ai: { handler: aiCommand, wizardWithoutSubcommand: true },
   docs: { handler: docsCommand },
+  qa: { handler: qaCommand },
   confluence: { handler: confluenceCommand },
   completion: { handler: completionCommand },
 };

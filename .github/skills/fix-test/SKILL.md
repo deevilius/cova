@@ -18,7 +18,8 @@ Input: what the user wrote after `/fix-test` – failing spec (path[:line]) or t
    - `error-context.md` next to the failing test's results (ARIA snapshot of the page at the moment of failure)
    - the trace / screenshots referenced in the output (`npx cova report` opens the reports for the tester)
 3. **Compare** what the test expects with what the page shows. If needed, reproduce the state with
-   `cova browser` (open the page, `snapshot`) – see [the skill](../playwright-cli/SKILL.md).
+   `cova browser` (open the page, `snapshot`) – see [the skill](../playwright-cli/SKILL.md). If the page is kept in
+   `qa/pages/<stage>/`, take `snapshot --keep <page>` again and read `git diff` of that file: it shows what changed.
 4. **Classify** the failure and say which one it is:
    - **Test problem** – changed selector, changed text, wrong wait, test data collision → fix the element / task.
    - **Application bug** – the app does not do what the requirement says → do **not** change the assertion. Report

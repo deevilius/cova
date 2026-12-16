@@ -1,9 +1,17 @@
+---
+type: exploration
+id: comdirect-web/2026-12-15-header-stock-search
+date: 2026-12-15
+charter: 'Stock search in the header'
+environment: prod
+status: triaged
+plans: []
+---
+
 # Exploration: Header stock search
 
-Project: comdirect-web  
-Environment: public production website (user-supplied URL: https://www.comdirect.de; COVA production stage is still a placeholder)  
-Date: 2026-12-15  
-Focus / charter: Stock search in the header
+Base URL: public production website (user-supplied URL https://www.comdirect.de; the COVA production stage was
+still a placeholder)
 
 ## Findings
 

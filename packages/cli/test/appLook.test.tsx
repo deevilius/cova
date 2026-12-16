@@ -234,7 +234,7 @@ describe('dashboards', () => {
 
   it('collects what the start screen shows', () => {
     mocks.runs = [redRun, greenRun];
-    mocks.plans = ['specs-plan/cart.md'];
+    mocks.plans = ['qa/features/cart/plan.md'];
     const data = homeData([shop, bank]);
     expect(data.latest).toBe(redRun);
     expect(data.unstable).toEqual([

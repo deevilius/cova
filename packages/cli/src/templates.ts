@@ -1,5 +1,6 @@
 import { suggestedAiAccess } from '@comdirect-qa/cova-core';
 
+import { renderIndex } from './commands/qa.js';
 import { version } from './version.js';
 import { secretPrefix } from './project.js';
 
@@ -8,6 +9,8 @@ const PLAYWRIGHT_VERSION = '~1.65.2';
 
 export interface ProjectOptions {
   packageName: string;
+  /** Folder name of the project (default: the package name without scope), used in qa/README.md. */
+  projectName?: string;
   baseUrl: string;
   apiUrl?: string;
 }
@@ -98,6 +101,12 @@ export const environments = [local];
       name: 'local',
       baseUrl: options.baseUrl,
       apiUrl: options.apiUrl,
+    }),
+
+    'qa/README.md': renderIndex(options.projectName ?? options.packageName.replace(/^@[^/]+\//, ''), {
+      plans: [],
+      sessions: [],
+      pages: [],
     }),
 
     'src/screenplay/README.md': `# Screenplay building blocks

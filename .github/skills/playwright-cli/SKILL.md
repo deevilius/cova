@@ -116,8 +116,13 @@ npx cova browser find "Add to cart"           # matching nodes with context, lik
 npx cova browser find --regex "/sign (in|up)/i"
 npx cova browser snapshot --depth=4           # overview first …
 npx cova browser snapshot e34                 # … then the part you need
-npx cova browser snapshot --filename=target/playwright-cli/cart.yml  # keep it as part of a plan
+npx cova browser snapshot --keep cart        # keep it for everyone: projects/<p>/qa/pages/<stage>/cart.yml
 ```
+
+`--keep <page>` stores the snapshot without `[ref=…]` and hosts, so a later `git diff` shows what changed on the
+page. Keep a page when a plan or a test depends on it, not every snapshot you take. Never possible for production;
+on `ask` stages (int, abn) it exits with 3: ask the tester to check the page shows no real customer data, then
+repeat with `--confirmed`. Then `npx cova qa index -p <project>`.
 
 ## 3. From snapshot to a COVA selector
 
