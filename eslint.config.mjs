@@ -25,7 +25,7 @@ export default tseslint.config(
       'no-empty-pattern': 'off',
     },
   },
-  // COVA-Konventionen der Testprojekte (eslint/cova-rules): mechanisch durchgesetzt statt nur als Prosa-Regel.
+  // COVA conventions of the test projects (eslint/cova-rules): enforced mechanically instead of only as prose rules.
   {
     files: ['projects/**/*.{ts,mts,cts,js,mjs,cjs}'],
     ...cova.configs.recommended,

@@ -13,12 +13,15 @@ cova results
 cova list     [--tests] [--json]  |  --stages [-s <stages>] [--json]
 cova doctor   [-s <stages>] [--setup]
 cova new      project <name> | stage <name> --base-url <url> | spec <web|api|hybrid|db|a11y> <name>
-cova ai       plan | write | heal | review | check  [<text>] [--print]
+cova ai       plan | write | heal | review | check | explore  [<text>] [--print | --handover | --maintain]
+cova ai       audit [<log file>]  |  commits [<base>] [--strict]
 cova docs     [<topic>]
 
+cova qa       check | index
 cova ui       [-s <stages>] [-b <browsers>]
 cova record   [<path>] [-s <stage>] [-b <browser>]
-cova confluence test | page | comments | comment
+cova browser  [-s=<session>] <playwright-cli command> [args] [--confirmed]
+cova confluence test | page <page> | comments <page> | comment <page> --file <md>
 cova completion <powershell|bash>
 ```
 
@@ -271,6 +274,33 @@ npx cova list -p protrader --tests
 npx cova list -p saucedemo --stages -s test --json
 ```
 
+## browser
+
+`playwright-cli` for AI agents – the only way an agent may look at or act on a page. Before and after every command
+`cova browser` checks the page's address against the `ai` level of the environments (`auto` / `ask` / `blocked`),
+redacts secrets in the output and frames page content as untrusted. Exit code 3: the environment is `ask` – confirm
+with the tester, then repeat with `--confirmed`; exit code 4: not allowed. See
+[AI assistant › Exploring the application](./guide/ai-assistant#exploring-the-application-with-cova-browser).
+
+```sh
+npx cova browser open https://www.saucedemo.com
+npx cova browser snapshot
+npx cova browser attr e15 data-test
+npx cova browser click e21 --confirmed
+```
+
+## confluence
+
+Reads requirement pages and posts review comments – set-up and the review flow are in
+[Checking requirements](./guide/requirements-review).
+
+```sh
+npx cova confluence test                       # settings and connection
+npx cova confluence page 123456 --json         # a page (Markdown, or JSON)
+npx cova confluence comments 123456            # its comments and replies
+npx cova confluence comment 123456 --file target/requirements-review/123456.md
+```
+
 ## completion
 
 Tab completion of commands, options, projects, stages, tags and spec files.
@@ -404,15 +434,17 @@ npx cova docs secrets      # a topic
 ```
 
 Topics: `start`, `getting-started`, `environments`, `secrets`, `writing-tests`, `web`, `api`, `hybrid`, `database`,
-`accessibility`, `test-data`, `comdirect`, `reports`, `ci`, `ai`, `agents`, `cli`, `reference`, `changelog` – tab completion
+`accessibility`, `test-data`, `comdirect`, `reports`, `ci`, `ai`, `requirements`, `agents`, `cli`, `reference`, `changelog` – tab completion
 knows them. Any other page name works too (`cova docs releasing`). The CLI points to the right topic where it
 helps: in `--help`, in the menu, under a failed run and in `doctor`.
 
 ## ai
 
-Hands over to the COVA agents in **GitHub Copilot CLI** – the same planner, generator, healer and reviewer as in
-Copilot Chat, with the same rulebook. `cova` starts `copilot` in the repository root (so it finds `.github/`),
-picks the agent and types the first prompt for you; you continue the conversation in the terminal.
+Works with the COVA agents in **GitHub Copilot CLI** – the same planner, generator, healer, reviewer, explorer and
+analyst as in Copilot Chat, with the same rulebook. `cova` starts `copilot` in the repository root (so it finds
+`.github/`), picks the agent and sends the first prompt for you; the chat runs inside cova, which asks you before every
+command or file change the agent wants to make. `--handover` hands the terminal over to Copilot CLI's own chat
+instead.
 
 ```sh
 npx cova ai plan -p saucedemo "As a customer I want to remove products from the cart"
@@ -420,8 +452,16 @@ npx cova ai write -p saucedemo qa/features/cart/plan.md
 npx cova ai heal spec/web/cart.spec.ts:12 -p saucedemo   # without a spec: the failures of the last run
 npx cova ai review                                       # changes against main
 npx cova ai check 123456                                 # Confluence requirement review
+npx cova ai explore -p saucedemo "checkout"              # find and reproduce bugs → session report
 npx cova ai heal spec/web/cart.spec.ts:12 --print | clip # only the prompt, e.g. for Copilot Chat
+npx cova ai write "add a rule for date pickers" --maintain # maintenance session: may change guard-rail files
+npx cova ai audit                                        # verify the audit logs of AI sessions
+npx cova ai commits main --strict                        # AI-assisted commits of the branch (used in Jenkins)
 ```
+
+Every `cova ai` session goes through the guard rails and is written to an audit log in `target/ai-audit/` – see
+[AI assistant › Guard rails and audit log](./guide/ai-assistant#guard-rails-and-audit-log-of-cova-ai) and the
+[security concept](./security/ai-harness).
 
 Needs GitHub Copilot CLI (`npm install -g @github/copilot`, or let VS Code install it) – `cova doctor --setup`
 checks for it. Without it, add `--print`: `cova` prints the prompt instead – paste it into Copilot Chat or any other

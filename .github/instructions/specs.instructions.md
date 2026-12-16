@@ -40,7 +40,7 @@ Reference specs: `projects/saucedemo/spec/web/` (`login.spec.ts`, `cart.spec.ts`
   `../../src/test` –, assertions from `@serenity-js/assertions`, project building blocks from
   `../../src/screenplay/<capability>` (the barrel, not single files).
 - comdirect: a test that needs a customer uses a persona, `actorCalled('Paul')`, not the default `actor`. Database
-  steps: `actorCalled(Testdaten)`.
+  steps: `actorCalled(TestDataManager)`.
 - One `describe` per feature, titled with the feature name. `it` titles describe behaviour from the user's view.
 - Tags on every `it` (`{ tag: ['@smoke'] }`, comdirect: `{ tag: [Tags.smoke] }`). Data-changing tests also get
   `@destructive`. Only read-only tests with dedicated test customers get `@prod-safe`.

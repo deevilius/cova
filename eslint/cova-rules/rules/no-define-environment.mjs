@@ -9,8 +9,8 @@ const COMDIRECT = '@comdirect-qa/cova-comdirect';
 const dependsOnComdirect = new Map();
 
 /**
- * Gehört die Datei zu einem comdirect-Projekt? Entscheidet das nächste package.json oberhalb der Datei: es hängt
- * von @comdirect-qa/cova-comdirect ab. So gilt die Regel auch für neue Projekte, ohne Pfade zu pflegen.
+ * Does the file belong to a comdirect project? The nearest package.json above the file decides: it depends on
+ * @comdirect-qa/cova-comdirect. This way the rule also covers new projects without maintaining paths.
  */
 const isComdirectProject = (file) => {
   let dir = path.dirname(path.resolve(file));
@@ -29,7 +29,7 @@ const isComdirectProject = (file) => {
         } = JSON.parse(fs.readFileSync(manifest, 'utf8'));
         result = COMDIRECT in { ...dependencies, ...devDependencies, ...peerDependencies };
       } catch {
-        // unlesbares package.json: kein comdirect-Projekt
+        // unreadable package.json: not a comdirect project
       }
       return remember(visited, result);
     }
@@ -50,15 +50,15 @@ export default {
     type: 'problem',
     docs: {
       description:
-        'Verbietet defineEnvironment in comdirect-Projekten: Umgebungen entstehen dort nur mit comdirectEnvironment.',
+        'Forbids defineEnvironment in comdirect projects: environments there are only created with comdirectEnvironment.',
     },
     schema: [],
     messages: {
       noDefineEnvironment:
-        "Kein defineEnvironment in comdirect-Projekten. Nutze comdirectEnvironment({ stage, ... }) aus '" +
+        "No defineEnvironment in comdirect projects. Use comdirectEnvironment({ stage, ... }) from '" +
         COMDIRECT +
-        "' – nur so gelten Stage-Defaults und die Produktions-Leitplanken (@prod-safe, kein @destructive, " +
-        'Datenbanken read-only).',
+        "' – only then do the stage defaults and the production guardrails apply (@prod-safe, no @destructive, " +
+        'read-only databases).',
     },
   },
   create(context) {

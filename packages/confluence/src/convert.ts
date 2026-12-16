@@ -144,10 +144,10 @@ function inlineNode(node: Node): string {
       if (user) {
         return `@${user.attributes['ri:username'] ?? user.attributes['ri:userkey'] ?? user.attributes['ri:account-id'] ?? 'user'}`;
       }
-      return label || (page ? `[Seite: ${page.attributes['ri:content-title'] ?? '?'}]` : '[Link]');
+      return label || (page ? `[Page: ${page.attributes['ri:content-title'] ?? '?'}]` : '[Link]');
     }
     case 'ac:image':
-      return '[Bild]';
+      return '[Image]';
     case 'ac:emoticon':
       return node.attributes['ac:emoji-fallback'] ?? '';
     case 'time':
@@ -171,7 +171,7 @@ function inlineMacro(macro: Element): string {
     case 'jira': {
       const key = parameter(macro, 'key');
       const jql = parameter(macro, 'jqlQuery');
-      return key ? `[Jira: ${textOf(key)}]` : jql ? `[Jira-Abfrage: ${textOf(jql)}]` : '[Jira]';
+      return key ? `[Jira: ${textOf(key)}]` : jql ? `[Jira query: ${textOf(jql)}]` : '[Jira]';
     }
     case 'status': {
       const title = parameter(macro, 'title');
@@ -180,7 +180,7 @@ function inlineMacro(macro: Element): string {
     case 'anchor':
       return '';
     default:
-      return `[Makro: ${name}]`;
+      return `[Macro: ${name}]`;
   }
 }
 
@@ -357,7 +357,7 @@ function blockMacro(macro: Element, depth: number): string {
     case 'contentbylabel':
       return '';
     default:
-      return body ? `[Makro: ${name}]\n${body}` : `[Makro: ${name}]`;
+      return body ? `[Macro: ${name}]\n${body}` : `[Macro: ${name}]`;
   }
 }
 

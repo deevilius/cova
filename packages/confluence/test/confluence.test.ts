@@ -20,9 +20,9 @@ describe('parsePageRef', () => {
     expect(parsePageRef('https://acme.atlassian.net/wiki/spaces/QA/pages/987/Order+Entry')).toEqual({
       id: '987',
     });
-    expect(parsePageRef('https://confluence.example.com/display/QA/Order+%C3%9Cbersicht')).toEqual({
+    expect(parsePageRef('https://confluence.example.com/display/QA/Caf%C3%A9+Orders')).toEqual({
       spaceKey: 'QA',
-      title: 'Order Übersicht',
+      title: 'Café Orders',
     });
   });
 
@@ -106,8 +106,8 @@ describe('ServerClient', () => {
               id: '2',
               type: 'comment',
               title: '',
-              body: { storage: { value: '<p>Antwort</p>' } },
-              history: { createdBy: { displayName: 'Autor' }, createdDate: '2026-12-02T10:00:00Z' },
+              body: { storage: { value: '<p>Answer</p>' } },
+              history: { createdBy: { displayName: 'Author' }, createdDate: '2026-12-02T10:00:00Z' },
               ancestors: [
                 { id: '42', type: 'page' },
                 { id: '1', type: 'comment' },
@@ -117,7 +117,7 @@ describe('ServerClient', () => {
               id: '1',
               type: 'comment',
               title: '',
-              body: { storage: { value: '<h2>COVA Anforderungsprüfung</h2><p>…</p>' } },
+              body: { storage: { value: '<h2>COVA requirements review</h2><p>…</p>' } },
               history: { createdBy: { displayName: 'Tester' }, createdDate: '2026-12-01T10:00:00Z' },
               ancestors: [{ id: '42', type: 'page' }],
             },
@@ -134,7 +134,7 @@ describe('ServerClient', () => {
     const comments = await client.listComments('42');
     expect(comments.map((c) => [c.id, c.parentId, c.author, c.isCova])).toEqual([
       ['1', undefined, 'Tester', true],
-      ['2', '1', 'Autor', false],
+      ['2', '1', 'Author', false],
     ]);
   });
 
@@ -202,7 +202,7 @@ describe('CloudClient', () => {
           {
             id: '11',
             version: { authorId: 'acc1', createdAt: '2026-12-02' },
-            body: { storage: { value: '<p>Antwort</p>' } },
+            body: { storage: { value: '<p>Answer</p>' } },
           },
         ],
       },
@@ -242,32 +242,32 @@ describe('CloudClient', () => {
 describe('storage format', () => {
   it('turns a requirement page into readable Markdown', () => {
     const storage =
-      '<h1>Order</h1><p>Die Order wird <strong>zeitnah</strong> bestätigt&nbsp;&amp; gespeichert.</p>' +
-      '<ul><li>AK 1<ul><li>Detail</li></ul></li><li>AK 2</li></ul>' +
-      '<table><tbody><tr><th>Feld</th><th>Regel</th></tr><tr><td>Menge</td><td><p>1 | 999</p></td></tr></tbody></table>' +
-      '<ac:structured-macro ac:name="info"><ac:parameter ac:name="title">Hinweis</ac:parameter>' +
+      '<h1>Order</h1><p>The order is confirmed <strong>promptly</strong>&nbsp;&amp; saved.</p>' +
+      '<ul><li>AC 1<ul><li>Detail</li></ul></li><li>AC 2</li></ul>' +
+      '<table><tbody><tr><th>Field</th><th>Rule</th></tr><tr><td>Quantity</td><td><p>1 | 999</p></td></tr></tbody></table>' +
+      '<ac:structured-macro ac:name="info"><ac:parameter ac:name="title">Note</ac:parameter>' +
       '<ac:rich-text-body><p>tbd</p></ac:rich-text-body></ac:structured-macro>' +
-      '<p>Siehe <ac:structured-macro ac:name="jira"><ac:parameter ac:name="key">QA-1</ac:parameter></ac:structured-macro> und ' +
-      '<ac:link><ri:page ri:content-title="Glossar" /></ac:link>.</p>' +
+      '<p>See <ac:structured-macro ac:name="jira"><ac:parameter ac:name="key">QA-1</ac:parameter></ac:structured-macro> and ' +
+      '<ac:link><ri:page ri:content-title="Glossary" /></ac:link>.</p>' +
       '<ac:structured-macro ac:name="toc" />';
     expect(storageToMarkdown(storage)).toBe(
       [
         '# Order',
         '',
-        'Die Order wird **zeitnah** bestätigt & gespeichert.',
+        'The order is confirmed **promptly** & saved.',
         '',
-        '- AK 1',
+        '- AC 1',
         '  - Detail',
-        '- AK 2',
+        '- AC 2',
         '',
-        '| Feld | Regel |',
+        '| Field | Rule |',
         '| --- | --- |',
-        '| Menge | 1 \\| 999 |',
+        '| Quantity | 1 \\| 999 |',
         '',
-        '> **INFO: Hinweis**',
+        '> **INFO: Note**',
         '> tbd',
         '',
-        'Siehe [Jira: QA-1] und [Seite: Glossar].',
+        'See [Jira: QA-1] and [Page: Glossary].',
         '',
       ].join('\n'),
     );
@@ -275,27 +275,29 @@ describe('storage format', () => {
 
   it('turns the review comment into storage format', () => {
     const markdown = [
-      '## COVA Anforderungsprüfung',
+      '## COVA requirements review',
       '',
-      'Geprüft von Erika · 2026-12-14',
+      'Reviewed by Erika · 2026-12-14',
       '',
-      '| Kriterium | Status |',
+      '| Criterion | Status |',
       '| --- | --- |',
-      '| E1 <vage> | ⚠️ |',
+      '| A1 <vague> | ⚠️ |',
       '',
-      '### Rückfragen',
+      '### Questions',
       '',
-      '1. **E1** – „zeitnah“ – Wie schnell?',
+      '1. **A1** – “promptly” – How fast?',
       '2. `T2` [Jira](https://jira.example.com/browse/QA-1)',
     ].join('\n');
     expect(markdownToStorage(markdown)).toBe(
-      '<h2>COVA Anforderungsprüfung</h2><p>Geprüft von Erika · 2026-12-14</p>' +
-        '<table><tbody><tr><th>Kriterium</th><th>Status</th></tr><tr><td>E1 &lt;vage&gt;</td><td>⚠️</td></tr></tbody></table>' +
-        '<h3>Rückfragen</h3><ol><li><strong>E1</strong> – „zeitnah“ – Wie schnell?</li>' +
+      '<h2>COVA requirements review</h2><p>Reviewed by Erika · 2026-12-14</p>' +
+        '<table><tbody><tr><th>Criterion</th><th>Status</th></tr><tr><td>A1 &lt;vague&gt;</td><td>⚠️</td></tr></tbody></table>' +
+        '<h3>Questions</h3><ol><li><strong>A1</strong> – “promptly” – How fast?</li>' +
         '<li><code>T2</code> <a href="https://jira.example.com/browse/QA-1">Jira</a></li></ol>',
     );
     expect(isCovaComment(markdownToStorage(markdown))).toBe(true);
-    expect(isCovaComment('<p>Danke!</p>')).toBe(false);
+    expect(isCovaComment('<p>Thanks!</p>')).toBe(false);
+    // comments of earlier COVA versions still count as COVA comments
+    expect(isCovaComment('<h2>COVA Anforderungsprüfung</h2><p>…</p>')).toBe(true);
   });
 });
 

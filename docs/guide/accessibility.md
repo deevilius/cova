@@ -3,7 +3,7 @@
 COVA checks pages against WCAG with [axe-core](https://github.com/dequelabs/axe-core).
 
 ::: info BFSG
-Since 28 June 2025 the Barrierefreiheitsstärkungsgesetz (BFSG) requires accessible online banking and other
+Since 28 June 2025 the German Accessibility Strengthening Act (Barrierefreiheitsstärkungsgesetz, BFSG) requires accessible online banking and other
 consumer banking services. It refers to EN 301 549, which in turn is based on **WCAG 2.1 level AA** – the default
 standard of COVA. Automated checks find a large part, but not all, of the issues; they complement manual audits.
 :::

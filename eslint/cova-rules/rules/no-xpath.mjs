@@ -1,6 +1,6 @@
 import { memberName } from '../utils.mjs';
 
-// `//div`, `(//li)[2]`, aber keine protokoll-relativen URLs wie `//cdn.example.com/x.js`.
+// `//div`, `(//li)[2]`, but not protocol-relative URLs such as `//cdn.example.com/x.js`.
 const looksLikeXPath = (value) => {
   const text = value.trim();
   if (/^xpath=/i.test(text)) return true;
@@ -13,14 +13,14 @@ export default {
   meta: {
     type: 'problem',
     docs: {
-      description: 'Verbietet XPath-Selektoren.',
+      description: 'Forbids XPath selectors.',
     },
     schema: [],
     messages: {
       noXPath:
-        'Keine XPath-Selektoren: sie brechen bei jeder Layout-Änderung. ' +
-        'Nutze stabile Selektoren in einer PageElement-Fabrik unter src/screenplay/, bevorzugt By.css(\'[data-testid="…"]\'), ' +
-        'By.role(...) oder By.cssContainingText(...).',
+        'No XPath selectors: they break with every layout change. ' +
+        'Use stable selectors in a PageElement factory under src/screenplay/, preferably By.css(\'[data-testid="…"]\'), ' +
+        'By.role(...) or By.cssContainingText(...).',
     },
   },
   create(context) {
@@ -37,7 +37,7 @@ export default {
       Literal(node) {
         if (typeof node.value !== 'string') return;
         const parent = node.parent;
-        // Modulpfade, Property-Schlüssel und Direktiven sind keine Selektoren.
+        // Module paths, property keys and directives are not selectors.
         if (parent && /^(Import|Export\w*)Declaration$|^ImportExpression$/.test(parent.type)) return;
         if (parent && parent.type === 'Property' && parent.key === node) return;
         if (parent && parent.type === 'TSLiteralType') return;

@@ -3,7 +3,7 @@ import { isSpecFile, keyName, memberName, staticString } from '../utils.mjs';
 export const KNOWN_TAGS = ['@smoke', '@regression', '@destructive', '@a11y', '@prod-safe'];
 const TEST_MODIFIERS = new Set(['fixme', 'skip', 'fail', 'slow', 'only']);
 
-/** Liefert für `it(...)`, `it.fixme(...)` usw. den Aufruf-Namen, sonst `undefined`. */
+/** Returns the call name for `it(...)`, `it.fixme(...)` etc., otherwise `undefined`. */
 const testCallName = (callee) => {
   if (callee.type === 'Identifier' && callee.name === 'it') return 'it';
   if (
@@ -21,7 +21,7 @@ export default {
   meta: {
     type: 'problem',
     docs: {
-      description: 'Verlangt an jedem Test ein Options-Objekt mit mindestens einem bekannten Tag.',
+      description: 'Requires an options object with at least one known tag on every test.',
     },
     schema: [
       {
@@ -32,16 +32,16 @@ export default {
     ],
     messages: {
       missingOptions:
-        "{{call}}('{{title}}', …) hat keine Tags. Ergänze ein Options-Objekt als zweites Argument, " +
-        "z. B. {{call}}('{{title}}', { tag: ['@regression'] }, async ({ actor }) => …) " +
-        '– in comdirect-Projekten { tag: [Tags.regression] }. Bekannte Tags: {{known}}.',
+        "{{call}}('{{title}}', …) has no tags. Add an options object as the second argument, " +
+        "e.g. {{call}}('{{title}}', { tag: ['@regression'] }, async ({ actor }) => …) " +
+        '– in comdirect projects { tag: [Tags.regression] }. Known tags: {{known}}.',
       missingTag:
-        "Das Options-Objekt von {{call}}('{{title}}', …) hat kein 'tag'. " +
-        "Ergänze z. B. tag: ['@regression'] bzw. tag: [Tags.regression]. Bekannte Tags: {{known}}.",
+        "The options object of {{call}}('{{title}}', …) has no 'tag'. " +
+        "Add e.g. tag: ['@regression'] or tag: [Tags.regression]. Known tags: {{known}}.",
       noKnownTag:
-        "{{call}}('{{title}}', …) hat keinen bekannten Tag. Verwende mindestens einen von {{known}} " +
-        "oder Tags.* aus '@comdirect-qa/cova-comdirect' – nur damit landet der Test in den richtigen Läufen " +
-        '(z. B. @prod-safe für Produktion, @destructive nie in Produktion).',
+        "{{call}}('{{title}}', …) has no known tag. Use at least one of {{known}} " +
+        "or Tags.* from '@comdirect-qa/cova-comdirect' – only then does the test end up in the right runs " +
+        '(e.g. @prod-safe for production, @destructive never in production).',
     },
   },
   create(context) {
@@ -65,7 +65,7 @@ export default {
       CallExpression(node) {
         const call = testCallName(node.callee);
         if (!call) return;
-        // it.fixme() / it.skip(condition, reason) innerhalb eines Tests haben keinen Titel – ignorieren.
+        // it.fixme() / it.skip(condition, reason) inside a test have no title – ignore them.
         const [titleNode, options] = node.arguments;
         const title = staticString(titleNode) ?? (titleNode?.type === 'TemplateLiteral' ? '…' : undefined);
         if (title === undefined) return;

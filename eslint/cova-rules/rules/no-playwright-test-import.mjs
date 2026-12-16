@@ -8,14 +8,14 @@ export default {
   meta: {
     type: 'problem',
     docs: {
-      description: 'Verbietet Importe aus @playwright/test in Projekten (außer playwright.config.ts).',
+      description: 'Forbids imports from @playwright/test in projects (except playwright.config.ts).',
     },
     schema: [],
     messages: {
       noImport:
-        "Kein Import aus '@playwright/test' in COVA-Projekten. Importiere describe/it aus '@comdirect-qa/cova-core' " +
-        "und prüfe mit Ensure.that(...) aus '@serenity-js/assertions' statt mit expect(...). " +
-        'Direkter Seitenzugriff gehört in PageElement-Fabriken und Tasks unter src/screenplay/.',
+        "No import from '@playwright/test' in COVA projects. Import describe/it from '@comdirect-qa/cova-core' " +
+        "and assert with Ensure.that(...) from '@serenity-js/assertions' instead of expect(...). " +
+        'Direct page access belongs in PageElement factories and Tasks under src/screenplay/.',
     },
   },
   create(context) {

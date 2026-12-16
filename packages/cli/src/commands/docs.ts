@@ -25,7 +25,7 @@ export const docTopics: Record<string, { page: string; title: string }> = {
   ci: { page: 'guide/ci', title: 'Jenkins' },
   ai: { page: 'guide/ai-assistant', title: 'AI assistant (Copilot)' },
   requirements: { page: 'guide/requirements-review', title: 'Checking requirements in Confluence' },
-  agents: { page: 'guide/ai-assistant#from-the-terminal-cova-agent', title: 'COVA agents in the terminal' },
+  agents: { page: 'guide/ai-assistant#from-the-terminal-cova-ai', title: 'COVA agents in the terminal' },
   cli: { page: 'cli', title: 'All CLI commands' },
   reference: { page: 'api/', title: 'API reference' },
   changelog: { page: 'changelog', title: 'Changelog' },

@@ -12,7 +12,7 @@ import { type CustomerSource, StaticCustomerSource, withFallback } from './sourc
 
 /** One call of a stored procedure: the PL/SQL block, its binds and how to read the result. */
 export interface ProcedureCall<Args extends unknown[], Result> {
-  /** PL/SQL block, e.g. `BEGIN testdaten.suche_kunde(:rolle, :kunden); END;` */
+  /** PL/SQL block, e.g. `BEGIN test_data.find_customer(:role, :customers); END;` */
   readonly sql: string;
   readonly binds: (...args: Args) => OracleBinds;
   /** Reads the result; may read REF CURSORs with `readCursor(result.outBinds, name)`. */
@@ -32,7 +32,7 @@ export interface CustomerProcedures {
   readonly release?: ProcedureCall<[TestCustomer], void>;
 }
 
-/** Calls the test data procedures through the database ability of the actor `Testdaten`. */
+/** Calls the test data procedures through the database ability of the actor `TestDataManager`. */
 export class StoredProcedureCustomerSource implements CustomerSource {
   readonly description: string;
   readonly reserve?: CustomerSource['reserve'];
@@ -78,28 +78,28 @@ export class StoredProcedureCustomerSource implements CustomerSource {
 export const comdirectCustomerProcedures: CustomerProcedures = {
   database: 'testdata',
   find: {
-    sql: 'BEGIN testdaten_pkg.suche_kunde(:rolle, :produkte, :kunden); END;',
+    sql: 'BEGIN test_data_pkg.find_customer(:role, :products, :customers); END;',
     binds: (criteria) => ({
-      rolle: criteria.role,
-      produkte: criteria.products.join(','),
-      kunden: { dir: OracleBind.OUT, type: OracleBind.CURSOR },
+      role: criteria.role,
+      products: criteria.products.join(','),
+      customers: { dir: OracleBind.OUT, type: OracleBind.CURSOR },
     }),
     result: async (result, criteria, env) => {
-      const [row] = await readCursor(result.outBinds, 'kunden');
+      const [row] = await readCursor(result.outBinds, 'customers');
       return row ? customerFrom(row, criteria, env) : undefined;
     },
   },
   create: {
-    sql: 'BEGIN testdaten_pkg.lege_kunde_an(:rolle, :produkte, :kunden); END;',
+    sql: 'BEGIN test_data_pkg.create_customer(:role, :products, :customers); END;',
     binds: (criteria) => ({
-      rolle: criteria.role,
-      produkte: criteria.products.join(','),
-      kunden: { dir: OracleBind.OUT, type: OracleBind.CURSOR },
+      role: criteria.role,
+      products: criteria.products.join(','),
+      customers: { dir: OracleBind.OUT, type: OracleBind.CURSOR },
     }),
     result: async (result, criteria, env) => {
-      const [row] = await readCursor(result.outBinds, 'kunden');
+      const [row] = await readCursor(result.outBinds, 'customers');
       if (!row) {
-        throw new Error(`testdaten_pkg.lege_kunde_an created no ${criteria.role}`);
+        throw new Error(`test_data_pkg.create_customer created no ${criteria.role}`);
       }
       return customerFrom(row, criteria, env);
     },
@@ -115,11 +115,11 @@ function customerFrom(
   criteria: CustomerCriteria,
   env: ResolvedEnvironment,
 ): TestCustomer {
-  const { KUNDENNUMMER, BENUTZERNAME, PASSWORT, ...attributes } = row;
+  const { CUSTOMER_NUMBER, USERNAME, PASSWORD, ...attributes } = row;
   return {
-    number: String(KUNDENNUMMER),
-    username: String(BENUTZERNAME ?? KUNDENNUMMER),
-    password: PASSWORT === undefined || PASSWORT === null ? sharedPassword(criteria, env) : String(PASSWORT),
+    number: String(CUSTOMER_NUMBER),
+    username: String(USERNAME ?? CUSTOMER_NUMBER),
+    password: PASSWORD === undefined || PASSWORD === null ? sharedPassword(criteria, env) : String(PASSWORD),
     attributes: Object.fromEntries(
       Object.entries(attributes).filter(([, value]) =>
         ['string', 'number', 'boolean'].includes(typeof value),
@@ -140,7 +140,7 @@ function sharedPassword(criteria: CustomerCriteria, env: ResolvedEnvironment): s
 
 /**
  * The customer source of an environment:
- * - production, or no test data database configured → the fixed customers (`INT_KUNDE_USERNAME` …),
+ * - production, or no test data database configured → the fixed customers (`INT_CUSTOMER_USERNAME` …),
  * - otherwise the test data procedures, falling back to the fixed customers while the database can't be reached.
  *
  * Customers are never created in production: its databases are read-only, and it always uses the fixed customers.

@@ -67,15 +67,15 @@ describe('comdirectEnvironment', () => {
 
 describe('test customers', () => {
   it('follows the naming convention of secrets', () => {
-    expect(credentialVariable('int', 'depotkunde', 'password')).toBe('INT_DEPOTKUNDE_PASSWORD');
+    expect(credentialVariable('int', 'investor', 'password')).toBe('INT_INVESTOR_PASSWORD');
     const environment = comdirectEnvironment({
       stage: 'abn',
       baseUrl: 'https://web.abn.placeholder.invalid/',
-      credentials: testCustomers('abn', ['kunde']),
+      credentials: testCustomers('abn', ['customer']),
     });
     expect(listSecrets(environment).map((secret) => secret.variable)).toEqual([
-      'ABN_KUNDE_USERNAME',
-      'ABN_KUNDE_PASSWORD',
+      'ABN_CUSTOMER_USERNAME',
+      'ABN_CUSTOMER_PASSWORD',
     ]);
   });
 });

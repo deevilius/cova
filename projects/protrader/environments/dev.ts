@@ -3,5 +3,5 @@ import { comdirectEnvironment, systemUrl, testCustomers } from '@comdirect-qa/co
 export default comdirectEnvironment({
   stage: 'dev',
   baseUrl: systemUrl('protrader', 'dev'),
-  credentials: testCustomers('dev', ['depotkunde']),
+  credentials: testCustomers('dev', ['investor']),
 });

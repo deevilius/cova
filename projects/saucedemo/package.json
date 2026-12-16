@@ -2,7 +2,7 @@
   "name": "@comdirect-qa/cova-saucedemo",
   "version": "0.1.0",
   "private": true,
-  "description": "Automatisierte Tests: Sauce Demo (öffentliche Demo-Seite)",
+  "description": "Automated tests: Sauce Demo (public demo site)",
   "scripts": {
     "test": "cova run",
     "test:smoke": "cova run --tag @smoke",

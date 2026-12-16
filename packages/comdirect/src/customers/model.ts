@@ -1,7 +1,8 @@
 import type { Role } from '../roles';
 
 /** Products a test customer can hold. Extend when the test data procedures support more. */
-export type Product = 'girokonto' | 'depot' | 'kreditkarte' | 'tagesgeld' | 'festgeld';
+export type Product =
+  'currentAccount' | 'securitiesAccount' | 'creditCard' | 'savingsAccount' | 'fixedDeposit';
 
 export type AttributeValue = string | number | boolean;
 
@@ -10,14 +11,14 @@ export type AttributeValue = string | number | boolean;
  * mapped in {@link CustomerProcedures}.
  */
 export interface CustomerCriteria {
-  /** Basic kind of customer; also the role of the fixed fallback customers (`INT_DEPOTKUNDE_USERNAME` …). */
+  /** Basic kind of customer; also the role of the fixed fallback customers (`INT_INVESTOR_USERNAME` …). */
   readonly role: Role;
   readonly products: readonly Product[];
   /** Further characteristics, e.g. `{ segment: 'premium', age: 30 }`. */
   readonly attributes: Readonly<Record<string, AttributeValue>>;
 }
 
-/** Criteria builder: `Customers.depotkunde().with({ products: ['kreditkarte'] })`. */
+/** Criteria builder: `Customers.investor().with({ products: ['creditCard'] })`. */
 export class CustomerProfile implements CustomerCriteria {
   constructor(
     readonly role: Role,
@@ -43,10 +44,10 @@ export class CustomerProfile implements CustomerCriteria {
 
 /** Starting points for personas. */
 export const Customers = {
-  /** Customer with a current account (Girokonto). */
-  kunde: () => new CustomerProfile('kunde', ['girokonto']),
-  /** Customer with a securities account (Depot). */
-  depotkunde: () => new CustomerProfile('depotkunde', ['depot']),
+  /** Customer with a current account. */
+  customer: () => new CustomerProfile('customer', ['currentAccount']),
+  /** Customer with a securities account. */
+  investor: () => new CustomerProfile('investor', ['securitiesAccount']),
 };
 
 /** A test customer the actor can log in with. The password never appears in descriptions or reports. */
@@ -58,7 +59,7 @@ export interface TestCustomer {
   readonly attributes: Readonly<Record<string, AttributeValue>>;
 }
 
-/** Human-readable criteria for reports, e.g. `depotkunde with depot, kreditkarte (segment: premium)`. */
+/** Human-readable criteria for reports, e.g. `investor with securitiesAccount, creditCard (segment: premium)`. */
 export function describeCriteria(criteria: CustomerCriteria): string {
   const products = criteria.products.length > 0 ? ` with ${criteria.products.join(', ')}` : '';
   const attributes = Object.entries(criteria.attributes).map(([key, value]) => `${key}: ${value}`);

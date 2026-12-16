@@ -26,21 +26,21 @@ const page: Page = {
   spaceKey: 'QA',
   version: 7,
   url: 'https://wiki/42',
-  storage: '<p>Die Order wird zeitnah bestätigt.</p>',
+  storage: '<p>The order is confirmed promptly.</p>',
 };
 const covaComment: Comment = {
   id: '1',
   author: 'Tester',
   created: '2026-12-01T10:00',
-  storage: '<h2>COVA Anforderungsprüfung</h2><p>1. Wie schnell?</p>',
+  storage: '<h2>COVA requirements review</h2><p>1. How fast?</p>',
   isCova: true,
 };
 const reply: Comment = {
   id: '2',
   parentId: '1',
-  author: 'Autor',
+  author: 'Author',
   created: '2026-12-02T10:00',
-  storage: '<p>2 Sekunden</p>',
+  storage: '<p>2 seconds</p>',
   isCova: false,
 };
 
@@ -62,21 +62,21 @@ function fakeClient(comments: Comment[] = []): ConfluenceClient & { posted: stri
 describe('commentsToMarkdown', () => {
   it('nests replies under their comment and marks COVA comments', () => {
     const markdown = commentsToMarkdown([covaComment, reply]);
-    expect(markdown).toContain('### Kommentar von Tester, 2026-12-01 (COVA)');
-    expect(markdown).toContain('#### Antwort von Autor, 2026-12-02\n\n2 Sekunden');
-    expect(commentsToMarkdown([])).toContain('Keine Kommentare');
+    expect(markdown).toContain('### Comment by Tester, 2026-12-01 (COVA)');
+    expect(markdown).toContain('#### Reply by Author, 2026-12-02\n\n2 seconds');
+    expect(commentsToMarkdown([])).toContain('No comments');
   });
 });
 
 describe('cova check', () => {
   let root: string;
   const copilot = { command: 'copilot', args: [] };
-  const draft = '## COVA Anforderungsprüfung\n\n### Rückfragen\n\nKeine Rückfragen.\n';
+  const draft = '## COVA requirements review\n\n### Questions\n\nNo questions.\n';
 
   beforeEach(() => {
     root = fs.mkdtempSync(path.join(os.tmpdir(), 'cova-check-'));
     fs.mkdirSync(path.join(root, 'requirements'));
-    fs.writeFileSync(path.join(root, 'requirements', 'catalog.md'), '- **E1 Keine vagen Begriffe**\n');
+    fs.writeFileSync(path.join(root, 'requirements', 'catalog.md'), '- **A1 No vague terms**\n');
     vi.spyOn(console, 'log').mockImplementation(() => undefined);
   });
 
@@ -104,11 +104,11 @@ describe('cova check', () => {
       ]),
     );
     const prompt = args[args.indexOf('-p') + 1]!;
-    expect(prompt).toContain('E1 Keine vagen Begriffe');
-    expect(prompt).toContain('Die Order wird zeitnah bestätigt.');
-    expect(prompt).toContain('2 Sekunden');
+    expect(prompt).toContain('A1 No vague terms');
+    expect(prompt).toContain('The order is confirmed promptly.');
+    expect(prompt).toContain('2 seconds');
     expect(prompt).toContain('1 earlier COVA review comment');
-    expect(prompt).toContain('Geprüft von Erika');
+    expect(prompt).toContain('Reviewed by Erika');
     // the draft without Copilot's chatter, nothing posted without confirmation
     expect(fs.readFileSync(path.join(root, 'target', 'requirements-review', '42.md'), 'utf8')).toBe(draft);
     expect(client.posted).toEqual([]);
@@ -118,7 +118,7 @@ describe('cova check', () => {
     const client = fakeClient();
     await runCheck('42', { root, client, copilot, run: async () => draft, yes: true, interactive: false });
     expect(client.posted).toHaveLength(1);
-    expect(client.posted[0]).toContain('<h2>COVA Anforderungsprüfung</h2>');
+    expect(client.posted[0]).toContain('<h2>COVA requirements review</h2>');
   });
 
   it('prints a prompt for Copilot Chat with --print and needs no Copilot CLI', async () => {
@@ -148,8 +148,8 @@ describe('cova check', () => {
 
   it('builds the Copilot arguments and cleans up its answer', () => {
     expect(checkInvocation('p').slice(0, 3)).toEqual(['-p', 'p', '--agent=cova-analyst']);
-    expect(extractComment('```markdown\n## COVA Anforderungsprüfung\nx\n```')).toBe(
-      '## COVA Anforderungsprüfung\nx\n',
+    expect(extractComment('```markdown\n## COVA requirements review\nx\n```')).toBe(
+      '## COVA requirements review\nx\n',
     );
   });
 

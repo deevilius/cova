@@ -4,7 +4,7 @@ import { type CustomerCriteria, describeCriteria, type TestCustomer } from './mo
 
 /**
  * Where test customers come from. All database access goes through the `db` ability of the special actor
- * `Testdaten` – customer actors never touch the database.
+ * `TestDataManager` – customer actors never touch the database.
  */
 export interface CustomerSource {
   /** Shown in the report, e.g. `fixed customers of environment int`. */
@@ -131,7 +131,7 @@ async function create(source: CustomerSource, criteria: CustomerCriteria, db: Qu
 }
 
 /**
- * The fixed test customers of an environment, one per role, from `INT_KUNDE_USERNAME` etc. (see `testCustomers()`).
+ * The fixed test customers of an environment, one per role, from `INT_CUSTOMER_USERNAME` etc. (see `testCustomers()`).
  * Products and attributes can't be checked: the report says so. Never creates customers.
  */
 export class StaticCustomerSource implements CustomerSource {
