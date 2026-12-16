@@ -18,7 +18,7 @@ import {
 } from '@serenity-js/core/model';
 import { describe, expect, it } from 'vitest';
 
-import { createRedactor, REDACTED } from '../src/reporting/redact';
+import { createRedactor, REDACTED, redactBankIdentifiers } from '../src/reporting/redact';
 import { redactEvent } from '../src/reporting/RedactingHtmlReporter';
 
 describe('createRedactor', () => {
@@ -187,5 +187,27 @@ describe('redactEvent – activities and errors', () => {
       new ExecutionSuccessful(),
     );
     expect(redactEvent(event, redact)).toBe(event);
+  });
+});
+
+describe('bank identifiers', () => {
+  it('are kept by default', () => {
+    expect(createRedactor()('IBAN DE89 3704 0044 0532 0130 00')).toBe('IBAN DE89 3704 0044 0532 0130 00');
+  });
+
+  it('are redacted on request: IBANs and card numbers with valid check digits, labelled BICs', () => {
+    const redact = createRedactor({ bankIdentifiers: true });
+    expect(redact('IBAN DE89 3704 0044 0532 0130 00, also DE89370400440532013000.')).toBe(
+      'IBAN ***, also ***.',
+    );
+    expect(redact('Visa 4111 1111 1111 1111 / 4111-1111-1111-1111')).toBe('Visa *** / ***');
+    expect(redact('BIC: COBADEFFXXX, SWIFT-Code DEUTDEFF')).toBe('BIC: ***, SWIFT-Code ***');
+    expect(redactBankIdentifiers('{"iban":"GB82WEST12345698765432"}')).toBe('{"iban":"***"}');
+  });
+
+  it('leave look-alikes alone', () => {
+    const redact = createRedactor({ bankIdentifiers: true });
+    const text = 'DE00 3704 0044 0532 0130 00 · 4111 1111 1111 1112 · ref 1234567890123 · CHECKOUT DEUTDEFF';
+    expect(redact(text)).toBe(text);
   });
 });

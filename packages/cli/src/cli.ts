@@ -72,6 +72,12 @@ export async function main(argv: string[]): Promise<number> {
     return 0;
   }
 
+  if (argv[0] === 'browser') {
+    // the arguments belong to playwright-cli (--depth=4, --regex …): passed on as they are, not parsed by cova
+    const { runBrowser } = await import('./commands/browser.js');
+    return runBrowser(argv.slice(1));
+  }
+
   const separator = argv.indexOf('--');
   const ownArgs = separator === -1 ? argv : argv.slice(0, separator);
   const extraArgs = separator === -1 ? [] : argv.slice(separator + 1);

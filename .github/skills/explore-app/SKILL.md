@@ -1,6 +1,6 @@
 ---
 name: explore-app
-description: 'Explore the application like a tester with playwright-cli, reproduce every finding from a fresh start and write a reviewable findings report. Use when the user wants exploratory testing, a bug hunt, a smoke check of a new feature or "look around" a page or flow.'
+description: 'Explore the application like a tester with cova browser (playwright-cli with guard rails), reproduce every finding from a fresh start and write a reviewable findings report. Use when the user wants exploratory testing, a bug hunt, a smoke check of a new feature or "look around" a page or flow.'
 argument-hint: 'project + area, page or charter (optional), e.g. "saucedemo cart: boundaries"'
 ---
 
@@ -19,7 +19,7 @@ user has no focus, take a short walk through the main navigation.
 
 ## Rules
 
-- **Only `playwright-cli`**, run from the repository root. No Playwright MCP or other MCP browser.
+- **Only `cova browser`**, run from the repository root. No Playwright MCP or other MCP browser.
 - **Base URL from COVA**: `npx cova list --stages -p <project> --json`. `placeholder: true` → stop and ask.
   `production: true` or non-empty `onlyTags` → read-only pages only, and tell the user.
 - **Read only by default.** Don't submit orders, payments, deletions, settings or anything else that changes data in
@@ -40,19 +40,19 @@ user has no focus, take a short walk through the main navigation.
    - flow: double click on actions, browser back, reload in the middle of a flow, opening a deep link directly
    - layout: the same page with `open --mobile` and `resize 375 812`: cut-off text, overlapping or unreachable
      elements
-   - console and network: `npx playwright-cli console warning` and `npx playwright-cli requests` after each step
+   - console and network: `npx cova browser console warning` and `npx cova browser requests` after each step
      (JS errors, 4xx/5xx)
    - accessibility in the ARIA snapshot: buttons, links and inputs without a name, missing labels, images without
      alt text
    - messages: wrong, missing, English-German mixes, technical error texts shown to users
 3. **Note each finding right away**: exact steps from the start URL, expected and actual behaviour, and a
-   screenshot `npx playwright-cli screenshot --filename=target/playwright-cli/explore/<n>-<short-name>.png`.
+   screenshot `npx cova browser screenshot --filename=target/playwright-cli/explore/<n>-<short-name>.png`.
    Expected behaviour comes from the app itself, a user story, a convention or common sense; say which.
-4. **Reproduce** every finding from a fresh start: `npx playwright-cli close`, then
-   `npx playwright-cli -s=repro open <start url>`, follow only the noted steps (with `-s=repro`) and compare.
+4. **Reproduce** every finding from a fresh start: `npx cova browser close`, then
+   `npx cova browser -s=repro open <start url>`, follow only the noted steps (with `-s=repro`) and compare.
    Result: `yes` (same behaviour), `no` (could not reproduce; keep it in the report as a note), or `partly`
-   (describe the difference). Close the session with `npx playwright-cli -s=repro close`.
-5. **Close everything**: `npx playwright-cli close-all`.
+   (describe the difference). Close the session with `npx cova browser -s=repro close`.
+5. **Close everything**: `npx cova browser close-all`.
 6. **Write the report** to `projects/<project>/specs-plan/explore-<area-kebab>-<yyyy-mm-dd>.md` using the template
    below. Sort the findings by severity and put the reproduced ones first.
 7. **Stop** and ask the tester to review the report. Suggest the next steps:

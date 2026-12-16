@@ -37,7 +37,7 @@ Answer in the language the user writes in (usually German). Code, identifiers, t
    `data-test`) → `By.role('button', { name: '…' })` → `By.id` / `name` attribute → visible text
    (`By.cssContainingText`) → other CSS. **Never XPath.** Every element has `.describedAs('…')` in plain words.
 6. **Selectors come from the real page.** Before you create or change a page element, explore the page with
-   `playwright-cli` (see `.github/skills/playwright-cli/SKILL.md`) or use a snapshot / codegen output the user gave
+   `cova browser` (see `.github/skills/playwright-cli/SKILL.md`) or use a snapshot / codegen output the user gave
    you. Never guess selectors. If you cannot explore, stop and ask.
 7. **Reuse building blocks first**: `NavigateTo.homePage()` / `.path()`, `LogIn.as(role).using({...})`,
    `DismissIfPresent`, `WaitForNetworkIdle`, `Environment.url/username/password/feature/variable`,
@@ -73,24 +73,26 @@ Answer in the language the user writes in (usually German). Code, identifiers, t
   wrong, keep the assertion and mark the test `it.fixme(...)` with a comment explaining the suspected bug.
 - Never invent URLs, users, test data or selectors. Base URLs come from the environment
   (`npx cova list --stages -p <project> --json`).
-- Never type passwords or other secrets from `.env` files into `playwright-cli` or the chat. For pages behind a
+- Never type passwords or other secrets from `.env` files into `cova browser` or the chat. For pages behind a
   login, ask the user to log in themselves in the opened browser (public demo logins are fine).
 - Never commit real customer data, internal hostnames or credentials. Never commit or push unless asked.
 - Never change `packages/*` when a project-level change is enough. Framework changes need unit tests and a
   conventional commit message (`feat(core): …`, `fix(cli): …`), see `docs/contributing/releasing.md`.
-- Never use Playwright MCP or any other MCP browser – it is not allowed here. Use `playwright-cli`.
+- Never use Playwright MCP or any other MCP browser, and never `npx playwright-cli` directly – use `npx cova browser`,
+  which enforces the `ai` level of each environment. Exit code 3: ask the user, then repeat with `--confirmed`;
+  exit code 4: not allowed – do not work around it.
 
 ## Way of working
 
 For anything bigger than a one-line fix:
 
 1. **Explore**: read the relevant `spec/`, `src/screenplay/` and environment files; explore the page with
-   `playwright-cli` if UI is involved.
+   `cova browser` if UI is involved.
 2. **Propose** before writing code: the files you will create or change, the tests (title + tags), the elements
    and tasks, plus `Confidence: <1-10>` and `Open questions`. Below 5: stop and ask.
 3. **Implement** in small steps, following the path-specific rules in `.github/instructions/`.
 4. **Verify** (MUST 10) and report what passed, what failed and what you did not check.
 
 Specialised workflows are agent skills in `.github/skills/` (`/plan-tests`, `/write-test`, `/fix-test`,
-`/review-tests`, `/review-requirements`, `/explore-app`, `/new-environment`, `/explain-test`, `playwright-cli`). Load the matching skill when a request fits
+`/review-tests`, `/review-requirements`, `/explore-app`, `/new-environment`, `/explain-test`, `cova browser`). Load the matching skill when a request fits
 it, even if the user did not type the slash command. Custom agents with restricted tools are in `.github/agents/`.
