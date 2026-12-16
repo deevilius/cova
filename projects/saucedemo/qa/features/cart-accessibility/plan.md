@@ -1,7 +1,17 @@
+---
+type: test-plan
+id: saucedemo/cart-accessibility
+status: implemented
+source: 'User request: "validate the accessibility of the cart page of SauceDemo."'
+environment: local
+specs: [spec/web/cart-accessibility.spec.ts]
+sessions: []
+created: 2026-12-11
+---
+
 # Test plan: Cart accessibility
 
-Source: User request: "validate the accessibility of the cart page of SauceDemo."
-Project: saucedemo Environment: local (https://www.saucedemo.com)
+Base URL: https://www.saucedemo.com
 
 ## Scenarios
 

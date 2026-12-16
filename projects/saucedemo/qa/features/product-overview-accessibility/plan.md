@@ -1,7 +1,17 @@
+---
+type: test-plan
+id: saucedemo/product-overview-accessibility
+status: implemented
+source: 'User request: "write a11y tests for SauceDemo the product overview"'
+environment: local
+specs: [spec/web/product-overview-a11y.spec.ts]
+sessions: []
+created: 2026-12-11
+---
+
 # Test plan: Product overview accessibility
 
-Source: User request: "write a11y tests for SauceDemo the product overview"
-Project: saucedemo Environment: local (https://www.saucedemo.com)
+Base URL: https://www.saucedemo.com
 
 ## Scenarios
 

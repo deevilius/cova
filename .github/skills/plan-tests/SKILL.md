@@ -16,20 +16,36 @@ Input: what the user wrote after `/plan-tests` – project and user story / acce
 1. **Understand the project**: read `projects/<project>/environments/`, the existing `spec/` files and
    `src/screenplay/` folders. Run `npx cova list --stages -p <project> --json` for the base URL and roles, and
    `npx cova list -p <project> --tests --json` to see what is already covered.
-2. **Explore** (UI features): open the relevant pages with `cova browser` (see
+2. **Explore** (UI features): read the kept snapshots in `projects/<project>/qa/pages/<stage>/` first, then open the
+   relevant pages with `cova browser` (see
    [the skill](../playwright-cli/SKILL.md)) and note the pages, forms, buttons and messages involved.
    Pages behind a login: ask the tester to log in in the opened browser. Do not invent pages.
 3. **Derive scenarios** from the acceptance criteria: happy path, important negative cases, edge cases
    (empty, too long, invalid, no permission). Skip what is already covered and say so.
-4. **Write the plan** to `projects/<project>/specs-plan/<feature-kebab>.md` using the template below.
-5. **Stop** and ask the tester to review the plan. Suggest `/write-test` with the plan file as next step.
+4. **Write the plan** to `projects/<project>/qa/features/<feature-kebab>/plan.md` using the template below, with
+   `status: draft`. Snapshots or pictures the plan relies on go to `assets/` next to it (keep pages with
+   `npx cova browser snapshot --keep <page>`). Planning from an exploration report: list it in `sessions:` and add
+   the plan to `plans:` of the report.
+5. **Check**: `npx cova qa index -p <project>`, then `npx cova qa check -p <project>` – fix what it reports.
+6. **Stop** and ask the tester to review the plan. Suggest `/write-test` with the plan file as next step.
 
 ## Template
 
 ```markdown
+---
+type: test-plan
+id: <project>/<feature-kebab>
+status: draft # draft → reviewed (tester OK) → implemented (specs written) → obsolete
+source: '<story id, Confluence URL or "User request: …">'
+environment: <env>
+specs: [] # filled by /write-test
+sessions: [] # exploration reports this plan comes from, e.g. qa/sessions/2026-12-14-login/report.md
+created: <yyyy-mm-dd>
+---
+
 # Test plan: <Feature>
 
-Source: <story id / text> Project: <project> Environment: <env> (<baseUrl>)
+Base URL: <baseUrl>
 
 ## Scenarios
 

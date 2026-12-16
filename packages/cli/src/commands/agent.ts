@@ -6,6 +6,7 @@ import { AuditLog } from '../acp/audit.js';
 import { maintenanceBranch, maintenancePrompt } from '../acp/maintenance.js';
 import { AcpUnavailable } from '../acp/session.js';
 import { CliError } from '../output.js';
+import { QA_DIR } from './qa.js';
 import { type ChatRequest, runAgentChat } from '../ui/agentChat.js';
 import { style, symbols } from '../ui/theme.js';
 import { version } from '../version.js';
@@ -38,7 +39,7 @@ export const agents: Record<AgentName, AgentDefinition> = {
     id: 'cova-planner',
     shortcut: 'plan',
     title: 'Plan tests',
-    hint: 'user story → test plan in specs-plan/',
+    hint: 'user story → test plan in qa/features/',
     ask: 'User story or acceptance criteria (optional – the agent asks otherwise)',
     prompt: ({ project, input }) =>
       `Plan tests for project ${projectName(project)}. ` +
@@ -92,7 +93,7 @@ export const agents: Record<AgentName, AgentDefinition> = {
     id: 'cova-explorer',
     shortcut: 'explore',
     title: 'Explore the app',
-    hint: 'find and reproduce bugs → report in specs-plan/',
+    hint: 'find and reproduce bugs → report in qa/sessions/',
     ask: 'Area, page or charter to explore (optional – the agent asks otherwise)',
     prompt: ({ project, input }) =>
       `Explore the application of project ${projectName(project)}. ` +
@@ -139,15 +140,15 @@ export function repositoryPath(
   return `${path.relative(workspaceRoot, found).split(path.sep).join('/')}${line}`;
 }
 
-/** Test plans of a project (`specs-plan/*.md`), relative to the project. */
+/** Test plans of a project (`qa/features/<feature>/plan.md`), relative to the project. */
 export function listPlans(root: string): string[] {
-  const dir = path.join(root, 'specs-plan');
+  const dir = path.join(root, QA_DIR, 'features');
   return fs.existsSync(dir)
     ? fs
-        .readdirSync(dir)
-        .filter((file) => file.endsWith('.md'))
+        .readdirSync(dir, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory() && fs.existsSync(path.join(dir, entry.name, 'plan.md')))
+        .map((entry) => `${QA_DIR}/features/${entry.name}/plan.md`)
         .sort()
-        .map((file) => `specs-plan/${file}`)
     : [];
 }
 
@@ -269,12 +270,11 @@ export type NextStep = { label: string; agent: AgentName; input: string } | { la
  */
 export function nextSteps(agent: AgentName, files: string[], project?: ProjectInfo): NextStep[] {
   const inProject = (file: string) => (project ? file.startsWith(`projects/${project.name}/`) : true);
-  const plans = files.filter((file) => inProject(file) && /\/specs-plan\/[^/]+\.md$/.test(file));
+  const testPlans = files.filter((file) => inProject(file) && /\/qa\/features\/[^/]+\/plan\.md$/.test(file));
+  const reports = files.filter((file) => inProject(file) && /\/qa\/sessions\/[^/]+\/report\.md$/.test(file));
   const specs = files
     .filter((file) => inProject(file) && file.endsWith('.spec.ts'))
     .map((file) => (project ? file.slice(`projects/${project.name}/`.length) : file));
-  const reports = plans.filter((file) => /\/explore-[^/]*\.md$/.test(file));
-  const testPlans = plans.filter((file) => !reports.includes(file));
   switch (agent) {
     case 'explorer':
       return reports.map((report) => ({

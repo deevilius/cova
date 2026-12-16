@@ -317,6 +317,26 @@ export const commandSpecs: CommandSpec[] = [
     examples: ['cova docs start', 'cova docs secrets'],
   },
   {
+    name: 'qa',
+    group: 'more',
+    summary: 'check the test artefacts in qa/ (plans, sessions, page snapshots) and write their index',
+    usage: ['check', 'index'],
+    options: [],
+    subcommands: [
+      {
+        name: 'check',
+        usage: 'check',
+        summary: 'front matter, links, evidence sizes, page age, an up-to-date index',
+      },
+      {
+        name: 'index',
+        usage: 'index',
+        summary: 'write qa/README.md from the plans, sessions and page snapshots',
+      },
+    ],
+    examples: ['cova qa check -p all', 'cova qa index -p saucedemo'],
+  },
+  {
     name: 'ui',
     group: 'more',
     summary: 'Playwright UI mode: watch, filter, time-travel',

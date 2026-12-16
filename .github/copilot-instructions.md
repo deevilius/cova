@@ -8,19 +8,21 @@ Answer in the language the user writes in (usually German). Code, identifiers, t
 
 ## Repository map
 
-| Path                                    | What it is                                                                          |
-| --------------------------------------- | ----------------------------------------------------------------------------------- |
-| `packages/core`                         | `@comdirect-qa/cova-core` – fixtures, config, environments, Screenplay blocks       |
-| `packages/comdirect`                    | `@comdirect-qa/cova-comdirect` – `Tags`, roles, stages, comdirect helpers           |
-| `packages/confluence`                   | `@comdirect-qa/cova-confluence` – Confluence client (pages, comments, Markdown)     |
-| `packages/cli`                          | `cova` CLI                                                                          |
-| `projects/<name>`                       | one test project per application                                                    |
-| `projects/<name>/environments/`         | `defineEnvironment(...)` per environment, `index.ts` lists them (first = default)   |
-| `projects/<name>/spec/<kind>/`          | specs; the folder (`web`, `api`, `hybrid`, `db`) decides how they run               |
-| `projects/<name>/src/screenplay/<cap>/` | page elements, tasks, questions and data of one business capability                 |
-| `projects/saucedemo`                    | **the reference** – real, passing web and accessibility tests of a public demo shop |
-| `requirements/catalog.md`               | criteria catalog for `cova ai check` (Confluence requirement review)                |
-| `docs/guide/`                           | user guide (`writing-tests.md`, `web.md`, `api.md`, `environments.md`, …)           |
+| Path                                    | What it is                                                                           |
+| --------------------------------------- | ------------------------------------------------------------------------------------ |
+| `packages/core`                         | `@comdirect-qa/cova-core` – fixtures, config, environments, Screenplay blocks        |
+| `packages/comdirect`                    | `@comdirect-qa/cova-comdirect` – `Tags`, roles, stages, comdirect helpers            |
+| `packages/confluence`                   | `@comdirect-qa/cova-confluence` – Confluence client (pages, comments, Markdown)      |
+| `packages/cli`                          | `cova` CLI                                                                           |
+| `projects/<name>`                       | one test project per application                                                     |
+| `projects/<name>/environments/`         | `defineEnvironment(...)` per environment, `index.ts` lists them (first = default)    |
+| `projects/<name>/spec/<kind>/`          | specs; the folder (`web`, `api`, `hybrid`, `db`) decides how they run                |
+| `projects/<name>/src/screenplay/<cap>/` | page elements, tasks, questions and data of one business capability                  |
+| `projects/<name>/qa/`                   | test artefacts: `features/<f>/plan.md`, `sessions/<date>-<area>/report.md`, `pages/` |
+| `projects/saucedemo`                    | **the reference** – real, passing web and accessibility tests of a public demo shop  |
+| `requirements/catalog.md`               | criteria catalog for `cova ai check` (Confluence requirement review)                 |
+| `docs/guide/`                           | user guide (`writing-tests.md`, `web.md`, `api.md`, `environments.md`, …)            |
+| `docs/decisions/`, `docs/specs/`        | design decisions (ADRs) and feature specs of the framework itself                    |
 
 ## MUST
 
@@ -37,8 +39,9 @@ Answer in the language the user writes in (usually German). Code, identifiers, t
    `data-test`) → `By.role('button', { name: '…' })` → `By.id` / `name` attribute → visible text
    (`By.cssContainingText`) → other CSS. **Never XPath.** Every element has `.describedAs('…')` in plain words.
 6. **Selectors come from the real page.** Before you create or change a page element, explore the page with
-   `cova browser` (see `.github/skills/playwright-cli/SKILL.md`) or use a snapshot / codegen output the user gave
-   you. Never guess selectors. If you cannot explore, stop and ask.
+   `cova browser` (see `.github/skills/playwright-cli/SKILL.md`), use a kept snapshot in `qa/pages/<stage>/` that is
+   younger than 30 days, or a snapshot / codegen output the user gave you. Never guess selectors. If you cannot
+   explore, stop and ask.
 7. **Reuse building blocks first**: `NavigateTo.homePage()` / `.path()`, `LogIn.as(role).using({...})`,
    `DismissIfPresent`, `WaitForNetworkIdle`, `Environment.url/username/password/feature/variable`,
    `Authenticate`, `matchesSchema`, `ExecuteQuery`, `ExecuteStatement`, `InTransaction`, `EnsureAccessible`,
@@ -54,6 +57,7 @@ Answer in the language the user writes in (usually German). Code, identifiers, t
     - `npm run typecheck`
     - `npx cova run -p <project> --no-interactive -- <path/to/file.spec.ts>`
       Report the actual result. A red test is not done.
+    - changed something in `qa/`: `npx cova qa index -p <project>` and `npx cova qa check -p <project>`
     - Git hooks (Husky) run ESLint/Prettier on commit and build, typecheck and unit tests on push. Never bypass
       them with `--no-verify` or `HUSKY=0`; fix the reported problem instead.
 

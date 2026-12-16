@@ -1,10 +1,19 @@
+---
+type: test-plan
+id: saucedemo/shop-basics
+status: implemented
+source: 'acceptance criteria "A customer can log in, put products into the cart and order them; locked-out users and missing shipping data are rejected with a clear message."'
+environment: local
+specs: [spec/web/login.spec.ts, spec/web/cart.spec.ts, spec/web/checkout.spec.ts]
+sessions: []
+created: 2026-12-11
+---
+
 # Test plan: Shop basics (login, cart, checkout)
 
 Example output of `/plan-tests` – reviewed and implemented with `/write-test`.
 
-Source: acceptance criteria "A customer can log in, put products into the cart and order them; locked-out users and
-missing shipping data are rejected with a clear message."
-Project: saucedemo Environment: local (https://www.saucedemo.com)
+Base URL: https://www.saucedemo.com
 
 ## Scenarios
 

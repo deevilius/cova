@@ -1,7 +1,17 @@
+---
+type: test-plan
+id: saucedemo/checkout-required-information
+status: reviewed
+source: 'acceptance criterion "if the user forgets to input checkout informations there should be red errors."'
+environment: local
+specs: []
+sessions: []
+created: 2026-12-16
+---
+
 # Test plan: Required checkout information
 
-Source: acceptance criterion "if the user forgets to input checkout informations there should be red errors."
-Project: saucedemo Environment: local (https://www.saucedemo.com)
+Base URL: https://www.saucedemo.com
 
 ## Scenarios
 

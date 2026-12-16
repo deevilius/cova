@@ -34,6 +34,7 @@ const guide: DefaultTheme.SidebarItem[] = [
       { text: 'Writing tests', link: '/guide/writing-tests' },
       { text: 'AI assistant (Copilot)', link: '/guide/ai-assistant' },
       { text: 'Checking requirements', link: '/guide/requirements-review' },
+      { text: 'Test artefacts', link: '/guide/test-artifacts' },
     ],
   },
   {
@@ -63,6 +64,8 @@ const guide: DefaultTheme.SidebarItem[] = [
   {
     text: 'Contributing',
     items: [
+      { text: 'Decisions (ADRs)', link: '/decisions/' },
+      { text: 'Feature specs', link: '/specs/' },
       { text: 'Releasing', link: '/contributing/releasing' },
       { text: 'Workstation & Jenkins setup', link: '/contributing/workstation-setup' },
       { text: 'Changelog', link: '/changelog' },
@@ -108,6 +111,8 @@ export default defineConfig({
       '/cli': guide,
       '/contributing/': guide,
       '/security/': guide,
+      '/decisions/': guide,
+      '/specs/': guide,
       '/changelog': guide,
       '/api/': [{ text: 'API reference', link: '/api/', items: apiSidebar }],
     },

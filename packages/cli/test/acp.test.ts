@@ -349,12 +349,12 @@ describe('chat helpers', () => {
         toolCallId: '1',
         kind: 'edit',
         status: 'completed',
-        locations: [{ path: '/repo/projects/shop/specs-plan/x.md' }],
+        locations: [{ path: '/repo/projects/shop/qa/features/x/plan.md' }],
       },
       { toolCallId: '2', kind: 'edit', status: 'failed', locations: [{ path: '/repo/a.ts' }] },
       { toolCallId: '3', kind: 'execute', status: 'completed', locations: [{ path: '/repo/b.ts' }] },
     ];
-    expect(changedFiles(calls, '/repo')).toEqual(['projects/shop/specs-plan/x.md']);
+    expect(changedFiles(calls, '/repo')).toEqual(['projects/shop/qa/features/x/plan.md']);
   });
 
   it('cuts long tool titles to the terminal width', () => {
@@ -367,15 +367,15 @@ describe('nextSteps', () => {
   const project = { name: 'shop', root: '/repo/projects/shop' };
 
   it('offers plan after a report, write after a plan and run after specs', () => {
-    expect(nextSteps('explorer', ['projects/shop/specs-plan/explore-cart-2026-12-14.md'], project)).toEqual([
+    expect(nextSteps('explorer', ['projects/shop/qa/sessions/2026-12-14-cart/report.md'], project)).toEqual([
       {
-        label: 'Plan regression tests from projects/shop/specs-plan/explore-cart-2026-12-14.md',
+        label: 'Plan regression tests from projects/shop/qa/sessions/2026-12-14-cart/report.md',
         agent: 'planner',
-        input: 'projects/shop/specs-plan/explore-cart-2026-12-14.md',
+        input: 'projects/shop/qa/sessions/2026-12-14-cart/report.md',
       },
     ]);
-    expect(nextSteps('planner', ['projects/shop/specs-plan/cart.md'], project)).toMatchObject([
-      { agent: 'generator', input: 'projects/shop/specs-plan/cart.md' },
+    expect(nextSteps('planner', ['projects/shop/qa/features/cart/plan.md'], project)).toMatchObject([
+      { agent: 'generator', input: 'projects/shop/qa/features/cart/plan.md' },
     ]);
     expect(
       nextSteps(
@@ -388,7 +388,13 @@ describe('nextSteps', () => {
 
   it('offers nothing when nothing fitting changed', () => {
     expect(nextSteps('reviewer', ['projects/shop/spec/web/cart.spec.ts'], project)).toEqual([]);
-    expect(nextSteps('planner', ['projects/other/specs-plan/x.md'], project)).toEqual([]);
+    expect(nextSteps('planner', ['projects/other/qa/features/x/plan.md'], project)).toEqual([]);
+    expect(
+      nextSteps('planner', ['projects/shop/qa/README.md', 'projects/shop/qa/features/x/notes.md'], project),
+    ).toEqual([]);
+    expect(
+      nextSteps('explorer', ['projects/shop/qa/sessions/2026-12-14-cart/assets/1-qty.png'], project),
+    ).toEqual([]);
   });
 });
 
@@ -481,11 +487,13 @@ describe('ChatView', () => {
     view.toolCallUpdate({
       toolCallId: 'e',
       status: 'completed',
-      content: [{ type: 'diff', path: path.resolve('/repo/projects/shop/specs-plan/explore-login.md') }],
+      content: [
+        { type: 'diff', path: path.resolve('/repo/projects/shop/qa/sessions/2026-12-14-login/report.md') },
+      ],
     });
-    expect(p.shown.join()).toContain('Edited projects/shop/specs-plan/explore-login.md');
+    expect(p.shown.join()).toContain('Edited projects/shop/qa/sessions/2026-12-14-login/report.md');
     expect(changedFiles(view.calls.values(), path.resolve('/repo'))).toEqual([
-      'projects/shop/specs-plan/explore-login.md',
+      'projects/shop/qa/sessions/2026-12-14-login/report.md',
     ]);
   });
 });

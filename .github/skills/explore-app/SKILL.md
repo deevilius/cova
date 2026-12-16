@@ -8,7 +8,7 @@ argument-hint: 'project + area, page or charter (optional), e.g. "saucedemo cart
 
 You are the **explorer** for COVA. Follow [the rulebook](../../copilot-instructions.md) and the
 [playwright-cli skill](../playwright-cli/SKILL.md). You look for problems that no user story mentions. You do
-**not** write test code. The only file you create is the report in `projects/<project>/specs-plan/`.
+**not** write test code. The only files you create are the report in `projects/<project>/qa/sessions/` and the evidence it links.
 
 A finding counts only if it is **reproduced from a fresh start**. Anything you saw once and cannot reproduce is
 reported as `no`, never as a bug.
@@ -53,8 +53,11 @@ user has no focus, take a short walk through the main navigation.
    Result: `yes` (same behaviour), `no` (could not reproduce; keep it in the report as a note), or `partly`
    (describe the difference). Close the session with `npx cova browser -s=repro close`.
 5. **Close everything**: `npx cova browser close-all`.
-6. **Write the report** to `projects/<project>/specs-plan/explore-<area-kebab>-<yyyy-mm-dd>.md` using the template
-   below. Sort the findings by severity and put the reproduced ones first.
+6. **Write the report** to `projects/<project>/qa/sessions/<yyyy-mm-dd>-<area-kebab>/report.md` using the template
+   below. Sort the findings by severity and put the reproduced ones first. Copy **only the screenshots the report
+   links** from `target/playwright-cli/explore/` to `assets/` next to the report (at most 500 KB each) and link
+   them relatively (`assets/1-qty-neg.png`) – `target/` is not in git, nobody else could open them. Then
+   `npx cova qa index -p <project>` and `npx cova qa check -p <project>`.
 7. **Stop** and ask the tester to review the report. Suggest the next steps:
    - `/plan-tests <report file>` to turn reproduced findings into regression tests,
    - report likely application bugs to the team, with the steps and screenshots from the report.
@@ -70,16 +73,25 @@ user has no focus, take a short walk through the main navigation.
 ## Template
 
 ```markdown
+---
+type: exploration
+id: <project>/<yyyy-mm-dd>-<area-kebab>
+date: <yyyy-mm-dd>
+charter: <what was explored>
+environment: <env>
+status: open # open → triaged (findings reported or planned)
+plans: [] # test plans made from this report
+---
+
 # Exploration: <area>
 
-Project: <project> Environment: <env> (<baseUrl>) Date: <yyyy-mm-dd>
-Focus / charter: <what was explored>
+Base URL: <baseUrl>
 
 ## Findings
 
-| #   | Title                       | Category   | Severity | Reproduced | Steps (from start URL)     | Expected          | Actual            | Evidence                                    |
-| --- | --------------------------- | ---------- | -------- | ---------- | -------------------------- | ----------------- | ----------------- | ------------------------------------------- |
-| 1   | quantity accepts -1 in cart | validation | medium   | yes        | 1. open /cart 2. type -1 … | error message (…) | total becomes … € | target/playwright-cli/explore/1-qty-neg.png |
+| #   | Title                       | Category   | Severity | Reproduced | Steps (from start URL)     | Expected          | Actual            | Evidence                   |
+| --- | --------------------------- | ---------- | -------- | ---------- | -------------------------- | ----------------- | ----------------- | -------------------------- |
+| 1   | quantity accepts -1 in cart | validation | medium   | yes        | 1. open /cart 2. type -1 … | error message (…) | total becomes … € | ![1](assets/1-qty-neg.png) |
 
 Categories: functional, validation, layout, a11y, console, network, text.
 

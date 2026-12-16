@@ -15,7 +15,7 @@ import { keys, renderApp, settle } from './appHarness.js';
 import { bank, shop } from './screenData.js';
 
 const root = path.join(os.tmpdir(), 'cova-chat-test');
-const planFile = path.join(root, 'projects', 'shop', 'specs-plan', 'cart.md');
+const planFile = path.join(root, 'projects', 'shop', 'qa', 'features', 'cart', 'plan.md');
 
 interface Wire {
   id?: number | string;
@@ -164,9 +164,9 @@ describe('chat model', () => {
       { kind: 'you', text: 'Plan tests.' },
       { kind: 'agent', text: 'Hello there' },
       { kind: 'step', id: 't1', label: 'npx playwright-cli snapshot', status: 'failed' },
-      { kind: 'step', id: 't2', label: 'Edited projects/shop/specs-plan/cart.md', status: 'done' },
+      { kind: 'step', id: 't2', label: 'Edited projects/shop/qa/features/cart/plan.md', status: 'done' },
     ]);
-    expect(chat.endChat(state, root).changedFiles).toEqual(['projects/shop/specs-plan/cart.md']);
+    expect(chat.endChat(state, root).changedFiles).toEqual(['projects/shop/qa/features/cart/plan.md']);
   });
 
   it('says why a turn stopped and waits for the tester', () => {
@@ -244,7 +244,7 @@ describe('chat controller', () => {
     controller.answer('');
     const state = await done;
     expect(state.phase).toBe('ended');
-    expect(state.changedFiles).toEqual(['projects/shop/specs-plan/cart.md']);
+    expect(state.changedFiles).toEqual(['projects/shop/qa/features/cart/plan.md']);
     expect(copilot.stop).toHaveBeenCalled();
   });
 
@@ -401,7 +401,7 @@ describe('chat screen', () => {
     expect(frame).toContain('✔ npx playwright-cli snapshot');
     expect(frame).toContain('▲ The agent wants to change: Write cart.md');
     // what the edit would change, before it is allowed
-    expect(frame).toContain('projects/shop/specs-plan/cart.md  +2 -0');
+    expect(frame).toContain('projects/shop/qa/features/cart/plan.md  +2 -0');
     expect(frame).toContain('+ # Cart');
     expect(frame).toContain('+ - remove a product');
     expect(frame).toContain('[ Allow once ]');
@@ -409,7 +409,7 @@ describe('chat screen', () => {
     await view.press('y');
     await settle(100);
     frame = view.frame();
-    expect(frame).toContain('✔ Edited projects/shop/specs-plan/cart.md');
+    expect(frame).toContain('✔ Edited projects/shop/qa/features/cart/plan.md');
     expect(frame).toContain('  The plan is ready.');
     expect(frame).toContain('Your answer to the agent – empty: done');
 
@@ -419,9 +419,9 @@ describe('chat screen', () => {
     await view.press(keys.enter);
     await settle(100);
     frame = view.frame();
-    expect(frame).toContain('Changed: projects/shop/specs-plan/cart.md');
+    expect(frame).toContain('Changed: projects/shop/qa/features/cart/plan.md');
     expect(frame).toContain('Continue in Copilot: copilot --resume=s1');
-    expect(frame).toContain('Write the tests of projects/shop/specs-plan/cart.md');
+    expect(frame).toContain('Write the tests of projects/shop/qa/features/cart/plan.md');
     expect(view.store.get().busy).toBeUndefined();
 
     // the next step is a new chat with the generator
@@ -430,9 +430,9 @@ describe('chat screen', () => {
     const route = view.store.get().route;
     expect(route.id === 'chat' && route.chat).toMatchObject({
       agent: 'generator',
-      input: 'projects/shop/specs-plan/cart.md',
+      input: 'projects/shop/qa/features/cart/plan.md',
     });
-    expect(view.frame()).toContain('  generator: projects/shop/specs-plan/cart.md');
+    expect(view.frame()).toContain('  generator: projects/shop/qa/features/cart/plan.md');
   });
 
   it('hands over to Copilot CLI when it has no ACP mode', async () => {

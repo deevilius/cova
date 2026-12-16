@@ -31,7 +31,12 @@ export function init(options: InitOptions): string[] {
     validateUrl(options.apiUrl, '--api-url');
   }
 
-  const files = projectFiles({ packageName, baseUrl, apiUrl: options.apiUrl });
+  const files = projectFiles({
+    packageName,
+    projectName: path.basename(root),
+    baseUrl,
+    apiUrl: options.apiUrl,
+  });
   for (const [file, content] of Object.entries(files)) {
     writeFile(path.join(root, file), content, { force: options.force });
   }

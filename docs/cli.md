@@ -40,6 +40,10 @@ The commands were regrouped; the old names are gone and say what to type instead
 | `cova plan` · `write` · `heal` · `review` | `cova ai plan` · `write` · `heal` · `review` |
 | `cova check` · `cova agent <name>`        | `cova ai check` · `cova ai <plan…>`          |
 | `cova test`                               | `cova run`                                   |
+| `specs-plan/<feature>.md`                 | `qa/features/<feature>/plan.md`              |
+| `specs-plan/explore-<area>-<date>.md`     | `qa/sessions/<date>-<area>/report.md`        |
+
+Test plans and exploration reports moved to `qa/`, see [Test artefacts](./guide/test-artifacts.md#moving-an-existing-project).
 
 ## Interactive mode
 
@@ -335,6 +339,18 @@ npx cova doctor --setup
 the public registry), registry of the `@comdirect-qa` scope, proxy variables, `NODE_EXTRA_CA_CERTS`, installed
 Playwright browsers and the Git remote.
 
+## qa
+
+Checks the test artefacts in `projects/<p>/qa/` and writes their index `qa/README.md` – see
+[Test artefacts](./guide/test-artifacts.md). `check` exits with code 1 on an error (missing front matter, a spec that
+does not exist, a link into `target/`, evidence over 500 KB, a page snapshot of an unknown stage, an index that is out
+of date); snapshots older than 90 days are only a warning.
+
+```sh
+npx cova qa check -p all
+npx cova qa index -p saucedemo
+```
+
 ## results
 
 The results of the last runs at a glance – one line per project × stage with counts, duration and age, below it the
@@ -400,7 +416,7 @@ picks the agent and types the first prompt for you; you continue the conversatio
 
 ```sh
 npx cova ai plan -p saucedemo "As a customer I want to remove products from the cart"
-npx cova ai write -p saucedemo specs-plan/cart.md
+npx cova ai write -p saucedemo qa/features/cart/plan.md
 npx cova ai heal spec/web/cart.spec.ts:12 -p saucedemo   # without a spec: the failures of the last run
 npx cova ai review                                       # changes against main
 npx cova ai check 123456                                 # Confluence requirement review

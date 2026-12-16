@@ -38,11 +38,11 @@ type AgentEntry = [AgentName, string, string, string, string];
 
 /** Agents that work on automated tests. */
 const automationAgents: AgentEntry[] = [
-  ['planner', 'Plan tests', 'l', 'plan', 'user story → test plan in specs-plan/'],
+  ['planner', 'Plan tests', 'l', 'plan', 'user story → test plan in qa/features/'],
   ['generator', 'Write tests', 'w', 'write', 'plan or description → Screenplay code + specs'],
   ['healer', 'Fix tests', 'f', 'heal', 'test, app bug, environment or flaky?'],
   ['reviewer', 'Review changes', 'v', 'review', 'read-only review against the rulebook'],
-  ['explorer', 'Explore the app', 'x', 'explore', 'find and reproduce bugs → report in specs-plan/'],
+  ['explorer', 'Explore the app', 'x', 'explore', 'find and reproduce bugs → report in qa/sessions/'],
 ];
 
 /** Agents for manual testing work. */

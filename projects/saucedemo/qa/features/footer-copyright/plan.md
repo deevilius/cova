@@ -1,7 +1,17 @@
+---
+type: test-plan
+id: saucedemo/footer-copyright
+status: implemented
+source: 'User request: test the footer copyright text, using the current year.'
+environment: local
+specs: [spec/web/footer-copyright.spec.ts]
+sessions: []
+created: 2026-12-15
+---
+
 # Test plan: Footer copyright
 
-Source: User request: test the footer copyright text, using the current year.
-Project: saucedemo Environment: local (https://www.saucedemo.com)
+Base URL: https://www.saucedemo.com
 
 ## Scenarios
 

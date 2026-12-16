@@ -1,7 +1,7 @@
 ---
 name: write-test
 description: 'Implement COVA tests (specs + Screenplay elements/tasks) from a plan or a description. Use when the user wants new or extended automated tests.'
-argument-hint: 'plan file (projects/<p>/specs-plan/….md) or a short description of the test'
+argument-hint: 'plan file (projects/<p>/qa/features/<feature>/plan.md) or a short description of the test'
 ---
 
 # Write tests
@@ -17,8 +17,9 @@ Input: what the user wrote after `/write-test` – plan file or description of t
 
 1. **Read** the plan (or the description), the project's environments, `src/screenplay/` and existing specs.
    Find building blocks you can reuse. Get the base URL with `npx cova list --stages -p <project> --json`.
-2. **Explore before generate**: for every page element you need, open the page with `cova browser` and take a
-   `snapshot` (see [the skill](../playwright-cli/SKILL.md)). Write down the selector for each element from
+2. **Explore before generate**: look in `projects/<project>/qa/pages/<stage>/` first – a kept snapshot younger than
+   30 days (`# captured:`) is a valid source for selectors. Otherwise, for every page element you need, open the
+   page with `cova browser` and take a `snapshot` (see [the skill](../playwright-cli/SKILL.md)). Write down the selector for each element from
    the snapshot (test id → role + name → id/name → text → CSS). If the tester gave you codegen output, translate it
    instead. If you cannot explore, **stop and ask** – never guess selectors.
 3. **Propose**: list files to create/change, test titles with tags, elements with their selectors, tasks, and
@@ -34,5 +35,7 @@ Input: what the user wrote after `/write-test` – plan file or description of t
    - `npx cova run -p <project> --no-interactive -- spec/<kind>/<name>.spec.ts`
      If a test fails because the **application** behaves differently than the plan says, do not change the
      assertion – report it, and mark the test `it.fixme` with the reason only if the tester agrees.
-6. **Report**: files changed, tests and their result, anything not verified. Close the `cova browser` browser.
+6. **Update the plan** (if there is one): `specs: [spec/<kind>/<name>.spec.ts, …]` and `status: implemented` in
+   its front matter, then `npx cova qa index -p <project>` and `npx cova qa check -p <project>`.
+7. **Report**: files changed, tests and their result, anything not verified. Close the `cova browser` browser.
    Suggest `/review-tests` as next step.

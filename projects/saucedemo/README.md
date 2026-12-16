@@ -22,7 +22,8 @@ npx cova new spec web checkout
 
 This project is the worked example of the Copilot workflow (see `docs/guide/ai-assistant.md`):
 
-- `specs-plan/shop-basics.md` – test plan as written by `/plan-tests` (agent `cova-planner`)
+- `qa/features/shop-basics/plan.md` – test plan as written by `/plan-tests` (agent `cova-planner`); all plans,
+  exploration reports and page snapshots are listed in `qa/README.md`
 - `src/screenplay/{login,inventory,cart,checkout}` – page elements and tasks, selectors taken from
   `cova browser snapshot`
 - `spec/web/{login,cart,checkout}.spec.ts` – the resulting specs
