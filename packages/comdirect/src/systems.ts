@@ -9,20 +9,20 @@ import type { Stage } from './environments';
 export const systems = {
   'comdirect-web': {
     dev: 'https://comdirect-web.dev.placeholder.invalid/',
-    int: 'https://comdirect-web.int.placeholder.invalid/',
-    abn: 'https://comdirect-web.abn.placeholder.invalid/',
+    feat: 'https://comdirect-web.feat.placeholder.invalid/',
+    test: 'https://comdirect-web.test.placeholder.invalid/',
     prod: 'https://comdirect-web.prod.placeholder.invalid/',
   },
   'comdirect-api': {
     dev: 'https://comdirect-api.dev.placeholder.invalid/',
-    int: 'https://comdirect-api.int.placeholder.invalid/',
-    abn: 'https://comdirect-api.abn.placeholder.invalid/',
+    feat: 'https://comdirect-api.feat.placeholder.invalid/',
+    test: 'https://comdirect-api.test.placeholder.invalid/',
     prod: 'https://comdirect-api.prod.placeholder.invalid/',
   },
   protrader: {
     dev: 'https://protrader.dev.placeholder.invalid/',
-    int: 'https://protrader.int.placeholder.invalid/',
-    abn: 'https://protrader.abn.placeholder.invalid/',
+    feat: 'https://protrader.feat.placeholder.invalid/',
+    test: 'https://protrader.test.placeholder.invalid/',
     prod: 'https://protrader.prod.placeholder.invalid/',
   },
 } as const satisfies Record<string, Record<Stage, string>>;
@@ -31,7 +31,7 @@ export const systems = {
 export type System = keyof typeof systems;
 
 /**
- * Address of a comdirect system in a stage, e.g. `systemUrl('protrader', 'int')`.
+ * Address of a comdirect system in a stage, e.g. `systemUrl('protrader', 'test')`.
  * Use it for `baseUrl` / `apiUrl` in `comdirectEnvironment(...)` instead of writing the address into the project.
  */
 export function systemUrl(system: System, stage: Stage): string {

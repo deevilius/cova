@@ -4,7 +4,7 @@ import { stages, systems, systemUrl } from '../src';
 
 describe('systemUrl', () => {
   it('returns the address of a system in a stage', () => {
-    expect(systemUrl('protrader', 'int')).toBe(systems.protrader.int);
+    expect(systemUrl('protrader', 'test')).toBe(systems.protrader.test);
   });
 
   it('has a valid https address for every system and stage', () => {
@@ -16,7 +16,7 @@ describe('systemUrl', () => {
   });
 
   it('names the known systems for an unknown one', () => {
-    expect(() => systemUrl('unknown' as never, 'int')).toThrow(
+    expect(() => systemUrl('unknown' as never, 'test')).toThrow(
       /Known: comdirect-web, comdirect-api, protrader/,
     );
   });

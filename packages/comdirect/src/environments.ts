@@ -8,7 +8,7 @@ import {
 import { Tags } from './tags';
 
 /** Test stages of the comdirect systems. */
-export const stages = ['dev', 'int', 'abn', 'prod'] as const;
+export const stages = ['dev', 'feat', 'test', 'prod'] as const;
 export type Stage = (typeof stages)[number];
 
 const defaults: Record<Stage, Partial<EnvironmentInput>> = {
@@ -16,22 +16,22 @@ const defaults: Record<Stage, Partial<EnvironmentInput>> = {
     description: 'Development',
     timeouts: { test: 60_000, expect: 10_000, action: 15_000, navigation: 30_000 },
   },
-  int: {
-    description: 'Integration',
+  feat: {
+    description: 'Feature',
     timeouts: { test: 60_000, expect: 10_000, action: 15_000, navigation: 30_000 },
   },
-  abn: {
-    description: 'Acceptance (ABN)',
+  test: {
+    description: 'Test',
     timeouts: { test: 60_000, expect: 10_000, action: 15_000, navigation: 30_000 },
   },
   prod: { description: 'Production – read-only checks with test customers only', retries: 1 },
 };
 
-/** What AI agents may do per stage: dev has synthetic data only, int/abn are shared with people, prod never. */
+/** What AI agents may do per stage: dev/feat/test have synthetic data only, prod never. */
 export const stageAiAccess: Record<Stage, AiAccessLevel> = {
   dev: 'auto',
-  int: 'ask',
-  abn: 'ask',
+  feat: 'auto',
+  test: 'auto',
   prod: 'blocked',
 };
 
@@ -48,7 +48,8 @@ export type ComdirectEnvironmentInput = Omit<EnvironmentInput, 'name' | 'ai'> & 
  * - timeouts per stage, accessibility checks against WCAG 2.1 AA (BFSG),
  * - **production guard rails:** only `@prod-safe` tests, never `@destructive` ones, all databases read-only.
  *   They can be extended but not switched off.
- * - **AI access** per stage ({@link stageAiAccess}): `auto` on dev, `ask` on int/abn, `blocked` on prod.
+ * - **AI access** per stage ({@link stageAiAccess}): `auto` on dev/feat/test, `blocked` on prod;
+ *   a stage can be made stricter (`ai: 'ask'`).
  */
 export function comdirectEnvironment(input: ComdirectEnvironmentInput): EnvironmentDefinition {
   const { stage, name, ...rest } = input;

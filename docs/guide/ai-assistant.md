@@ -159,7 +159,7 @@ npx cova browser close
 [Environments](./environments#ai-access)):
 
 - `auto` stages (local, dev, feat-…, test): every command runs.
-- `ask` stages (int, abn) and unknown sites: reading and navigating run; `click`, `fill`, `press` … stop with
+- `ask` stages (shared stages) and unknown sites: reading and navigating run; `click`, `fill`, `press` … stop with
   exit code 3 – the agent asks you and repeats the command with `--confirmed`, which you approve with a click.
 - `blocked` (production): nothing runs (exit code 4). A click or redirect that lands there makes cova leave the
   page at once.

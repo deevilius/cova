@@ -131,7 +131,7 @@ async function create(source: CustomerSource, criteria: CustomerCriteria, db: Qu
 }
 
 /**
- * The fixed test customers of an environment, one per role, from `INT_CUSTOMER_USERNAME` etc. (see `testCustomers()`).
+ * The fixed test customers of an environment, one per role, from `TEST_CUSTOMER_USERNAME` etc. (see `testCustomers()`).
  * Products and attributes can't be checked: the report says so. Never creates customers.
  */
 export class StaticCustomerSource implements CustomerSource {

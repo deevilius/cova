@@ -179,7 +179,7 @@ export function environmentFile(options: EnvironmentOptions): string {
 
 export default defineEnvironment({
   name: '${options.name}',
-  // what AI agents may do here: 'auto' (local/dev/feat/test), 'ask' (int/abn: every click is confirmed),
+  // what AI agents may do here: 'auto' (local/dev/feat/test), 'ask' (shared stages: every click is confirmed),
   // 'blocked' (production) – see "AI access" in docs/guide/environments.md
   ai: '${suggestedAiAccess(options.name)}',
   baseUrl: '${options.baseUrl}',${options.apiUrl ? `\n  apiUrl: '${options.apiUrl}',` : ''}

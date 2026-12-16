@@ -17,17 +17,17 @@ selectors marked with `TODO(work PC)`. `cova doctor` fails until the placeholder
 ## Stages
 
 ```ts
-// projects/protrader/environments/int.ts
+// projects/protrader/environments/test.ts
 import { comdirectEnvironment, systemUrl, testCustomers } from '@comdirect-qa/cova-comdirect';
 
 export default comdirectEnvironment({
-  stage: 'int',
-  baseUrl: systemUrl('protrader', 'int'), // address from packages/comdirect/src/systems.ts
-  credentials: testCustomers('int', ['investor']),
+  stage: 'test',
+  baseUrl: systemUrl('protrader', 'test'), // address from packages/comdirect/src/systems.ts
+  credentials: testCustomers('test', ['investor']),
 });
 ```
 
-`comdirectEnvironment` adds the defaults of the stage (`dev`, `int`, `abn`, `prod`): timeouts, accessibility checks
+`comdirectEnvironment` adds the defaults of the stage (`dev`, `feat`, `test`, `prod`): timeouts, accessibility checks
 against WCAG 2.1 AA, and for **`prod`** guard rails that can be extended but not switched off:
 
 - only tests tagged `@prod-safe` run, tests tagged `@destructive` never,
@@ -53,7 +53,7 @@ it('shows the securities account overview', { tag: [Tags.smoke, Tags.prodSafe] }
 
 Only **test customers** are used, never real customer accounts. Roles: `customer`, `investor`, `admin`.
 `testCustomers(stage, roles)` references their credentials as secrets named `<STAGE>_<ROLE>_<USERNAME|PASSWORD>`,
-e.g. `INT_INVESTOR_PASSWORD`. Locally they come from `.env.<stage>` (git-ignored), in Jenkins from the credential
+e.g. `TEST_INVESTOR_PASSWORD`. Locally they come from `.env.<stage>` (git-ignored), in Jenkins from the credential
 `cova-<stage>-env` – see [CI](./ci#secrets).
 
 ## Personas: the actor is the customer

@@ -143,8 +143,8 @@ export const commandSpecs: CommandSpec[] = [
       option.allowProduction,
     ],
     examples: [
-      'cova run -p protrader -s int -t @smoke',
-      'cova run -p all -s abn -b chromium --dry-run',
+      'cova run -p protrader -s test -t @smoke',
+      'cova run -p all -s feat -b chromium --dry-run',
       'cova run --last-failed',
       'cova run -- spec/web/home.spec.ts --headed',
     ],
@@ -165,7 +165,7 @@ export const commandSpecs: CommandSpec[] = [
       },
       option.allowProduction,
     ],
-    examples: ['cova browse', 'cova browse -p saucedemo -s int -b chromium'],
+    examples: ['cova browse', 'cova browse -p saucedemo -s test -b chromium'],
   },
   {
     name: 'debug',
@@ -173,7 +173,7 @@ export const commandSpecs: CommandSpec[] = [
     summary: 'step through a test: headed browser + Playwright Inspector',
     usage: ['[<spec>[:line]] [-s <stage>] [-b <browser>] [-t <tags>]'],
     options: [option.oneStage, option.browser, option.tag, option.allowProduction],
-    examples: ['cova debug spec/web/home.spec.ts:7 -s int'],
+    examples: ['cova debug spec/web/home.spec.ts:7 -s test'],
   },
   {
     name: 'report',
@@ -194,7 +194,7 @@ export const commandSpecs: CommandSpec[] = [
         description: 'copy all projects × stages into one folder with an overview page',
       },
     ],
-    examples: ['cova report', 'cova report -s int --playwright', 'cova report -p all --collect reports'],
+    examples: ['cova report', 'cova report -s test --playwright', 'cova report -p all --collect reports'],
   },
   {
     name: 'results',
@@ -252,7 +252,7 @@ export const commandSpecs: CommandSpec[] = [
     ],
     examples: [
       'cova new project onlinebanking --base-url https://app.example.com/',
-      'cova new stage abn --base-url https://app.abn.example.com/',
+      'cova new stage test --base-url https://app.test.example.com/',
       'cova new spec web checkout',
     ],
   },
@@ -342,7 +342,7 @@ export const commandSpecs: CommandSpec[] = [
     summary: 'Playwright UI mode: watch, filter, time-travel',
     usage: ['[-s <stages>] [-b <browsers>]'],
     options: [option.stage, option.browsers, option.allowProduction],
-    examples: ['cova ui -s int'],
+    examples: ['cova ui -s test'],
   },
   {
     name: 'record',
@@ -350,7 +350,7 @@ export const commandSpecs: CommandSpec[] = [
     summary: 'record selectors on a page of a stage (Playwright codegen)',
     usage: ['[<path>] [-s <stage>] [-b <browser>]'],
     options: [option.oneStage, option.browser, option.allowProduction],
-    examples: ['cova record /login -s int'],
+    examples: ['cova record /login -s test'],
   },
   {
     name: 'browser',

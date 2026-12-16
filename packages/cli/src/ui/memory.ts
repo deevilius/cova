@@ -7,7 +7,7 @@ import { findWorkspace } from '../workspace.js';
 export interface Memory {
   /** Folder names of the projects of the last run. */
   projects?: string[];
-  /** Stage selector of the last run, e.g. `int` or `int,abn`. */
+  /** Stage selector of the last run, e.g. `test` or `feat,test`. */
   stage?: string;
   browsers?: string;
   tags?: string[];

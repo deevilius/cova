@@ -5,7 +5,7 @@ import { environments } from './environments';
 /**
  * comdirect API
  * API only: one <environment>-api project per environment, no browser projects.
- * Run with: npx cova run --stage int [--tag @smoke]
+ * Run with: npx cova run --stage test [--tag @smoke]
  */
 export default defineCovaConfig({
   environments,

@@ -13,7 +13,7 @@ Setting up the jobs, plugins and credentials: [Workstation & Jenkins setup](../c
 | Parameter     | Default                                 | Meaning                                          |
 | ------------- | --------------------------------------- | ------------------------------------------------ |
 | `PROJECTS`    | `comdirect-web,comdirect-api,protrader` | test projects under `projects/`, run in parallel |
-| `TEST_ENV`    | `int`                                   | stages, e.g. `int` or `int,abn`                  |
+| `TEST_ENV`    | `test`                                  | stages, e.g. `test` or `feat,test`               |
 | `BROWSERS`    | as configured per project               | e.g. `chromium` for a quick run                  |
 | `TAGS`        | all                                     | e.g. `@smoke`                                    |
 | `RUN_E2E`     | `true`                                  | `false` builds and unit-tests the framework only |
@@ -26,8 +26,8 @@ Projects run in parallel; within a project the stages run one after another, eac
 the pipeline runs
 
 ```sh
-npx cova doctor --stage int     # fails fast on placeholders and missing secrets
-npx cova run --stage int [--browsers ...] [--tag ...]
+npx cova doctor --stage test     # fails fast on placeholders and missing secrets
+npx cova run --stage test [--browsers ...] [--tag ...]
 ```
 
 With `CI=true` (set by the pipeline) COVA uses the `dot` reporter, forbids `test.only`, uses 4 workers and retries
@@ -35,16 +35,16 @@ failed tests twice (unless the environment says otherwise).
 
 ## Secrets
 
-One Jenkins credential of type **Secret file** per stage, id `cova-<stage>-env` (e.g. `cova-int-env`), holds the
+One Jenkins credential of type **Secret file** per stage, id `cova-<stage>-env` (e.g. `cova-test-env`), holds the
 variables of all projects in `.env` format:
 
 ```sh
-INT_CUSTOMER_USERNAME=...
-INT_CUSTOMER_PASSWORD=...
-INT_INVESTOR_USERNAME=...
-INT_INVESTOR_PASSWORD=...
-INT_ADMIN_USERNAME=...
-INT_ADMIN_PASSWORD=...
+TEST_CUSTOMER_USERNAME=...
+TEST_CUSTOMER_PASSWORD=...
+TEST_INVESTOR_USERNAME=...
+TEST_INVESTOR_PASSWORD=...
+TEST_ADMIN_USERNAME=...
+TEST_ADMIN_PASSWORD=...
 ```
 
 The pipeline copies it to `projects/<project>/.env.<stage>` for the run and deletes it afterwards. Jenkins masks the
@@ -73,7 +73,7 @@ The history of all projects and stages travels from build to build in one artifa
    has `serenity-history.tar.gz` (_Copy Artifact_ plugin) and unpacks it. A branch or pull request without history of
    its own starts from the history of `main` – its report shows the trend of `main` plus its own runs, `main` stays
    untouched.
-2. **End-to-end**: `cova run --stage int,abn` runs each stage on its own and adds one run to the history of each
+2. **End-to-end**: `cova run --stage feat,test` runs each stage on its own and adds one run to the history of each
    project and stage that ran. The history keeps the last 30 runs (`report.maxHistory`).
 3. **post › always**: the pipeline packs the history of _every_ project and stage in the workspace – also those not
    run in this build – and archives it again. So a quick build with `PROJECTS=protrader`, `RUN_E2E=false` or an

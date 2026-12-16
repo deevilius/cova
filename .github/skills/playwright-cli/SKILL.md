@@ -18,7 +18,7 @@ command prints the page URL, title and an **ARIA snapshot**: the accessibility t
 | `ai`      | Stages                   | What runs                                                                    |
 | --------- | ------------------------ | ---------------------------------------------------------------------------- |
 | `auto`    | local, dev, feat-…, test | everything below, without asking                                             |
-| `ask`     | int, abn, unknown sites  | reading and navigating; `click`, `fill`, `press` … stop with **exit code 3** |
+| `ask`     | shared, unknown sites    | reading and navigating; `click`, `fill`, `press` … stop with **exit code 3** |
 | `blocked` | production               | nothing (**exit code 4**) – only `goto` to another stage or `close`          |
 
 - **Exit code 3** (`ask`): tell the tester what you want to do and why, wait for their OK, then run the **same
@@ -121,7 +121,7 @@ npx cova browser snapshot --keep cart        # keep it for everyone: projects/<p
 
 `--keep <page>` stores the snapshot without `[ref=…]` and hosts, so a later `git diff` shows what changed on the
 page. Keep a page when a plan or a test depends on it, not every snapshot you take. Never possible for production;
-on `ask` stages (int, abn) it exits with 3: ask the tester to check the page shows no real customer data, then
+on `ask` stages it exits with 3: ask the tester to check the page shows no real customer data, then
 repeat with `--confirmed`. Then `npx cova qa index -p <project>`.
 
 ## 3. From snapshot to a COVA selector

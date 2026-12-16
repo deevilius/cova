@@ -6,7 +6,7 @@ Internal test automation framework of the comdirect QA – built on [Serenity/JS
 (Screenplay Pattern) and [Playwright Test](https://playwright.dev). Not for publication.
 
 - **Web, API, Oracle database and hybrid scenarios** with one actor
-- **Stages `dev`, `int`, `abn`, `prod`** – typed, validated, secrets only from environment variables or Jenkins
+- **Stages `dev`, `feat`, `test`, `prod`** – typed, validated, secrets only from environment variables or Jenkins
 - **Production guard rails** – only `@prod-safe` tests in production, never `@destructive` ones, read-only databases
 - **Sensitive data redacted** in reports – passwords, PINs, TANs, tokens, cookies, secrets
 - **Accessibility checks** (BFSG, WCAG 2.1 AA, axe-core) as Screenplay building blocks

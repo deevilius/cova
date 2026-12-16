@@ -1,7 +1,7 @@
 import dev from './dev';
-import int from './int';
-import abn from './abn';
+import feat from './feat';
+import test from './test';
 import prod from './prod';
 
 /** All environments of this project. The first one is the default. */
-export const environments = [dev, int, abn, prod];
+export const environments = [dev, feat, test, prod];

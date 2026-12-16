@@ -2,7 +2,7 @@
 
 comdirect conventions for [COVA](../../README.md), shared by the test projects (website, API, Protrader):
 
-- `comdirectEnvironment({ stage, ... })` – stages `dev`, `int`, `abn`, `prod` with defaults. Production only runs `@prod-safe` tests, never `@destructive` ones, and all its databases are read-only.
+- `comdirectEnvironment({ stage, ... })` – stages `dev`, `feat`, `test`, `prod` with defaults. Production only runs `@prod-safe` tests, never `@destructive` ones, and all its databases are read-only.
 - `testCustomers(stage, roles)` – credentials of **test** customers (`customer`, `investor`, `admin`) as secrets named `<STAGE>_<ROLE>_<USERNAME|PASSWORD>`.
 - `Tags` – `@smoke`, `@regression`, `@prod-safe`, `@destructive`, `@a11y`.
 - Banking test data: `germanIban()`, `isin()`, `wkn()` and validators (synthetic, check digits valid).

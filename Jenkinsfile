@@ -26,7 +26,7 @@ def validateParameters() {
     requireValid('PROJECTS', project, (project ==~ /[a-z0-9][a-z0-9-]*/) && fileExists("projects/${project}/playwright.config.ts"))
   }
   for (stage in stageList()) {
-    requireValid('TEST_ENV', stage, stage in ['dev', 'int', 'abn', 'prod'])
+    requireValid('TEST_ENV', stage, stage ==~ /dev|feat|test[0-9]*|prod/)
   }
   for (browser in browserList()) {
     requireValid('BROWSERS', browser, browser in ['chromium', 'firefox', 'webkit', 'mobile-chrome', 'mobile-safari'])
@@ -83,7 +83,7 @@ pipeline {
 
   parameters {
     string(name: 'PROJECTS', defaultValue: 'comdirect-web,comdirect-api,protrader', description: 'Test projects under projects/ (comma-separated)')
-    string(name: 'TEST_ENV', defaultValue: 'int', description: 'Stages: dev, int, abn, prod (comma-separated)')
+    string(name: 'TEST_ENV', defaultValue: 'test', description: 'Stages: dev, feat, test (or a numbered test system like test00), prod (comma-separated)')
     string(name: 'BROWSERS', defaultValue: '', description: 'Browsers, e.g. chromium,firefox (empty: as configured per project)')
     string(name: 'TAGS', defaultValue: '', description: 'Only tests with these tags, e.g. @smoke (comma-separated, empty: all)')
     booleanParam(name: 'RUN_E2E', defaultValue: true, description: 'Run the end-to-end tests')

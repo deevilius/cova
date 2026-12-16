@@ -1,7 +1,7 @@
 import { comdirectEnvironment, systemUrl, testCustomers } from '@comdirect-qa/cova-comdirect';
 
 export default comdirectEnvironment({
-  stage: 'abn',
-  baseUrl: systemUrl('protrader', 'abn'),
-  credentials: testCustomers('abn', ['investor']),
+  stage: 'test',
+  baseUrl: systemUrl('comdirect-web', 'test'),
+  credentials: testCustomers('test', ['customer', 'investor']),
 });

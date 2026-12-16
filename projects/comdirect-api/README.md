@@ -6,10 +6,10 @@ Automated tests for comdirect API, based on COVA (Serenity/JS + Playwright Test)
 > (`*.placeholder.invalid`), so `cova doctor` fails until the real ones are filled in on the work PC.
 
 ```sh
-npx cova doctor --stage int        # placeholders, secrets
-npx cova run --stage int --tag @smoke
+npx cova doctor --stage test        # placeholders, secrets
+npx cova run --stage test --tag @smoke
 npx cova report
 ```
 
-Stages: `dev`, `int`, `abn`, `prod`. In `prod` only tests tagged `@prod-safe` run, never `@destructive` ones.
+Stages: `dev`, `feat`, `test`, `prod`. In `prod` only tests tagged `@prod-safe` run, never `@destructive` ones.
 Credentials follow `<STAGE>_<ROLE>_<USERNAME|PASSWORD>` – see `.env.example`.

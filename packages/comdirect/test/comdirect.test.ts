@@ -16,13 +16,13 @@ import {
 describe('comdirectEnvironment', () => {
   const database = { connectString: 'db.invalid:1521/X', user: 'u', password: secret('X_DB_PASSWORD') };
 
-  it('sets the AI access per stage: auto on dev, ask on int/abn, blocked on prod', () => {
-    const level = (stage: 'dev' | 'int' | 'abn' | 'prod') =>
+  it('sets the AI access per stage: auto on dev/feat/test, blocked on prod', () => {
+    const level = (stage: 'dev' | 'feat' | 'test' | 'prod') =>
       comdirectEnvironment({ stage, baseUrl: `https://web.${stage}.placeholder.invalid/` }).ai;
-    expect([level('dev'), level('int'), level('abn'), level('prod')]).toEqual([
+    expect([level('dev'), level('feat'), level('test'), level('prod')]).toEqual([
       'auto',
-      'ask',
-      'ask',
+      'auto',
+      'auto',
       'blocked',
     ]);
   });
@@ -52,30 +52,30 @@ describe('comdirectEnvironment', () => {
   });
 
   it('leaves test stages unrestricted and applies stage timeouts', () => {
-    const int = comdirectEnvironment({
-      stage: 'int',
-      baseUrl: 'https://web.int.placeholder.invalid/',
+    const testStage = comdirectEnvironment({
+      stage: 'test',
+      baseUrl: 'https://web.test.placeholder.invalid/',
       timeouts: { test: 90_000 },
       databases: { main: database },
     });
-    expect(int.onlyTags).toEqual([]);
-    expect(int.excludeTags).toEqual([]);
-    expect(int.databases.main?.readOnly).toBe(false);
-    expect(int.timeouts).toMatchObject({ test: 90_000, navigation: 30_000 });
+    expect(testStage.onlyTags).toEqual([]);
+    expect(testStage.excludeTags).toEqual([]);
+    expect(testStage.databases.main?.readOnly).toBe(false);
+    expect(testStage.timeouts).toMatchObject({ test: 90_000, navigation: 30_000 });
   });
 });
 
 describe('test customers', () => {
   it('follows the naming convention of secrets', () => {
-    expect(credentialVariable('int', 'investor', 'password')).toBe('INT_INVESTOR_PASSWORD');
+    expect(credentialVariable('test', 'investor', 'password')).toBe('TEST_INVESTOR_PASSWORD');
     const environment = comdirectEnvironment({
-      stage: 'abn',
-      baseUrl: 'https://web.abn.placeholder.invalid/',
-      credentials: testCustomers('abn', ['customer']),
+      stage: 'feat',
+      baseUrl: 'https://web.feat.placeholder.invalid/',
+      credentials: testCustomers('feat', ['customer']),
     });
     expect(listSecrets(environment).map((secret) => secret.variable)).toEqual([
-      'ABN_CUSTOMER_USERNAME',
-      'ABN_CUSTOMER_PASSWORD',
+      'FEAT_CUSTOMER_USERNAME',
+      'FEAT_CUSTOMER_PASSWORD',
     ]);
   });
 });

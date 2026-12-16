@@ -222,7 +222,7 @@ type KeepResult =
 /**
  * `snapshot --keep <page>`: the snapshot playwright-cli just wrote (already redacted), stored stable for git in
  * `projects/<project>/qa/pages/<stage>/<page>.yml`. Never for production; for stages that are not `auto`
- * (int, abn – often behind a login) only with `--confirmed`, after a person checked there is no real customer data.
+ * (shared stages – often behind a login) only with `--confirmed`, after a person checked there is no real customer data.
  */
 function keepSnapshot(
   root: string,
@@ -338,7 +338,7 @@ Usage: cova browser [-s=<session>] <command> [args] [--confirmed]
 Runs a playwright-cli command (npx playwright-cli --help lists them) from the repository root, checked against
 the "ai" level of the environment the page belongs to:
   auto      everything below runs without asking (local, dev, feat, test)
-  ask       reading runs; click, fill, press … need --confirmed after a person agreed (int, abn)
+  ask       reading runs; click, fill, press … need --confirmed after a person agreed (shared stages)
   blocked   nothing but leaving the page or closing the browser (production)
   unknown sites are treated like "ask"
 

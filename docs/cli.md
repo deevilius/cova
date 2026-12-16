@@ -152,8 +152,8 @@ Inside a project folder, commands work on that project. From the repository root
 `--project` (`-p`): folder names, comma-separated, or `all`. `--dir <path>` points to a project directory directly.
 
 ```sh
-npx cova run -p protrader -s int -t @smoke
-npx cova run -p all -s abn -b chromium
+npx cova run -p protrader -s test -t @smoke
+npx cova run -p all -s feat -b chromium
 ```
 
 ## run
@@ -163,10 +163,10 @@ after `--` is passed to Playwright. Several projects run one after another, and 
 its own Playwright run with its own reports and history in `target/<stage>/`, and gets its own result box.
 
 ```sh
-npx cova run -s int,abn -b chromium,firefox -t @smoke
-npx cova run -s int --exclude-tag @destructive -- --headed --workers 1
+npx cova run -s feat,test -b chromium,firefox -t @smoke
+npx cova run -s test --exclude-tag @destructive -- --headed --workers 1
 npx cova run --last-failed          # only the tests that failed last time
-npx cova run -p all -s int --dry-run  # only show what would run
+npx cova run -p all -s test --dry-run  # only show what would run
 ```
 
 At a terminal the run is shown in a **live dashboard**: a progress bar per Playwright project (stage × browser), the
@@ -177,7 +177,7 @@ stops the run (remaining stages and projects are not started). In CI, when piped
 are redacted like the reports.
 
 ```
-✘ saucedemo · int  7/10  ✔ 6  ✘ 1  4.3s
+✘ saucedemo · test  7/10  ✔ 6  ✘ 1  4.3s
   int-chromium ████████████████░░░░░░░░ 7/10    ✔ 6  ✘ 1
 
 Running (3)
@@ -205,8 +205,8 @@ the reports:
 │   api/bookings.spec.ts:39                                      │
 │   AssertionError: Expected 404 to equal 200                    │
 │                                                                │
-│ Reports: cova report --stage int  ·  … --playwright (traces) │
-│ Re-run failures: cova run --stage int --last-failed          │
+│ Reports: cova report --stage test  ·  … --playwright (traces) │
+│ Re-run failures: cova run --stage test --last-failed          │
 │ Step through a test: cova debug <spec>:<line> · cova ai heal │
 ╰────────────────────────────────────────────────────────────────╯
 ```
@@ -232,7 +232,7 @@ test or file under the cursor). Then come stage and browser (or `-s` / `-b`), th
 ```
 
 The selection is passed to Playwright as locations – a whole file as its path, single tests as `file:line` – and the
-command line to repeat the run shows them: `cova run -p saucedemo --stage int -- web/cart.spec.ts:8`.
+command line to repeat the run shows them: `cova run -p saucedemo --stage test -- web/cart.spec.ts:8`.
 
 ## debug
 
@@ -240,7 +240,7 @@ Runs tests in one headed browser with one worker, no retries and no timeout, and
 step through them. Without a spec, all tests of the stage run.
 
 ```sh
-npx cova debug spec/web/home.spec.ts:7 -s int
+npx cova debug spec/web/home.spec.ts:7 -s test
 npx cova debug -t @smoke -b firefox
 ```
 
@@ -249,7 +249,7 @@ npx cova debug -t @smoke -b firefox
 Opens Playwright's UI mode: pick tests, watch them run, time-travel through every step, re-run on file changes.
 
 ```sh
-npx cova ui -s int
+npx cova ui -s test
 ```
 
 ## record
@@ -258,7 +258,7 @@ Opens a browser on a page of the stage and records interactions as code – the 
 Prefer `data-testid` attributes and roles over CSS classes.
 
 ```sh
-npx cova record /login -s int
+npx cova record /login -s test
 ```
 
 ## list
@@ -400,7 +400,7 @@ Shows all projects of the workspace, or the one chosen with `-p` or by the curre
 
 ```
 ◆ Results of the last runs
-  ❯ ✘ saucedemo · int  ✔ 8  ✘ 1  ◐ 1  10 tests · 6.2s  5 min ago
+  ❯ ✘ saucedemo · test  ✔ 8  ✘ 1  ◐ 1  10 tests · 6.2s  5 min ago
       ✘ web/cart.spec.ts:9 lets a customer add products to the cart · int-chromium
       ◐ web/login.spec.ts:8 lets a customer log in · int-chromium · flaky
     ✔ saucedemo · local  ✔ 10  10 tests · 5.9s  3 h ago
@@ -413,8 +413,8 @@ Serves the Serenity/JS HTML report of a stage on `127.0.0.1` and opens it; `--pl
 instead. Without `--stage` it opens the most recent stage – at a terminal it asks when there are several.
 
 ```sh
-npx cova report -s int
-npx cova report -s abn --playwright
+npx cova report -s test
+npx cova report -s feat --playwright
 npx cova report --collect target/cova-reports -p all
 ```
 

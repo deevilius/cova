@@ -11,7 +11,7 @@ export type AttributeValue = string | number | boolean;
  * mapped in {@link CustomerProcedures}.
  */
 export interface CustomerCriteria {
-  /** Basic kind of customer; also the role of the fixed fallback customers (`INT_INVESTOR_USERNAME` …). */
+  /** Basic kind of customer; also the role of the fixed fallback customers (`TEST_INVESTOR_USERNAME` …). */
   readonly role: Role;
   readonly products: readonly Product[];
   /** Further characteristics, e.g. `{ segment: 'premium', age: 30 }`. */
