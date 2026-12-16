@@ -1,5 +1,7 @@
 import { type AcpConnection, spawnCopilotAcp } from '../../../acp/connection.js';
+import { AuditLog } from '../../../acp/audit.js';
 import { isAutoApproved, loadAutoApproveRules, type AutoApproveRules } from '../../../acp/autoApprove.js';
+import { GuardedEvents } from '../../../acp/guardrails.js';
 import {
   AcpUnavailable,
   type AgentSession,
@@ -13,6 +15,11 @@ import {
 import { type ChatRequest, shellCommand } from '../../../ui/agentChat.js';
 import * as chat from './model.js';
 import type { ChatState } from './model.js';
+
+/** Starts the audit log of a chat (see {@link AuditLog}). */
+export function startAudit(request: ChatRequest, mode: string): AuditLog {
+  return AuditLog.start(request.workspaceRoot, { agent: request.agent, mode, cova: request.version });
+}
 
 /** The terminal bell – a waiting question is noticed even when the window is in the background. */
 const BELL = '\u0007';
@@ -41,7 +48,7 @@ export class ChatController implements SessionEvents {
 
   constructor(
     readonly request: ChatRequest,
-    private readonly options: { connect?: Connect; bell?: () => void } = {},
+    private readonly options: { connect?: Connect; bell?: () => void; audit?: AuditLog | false } = {},
   ) {
     this.state = chat.initialChat(request.firstPrompt);
     this.autoApprove = loadAutoApproveRules(request.workspaceRoot);
@@ -126,18 +133,30 @@ export class ChatController implements SessionEvents {
   async run(): Promise<ChatState> {
     const copilot = (this.options.connect ?? connectCopilot)(this.request);
     this.stopCopilot = copilot.stop;
+    const audit =
+      this.options.audit === false ? undefined : (this.options.audit ?? startAudit(this.request, 'chat'));
+    // the guard rails sit in front of this screen: hard refusals first, then auto-approve, then the tester
+    const events = new GuardedEvents(this, {
+      root: this.request.workspaceRoot,
+      autoApprove: this.autoApprove,
+      audit,
+    });
     try {
       this.session = await openAgentSession(copilot.connection, {
         agent: this.request.agent,
         cwd: this.request.workspaceRoot,
         version: this.request.version,
-        events: this,
+        events,
       });
+      audit?.write('session-open', { sessionId: this.session.sessionId });
       this.set((state) => chat.started(state, this.session!.sessionId));
       let message: string | undefined = this.request.firstPrompt;
       while (message && !this.ending) {
         this.interrupts = 0;
+        audit?.write('prompt', { text: message });
         const stopReason = await this.session.prompt(message);
+        events.flushText();
+        audit?.write('turn-end', { stopReason });
         if (this.ending) {
           break;
         }
@@ -156,7 +175,10 @@ export class ChatController implements SessionEvents {
       }
       const message = this.ending ? undefined : error instanceof Error ? error.message : String(error);
       this.set((state) => chat.endChat(state, this.request.workspaceRoot, message));
+      audit?.write('error', { message });
     } finally {
+      events.flushText();
+      audit?.write('session-end', { changedFiles: this.state.changedFiles });
       copilot.connection.close();
       copilot.stop();
     }

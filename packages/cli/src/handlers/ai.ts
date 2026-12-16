@@ -1,7 +1,9 @@
+import { runAuditCheck } from '../acp/audit.js';
 import { agentByName, runAgent } from '../commands/agent.js';
 import { runCheck } from '../commands/check.js';
 import { actions } from '../interactive.js';
 import { CliError } from '../output.js';
+import { findWorkspace } from '../workspace.js';
 import type { CommandHandler } from './context.js';
 
 /** `cova ai`: runs an AI agent (GitHub Copilot CLI, chat inside cova or handed over) or the requirement check; without one, the menu's wizard. */
@@ -16,8 +18,11 @@ export const aiCommand: CommandHandler = async ({
   if (!subcommand) {
     return actions.agent(selection());
   }
-  const agent = agentByName(subcommand)!;
   const input = args.slice(1).join(' ');
+  if (subcommand === 'audit') {
+    return runAuditCheck(findWorkspace(process.cwd())?.root ?? process.cwd(), input || undefined);
+  }
+  const agent = agentByName(subcommand)!;
   if (agent === 'analyst') {
     return runCheck(input, { print: values.print, yes: values.yes, interactive });
   }

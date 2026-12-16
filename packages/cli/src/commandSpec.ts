@@ -272,6 +272,7 @@ export const commandSpecs: CommandSpec[] = [
         summary: 'requirement → criteria catalog → comment',
       },
       { name: 'explore', usage: '[<area | charter>]', summary: 'find and reproduce bugs → report' },
+      { name: 'audit', usage: '[<log file>]', summary: 'check the audit logs of AI sessions (hash chain)' },
     ],
     options: [
       { name: 'print', type: 'boolean', description: 'only print the prompt – for Copilot Chat or any chat' },
@@ -282,7 +283,12 @@ export const commandSpecs: CommandSpec[] = [
       },
       option.yes,
     ],
-    examples: ['cova ai plan', 'cova ai heal spec/web/cart.spec.ts:12 -p saucedemo', 'cova ai check 123456'],
+    examples: [
+      'cova ai plan',
+      'cova ai heal spec/web/cart.spec.ts:12 -p saucedemo',
+      'cova ai check 123456',
+      'cova ai audit',
+    ],
   },
   {
     name: 'docs',

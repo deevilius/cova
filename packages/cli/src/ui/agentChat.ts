@@ -12,7 +12,9 @@ import {
   type StopReason,
   type ToolCall,
 } from '../acp/session.js';
+import { AuditLog } from '../acp/audit.js';
 import { type AutoApproveRules, isAutoApproved, loadAutoApproveRules } from '../acp/autoApprove.js';
+import { GuardedEvents } from '../acp/guardrails.js';
 import { type Prompts, loadPrompts } from './prompts.js';
 import { style, symbols } from './theme.js';
 
@@ -336,10 +338,15 @@ export async function runAgentChat(request: ChatRequest): Promise<ChatResult> {
       copilot.child.kill();
     }
   };
-  const view = new ChatView(p, interrupt, {
-    root: request.workspaceRoot,
-    autoApprove: loadAutoApproveRules(request.workspaceRoot),
+  const autoApprove = loadAutoApproveRules(request.workspaceRoot);
+  const view = new ChatView(p, interrupt, { root: request.workspaceRoot, autoApprove });
+  const audit = AuditLog.start(request.workspaceRoot, {
+    agent: request.agent,
+    mode: 'chat',
+    cova: request.version,
   });
+  // the guard rails sit in front of the view: hard refusals first, then auto-approve, then the tester
+  const events = new GuardedEvents(view, { root: request.workspaceRoot, autoApprove, audit });
   // Ctrl+C while no spinner is running (e.g. the agent is between steps): same as on the spinner
   const onSigint = () => interrupt();
 
@@ -349,19 +356,23 @@ export async function runAgentChat(request: ChatRequest): Promise<ChatResult> {
       agent: request.agent,
       cwd: request.workspaceRoot,
       version: request.version,
-      events: view,
+      events,
     });
+    audit.write('session-open', { sessionId: session.sessionId });
     let message: string | undefined = request.firstPrompt;
     p.log.message(style.dim(message), { symbol: style.dim(symbols.info) });
     while (message) {
       interrupts = 0;
       process.on('SIGINT', onSigint);
       let stopReason: StopReason;
+      audit.write('prompt', { text: message });
       try {
         stopReason = await session.prompt(message);
       } finally {
         process.removeListener('SIGINT', onSigint);
       }
+      events.flushText();
+      audit.write('turn-end', { stopReason });
       view.endTurn(stopReason);
       view.ring();
       const reply = await p.text({
@@ -383,6 +394,8 @@ export async function runAgentChat(request: ChatRequest): Promise<ChatResult> {
   }
 
   const files = changedFiles(view.calls.values(), request.workspaceRoot);
+  events.flushText();
+  audit.write('session-end', { changedFiles: files });
   p.outro(
     [
       files.length > 0 ? `Changed: ${files.map((file) => style.cyan(file)).join(', ')}` : 'No files changed.',
