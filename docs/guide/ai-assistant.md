@@ -11,7 +11,10 @@ with lint, typecheck and a test run.
 - It never types passwords from `.env` files and never asks you for them. For pages behind a login you log in
   yourself in the browser it opened.
 - It never makes a red test green by weakening an assertion, adding sleeps, timeouts or retries.
-  :::
+
+The threat model and the controls behind these rules are described in the
+[security concept for the AI harness](../security/ai-harness) (German).
+:::
 
 ## What is in the repository
 

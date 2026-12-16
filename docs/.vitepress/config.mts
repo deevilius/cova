@@ -57,6 +57,10 @@ const guide: DefaultTheme.SidebarItem[] = [
     ],
   },
   {
+    text: 'Security',
+    items: [{ text: 'AI harness', link: '/security/ai-harness' }],
+  },
+  {
     text: 'Contributing',
     items: [
       { text: 'Releasing', link: '/contributing/releasing' },
@@ -103,6 +107,7 @@ export default defineConfig({
       '/guide/': guide,
       '/cli': guide,
       '/contributing/': guide,
+      '/security/': guide,
       '/changelog': guide,
       '/api/': [{ text: 'API reference', link: '/api/', items: apiSidebar }],
     },

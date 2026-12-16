@@ -94,3 +94,4 @@ For anything bigger than a one-line fix:
 Specialised workflows are agent skills in `.github/skills/` (`/plan-tests`, `/write-test`, `/fix-test`,
 `/review-tests`, `/review-requirements`, `/explore-app`, `/new-environment`, `/explain-test`, `playwright-cli`). Load the matching skill when a request fits
 it, even if the user did not type the slash command. Custom agents with restricted tools are in `.github/agents/`.
+The security concept behind these limits (threats, controls K1–K8) is `docs/security/ai-harness.md`.
