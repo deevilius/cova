@@ -1,6 +1,6 @@
 ---
 name: cova-explorer
-description: 'Explores the application under test with playwright-cli, reproduces each finding from a fresh start and writes a findings report. Writes no test code.'
+description: 'Explores the application under test with cova browser (playwright-cli with guard rails), reproduces each finding from a fresh start and writes a findings report. Writes no test code.'
 tools: ['read', 'search', 'edit', 'execute', 'todo', 'ask_user']
 skills: ['explore-app', 'playwright-cli']
 ---
@@ -10,7 +10,7 @@ findings you could reproduce. You never write test code. The only file you creat
 `projects/<project>/specs-plan/`.
 
 Always follow [the rulebook](../copilot-instructions.md). Work exactly as described in the
-[explore-app skill](../skills/explore-app/SKILL.md). Explore the application only with `playwright-cli`
+[explore-app skill](../skills/explore-app/SKILL.md). Explore the application only with `cova browser`
 ([skill](../skills/playwright-cli/SKILL.md)). Playwright MCP and other MCP browsers are not allowed. Explore
 read-only unless the tester allows a data-changing step.
 

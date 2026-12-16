@@ -7,7 +7,7 @@ with lint, typecheck and a test run.
 ::: warning What the assistant may not do
 
 - **No Playwright MCP** or any other MCP browser. The assistant explores the application only with
-  [`playwright-cli`](#exploring-the-application-with-playwright-cli) in the terminal.
+  [`cova browser`](#exploring-the-application-with-cova-browser) in the terminal.
 - It never types passwords from `.env` files and never asks you for them. For pages behind a login you log in
   yourself in the browser it opened.
 - It never makes a red test green by weakening an assertion, adding sleeps, timeouts or retries.
@@ -15,14 +15,14 @@ with lint, typecheck and a test run.
 
 ## What is in the repository
 
-| File                                     | Purpose                                                                            |
-| ---------------------------------------- | ---------------------------------------------------------------------------------- |
-| `.github/copilot-instructions.md`        | the rulebook (MUST / SHOULD / WON'T), always loaded                                |
-| `.github/instructions/*.instructions.md` | rules for specs, Screenplay, environments, API, DB, framework (by path)            |
-| `.github/skills/<name>/SKILL.md`         | agent skills: the workflows (`/plan-tests`, `/write-test`, …) and `playwright-cli` |
-| `.github/agents/cova-*.agent.md`         | custom agents (planner, generator, healer, reviewer, …) with restricted tools      |
-| `AGENTS.md`                              | pointer for other AI tools                                                         |
-| ESLint rules (`npm run lint`)            | enforces the hard rules – also for code the AI wrote                               |
+| File                                     | Purpose                                                                          |
+| ---------------------------------------- | -------------------------------------------------------------------------------- |
+| `.github/copilot-instructions.md`        | the rulebook (MUST / SHOULD / WON'T), always loaded                              |
+| `.github/instructions/*.instructions.md` | rules for specs, Screenplay, environments, API, DB, framework (by path)          |
+| `.github/skills/<name>/SKILL.md`         | agent skills: the workflows (`/plan-tests`, `/write-test`, …) and `cova browser` |
+| `.github/agents/cova-*.agent.md`         | custom agents (planner, generator, healer, reviewer, …) with restricted tools    |
+| `AGENTS.md`                              | pointer for other AI tools                                                       |
+| ESLint rules (`npm run lint`)            | enforces the hard rules – also for code the AI wrote                             |
 
 The workflows are **agent skills**, not prompt files: VS Code's Copilot harness no longer loads `*.prompt.md`
 (the Local harness that did is removed in February 2027). Skills are an open standard and also work in Copilot CLI.
@@ -39,9 +39,9 @@ names the next step at the end instead.
 2. `npm install` and `npx playwright install chromium` (see [Getting started](./getting-started)).
 3. **VS Code**: Copilot Chat with the **Copilot** session target (not the deprecated Local harness). Pick a custom
    agent from the agent drop-down (`cova-planner`, `cova-generator`, …) or type `/write-test` etc. – type `/` to
-   see all skills. Allow `playwright-cli` in the terminal when asked. `.vscode/settings.json` pre-approves only
-   reading/navigating `playwright-cli` commands and `cova list --stages` / `cova list`; typing into pages and `cova run`
-   still ask. If your VS Code ignores auto-approve rules from workspace settings, copy that block into your
+   see all skills. `.vscode/settings.json` pre-approves `cova browser` (it checks every command itself, see
+   [below](#exploring-the-application-with-cova-browser)) and `cova list --stages` / `cova list`; a confirmed
+   interaction (`cova browser … --confirmed`), direct `playwright-cli` and `cova run` still ask. If your VS Code ignores auto-approve rules from workspace settings, copy that block into your
    **user** settings.
 4. **IntelliJ / WebStorm**: GitHub Copilot plugin, chat in **Agent** mode. Instructions are picked up automatically. If your
    plugin version lists the skills under `/`, use them as in VS Code; otherwise start a workflow by asking
@@ -94,12 +94,11 @@ npx cova ai heal spec/web/cart.spec.ts:12 -p saucedemo
 
 What you see in the chat:
 
-- the agent's answers, and each step it takes (`npx playwright-cli snapshot`, `edit …`) with a spinner and ✔ / ✘;
+- the agent's answers, and each step it takes (`npx cova browser snapshot`, `edit …`) with a spinner and ✔ / ✘;
 - **permission requests** as a cova choice – _Allow once_ or _Deny_ (Esc = Deny). cova never offers "always allow".
-  The read-only exploration commands (`playwright-cli` open, snapshot, click, screenshot, close, … and
-  `cova list`) run without asking – cova uses the same list as VS Code, `chat.tools.terminal.autoApprove` in
-  `.vscode/settings.json`. `fill`, `type`, `eval`, `run-code`, cookies and storage, `cova run` and file changes
-  still ask. A command line with `>`, `$(…)` or any non-listed part always asks;
+  `cova browser` and `cova list` run without asking – cova uses the same list as VS Code,
+  `chat.tools.terminal.autoApprove` in `.vscode/settings.json`. `cova browser … --confirmed`, direct
+  `playwright-cli`, `cova run` and file changes still ask. A command line with `>`, `$(…)` or any non-listed part always asks;
 - the **terminal bell** rings when the agent waits for you (a permission, a question or your answer);
 - **questions** of the agent (e.g. _"Which area should I explore?"_) as cova prompts;
 - after each answer of the agent: _Your answer to the agent_ – type to continue, leave it empty to finish.
@@ -139,16 +138,29 @@ Set-up once: install GitHub Copilot CLI (`npm install -g @github/copilot`, or le
 running `copilot`. `npx cova doctor --setup` checks that it is there. The rules above apply unchanged – Copilot asks before it runs
 commands or edits files (inside cova as a cova prompt), and cova never switches it to Autopilot.
 
-## Exploring the application with playwright-cli
+## Exploring the application with cova browser
 
-Selectors must come from the real page. The assistant runs `playwright-cli` in the terminal:
+Selectors must come from the real page. The assistant runs `cova browser` in the terminal:
 
 ```sh
 npx cova list --stages -p saucedemo --json            # base URL of the environment
-npx playwright-cli open https://www.saucedemo.com
-npx playwright-cli snapshot                   # accessibility tree with roles, names, test ids
-npx playwright-cli close
+npx cova browser open https://www.saucedemo.com
+npx cova browser snapshot                   # accessibility tree with roles, names, test ids
+npx cova browser close
 ```
+
+`cova browser` is playwright-cli with the guard rails of the `ai` level of each environment (see
+[Environments](./environments#ai-access)):
+
+- `auto` stages (local, dev, feat-…, test): every command runs.
+- `ask` stages (int, abn) and unknown sites: reading and navigating run; `click`, `fill`, `press` … stop with
+  exit code 3 – the agent asks you and repeats the command with `--confirmed`, which you approve with a click.
+- `blocked` (production): nothing runs (exit code 4). A click or redirect that lands there makes cova leave the
+  page at once.
+- Never: `eval`, `run-code`, `route`, cookies and storage, `state-load`/`-save`, `upload`, `drop`,
+  `webmcp-call`. Attributes: `cova browser attr <ref> <name>`.
+- Output and written snapshots/logs are redacted (passwords, TANs, tokens, IBANs, card numbers, environment secrets)
+  and framed as `<untrusted-page-content>`, so the agent treats page text as data.
 
 You can run the same commands yourself and paste the snapshot into the chat. Alternatively record a flow with
 `npx cova record` and ask `/write-test` to translate the recorded code into Screenplay elements and tasks.

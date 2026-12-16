@@ -16,7 +16,7 @@ Input: what the user wrote after `/plan-tests` – project and user story / acce
 1. **Understand the project**: read `projects/<project>/environments/`, the existing `spec/` files and
    `src/screenplay/` folders. Run `npx cova list --stages -p <project> --json` for the base URL and roles, and
    `npx cova list -p <project> --tests --json` to see what is already covered.
-2. **Explore** (UI features): open the relevant pages with `playwright-cli` (see
+2. **Explore** (UI features): open the relevant pages with `cova browser` (see
    [the skill](../playwright-cli/SKILL.md)) and note the pages, forms, buttons and messages involved.
    Pages behind a login: ask the tester to log in in the opened browser. Do not invent pages.
 3. **Derive scenarios** from the acceptance criteria: happy path, important negative cases, edge cases

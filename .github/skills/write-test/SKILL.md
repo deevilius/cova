@@ -17,7 +17,7 @@ Input: what the user wrote after `/write-test` – plan file or description of t
 
 1. **Read** the plan (or the description), the project's environments, `src/screenplay/` and existing specs.
    Find building blocks you can reuse. Get the base URL with `npx cova list --stages -p <project> --json`.
-2. **Explore before generate**: for every page element you need, open the page with `playwright-cli` and take a
+2. **Explore before generate**: for every page element you need, open the page with `cova browser` and take a
    `snapshot` (see [the skill](../playwright-cli/SKILL.md)). Write down the selector for each element from
    the snapshot (test id → role + name → id/name → text → CSS). If the tester gave you codegen output, translate it
    instead. If you cannot explore, **stop and ask** – never guess selectors.
@@ -34,5 +34,5 @@ Input: what the user wrote after `/write-test` – plan file or description of t
    - `npx cova run -p <project> --no-interactive -- spec/<kind>/<name>.spec.ts`
      If a test fails because the **application** behaves differently than the plan says, do not change the
      assertion – report it, and mark the test `it.fixme` with the reason only if the tester agrees.
-6. **Report**: files changed, tests and their result, anything not verified. Close the `playwright-cli` browser.
+6. **Report**: files changed, tests and their result, anything not verified. Close the `cova browser` browser.
    Suggest `/review-tests` as next step.

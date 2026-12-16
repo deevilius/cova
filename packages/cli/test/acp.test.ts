@@ -396,28 +396,35 @@ describe('auto-approve', () => {
   // the repository's own rules, so cova and VS Code stay the same
   const rules = loadAutoApproveRules(path.resolve(__dirname, '../../..'));
 
-  it('reads the read-only exploration commands from .vscode/settings.json', () => {
+  it('reads the exploration commands from .vscode/settings.json', () => {
     expect(rules.length).toBeGreaterThan(0);
   });
 
+  // cova browser checks every command itself (ai level of the environment), so it may run without a click
   it.each([
-    'npx playwright-cli snapshot --depth=8',
-    'npx playwright-cli screenshot --filename=target/playwright-cli/explore/login-mobile.png',
-    'npx playwright-cli close; npx playwright-cli -s=repro open https://www.saucedemo.com',
-    'npx playwright-cli -s=repro snapshot',
-    'npx playwright-cli close-all; npx playwright-cli open --mobile https://www.saucedemo.com; npx playwright-cli snapshot',
+    'npx cova browser snapshot --depth=8',
+    'npx cova browser screenshot --filename=target/playwright-cli/explore/login-mobile.png',
+    'npx cova browser close; npx cova browser -s=repro open https://www.saucedemo.com',
+    'npx cova browser -s=repro click e15',
+    'npx cova browser fill e11 standard_user',
+    'npx cova browser attr e15 data-test',
     'npx cova list --stages -p saucedemo --json',
   ])('allows %s', (command) => {
     expect(isAutoApproved(command, rules)).toBe(true);
   });
 
   it.each([
-    'npx playwright-cli fill e11 "standard_user"',
-    'npx playwright-cli -s=repro fill e11 " "; npx playwright-cli -s=repro snapshot',
+    // a confirmed interaction on an "ask" stage: a person clicks for it
+    'npx cova browser click e15 --confirmed',
+    'npx cova browser --confirmed click e15',
+    'npx cova browser -s=repro snapshot; npx cova browser fill e11 x --confirmed',
+    // playwright-cli directly bypasses the guard rails
+    'npx playwright-cli snapshot',
+    'npx playwright-cli -s=repro click e15',
     'npx playwright-cli eval "el => el.id" e15',
-    'npx playwright-cli snapshot > out.yml',
-    'npx playwright-cli snapshot && rm -rf target',
-    'npx playwright-cli open $(cat url.txt)',
+    'npx cova browser snapshot > out.yml',
+    'npx cova browser snapshot && rm -rf target',
+    'npx cova browser open $(cat url.txt)',
     'npx cova run -p saucedemo',
     'npm run lint',
   ])('asks for %s', (command) => {

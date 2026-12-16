@@ -309,6 +309,19 @@ export const commandSpecs: CommandSpec[] = [
     examples: ['cova record /login -s int'],
   },
   {
+    name: 'browser',
+    group: 'more',
+    summary: 'playwright-cli for AI agents: guard rails per environment, redacted output',
+    usage: ['[-s=<session>] <playwright-cli command> [args] [--confirmed]'],
+    options: [],
+    examples: [
+      'cova browser open https://www.saucedemo.com',
+      'cova browser snapshot',
+      'cova browser attr e15 data-test',
+      'cova browser click e21 --confirmed',
+    ],
+  },
+  {
     name: 'confluence',
     group: 'more',
     summary: 'read requirement pages, post review comments',

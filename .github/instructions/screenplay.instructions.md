@@ -33,7 +33,7 @@ export const LoginPage = {
 
 - Elements are **functions** (`() => PageElement…`), never stored instances.
 - Selector order: test id attribute → `By.role(role, { name })` → id/name → `By.cssContainingText` → CSS. No XPath.
-- Selectors must come from a real page snapshot (`playwright-cli snapshot`) or codegen – never guessed. Do not copy
+- Selectors must come from a real page snapshot (`cova browser snapshot`) or codegen – never guessed. Do not copy
   snapshot refs like `e15` into code.
 - Lists: `PageElements.located(...)`, filter with `.where(Text, equals(title)).first()`; nested elements with `.of(parent)`.
 - Questions the specs assert on (`Text.of`, `Text.ofAll`, `Value.of`, `isVisible()`) live next to the elements.
