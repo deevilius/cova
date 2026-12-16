@@ -81,11 +81,11 @@ the decision is explicit and visible in review:
 | `ai`      | Meant for                                | Agents may …                                                         |
 | --------- | ---------------------------------------- | -------------------------------------------------------------------- |
 | `auto`    | `local`, `dev`, `feat-…`, `test` stages  | read and interact (click, fill, …) without asking                    |
-| `ask`     | `int`, `abn` and other shared stages     | read without asking; every interaction needs a person's confirmation |
+| `ask`     | shared stages                            | read without asking; every interaction needs a person's confirmation |
 | `blocked` | production (`production: true` requires) | nothing – no agent access to the whole host                          |
 
 A URL that belongs to no environment is treated like `ask`. `cova new stage` suggests the level from the name;
-`comdirectEnvironment` sets it per stage (dev `auto`, int/abn `ask`, prod `blocked`) and can only make it stricter.
+`comdirectEnvironment` sets it per stage (dev/feat/test `auto`, prod `blocked`) and can only make it stricter.
 `cova list --stages --json` shows the level of each environment.
 
 ## Validation

@@ -103,12 +103,12 @@ history of `main` – no other job can copy its artifacts.
 
 ### Credentials
 
-| Id              | Type                        | Used for                                           |
-| --------------- | --------------------------- | -------------------------------------------------- |
-| `cova-dev-env`  | Secret file (`.env` format) | test customer credentials of stage `dev`           |
-| `cova-int-env`  | Secret file                 | … stage `int`                                      |
-| `cova-abn-env`  | Secret file                 | … stage `abn`                                      |
-| `cova-prod-env` | Secret file                 | … stage `prod` (test customers in production only) |
+| Id              | Type                        | Used for                                                              |
+| --------------- | --------------------------- | --------------------------------------------------------------------- |
+| `cova-dev-env`  | Secret file (`.env` format) | test customer credentials of stage `dev`                              |
+| `cova-feat-env` | Secret file                 | … stage `feat`                                                        |
+| `cova-test-env` | Secret file                 | … stage `test` (one per numbered test system, e.g. `cova-test00-env`) |
+| `cova-prod-env` | Secret file                 | … stage `prod` (test customers in production only)                    |
 
 ### Job
 

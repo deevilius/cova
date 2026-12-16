@@ -247,7 +247,7 @@ export const actions: Record<WizardAction, (selection: ProjectSelection) => Prom
       const name = await answer(
         await p.text({
           message: 'Name of the stage',
-          placeholder: 'abn',
+          placeholder: 'test',
           validate: required(/^[a-z0-9][a-z0-9-]*$/, 'lowercase letters, digits and dashes'),
         }),
       );
@@ -424,7 +424,7 @@ export async function resultsWizard(selection: ProjectSelection): Promise<number
   }
 }
 
-/** Presets of the test browser from the command line (`cova browse -s int -b chromium --plain`). */
+/** Presets of the test browser from the command line (`cova browse -s test -b chromium --plain`). */
 export interface BrowsePreset {
   stage?: string;
   browsers?: string;

@@ -11,7 +11,7 @@ export const roles = ['customer', 'investor', 'admin'] as const;
 
 export type Role = (typeof roles)[number];
 
-/** Name of the variable holding a credential: `<STAGE>_<ROLE>_<USERNAME|PASSWORD>`, e.g. `INT_INVESTOR_PASSWORD`. */
+/** Name of the variable holding a credential: `<STAGE>_<ROLE>_<USERNAME|PASSWORD>`, e.g. `TEST_INVESTOR_PASSWORD`. */
 export function credentialVariable(stage: string, role: string, field: 'username' | 'password'): string {
   const normalise = (value: string) => value.toUpperCase().replace(/[^A-Z0-9]+/g, '_');
   return `${normalise(stage)}_${normalise(role)}_${field.toUpperCase()}`;
@@ -22,8 +22,8 @@ export function credentialVariable(stage: string, role: string, field: 'username
  * never from the repository.
  *
  * @example
- * credentials: testCustomers('int', ['customer', 'investor'])
- * // → { customer: { username: secret('INT_CUSTOMER_USERNAME'), password: secret('INT_CUSTOMER_PASSWORD') }, … }
+ * credentials: testCustomers('test', ['customer', 'investor'])
+ * // → { customer: { username: secret('TEST_CUSTOMER_USERNAME'), password: secret('TEST_CUSTOMER_PASSWORD') }, … }
  */
 export function testCustomers(stage: string, customerRoles: readonly string[] = roles) {
   return Object.fromEntries(

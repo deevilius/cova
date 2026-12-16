@@ -33,20 +33,24 @@ import {
 } from '../src';
 
 const variables = {
-  INT_CUSTOMER_USERNAME: 'kim',
-  INT_CUSTOMER_PASSWORD: 'kim-secret',
-  INT_INVESTOR_USERNAME: 'paul',
-  INT_INVESTOR_PASSWORD: 'paul-secret',
-  INT_TESTDATA_PASSWORD: 'db-secret',
+  TEST_CUSTOMER_USERNAME: 'kim',
+  TEST_CUSTOMER_PASSWORD: 'kim-secret',
+  TEST_INVESTOR_USERNAME: 'paul',
+  TEST_INVESTOR_PASSWORD: 'paul-secret',
+  TEST_TESTDATA_PASSWORD: 'db-secret',
 };
 
-const testdata = { connectString: 'db.invalid:1521/X', user: 'u', password: secret('INT_TESTDATA_PASSWORD') };
+const testdata = {
+  connectString: 'db.invalid:1521/X',
+  user: 'u',
+  password: secret('TEST_TESTDATA_PASSWORD'),
+};
 
-const int = resolveEnvironment(
+const testStage = resolveEnvironment(
   comdirectEnvironment({
-    stage: 'int',
-    baseUrl: 'https://web.int.placeholder.invalid/',
-    credentials: testCustomers('int', ['customer', 'investor']),
+    stage: 'test',
+    baseUrl: 'https://web.test.placeholder.invalid/',
+    credentials: testCustomers('test', ['customer', 'investor']),
     databases: { testdata },
   }),
   variables,
@@ -113,7 +117,7 @@ describe('acquireCustomer', () => {
 
   it('shares a fixed customer when it can neither reserve nor create, and says so', async () => {
     const acquisition = await acquireCustomer(
-      new StaticCustomerSource(int),
+      new StaticCustomerSource(testStage),
       paul.with({ products: ['creditCard'] }),
       { exclusive: true },
       noDatabase,
@@ -125,13 +129,13 @@ describe('acquireCustomer', () => {
 
   it('fails clearly when there is no matching fixed customer', async () => {
     const env = resolveEnvironment(
-      comdirectEnvironment({ stage: 'int', baseUrl: 'https://web.int.placeholder.invalid/' }),
+      comdirectEnvironment({ stage: 'test', baseUrl: 'https://web.test.placeholder.invalid/' }),
       {},
     );
     await expect(
       acquireCustomer(new StaticCustomerSource(env), paul, { exclusive: false }, noDatabase),
     ).rejects.toThrow(
-      'No investor with securitiesAccount customer available from fixed customers of environment int',
+      'No investor with securitiesAccount customer available from fixed customers of environment test',
     );
   });
 });
@@ -149,10 +153,12 @@ describe('customerSourceFor', () => {
       {},
     );
     expect(customerSourceFor(prod, procedures)).toBeInstanceOf(StaticCustomerSource);
-    expect(customerSourceFor(int)).toBeInstanceOf(StaticCustomerSource);
-    expect(customerSourceFor(int, { ...procedures, database: 'other' })).toBeInstanceOf(StaticCustomerSource);
-    expect(customerSourceFor(int, procedures).description).toBe(
-      'test data procedures on database "testdata" (fallback: fixed customers of environment int)',
+    expect(customerSourceFor(testStage)).toBeInstanceOf(StaticCustomerSource);
+    expect(customerSourceFor(testStage, { ...procedures, database: 'other' })).toBeInstanceOf(
+      StaticCustomerSource,
+    );
+    expect(customerSourceFor(testStage, procedures).description).toBe(
+      'test data procedures on database "testdata" (fallback: fixed customers of environment test)',
     );
   });
 
@@ -166,7 +172,7 @@ describe('customerSourceFor', () => {
         throw new Error(message);
       },
     });
-    const fixed = new StaticCustomerSource(int);
+    const fixed = new StaticCustomerSource(testStage);
 
     const unreachable = withFallback(failing('ORA-12541: Cannot connect. No listener'), fixed);
     expect((await unreachable.find(Customers.customer(), noDatabase))?.username).toBe('kim');
@@ -232,11 +238,14 @@ describe('StoredProcedureCustomerSource', () => {
 
   it('calls the procedures on the test data database and maps the result', async () => {
     const db = QueryOracleDatabase.using(
-      { testdata: { ...int.databases.testdata!, poolMin: 0, poolMax: 1 } },
+      { testdata: { ...testStage.databases.testdata!, poolMin: 0, poolMax: 1 } },
       driver,
     );
 
-    const customer = await new StoredProcedureCustomerSource(procedures, int).find(Customers.investor(), db);
+    const customer = await new StoredProcedureCustomerSource(procedures, testStage).find(
+      Customers.investor(),
+      db,
+    );
 
     expect(calls).toEqual([
       { sql: 'BEGIN pkg.find(:role, :customers); END;', binds: { role: 'investor', customers: 'cursor' } },
@@ -247,10 +256,10 @@ describe('StoredProcedureCustomerSource', () => {
 
   it('never runs on a read-only database', async () => {
     const readOnly = QueryOracleDatabase.using(
-      { testdata: { ...int.databases.testdata!, readOnly: true } },
+      { testdata: { ...testStage.databases.testdata!, readOnly: true } },
       driver,
     );
-    const source = new StoredProcedureCustomerSource(procedures, int);
+    const source = new StoredProcedureCustomerSource(procedures, testStage);
     await expect(source.create(Customers.customer(), readOnly)).rejects.toThrow(/read-only/);
   });
 });
@@ -269,7 +278,7 @@ describe('actors', () => {
       actors: Cast.where((actor) => {
         if (actor.name === TestDataManager) {
           return actor.whoCan(
-            UseEnvironment.of(int),
+            UseEnvironment.of(testStage),
             QueryOracleDatabase.using({}),
             ManageTestCustomers.using(source, (name) => ActAsCustomer.as(actorCalled(name))),
           );
@@ -277,7 +286,7 @@ describe('actors', () => {
         const criteria = personas[actor.name];
         if (criteria) {
           return actor.whoCan(
-            UseEnvironment.of(int),
+            UseEnvironment.of(testStage),
             new ActAsCustomer(actor.name, criteria, exclusive, async (persona) => {
               provided.push(persona.persona);
               await actorCalled(TestDataManager).attemptsTo(ProvideCustomer.for(persona));
@@ -285,7 +294,7 @@ describe('actors', () => {
             NoDatabaseAccess.for(actor.name, true),
           );
         }
-        return actor.whoCan(UseEnvironment.of(int), NoDatabaseAccess.for(actor.name, false));
+        return actor.whoCan(UseEnvironment.of(testStage), NoDatabaseAccess.for(actor.name, false));
       }),
     });
   }

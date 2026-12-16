@@ -140,7 +140,7 @@ function sharedPassword(criteria: CustomerCriteria, env: ResolvedEnvironment): s
 
 /**
  * The customer source of an environment:
- * - production, or no test data database configured → the fixed customers (`INT_CUSTOMER_USERNAME` …),
+ * - production, or no test data database configured → the fixed customers (`TEST_CUSTOMER_USERNAME` …),
  * - otherwise the test data procedures, falling back to the fixed customers while the database can't be reached.
  *
  * Customers are never created in production: its databases are read-only, and it always uses the fixed customers.
