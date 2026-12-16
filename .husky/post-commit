@@ -1,1 +1,2 @@
+[ -f scripts/ai-trailer.mjs ] || exit 0
 node scripts/ai-trailer.mjs post-commit

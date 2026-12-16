@@ -1,1 +1,3 @@
+# branches without the script (older ones, other worktrees) commit as before
+[ -f scripts/ai-trailer.mjs ] || exit 0
 node scripts/ai-trailer.mjs prepare-commit-msg "$1" "$2"
