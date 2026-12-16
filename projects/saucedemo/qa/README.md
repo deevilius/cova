@@ -16,6 +16,7 @@
 
 | Date | Session | Findings | Status | Charter |
 | --- | --- | --- | --- | --- |
+| 2026-12-16 | [Login mask](sessions/2026-12-16-login-mask/report.md) | 1 | open | Explore the login mask |
 | 2026-12-14 | [Login](sessions/2026-12-14-login/report.md) | 1 | open | Login form validation and mobile layout |
 | 2026-12-14 | [product overview](sessions/2026-12-14-product-overview/report.md) | 2 | open | product overview |
 
