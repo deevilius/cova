@@ -8,8 +8,8 @@ import { createRedactor, REDACTED } from '../src/reporting/redact';
 import { resolveRedaction } from '../src/reporting/RedactingHtmlReporter';
 
 const environments = [
-  defineEnvironment({ name: 'int', baseUrl: 'https://int.example.com' }),
-  defineEnvironment({ name: 'abn', baseUrl: 'https://abn.example.com' }),
+  defineEnvironment({ ai: 'auto', name: 'int', baseUrl: 'https://int.example.com' }),
+  defineEnvironment({ ai: 'auto', name: 'abn', baseUrl: 'https://abn.example.com' }),
 ];
 
 describe('stageOutput', () => {
@@ -76,6 +76,7 @@ describe('defineCovaConfig – secrets', () => {
     const config = defineCovaConfig({
       environments: [
         defineEnvironment({
+          ai: 'auto',
           name: 'int',
           baseUrl: 'https://int.example.com',
           credentials: {

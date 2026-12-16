@@ -3,6 +3,8 @@ import { defineEnvironment, plaintext } from '@comdirect-qa/cova-core';
 /** Sauce Labs demo shop. All users and the password are publicly documented on the login page. */
 export default defineEnvironment({
   name: 'local',
+  // public demo shop, publicly documented demo users: agents may click without asking
+  ai: 'auto',
   baseUrl: 'https://www.saucedemo.com',
   credentials: {
     customer: {

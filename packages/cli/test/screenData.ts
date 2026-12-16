@@ -13,6 +13,7 @@ export const env = (
   extra: Partial<Parameters<typeof defineEnvironment>[0]> = {},
 ): EnvironmentDefinition =>
   defineEnvironment({
+    ai: extra.production ? 'blocked' : 'auto',
     name,
     baseUrl: `https://${name}.example.com/`,
     headers: {},

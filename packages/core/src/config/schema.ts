@@ -57,6 +57,29 @@ export const timeoutsSchema = z
 /** Environment names that mean production (`prod`, `production`, `prd`, `live`, also with a suffix like `prod-eu`). */
 const productionName = /^(prod|production|prd|live)(-|$)/;
 
+/**
+ * What an AI agent may do in an environment (browser via `cova browse`):
+ * - `auto` – read and interact without asking (local, dev, feature and test stages with synthetic data),
+ * - `ask` – read without asking, every interaction (click, fill, …) needs a person's confirmation,
+ * - `blocked` – no agent access at all. Production environments are always `blocked`.
+ */
+export const aiAccessLevels = ['auto', 'ask', 'blocked'] as const;
+export type AiAccessLevel = (typeof aiAccessLevels)[number];
+
+/** Environment names that suggest `ai: 'auto'`: `local`, `dev`, `feat…`/`feature…`, `test…` (also with a suffix). */
+const autoName = /^(local|dev|feat|feature|test)(\d*|-[a-z0-9-]*)$/;
+
+/**
+ * The level suggested for a new environment of this name – only a default for scaffolding (`cova new env`);
+ * every environment states its level explicitly, so it is visible in review.
+ */
+export function suggestedAiAccess(name: string): AiAccessLevel {
+  if (productionName.test(name)) {
+    return 'blocked';
+  }
+  return autoName.test(name) ? 'auto' : 'ask';
+}
+
 export const environmentSchema = z
   .object({
     /** Unique, lowercase identifier, e.g. `staging`. Used in project names (`staging-chromium`). */
@@ -100,9 +123,27 @@ export const environmentSchema = z
      * whatever their own setting. Required for environments named like production (`prod`, `prod-eu`, `live` …).
      */
     production: z.boolean().default(false),
+    /**
+     * Required: what an AI agent may do here – `auto`, `ask` or `blocked` (see {@link aiAccessLevels}).
+     * Production environments must be `blocked`.
+     */
+    ai: z.enum(aiAccessLevels, {
+      error: (issue) =>
+        issue.input === undefined
+          ? `Set ai: 'auto' | 'ask' | 'blocked' – what AI agents may do in this environment ` +
+            `(auto: local/dev/feat/test, ask: int/abn, blocked: production)`
+          : `ai must be 'auto', 'ask' or 'blocked'`,
+    }),
   })
   .strict()
   .superRefine((environment, context) => {
+    if (environment.production && environment.ai !== 'blocked') {
+      context.addIssue({
+        code: 'custom',
+        path: ['ai'],
+        message: `Production environments are off-limits for AI agents: set ai: 'blocked'`,
+      });
+    }
     if (environment.production && environment.onlyTags.length === 0) {
       context.addIssue({
         code: 'custom',

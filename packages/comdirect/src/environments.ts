@@ -1,4 +1,5 @@
 import {
+  type AiAccessLevel,
   defineEnvironment,
   type EnvironmentDefinition,
   type EnvironmentInput,
@@ -26,10 +27,20 @@ const defaults: Record<Stage, Partial<EnvironmentInput>> = {
   prod: { description: 'Production – read-only checks with test customers only', retries: 1 },
 };
 
-export type ComdirectEnvironmentInput = Omit<EnvironmentInput, 'name'> & {
+/** What AI agents may do per stage: dev has synthetic data only, int/abn are shared with people, prod never. */
+export const stageAiAccess: Record<Stage, AiAccessLevel> = {
+  dev: 'auto',
+  int: 'ask',
+  abn: 'ask',
+  prod: 'blocked',
+};
+
+export type ComdirectEnvironmentInput = Omit<EnvironmentInput, 'name' | 'ai'> & {
   /** Stage of the environment; also the environment name unless `name` is given. */
   stage: Stage;
   name?: string;
+  /** Defaults to the stage's level ({@link stageAiAccess}); production is always `blocked`. */
+  ai?: AiAccessLevel;
 };
 
 /**
@@ -37,6 +48,7 @@ export type ComdirectEnvironmentInput = Omit<EnvironmentInput, 'name'> & {
  * - timeouts per stage, accessibility checks against WCAG 2.1 AA (BFSG),
  * - **production guard rails:** only `@prod-safe` tests, never `@destructive` ones, all databases read-only.
  *   They can be extended but not switched off.
+ * - **AI access** per stage ({@link stageAiAccess}): `auto` on dev, `ask` on int/abn, `blocked` on prod.
  */
 export function comdirectEnvironment(input: ComdirectEnvironmentInput): EnvironmentDefinition {
   const { stage, name, ...rest } = input;
@@ -53,6 +65,7 @@ export function comdirectEnvironment(input: ComdirectEnvironmentInput): Environm
     onlyTags: isProd ? unique([Tags.prodSafe, ...(rest.onlyTags ?? [])]) : rest.onlyTags,
     excludeTags: isProd ? unique([Tags.destructive, ...(rest.excludeTags ?? [])]) : rest.excludeTags,
     production: isProd || rest.production,
+    ai: rest.ai ?? stageAiAccess[stage],
   });
 }
 

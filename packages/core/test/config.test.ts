@@ -15,6 +15,7 @@ import {
 import { resolveRelativeTo } from '../src/screenplay/abilities/UseEnvironment';
 
 const staging = defineEnvironment({
+  ai: 'auto',
   name: 'staging',
   baseUrl: 'https://staging.example.com',
   apiUrl: 'https://api.staging.example.com',
@@ -29,6 +30,7 @@ const staging = defineEnvironment({
   },
 });
 const prod = defineEnvironment({
+  ai: 'blocked',
   name: 'prod',
   baseUrl: 'https://example.com',
   excludeTags: ['@destructive'],
@@ -46,11 +48,16 @@ describe('defineEnvironment', () => {
 
   it('reports all problems in a readable way', () => {
     expect(() =>
-      defineEnvironment({ name: 'Staging EU', baseUrl: 'not a url', excludeTags: ['destructive'] } as never),
+      defineEnvironment({
+        ai: 'auto',
+        name: 'Staging EU',
+        baseUrl: 'not a url',
+        excludeTags: ['destructive'],
+      } as never),
     ).toThrowError(InvalidEnvironmentError);
 
     try {
-      defineEnvironment({ name: 'Staging EU', baseUrl: 'not a url' } as never);
+      defineEnvironment({ ai: 'auto', name: 'Staging EU', baseUrl: 'not a url' } as never);
     } catch (error) {
       expect((error as Error).message).toContain('name');
       expect((error as Error).message).toContain('baseUrl');
@@ -59,7 +66,7 @@ describe('defineEnvironment', () => {
 
   it('rejects unknown keys to catch typos', () => {
     expect(() =>
-      defineEnvironment({ name: 'x', baseUrl: 'https://x.test', baseUlr: 'oops' } as never),
+      defineEnvironment({ ai: 'auto', name: 'x', baseUrl: 'https://x.test', baseUlr: 'oops' } as never),
     ).toThrow(/baseUlr/);
   });
 });
@@ -90,6 +97,7 @@ describe('resolveEnvironment', () => {
   it('supports optional secrets', () => {
     const env = resolveEnvironment(
       defineEnvironment({
+        ai: 'auto',
         name: 'dev',
         baseUrl: 'https://dev.test',
         headers: { 'X-Api-Key': secret('DEV_KEY', { optional: true }) },
@@ -143,6 +151,7 @@ describe('listSecrets', () => {
 
 describe('tagRestriction', () => {
   const prodEnv = defineEnvironment({
+    ai: 'blocked',
     name: 'prod',
     baseUrl: 'https://example.com',
     production: true,
@@ -173,12 +182,14 @@ describe('plaintext passwords', () => {
   it('rejects passwords that are not secrets', () => {
     expect(() =>
       defineEnvironment({
+        ai: 'auto',
         ...base,
         credentials: { admin: { username: 'admin', password: 'password123' as never } },
       }),
     ).toThrowError(/Must be secret[\s\S]*credentials\.admin\.password/);
     expect(() =>
       defineEnvironment({
+        ai: 'auto',
         ...base,
         databases: { main: { connectString: 'db:1521/X', user: 'u', password: 'p' as never } },
       }),
@@ -187,6 +198,7 @@ describe('plaintext passwords', () => {
 
   it('accepts explicit plaintext values with a reason and resolves them', () => {
     const environment = defineEnvironment({
+      ai: 'auto',
       ...base,
       credentials: {
         admin: { username: 'admin', password: plaintext('password123', { reason: 'public demo' }) },
@@ -202,6 +214,7 @@ describe('plaintext passwords', () => {
   it('requires a reason for plaintext values', () => {
     expect(() =>
       defineEnvironment({
+        ai: 'auto',
         ...base,
         credentials: { admin: { username: 'admin', password: plaintext('pw', { reason: '' }) } },
       }),
@@ -214,12 +227,13 @@ describe('production environments', () => {
 
   it('require an allowlist of tags', () => {
     expect(() =>
-      defineEnvironment({ name: 'live', baseUrl: 'https://example.com', production: true }),
+      defineEnvironment({ ai: 'blocked', name: 'live', baseUrl: 'https://example.com', production: true }),
     ).toThrowError(/Production environments must restrict[\s\S]*onlyTags/);
   });
 
   it('make all databases read-only', () => {
     const environment = defineEnvironment({
+      ai: 'blocked',
       name: 'live',
       baseUrl: 'https://example.com',
       production: true,
@@ -233,7 +247,7 @@ describe('production environments', () => {
   it.each(['prod', 'production', 'prd', 'live', 'prod-eu'])(
     'are required for environments named like production (%s)',
     (name) => {
-      expect(() => defineEnvironment({ name, baseUrl: 'https://example.com' })).toThrowError(
+      expect(() => defineEnvironment({ ai: 'auto', name, baseUrl: 'https://example.com' })).toThrowError(
         /looks like a production environment[\s\S]*production: true/,
       );
     },
@@ -241,12 +255,13 @@ describe('production environments', () => {
 
   it('do not mistake similar names for production', () => {
     for (const name of ['product-search', 'preprod', 'livestream', 'staging']) {
-      expect(defineEnvironment({ name, baseUrl: 'https://example.com' }).production).toBe(false);
+      expect(defineEnvironment({ ai: 'auto', name, baseUrl: 'https://example.com' }).production).toBe(false);
     }
   });
 
   it('leave other environments alone', () => {
     const environment = defineEnvironment({
+      ai: 'auto',
       name: 'int',
       baseUrl: 'https://example.com',
       databases: { main: database },

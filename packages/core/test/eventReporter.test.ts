@@ -98,7 +98,7 @@ describe('CovaEventReporter', () => {
 });
 
 describe('defineCovaConfig – live events', () => {
-  const environments = [defineEnvironment({ name: 'int', baseUrl: 'https://int.example.com/' })];
+  const environments = [defineEnvironment({ ai: 'auto', name: 'int', baseUrl: 'https://int.example.com/' })];
   const original = { events: process.env.COVA_EVENTS, send: process.send };
 
   afterEach(() => {

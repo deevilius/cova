@@ -16,6 +16,26 @@ import {
 describe('comdirectEnvironment', () => {
   const database = { connectString: 'db.invalid:1521/X', user: 'u', password: secret('X_DB_PASSWORD') };
 
+  it('sets the AI access per stage: auto on dev, ask on int/abn, blocked on prod', () => {
+    const level = (stage: 'dev' | 'int' | 'abn' | 'prod') =>
+      comdirectEnvironment({ stage, baseUrl: `https://web.${stage}.placeholder.invalid/` }).ai;
+    expect([level('dev'), level('int'), level('abn'), level('prod')]).toEqual([
+      'auto',
+      'ask',
+      'ask',
+      'blocked',
+    ]);
+  });
+
+  it('lets a stage be stricter, but never opens production to AI agents', () => {
+    expect(
+      comdirectEnvironment({ stage: 'dev', baseUrl: 'https://web.dev.placeholder.invalid/', ai: 'ask' }).ai,
+    ).toBe('ask');
+    expect(() =>
+      comdirectEnvironment({ stage: 'prod', baseUrl: 'https://web.prod.placeholder.invalid/', ai: 'auto' }),
+    ).toThrowError(/ai: 'blocked'/);
+  });
+
   it('applies the production guard rails, which cannot be switched off', () => {
     const prod = comdirectEnvironment({
       stage: 'prod',

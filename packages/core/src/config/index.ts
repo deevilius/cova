@@ -5,3 +5,4 @@ export * from './secrets';
 export * from './selectEnvironments';
 export * from './tags';
 export * from './output';
+export * from './aiAccess';

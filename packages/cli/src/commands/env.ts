@@ -1,4 +1,4 @@
-import type { EnvironmentDefinition } from '@comdirect-qa/cova-core';
+import type { AiAccessLevel, EnvironmentDefinition } from '@comdirect-qa/cova-core';
 
 import { loadEnvironments, selectStages } from '../project.js';
 import { heading, style, table } from '../ui/theme.js';
@@ -23,6 +23,8 @@ export interface EnvironmentSummary {
   onlyTags: string[];
   excludeTags: string[];
   production: boolean;
+  /** What AI agents may do here: `auto`, `ask` (every interaction confirmed) or `blocked`. */
+  ai: AiAccessLevel;
   /** `baseUrl` / `apiUrl` is still a placeholder address (see `cova doctor`). */
   placeholder: boolean;
 }
@@ -43,6 +45,7 @@ export function environmentSummary(
     onlyTags: [...(environment.onlyTags ?? [])],
     excludeTags: [...(environment.excludeTags ?? [])],
     production: environment.production ?? false,
+    ai: environment.ai,
     placeholder: findPlaceholders(environment).some((entry) => /^(baseUrl|apiUrl) /.test(entry)),
   };
 }
