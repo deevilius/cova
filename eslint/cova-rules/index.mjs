@@ -1,6 +1,6 @@
 /**
- * COVA-Regeln für ESLint: setzen die Konventionen der Testprojekte unter projects/** mechanisch durch –
- * im Editor, im Jenkins-Lauf und als Feedback für KI-Agenten bei `npm run lint`.
+ * COVA rules for ESLint: enforce the conventions of the test projects under projects/** mechanically –
+ * in the editor, in the Jenkins run and as feedback for AI agents on `npm run lint`.
  */
 import noDefineEnvironment from './rules/no-define-environment.mjs';
 import noHardcodedCredentials from './rules/no-hardcoded-credentials.mjs';

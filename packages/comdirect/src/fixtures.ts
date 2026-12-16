@@ -15,7 +15,7 @@ import {
   NoDatabaseAccess,
   type Personas,
   ProvideCustomer,
-  Testdaten,
+  TestDataManager,
 } from './customers';
 import { Tags } from './tags';
 
@@ -44,7 +44,7 @@ export interface ComdirectWorkerFixtures {
  * | Actor | Abilities |
  * | --- | --- |
  * | persona (customer, e.g. `Paul`) | environment, **its own test customer**, clean-up – **no database** |
- * | special actor `Testdaten` | environment, **database**, hands out test customers, clean-up – **no customer** |
+ * | special actor `TestDataManager` | environment, **database**, hands out test customers, clean-up – **no customer** |
  * | any other actor | environment, clean-up |
  *
  * Personas used in a test tagged `@destructive` get their customer exclusively.
@@ -73,7 +73,7 @@ export const test = covaTest.extend<ComdirectTestOptions, ComdirectWorkerOptions
     };
 
     await use((name: string) => {
-      if (name === Testdaten) {
+      if (name === TestDataManager) {
         return [
           UseEnvironment.of(env),
           QueryOracleDatabase.sharing(oraclePools),
@@ -86,7 +86,7 @@ export const test = covaTest.extend<ComdirectTestOptions, ComdirectWorkerOptions
         return [
           UseEnvironment.of(env),
           new ActAsCustomer(name, criteria, exclusive, (persona) =>
-            actorCalled(Testdaten).attemptsTo(ProvideCustomer.for(persona)),
+            actorCalled(TestDataManager).attemptsTo(ProvideCustomer.for(persona)),
           ),
           NoDatabaseAccess.for(name, true),
           ManageCleanup.withNoSteps(),

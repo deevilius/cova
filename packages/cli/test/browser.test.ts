@@ -145,11 +145,11 @@ describe('browserRedactor', () => {
       ai: 'auto',
       baseUrl: 'https://dev.example',
       credentials: {
-        kunde: { username: 'k', password: { $secret: 'DEV_KUNDE_PASSWORD' } as never },
+        customer: { username: 'k', password: { $secret: 'DEV_CUSTOMER_PASSWORD' } as never },
         demo: { username: 'd', password: plaintext('demo-pass-123', { reason: 'public demo' }) },
       },
     });
-    const redact = browserRedactor([{ project: 'p', environment }], { DEV_KUNDE_PASSWORD: 'S3cr3t!Pw' });
+    const redact = browserRedactor([{ project: 'p', environment }], { DEV_CUSTOMER_PASSWORD: 'S3cr3t!Pw' });
     const text = String(
       redact(
         'pw S3cr3t!Pw demo demo-pass-123 IBAN DE89 3704 0044 0532 0130 00 card 4111 1111 1111 1111 BIC: COBADEFFXXX',
@@ -254,7 +254,7 @@ describe('runBrowser', () => {
   it('leaves production at once when a click lands there, and deletes what it wrote', async () => {
     const snapshot = path.join(root, 'target', 'playwright-cli', 'page-1.yml');
     fs.mkdirSync(path.dirname(snapshot), { recursive: true });
-    fs.writeFileSync(snapshot, '- heading "Depot of a real customer"');
+    fs.writeFileSync(snapshot, '- heading "Securities account of a real customer"');
     const run = fake('https://dev.shop.example/', (args) =>
       args.includes('click')
         ? '- Page URL: https://www.shop.example/depot\n- [Snapshot](target/playwright-cli/page-1.yml)'
@@ -264,7 +264,7 @@ describe('runBrowser', () => {
     expect(await browser(['click', 'e9'], run)).toBe(EXIT_DENIED);
     expect(calls.at(-1)).toEqual(['goto', 'about:blank']);
     expect(fs.existsSync(snapshot)).toBe(false);
-    expect(printed.join('\n')).not.toContain('Depot of a real customer');
+    expect(printed.join('\n')).not.toContain('Securities account of a real customer');
   });
 
   it('redacts the files playwright-cli wrote and marks them as page content', async () => {

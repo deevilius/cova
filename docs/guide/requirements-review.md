@@ -36,8 +36,9 @@ Never paste the token into a chat. Company CA not trusted? Set `NODE_EXTRA_CA_CE
    file changes are switched off, repository instructions are not loaded. That keeps the AI credits per check low.
 3. The draft is saved under `target/requirements-review/<page id>.md` and shown in the terminal.
 4. You choose: **post**, **edit first** (opens `$EDITOR`, VS Code or Notepad), or **do not post**.
-5. Posted comments start with _COVA Anforderungsprüfung_. On the next check of the same page COVA reads them and
-   their replies and only asks what is still open or new.
+5. Posted comments start with _COVA requirements review_ (comments of earlier versions, titled
+   _COVA Anforderungsprüfung_, are recognised too). On the next check of the same page COVA reads them and their
+   replies and only asks what is still open or new.
 
 Ways to start it: `cova ai check <page>`, or the terminal app (`cova` → AI · Manual → _Check requirements_, key
 `e`). The page is a URL (`…?pageId=…`, `/display/SPACE/Title`,
@@ -53,24 +54,25 @@ npx cova confluence comment 123456 --file target/requirements-review/123456.md
 ## The comment
 
 ```markdown
-## COVA Anforderungsprüfung
+## COVA requirements review
 
-Geprüft von Erika Muster · 2026-12-14 · Seitenversion 7 · Katalog requirements/catalog.md
+Reviewed by Erika Muster · 2026-12-14 · page version 7 · catalog requirements/catalog.md
 
-| Kriterium                       | Status | Begründung                               |
-| ------------------------------- | ------ | ---------------------------------------- |
-| T1 Akzeptanzkriterien vorhanden | ✅     | Abschnitt „Akzeptanzkriterien“ mit 5 AKs |
-| E1 Keine vagen Begriffe         | ⚠️     | „zeitnah“ ohne Zeitangabe                |
+| Criterion                      | Status | Reason                                        |
+| ------------------------------ | ------ | --------------------------------------------- |
+| T1 Acceptance criteria present | ✅     | Section “Acceptance criteria” with 5 criteria |
+| A1 No vague terms              | ⚠️     | “promptly” without a time limit               |
 
-### Rückfragen
+### Questions
 
-1. **E1** – „Die Order wird zeitnah bestätigt.“ – Innerhalb welcher Zeit muss die Bestätigung erscheinen?
+1. **A1** – “The order is confirmed promptly.” – Within what time must the confirmation appear?
 ```
 
 ## Changing the catalog
 
-`requirements/catalog.md` is plain Markdown: one bullet per criterion with an id (`T1`, `E3`, …), the question and
-hints. Change it by pull request. Keep it short – it goes to the AI with every check.
+`requirements/catalog.md` is plain Markdown: one bullet per criterion with an id (`T1`, `A3`, …), the question and
+hints. The ids are grouped by their letter: **T** testability, **A** ambiguity & completeness, **C** consistency &
+dependencies. Change it by pull request. Keep it short – it goes to the AI with every check.
 
 ## Other Confluence commands
 

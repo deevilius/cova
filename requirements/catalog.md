@@ -1,38 +1,40 @@
-# Kriterienkatalog für Anforderungen
+# Criteria catalog for requirements
 
-Zentraler Katalog, gegen den `cova ai check <confluence-seite>` eine Anforderung prüft. Testerinnen und Tester pflegen
-ihn hier per Pull Request. Jedes Kriterium hat eine ID (erscheint im Confluence-Kommentar), eine Prüffrage und
-Hinweise. Halte den Katalog knapp: er geht bei jeder Prüfung vollständig an die KI (kostet AI-Credits).
+The central catalog `cova ai check <confluence-page>` checks a requirement against. Testers maintain it here through
+pull requests. Every criterion has an id (it appears in the Confluence comment), a check question and hints. Keep the
+catalog short: it goes to the AI in full with every check (this costs AI credits).
 
-Status je Kriterium: ✅ erfüllt · ⚠️ teilweise · ❌ offen · – nicht anwendbar
+Status per criterion: ✅ met · ⚠️ partly met · ❌ open · – not applicable
 
-## T – Testbarkeit & Akzeptanzkriterien
+## T – Testability & acceptance criteria
 
-- **T1 Akzeptanzkriterien vorhanden** – Gibt es ausdrücklich benannte Akzeptanzkriterien?
-  Hinweis: ein eigener Abschnitt, eine Tabelle oder Given/When/Then. ❌ wenn nur Fließtext ohne prüfbare Kriterien.
-- **T2 Akzeptanzkriterien prüfbar** – Lässt sich jedes Kriterium eindeutig mit bestanden/nicht bestanden bewerten?
-  Gut: „Bei falscher PIN erscheint ‚PIN ungültig‘ und die Eingabe wird geleert.“ Schlecht: „Fehler werden sauber behandelt.“
-- **T3 Erwartete Ergebnisse konkret** – Sind Meldungen, Werte, Zustände, Statuswechsel oder Daten benannt?
-- **T4 Vorbedingungen und Testdaten ableitbar** – Ist klar, welcher Ausgangszustand und welche Daten nötig sind
-  (Kundentyp, Depot, Konto, Konfiguration)?
-- **T5 Rollen und Berechtigungen** – Ist beschrieben, wer die Funktion nutzen darf und was andere sehen?
+- **T1 Acceptance criteria present** – Are there explicitly named acceptance criteria?
+  Hint: a section of their own, a table or Given/When/Then. ❌ if there is only running text without checkable criteria.
+- **T2 Acceptance criteria checkable** – Can every criterion be rated clearly as passed / not passed?
+  Good: "With a wrong PIN, 'Invalid PIN' is shown and the input is cleared." Bad: "Errors are handled properly."
+- **T3 Expected results concrete** – Are messages, values, states, status changes or data named?
+- **T4 Preconditions and test data derivable** – Is it clear which starting state and which data are needed
+  (customer type, securities account, account, configuration)?
+- **T5 Roles and permissions** – Is it described who may use the function and what others see?
 
-## E – Eindeutigkeit & Vollständigkeit
+## A – Ambiguity & completeness
 
-- **E1 Keine vagen Begriffe** – Kommen unbestimmte Begriffe ohne Maß vor?
-  Signalwörter: schnell, zeitnah, ggf., gegebenenfalls, etc., usw., benutzerfreundlich, intuitiv, möglichst,
-  in der Regel, angemessen, flexibel, einfach, sollte. Jede Fundstelle zitieren.
-- **E2 Fehler- und Ausnahmefälle** – Ist beschrieben, was bei ungültiger Eingabe, Timeout, nicht erreichbarem
-  Fremdsystem oder fehlenden Daten passiert?
-- **E3 Grenzwerte und Validierungen** – Sind Pflichtfelder, Formate, Längen, Min/Max-Werte und Rundungen festgelegt?
-- **E4 Offene Punkte markiert** – Sind TODOs, „tbd“, „in Klärung“ oder Platzhalter vorhanden? Jeden auflisten.
-- **E5 Abgrenzung** – Ist klar, was nicht zum Umfang gehört (Out of Scope)?
+- **A1 No vague terms** – Are there indefinite terms without a measure?
+  Signal words: fast, promptly, if applicable, etc., user-friendly, intuitive, as … as possible, usually, appropriate,
+  flexible, simple, should. On German pages also: schnell, zeitnah, ggf., gegebenenfalls, usw., benutzerfreundlich,
+  intuitiv, möglichst, in der Regel, angemessen, flexibel, einfach, sollte. Quote every occurrence.
+- **A2 Error and exception cases** – Is it described what happens on invalid input, a timeout, an unreachable
+  third-party system or missing data?
+- **A3 Limits and validations** – Are mandatory fields, formats, lengths, min/max values and rounding defined?
+- **A4 Open points marked** – Are there TODOs, "tbd", "under clarification" or placeholders? List every one.
+- **A5 Scope** – Is it clear what is not part of the scope (out of scope)?
 
-## K – Konsistenz & Abhängigkeiten
+## C – Consistency & dependencies
 
-- **K1 Widerspruchsfrei** – Widersprechen sich Aussagen innerhalb der Seite (Text, Tabelle, Bild-Beschreibung)?
-  Beide Stellen zitieren.
-- **K2 Einheitliche Begriffe** – Wird dasselbe Ding immer gleich benannt (z. B. nicht abwechselnd Depot / Konto)?
-- **K3 Schnittstellen und Abhängigkeiten** – Sind beteiligte Fremdsysteme, Schnittstellen, Batches und andere
-  Teams genannt, inklusive deren Verhalten im Fehlerfall?
-- **K4 Verweise auflösbar** – Sind referenzierte Jira-Tickets, Seiten und Dokumente angegeben und eindeutig?
+- **C1 Free of contradictions** – Do statements within the page contradict each other (text, table, image
+  description)? Quote both places.
+- **C2 Consistent terms** – Is the same thing always named the same way (e.g. not alternately securities account /
+  account)?
+- **C3 Interfaces and dependencies** – Are the third-party systems, interfaces, batches and other teams involved named,
+  including their behaviour in case of errors?
+- **C4 References resolvable** – Are referenced Jira tickets, pages and documents given and unambiguous?

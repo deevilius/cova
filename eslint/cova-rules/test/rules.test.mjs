@@ -76,7 +76,7 @@ ruleTester.run('no-wait-for-timeout', noWaitForTimeout, {
 ruleTester.run('no-xpath', noXPath, {
   valid: [
     'By.css(\'[data-testid="login"]\')',
-    "By.role('button', { name: 'Anmelden' })",
+    "By.role('button', { name: 'Log in' })",
     "const url = 'https://www.comdirect.de/';",
     "const cdn = '//cdn.example.com/lib.js';",
     "const comment = 'a // b';",
@@ -159,7 +159,7 @@ ruleTester.run('require-test-tag', requireTestTag, {
 ruleTester.run('no-hardcoded-credentials', noHardcodedCredentials, {
   valid: [
     "const c = { password: secret('PROD_ADMIN_PASSWORD') };",
-    "const c = { password: plaintext('password123', { reason: 'öffentliche Demo-Zugangsdaten' }) };",
+    "const c = { password: plaintext('password123', { reason: 'public demo credentials' }) };",
     "const c = { username: 'admin', password: Environment.password('admin') };",
     'const c = { password: LoginPage.password() };',
     "const c = { password: '' };",

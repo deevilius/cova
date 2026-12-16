@@ -7,14 +7,14 @@ export default {
   meta: {
     type: 'problem',
     docs: {
-      description: 'Verbietet it.only/describe.only.',
+      description: 'Forbids it.only/describe.only.',
     },
     schema: [],
     messages: {
       noOnly:
-        "'{{call}}' darf nicht eingecheckt werden: es schaltet im Jenkins-Lauf alle anderen Tests ab. " +
-        "Entferne '.only' und starte einzelne Tests lokal mit 'npx playwright test <datei> -g \"<titel>\"' " +
-        "oder über 'cova run'.",
+        "'{{call}}' must not be committed: it switches off all other tests in the Jenkins run. " +
+        "Remove '.only' and run single tests locally with 'npx playwright test <file> -g \"<title>\"' " +
+        "or with 'cova run'.",
     },
   },
   create(context) {

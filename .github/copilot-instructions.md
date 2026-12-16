@@ -4,7 +4,8 @@ COVA is a test automation framework: **Serenity/JS Screenplay on top of Playwrig
 monorepo. Most people asking you for help are **testers, not developers**. Explain briefly, write simple code,
 follow the rules below exactly, and reuse what exists instead of inventing new abstractions.
 
-Answer in the language the user writes in (usually German). Code, identifiers, test titles and comments stay English.
+Answer in the chat in the language the user writes in. Everything you write into the repository is English: code,
+identifiers, test titles, comments, documentation, QA artefacts and generated texts such as review comments.
 
 ## Repository map
 
@@ -100,4 +101,4 @@ For anything bigger than a one-line fix:
 Specialised workflows are agent skills in `.github/skills/` (`/plan-tests`, `/write-test`, `/fix-test`,
 `/review-tests`, `/review-requirements`, `/explore-app`, `/new-environment`, `/explain-test`, `cova browser`). Load the matching skill when a request fits
 it, even if the user did not type the slash command. Custom agents with restricted tools are in `.github/agents/`.
-The security concept behind these limits (threats, controls K1–K8) is `docs/security/ai-harness.md`.
+The security concept behind these limits (threats T1–T6, controls C1–C8) is `docs/security/ai-harness.md`.

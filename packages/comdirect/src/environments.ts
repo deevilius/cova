@@ -21,7 +21,7 @@ const defaults: Record<Stage, Partial<EnvironmentInput>> = {
     timeouts: { test: 60_000, expect: 10_000, action: 15_000, navigation: 30_000 },
   },
   abn: {
-    description: 'Acceptance (Abnahme)',
+    description: 'Acceptance (ABN)',
     timeouts: { test: 60_000, expect: 10_000, action: 15_000, navigation: 30_000 },
   },
   prod: { description: 'Production – read-only checks with test customers only', retries: 1 },

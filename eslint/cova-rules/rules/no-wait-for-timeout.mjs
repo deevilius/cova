@@ -5,14 +5,14 @@ export default {
   meta: {
     type: 'problem',
     docs: {
-      description: 'Verbietet feste Wartezeiten mit waitForTimeout.',
+      description: 'Forbids fixed waits with waitForTimeout.',
     },
     schema: [],
     messages: {
       noWait:
-        'Kein waitForTimeout: feste Wartezeiten machen Tests langsam und trotzdem instabil. ' +
-        "Warte auf einen Zustand, z. B. Wait.until(LoginPage.submit(), isVisible()) aus '@serenity-js/core' " +
-        "und '@serenity-js/web', oder prüfe mit Ensure.eventually(...).",
+        'No waitForTimeout: fixed waits make tests slow and still flaky. ' +
+        "Wait for a state instead, e.g. Wait.until(LoginPage.submit(), isVisible()) from '@serenity-js/core' " +
+        "and '@serenity-js/web', or assert with Ensure.eventually(...).",
     },
   },
   create(context) {

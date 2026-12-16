@@ -1,7 +1,7 @@
 {
   "name": "cova",
   "private": true,
-  "description": "COVA – Testautomation-Framework auf Basis von Serenity/JS und Playwright Test",
+  "description": "COVA – test automation framework based on Serenity/JS and Playwright Test",
   "workspaces": [
     "packages/*",
     "projects/*",

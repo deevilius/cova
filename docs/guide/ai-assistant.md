@@ -13,7 +13,7 @@ with lint, typecheck and a test run.
 - It never makes a red test green by weakening an assertion, adding sleeps, timeouts or retries.
 
 The threat model and the controls behind these rules are described in the
-[security concept for the AI harness](../security/ai-harness) (German).
+[security concept for the AI harness](../security/ai-harness).
 :::
 
 ## What is in the repository

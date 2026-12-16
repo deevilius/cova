@@ -2,7 +2,7 @@
   "name": "@comdirect-qa/cova-protrader",
   "version": "0.1.0",
   "private": true,
-  "description": "Automatisierte Tests: Protrader",
+  "description": "Automated tests: Protrader",
   "scripts": {
     "test": "cova run",
     "test:smoke": "cova run --tag @smoke",

@@ -2,10 +2,10 @@ import { OraclePools, type OracleQueryResult, QueryOracleDatabase } from '@comdi
 import { Ability, type Discardable } from '@serenity-js/core';
 
 import type { CustomerCriteria, TestCustomer } from './model';
-import { Testdaten } from './personas';
+import { TestDataManager } from './personas';
 import type { CustomerAcquisition, CustomerSource } from './sources';
 
-/** Gets a customer for a persona, usually by asking the actor `Testdaten` to provide one. */
+/** Gets a customer for a persona, usually by asking the actor `TestDataManager` to provide one. */
 export type CustomerProvider = (persona: ActAsCustomer) => Promise<void>;
 
 /**
@@ -71,7 +71,7 @@ export class ActAsCustomer extends Ability implements Discardable {
 }
 
 /**
- * Ability of the special actor `Testdaten`: handing out test customers from a source, and knowing the personas of the
+ * Ability of the special actor `TestDataManager`: handing out test customers from a source, and knowing the personas of the
  * test so that, for example, `Customer.of('Paul').number()` can be used in a database query.
  */
 export class ManageTestCustomers extends Ability {
@@ -92,7 +92,7 @@ export class ManageTestCustomers extends Ability {
 }
 
 /**
- * Stands in for {@link QueryOracleDatabase} with every actor except `Testdaten`: any attempt to use a database fails
+ * Stands in for {@link QueryOracleDatabase} with every actor except `TestDataManager`: any attempt to use a database fails
  * with a message saying who may.
  */
 export class NoDatabaseAccess extends QueryOracleDatabase {
@@ -138,7 +138,7 @@ export class NoDatabaseAccess extends QueryOracleDatabase {
   private denied(): Error {
     const who = this.isCustomer ? `${this.actor} is a customer and has` : `${this.actor} has`;
     return new Error(
-      `${who} no database access – use actorCalled(Testdaten) ("${Testdaten}") for database steps`,
+      `${who} no database access – use actorCalled(TestDataManager) ("${TestDataManager}") for database steps`,
     );
   }
 }

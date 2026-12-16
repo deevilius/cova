@@ -95,7 +95,7 @@ export function reviewInstructions(context: CheckContext): string {
   return [
     `Review the Confluence requirement page "${page.title}" (page ${page.id}, version ${page.version}) against ` +
       'every criterion of the catalog, following the review-requirements skill.',
-    'Answer with the review comment only – Markdown, in German, no text before or after it. Do not ask questions,',
+    'Answer with the review comment only – Markdown, in English, no text before or after it. Do not ask questions,',
     'do not use tools, do not post anything.',
     earlier > 0
       ? `There are ${earlier} earlier COVA review comment(s) with possible answers: do not repeat what was answered, ` +
@@ -106,18 +106,18 @@ export function reviewInstructions(context: CheckContext): string {
     '',
     `## ${COVA_COMMENT_TITLE}`,
     '',
-    `Geprüft von ${reviewer} · ${date} · Seitenversion ${page.version} · Katalog ${CATALOG_FILE}`,
+    `Reviewed by ${reviewer} · ${date} · page version ${page.version} · catalog ${CATALOG_FILE}`,
     '',
-    '| Kriterium | Status | Begründung |',
+    '| Criterion | Status | Reason |',
     '| --- | --- | --- |',
-    '| T1 Akzeptanzkriterien vorhanden | ✅ / ⚠️ / ❌ / – | one short sentence |',
+    '| T1 Acceptance criteria present | ✅ / ⚠️ / ❌ / – | one short sentence |',
     '',
-    '### Rückfragen',
+    '### Questions',
     '',
-    '1. **T2** – „<exact quote from the page>“ – <question to the author>',
+    '1. **T2** – “<exact quote from the page>” – <question to the author>',
     '',
     'Rules: one table row per catalog criterion; every question quotes the page text it is about (or says',
-    '„fehlt“ for missing content); invent nothing; if everything is fine write „Keine Rückfragen.“ under the heading.',
+    '“missing” for missing content); invent nothing; if everything is fine write “No questions.” under the heading.',
   ].join('\n');
 }
 

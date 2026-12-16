@@ -40,7 +40,7 @@ export function confluenceClient(root = repositoryRoot()): ConfluenceClient {
 /** Comments as Markdown: top-level comments with their replies indented below. */
 export function commentsToMarkdown(comments: Comment[]): string {
   if (comments.length === 0) {
-    return '_Keine Kommentare._\n';
+    return '_No comments._\n';
   }
   const byParent = new Map<string | undefined, Comment[]>();
   for (const comment of comments) {
@@ -48,7 +48,7 @@ export function commentsToMarkdown(comments: Comment[]): string {
     byParent.set(parent, [...(byParent.get(parent) ?? []), comment]);
   }
   const render = (comment: Comment, depth: number): string => {
-    const head = `${'#'.repeat(Math.min(3 + depth, 6))} ${depth > 0 ? 'Antwort von' : 'Kommentar von'} ${comment.author}, ${comment.created.slice(0, 10)}${comment.isCova ? ' (COVA)' : ''}`;
+    const head = `${'#'.repeat(Math.min(3 + depth, 6))} ${depth > 0 ? 'Reply by' : 'Comment by'} ${comment.author}, ${comment.created.slice(0, 10)}${comment.isCova ? ' (COVA)' : ''}`;
     const body = storageToMarkdown(comment.storage).trim();
     const replies = (byParent.get(comment.id) ?? []).map((reply) => render(reply, depth + 1));
     return [head, body, ...replies].join('\n\n');
@@ -59,7 +59,7 @@ export function commentsToMarkdown(comments: Comment[]): string {
 export function pageToMarkdown(page: Page): string {
   return (
     `# ${page.title}\n\n` +
-    `Space: ${page.spaceKey ?? '?'} · Seite ${page.id} · Version ${page.version} · ${page.url}\n\n` +
+    `Space: ${page.spaceKey ?? '?'} · page ${page.id} · Version ${page.version} · ${page.url}\n\n` +
     storageToMarkdown(page.storage)
   );
 }

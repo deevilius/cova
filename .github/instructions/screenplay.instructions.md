@@ -71,7 +71,7 @@ export const LogInAs = (role: string) =>
 - Credentials only through `LogIn.as(role)` or `Environment.username/password(role)`. comdirect projects: customers
   are personas (`src/screenplay/personas.ts`, `definePersonas`), and login tasks use the actor's own customer –
   `LogIn.with({ username: Customer.username(), password: Customer.password() })`. Never hard-code customer numbers.
-- Database steps only by the special actor `actorCalled(Testdaten)`; a persona (customer) never uses the database.
+- Database steps only by the special actor `actorCalled(TestDataManager)`; a persona (customer) never uses the database.
   Refer to a persona's customer with `Customer.of('Paul').number()`.
 - Cleanup of created data via `ManageCleanup.as(actor).register(...)`.
 - Every exported element object, task and question gets a one-line TSDoc comment.

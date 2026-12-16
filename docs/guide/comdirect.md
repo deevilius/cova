@@ -23,7 +23,7 @@ import { comdirectEnvironment, systemUrl, testCustomers } from '@comdirect-qa/co
 export default comdirectEnvironment({
   stage: 'int',
   baseUrl: systemUrl('protrader', 'int'), // address from packages/comdirect/src/systems.ts
-  credentials: testCustomers('int', ['depotkunde']),
+  credentials: testCustomers('int', ['investor']),
 });
 ```
 
@@ -46,14 +46,14 @@ against WCAG 2.1 AA, and for **`prod`** guard rails that can be extended but not
 ```ts
 import { Tags } from '@comdirect-qa/cova-comdirect';
 
-it('shows the depot overview', { tag: [Tags.smoke, Tags.prodSafe] }, async ({ actor }) => { ... });
+it('shows the securities account overview', { tag: [Tags.smoke, Tags.prodSafe] }, async ({ actor }) => { ... });
 ```
 
 ## Test customers
 
-Only **test customers** are used, never real customer accounts. Roles: `kunde`, `depotkunde`, `admin`.
+Only **test customers** are used, never real customer accounts. Roles: `customer`, `investor`, `admin`.
 `testCustomers(stage, roles)` references their credentials as secrets named `<STAGE>_<ROLE>_<USERNAME|PASSWORD>`,
-e.g. `INT_DEPOTKUNDE_PASSWORD`. Locally they come from `.env.<stage>` (git-ignored), in Jenkins from the credential
+e.g. `INT_INVESTOR_PASSWORD`. Locally they come from `.env.<stage>` (git-ignored), in Jenkins from the credential
 `cova-<stage>-env` – see [CI](./ci#secrets).
 
 ## Personas: the actor is the customer
@@ -64,8 +64,8 @@ name; it describes **who** its actor is, and COVA provides a matching customer.
 ```ts
 // src/screenplay/personas.ts
 export const personas = definePersonas({
-  Kim: Customers.kunde(),
-  Paul: Customers.depotkunde().with({ products: ['kreditkarte'] }),
+  Kim: Customers.customer(),
+  Paul: Customers.investor().with({ products: ['creditCard'] }),
 });
 
 // src/test.ts – the test functions of the project
@@ -75,7 +75,7 @@ export const { test, it, describe } = withPersonas(personas);
 it('shows the securities account', { tag: [Tags.prodSafe] }, async ({ actorCalled }) => {
   await actorCalled('Paul').attemptsTo(
     LogInToProtrader(), // LogIn.with({ username: Customer.username(), password: Customer.password() })
-    Ensure.that(Text.of(Depot.number()), equals(Customer.number())),
+    Ensure.that(Text.of(SecuritiesAccount.number()), equals(Customer.number())),
   );
 });
 ```
@@ -84,14 +84,14 @@ it('shows the securities account', { tag: [Tags.prodSafe] }, async ({ actorCalle
   end of the test, also when it fails.
 - **Three kinds of actors:**
 
-  | Actor                     | Can                                                             |
-  | ------------------------- | --------------------------------------------------------------- |
-  | persona (`Paul`)          | use the environment, **be its own test customer** – no database |
-  | special actor `Testdaten` | use the **database**, hand out test customers – no customer     |
-  | any other actor           | use the environment                                             |
+  | Actor                           | Can                                                             |
+  | ------------------------------- | --------------------------------------------------------------- |
+  | persona (`Paul`)                | use the environment, **be its own test customer** – no database |
+  | special actor `TestDataManager` | use the **database**, hand out test customers – no customer     |
+  | any other actor                 | use the environment                                             |
 
-  Database steps are always done by `actorCalled(Testdaten)`, e.g.
-  `ExecuteQuery.of('SELECT … WHERE kundennummer = :no', { no: Customer.of('Paul').number() })`.
+  Database steps are always done by `actorCalled(TestDataManager)`, e.g.
+  `ExecuteQuery.of('SELECT … WHERE customer_number = :no', { no: Customer.of('Paul').number() })`.
   A persona that tries gets "Paul is a customer and has no database access".
 
 - **Where customers come from:** the test data procedures on the database `testdata` (search, create, and reserve
@@ -100,7 +100,7 @@ it('shows the securities account', { tag: [Tags.prodSafe] }, async ({ actorCalle
 - **Exclusive for tests that change data:** in a test tagged `@destructive`, a persona gets a customer of its own:
   found and reserved, or newly created. Read-only tests share customers. With only the fixed customers this is not
   possible – the report says so.
-- **In the report:** "Testdaten provides a depotkunde with depot for Paul", and an artifact "Test customer of Paul"
+- **In the report:** "TestDataManager provides an investor with securitiesAccount for Paul", and an artifact "Test customer of Paul"
   with customer number, attributes, source and warnings – never the password (`Customer.password()` is masked).
 - `test.use({ personas: { … } })` sets other personas for one file or `describe` block.
 

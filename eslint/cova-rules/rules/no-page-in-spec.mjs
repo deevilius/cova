@@ -5,21 +5,21 @@ export default {
   meta: {
     type: 'problem',
     docs: {
-      description: 'Verbietet den direkten Zugriff auf die Playwright-page in Specs.',
+      description: 'Forbids direct access to the Playwright page in specs.',
     },
     schema: [],
     messages: {
       noPage:
-        "Kein direkter Zugriff auf 'page' in Specs. Specs beschreiben nur, was der Actor tut: " +
-        'lege Elemente als PageElement-Fabrik und Abläufe als Task unter src/screenplay/ an ' +
-        'und rufe sie hier mit actor.attemptsTo(...) auf.',
+        "No direct access to 'page' in specs. Specs only describe what the actor does: " +
+        'create elements as PageElement factories and flows as Tasks under src/screenplay/ ' +
+        'and call them here with actor.attemptsTo(...).',
     },
   },
   create(context) {
     if (!isSpecFile(context)) return {};
 
     return {
-      // async ({ actor, page }) => … sowie const { page } = …
+      // async ({ actor, page }) => … and const { page } = …
       'ObjectPattern > Property'(node) {
         if (keyName(node.key) === 'page' && !node.computed) context.report({ node, messageId: 'noPage' });
       },

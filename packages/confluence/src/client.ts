@@ -3,7 +3,10 @@ import { storageToText } from './convert.js';
 import { describeRef, type PageRef } from './pageRef.js';
 
 /** The first line of every review comment COVA posts – how COVA recognises its own comments. */
-export const COVA_COMMENT_TITLE = 'COVA Anforderungsprüfung';
+export const COVA_COMMENT_TITLE = 'COVA requirements review';
+
+/** Titles of review comments posted by earlier COVA versions, still recognised as COVA comments. */
+export const LEGACY_COVA_COMMENT_TITLES: readonly string[] = ['COVA Anforderungsprüfung'];
 
 export interface Page {
   id: string;
@@ -107,7 +110,8 @@ export function confluenceSettings(env: NodeJS.ProcessEnv = process.env): Conflu
 }
 
 export function isCovaComment(storage: string): boolean {
-  return storageToText(storage).startsWith(COVA_COMMENT_TITLE);
+  const text = storageToText(storage);
+  return [COVA_COMMENT_TITLE, ...LEGACY_COVA_COMMENT_TITLES].some((title) => text.startsWith(title));
 }
 
 export type Fetch = typeof fetch;

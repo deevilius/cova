@@ -1,6 +1,7 @@
 import { keyName, staticString } from '../utils.mjs';
 
-// Vergleich ohne Groß-/Kleinschreibung, `_` und `-`: password, PASSWORD, api_key, client-secret, …
+// Compared ignoring case, `_` and `-`: password, PASSWORD, api_key, client-secret, … ('passwort' is the German
+// field name used by German applications.)
 const SENSITIVE = new Set([
   'password',
   'passwort',
@@ -22,7 +23,7 @@ const isSensitive = (name) =>
 
 const WRAPPERS = new Set(['secret', 'plaintext']);
 
-/** Steht der Knoten (irgendwo) innerhalb eines secret(...)- oder plaintext(...)-Aufrufs? */
+/** Is the node (anywhere) inside a secret(...) or plaintext(...) call? */
 const insideWrapper = (node) => {
   for (let current = node.parent; current; current = current.parent) {
     if (
@@ -40,14 +41,14 @@ export default {
   meta: {
     type: 'problem',
     docs: {
-      description: 'Verbietet Klartext-Zugangsdaten außerhalb von secret(...)/plaintext(...).',
+      description: 'Forbids plain-text credentials outside secret(...)/plaintext(...).',
     },
     schema: [],
     messages: {
       hardcoded:
-        "Klartext-Zugangsdaten für '{{name}}'. Lies Geheimnisse mit secret('{{envName}}') aus der Umgebung " +
-        '(lokal aus .env.local, in Jenkins aus den Credentials). Nur für öffentlich bekannte Demo-Werte: ' +
-        "plaintext('…', { reason: 'warum das unkritisch ist' }).",
+        "Plain-text credentials for '{{name}}'. Read secrets with secret('{{envName}}') from the environment " +
+        '(locally from .env.<environment>, in Jenkins from the credentials). Only for publicly known demo values: ' +
+        "plaintext('…', { reason: 'why this is harmless' }).",
     },
   },
   create(context) {
@@ -63,20 +64,20 @@ export default {
     };
 
     return {
-      // { password: 'geheim' }
+      // { password: 'secret' }
       Property(node) {
         if (node.parent.type !== 'ObjectExpression') return;
         check(keyName(node.key), node.value);
       },
-      // class X { password = 'geheim' }
+      // class X { password = 'secret' }
       PropertyDefinition(node) {
         check(keyName(node.key), node.value);
       },
-      // const password = 'geheim'
+      // const password = 'secret'
       VariableDeclarator(node) {
         if (node.id.type === 'Identifier') check(node.id.name, node.init);
       },
-      // options.password = 'geheim'
+      // options.password = 'secret'
       AssignmentExpression(node) {
         if (node.left.type === 'MemberExpression') check(keyName(node.left.property), node.right);
         else if (node.left.type === 'Identifier') check(node.left.name, node.right);

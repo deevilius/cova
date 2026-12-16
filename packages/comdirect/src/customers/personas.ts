@@ -6,9 +6,9 @@ import type { CustomerCriteria } from './model';
  * customers (personas) never touch the database.
  *
  * @example
- * await actorCalled(Testdaten).attemptsTo(ExecuteQuery.of('SELECT …', { no: Customer.of('Paul').number() }))
+ * await actorCalled(TestDataManager).attemptsTo(ExecuteQuery.of('SELECT …', { no: Customer.of('Paul').number() }))
  */
-export const Testdaten = 'Testdaten';
+export const TestDataManager = 'TestDataManager';
 
 /** Personas of a project: actor name → the customer this actor is. */
 export type Personas = Readonly<Record<string, CustomerCriteria>>;
@@ -19,8 +19,8 @@ export type Personas = Readonly<Record<string, CustomerCriteria>>;
  *
  * @example
  * export const personas = definePersonas({
- *   Kim: Customers.kunde(),
- *   Paul: Customers.depotkunde().with({ products: ['kreditkarte'] }),
+ *   Kim: Customers.customer(),
+ *   Paul: Customers.investor().with({ products: ['creditCard'] }),
  * });
  */
 export function definePersonas<T extends Record<string, CustomerCriteria>>(personas: T): Readonly<T> {
@@ -28,9 +28,9 @@ export function definePersonas<T extends Record<string, CustomerCriteria>>(perso
     if (name.trim() === '' || name !== name.trim()) {
       throw new Error(`Invalid persona name "${name}"`);
     }
-    if (name === Testdaten) {
+    if (name === TestDataManager) {
       throw new Error(
-        `"${Testdaten}" is the special actor for test data and can't be a customer – choose another persona name`,
+        `"${TestDataManager}" is the special actor for test data and can't be a customer – choose another persona name`,
       );
     }
   }

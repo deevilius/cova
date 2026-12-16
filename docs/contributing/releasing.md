@@ -22,7 +22,7 @@ feat(core)!: passwords must be secret(…)
 docs: explain stage reports
 ```
 
-Scopes are the package names: `core`, `comdirect`, `cli`; for projects their folder name, e.g. `protrader`.
+Scopes are the package names: `core`, `comdirect`, `confluence`, `cli`; for projects their folder name, e.g. `protrader`.
 
 | Type                                                        | Changelog section | Bump (only for commits in `packages/*`) |
 | ----------------------------------------------------------- | ----------------- | --------------------------------------- |

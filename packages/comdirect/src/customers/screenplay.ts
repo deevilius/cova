@@ -12,13 +12,13 @@ import { JSONData, Name } from '@serenity-js/core/model';
 
 import { ActAsCustomer, ManageTestCustomers } from './abilities';
 import { type AttributeValue, describeCriteria, type TestCustomer } from './model';
-import { Testdaten } from './personas';
+import { TestDataManager } from './personas';
 import { acquireCustomer } from './sources';
 
 type QuestionActor = AnswersQuestions & UsesAbilities & HasName;
 
 /**
- * Performed by the special actor `Testdaten`: provides a test customer for a persona – found, reserved or newly
+ * Performed by the special actor `TestDataManager`: provides a test customer for a persona – found, reserved or newly
  * created, depending on the source and on whether the persona needs the customer exclusively.
  * Usually not called in tests: a persona asks for its customer on first use.
  */
@@ -100,8 +100,8 @@ const own = questionsAbout(
       return ActAsCustomer.as(actor);
     } catch {
       throw new Error(
-        actor.name === Testdaten
-          ? `${Testdaten} is no customer – ask about a persona: Customer.of('Paul').number()`
+        actor.name === TestDataManager
+          ? `${TestDataManager} is no customer – ask about a persona: Customer.of('Paul').number()`
           : `${actor.name} is no persona – declare it with definePersonas() in src/screenplay/personas.ts`,
       );
     }
@@ -110,11 +110,11 @@ const own = questionsAbout(
 
 /**
  * The test customer of the actor itself, or – with `Customer.of('Paul')` – of another persona, e.g. for the special
- * actor `Testdaten` checking Paul's data in the database.
+ * actor `TestDataManager` checking Paul's data in the database.
  *
  * @example
  * LogIn.with({ username: Customer.username(), password: Customer.password() }).using(LoginPage)
- * ExecuteQuery.of('SELECT … WHERE kundennummer = :no', { no: Customer.of('Paul').number() })
+ * ExecuteQuery.of('SELECT … WHERE customer_number = :no', { no: Customer.of('Paul').number() })
  */
 export const Customer: CustomerQuestions & { of(persona: string): CustomerQuestions } = {
   ...own,
@@ -125,10 +125,13 @@ export const Customer: CustomerQuestions & { of(persona: string): CustomerQuesti
         try {
           return ManageTestCustomers.as(actor).persona(persona);
         } catch (error) {
-          if (actor.name !== Testdaten) {
-            throw new Error(`Only ${Testdaten} can ask about the customer of another persona (${persona})`, {
-              cause: error,
-            });
+          if (actor.name !== TestDataManager) {
+            throw new Error(
+              `Only ${TestDataManager} can ask about the customer of another persona (${persona})`,
+              {
+                cause: error,
+              },
+            );
           }
           throw error;
         }
