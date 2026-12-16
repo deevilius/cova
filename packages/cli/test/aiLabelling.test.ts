@@ -9,6 +9,12 @@ import { PENDING_FILE, recordAiChanges } from '../src/acp/audit.js';
 import { aiCommits, formatAiCommits, gitIn, runAiCommits } from '../src/commands/aiCommits.js';
 import { aiHarnessChecks } from '../src/commands/doctor.js';
 
+// git hooks (e.g. pre-push in a worktree) export GIT_DIR and friends: without this, the git calls of the tests
+// and of the code under test would work on the repository of the hook instead of the temporary one
+for (const variable of Object.keys(process.env).filter((name) => /^GIT_(?!CONFIG_NOSYSTEM)/.test(name))) {
+  delete process.env[variable];
+}
+
 const TRAILER_SCRIPT = path.resolve(__dirname, '../../../scripts/ai-trailer.mjs');
 
 let repo: string;
