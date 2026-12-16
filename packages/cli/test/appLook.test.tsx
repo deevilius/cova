@@ -192,9 +192,14 @@ describe('chat look', () => {
       status,
     });
     const entries = [step('1', 'done'), step('2', 'failed'), step('3', 'done'), step('4', 'running')];
-    expect(plain(transcriptLines(entries, 60))).toEqual(['▸ 3 steps, 1 failed · last: step 3', '… step 4']);
-    expect(plain(transcriptLines(entries, 60, { allSteps: true }))).toHaveLength(4);
-    expect(plain(transcriptLines(entries.slice(0, 2), 60))).toEqual(['✔ step 1', '✘ step 2']);
+    const header = ` agent  ${'─'.repeat(52)}`;
+    expect(plain(transcriptLines(entries, 60))).toEqual([
+      header,
+      '  ▸ 3 steps, 1 failed · last: step 3',
+      '  … step 4',
+    ]);
+    expect(plain(transcriptLines(entries, 60, { allSteps: true }))).toHaveLength(5);
+    expect(plain(transcriptLines(entries.slice(0, 2), 60))).toEqual([header, '  ✔ step 1', '  ✘ step 2']);
   });
 });
 
@@ -282,7 +287,9 @@ describe('frame of the app', () => {
     await settle(200);
     const frame = view.frame();
     expect(frame).toContain('▲ PRODUCTION: prod – tests run against real systems');
-    expect(frame).toContain('Fix a fai…');
+    // the narrow menu: short section titles
+    expect(frame).toContain('AUTOMATION');
+    expect(frame).not.toContain('AI · AUTOMATION');
     await view.press('S');
     await settle(100);
     expect(view.frame()).toContain(' DIALOG ');

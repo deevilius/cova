@@ -73,8 +73,15 @@ export const symbols = {
 /** Icons of the menu sections: Unicode, or a Nerd Font's (COVA_ICONS=nerd) when the terminal has one. */
 export const sectionIcons: Record<string, string> =
   process.env.COVA_ICONS === 'nerd'
-    ? { Test: '\uf0c3', AI: '\uf544', Tools: '\uf0ad', Help: '\uf059' }
-    : { Test: '▶', AI: '✦', Tools: '⚒', Help: '?' };
+    ? {
+        Test: '\uf0c3',
+        AI: '\uf544',
+        'AI · Automation': '\uf544',
+        'AI · Manual': '\uf544',
+        Tools: '\uf0ad',
+        Help: '\uf059',
+      }
+    : { Test: '▶', AI: '✦', 'AI · Automation': '✦', 'AI · Manual': '✦', Tools: '⚒', Help: '?' };
 
 /** A bar of `width` cells, `parts` filled in their colours one after the other (the rest is empty). */
 export function bar(total: number, width: number, parts: Array<[number, (text: string) => string]>): string {
@@ -120,7 +127,8 @@ export function pad(text: string, width: number, align: 'left' | 'right' = 'left
   return align === 'left' ? text + fill : fill + text;
 }
 
-const LOGO = String.raw`
+/** The COVA letters of the banner, one string per row (the app colours them with a gradient). */
+export const LOGO = String.raw`
     ______ ____ _    __ ___
    / ____// __ \ |  / //   |
   / /    / / / / | / // /| |
@@ -129,7 +137,7 @@ const LOGO = String.raw`
   .split('\n')
   .slice(1);
 
-const LOGO_WIDTH = Math.max(...LOGO.map((line) => line.length));
+export const LOGO_WIDTH = Math.max(...LOGO.map((line) => line.length));
 
 /** Words of COVA, the onboard computer: kept in one place so the tone stays consistent (and light). */
 export const voice = {

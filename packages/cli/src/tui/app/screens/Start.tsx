@@ -2,7 +2,8 @@ import { Box, Text } from 'ink';
 import { useEffect, useState } from 'react';
 
 import { writeMemory } from '../../../ui/memory.js';
-import { banner, style } from '../../../ui/theme.js';
+import { style } from '../../../ui/theme.js';
+import { Logo, LOGO_COLUMNS } from '../../components/Logo.js';
 import type { ProjectInfo } from '../../../workspace.js';
 import { useApi, useAppState, useContentSize } from '../context.js';
 import * as model from '../model.js';
@@ -47,7 +48,7 @@ export function Start() {
   }, [project, environments, error]);
 
   const remembered = project?.name === state.scope.project ? state.scope.stage : undefined;
-  const logo = height >= 30 ? banner(api.version).split('\n').filter(Boolean) : [];
+  const showLogo = height >= 30 && width >= LOGO_COLUMNS;
 
   const step = (() => {
     if (!project) {
@@ -108,12 +109,11 @@ export function Start() {
 
   return (
     <Box flexDirection="column" alignItems="center" width={width}>
-      {/* the logo is centred as one block – centring each line on its own would shift them against each other */}
-      <Box flexDirection="column" alignItems="flex-start" marginBottom={logo.length > 0 ? 1 : 0}>
-        {logo.map((line, index) => (
-          <Text key={index}>{line}</Text>
-        ))}
-      </Box>
+      {showLogo ? (
+        <Box marginBottom={1}>
+          <Logo version={api.version} />
+        </Box>
+      ) : null}
       <Text>{style.bold('Choose what you test – cova then shows only this project and stage.')}</Text>
       <Text>{style.dim('You can switch any time with P in the menu.')}</Text>
       <Box marginTop={1} width={Math.min(72, width)} flexDirection="column">

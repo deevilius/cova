@@ -29,34 +29,45 @@ const stepLine = (entry: Extract<ChatEntry, { kind: 'step' }>) => {
 };
 
 /**
- * The conversation as lines of the given width: the agent's Markdown rendered, and steps that are done folded into
- * one line when there are {@link FOLD} or more in a row (`allSteps` shows each).
+ * The conversation as lines of the given width: a header line whenever the speaker changes (you, the agent), the
+ * messages below it indented, the agent's Markdown rendered, and steps that are done folded into one line when there
+ * are {@link FOLD} or more in a row (`allSteps` shows each). Steps belong to the agent's part.
  */
-export function transcriptLines(entries: ChatEntry[], width: number, { allSteps = false } = {}): string[] {
+export function transcriptLines(
+  entries: ChatEntry[],
+  width: number,
+  { allSteps = false, agent = 'agent' }: { allSteps?: boolean; agent?: string } = {},
+): string[] {
   const text = Math.max(10, width - 2);
   const lines: string[] = [];
+  let speaker: 'you' | 'agent' | undefined;
+  const header = (who: 'you' | 'agent') => {
+    if (speaker === who) {
+      return;
+    }
+    speaker = who;
+    const badge = who === 'you' ? style.onSecondary(' You ') : style.onAccent(` ${agent} `);
+    const used = who === 'you' ? 5 : agent.length + 2;
+    // a space: an empty Text takes no row in Ink
+    if (lines.length > 0) {
+      lines.push(' ');
+    }
+    lines.push(`${badge} ${style.dim('─'.repeat(Math.max(0, width - used - 1)))}`);
+  };
+  const body = (line: string) => `  ${line}`;
   for (let index = 0; index < entries.length; index++) {
     const entry = entries[index]!;
-    // a space: an empty Text takes no row in Ink
-    const gap = index > 0 && (entry.kind === 'you' || entry.kind === 'agent') ? [' '] : [];
     switch (entry.kind) {
       case 'you':
-        lines.push(
-          ...gap,
-          ...wrapText(entry.text, text).map(
-            (line, row) => `${row === 0 ? style.secondary('›') : ' '} ${line}`,
-          ),
-        );
+        header('you');
+        lines.push(...wrapText(entry.text, text).map(body));
         break;
       case 'agent':
-        lines.push(
-          ...gap,
-          ...renderMarkdown(entry.text.trim(), text).map(
-            (line, row) => `${row === 0 ? style.accent(symbols.section) : ' '} ${line}`,
-          ),
-        );
+        header('agent');
+        lines.push(...renderMarkdown(entry.text.trim(), text).map(body));
         break;
       case 'step': {
+        header('agent');
         let last = index;
         while (
           entries[last + 1]?.kind === 'step' &&
@@ -68,20 +79,24 @@ export function transcriptLines(entries: ChatEntry[], width: number, { allSteps 
         if (!allSteps && run.length >= FOLD && entry.status !== 'running') {
           const failed = run.filter((step) => step.status === 'failed').length;
           lines.push(
-            `${failed > 0 ? style.yellow('▸') : style.green('▸')} ${style.dim(`${run.length} steps${failed > 0 ? `, ${failed} failed` : ''} · last: ${run.at(-1)!.label}`)}`,
+            body(
+              `${failed > 0 ? style.yellow('▸') : style.green('▸')} ${style.dim(`${run.length} steps${failed > 0 ? `, ${failed} failed` : ''} · last: ${run.at(-1)!.label}`)}`,
+            ),
           );
           index = last;
         } else {
-          lines.push(stepLine(entry));
+          lines.push(body(stepLine(entry)));
         }
         break;
       }
       case 'note': {
         const color = entry.tone === 'error' ? style.red : entry.tone === 'warn' ? style.yellow : style.dim;
+        const indent = speaker ? body : (line: string) => line;
         lines.push(
-          ...wrapText(entry.text, text).map(
-            (line, row) =>
+          ...wrapText(entry.text, speaker ? text - 2 : text).map((line, row) =>
+            indent(
               `${row === 0 ? color(entry.tone === 'info' ? symbols.info : symbols.warn) : ' '} ${color(line)}`,
+            ),
           ),
         );
         break;
@@ -219,7 +234,7 @@ function ChatView({ route, controller }: { route: ChatRoute; controller: ChatCon
   const steps = state.phase === 'ended' ? nextSteps(route.agent, state.changedFiles, route.project) : [];
   const bottom = bottomHeight(state, steps, width);
   const rows = Math.max(3, height - 2 - bottom - 1);
-  const lines = transcriptLines(state.entries, width, { allSteps });
+  const lines = transcriptLines(state.entries, width, { allSteps, agent: route.agent });
   const maxScroll = Math.max(0, lines.length - rows);
   const offset = Math.min(scroll, maxScroll);
   // more than fits: the box cuts off at the top, the estimate above only sets the page size

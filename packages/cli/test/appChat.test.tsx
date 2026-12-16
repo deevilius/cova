@@ -185,7 +185,7 @@ describe('chat model', () => {
     expect(chat.wrapText('a\nb', 10)).toEqual(['a', 'b']);
   });
 
-  it('shows the conversation with marks for each kind of line', () => {
+  it('shows the conversation with a header per speaker and marks for each kind of line', () => {
     const lines = transcriptLines(
       [
         { kind: 'you', text: 'Plan it' },
@@ -194,8 +194,19 @@ describe('chat model', () => {
         { kind: 'note', text: 'Stopped.', tone: 'warn' },
       ],
       60,
+      { agent: 'planner' },
     ).map(stripAnsi);
-    expect(lines).toEqual(['› Plan it', ' ', '◆ Use cova run now', '✔ snapshot', '▲ Stopped.']);
+    expect(lines).toEqual([
+      // the name is a badge (a space on each side), then a line to the right edge
+      ` You  ${'─'.repeat(54)}`,
+      '  Plan it',
+      ' ',
+      ` planner  ${'─'.repeat(50)}`,
+      '  Use cova run now',
+      // steps and notes stay under the agent's header
+      '  ✔ snapshot',
+      '  ▲ Stopped.',
+    ]);
   });
 
   it('turns the questions of the agent into form fields and back', () => {
@@ -384,8 +395,9 @@ describe('chat screen', () => {
     expect(view.store.get().route.id).toBe('chat');
     expect(view.store.get().busy).toBe('Plan tests – chat');
     let frame = view.frame();
-    expect(frame).toContain('› planner:');
-    expect(frame).toContain('◆ I look at the cart first.');
+    expect(frame).toMatch(/ You +─+/);
+    expect(frame).toMatch(/ planner +─+/);
+    expect(frame).toContain('  I look at the cart first.');
     expect(frame).toContain('✔ npx playwright-cli snapshot');
     expect(frame).toContain('▲ The agent wants to change: Write cart.md');
     // what the edit would change, before it is allowed
@@ -398,12 +410,12 @@ describe('chat screen', () => {
     await settle(100);
     frame = view.frame();
     expect(frame).toContain('✔ Edited projects/shop/specs-plan/cart.md');
-    expect(frame).toContain('◆ The plan is ready.');
+    expect(frame).toContain('  The plan is ready.');
     expect(frame).toContain('Your answer to the agent – empty: done');
 
     await view.press('thanks', keys.enter);
     await settle(100);
-    expect(view.frame()).toContain('› thanks');
+    expect(view.frame()).toContain('  thanks');
     await view.press(keys.enter);
     await settle(100);
     frame = view.frame();
@@ -420,7 +432,7 @@ describe('chat screen', () => {
       agent: 'generator',
       input: 'projects/shop/specs-plan/cart.md',
     });
-    expect(view.frame()).toContain('› generator: projects/shop/specs-plan/cart.md');
+    expect(view.frame()).toContain('  generator: projects/shop/specs-plan/cart.md');
   });
 
   it('hands over to Copilot CLI when it has no ACP mode', async () => {
