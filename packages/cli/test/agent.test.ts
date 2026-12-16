@@ -179,7 +179,20 @@ describe('cova agent commands', () => {
   it('offer the hand-over to Copilot CLI, but not together with --print', async () => {
     expect(commandHelp(commandSpec('ai')!)).toMatch(/--handover/);
     await expect(main(['ai', 'plan', '--print', '--handover', '--no-interactive'])).rejects.toThrow(
-      /either --print or --handover/,
+      /only one of --print, --handover and --maintain/,
+    );
+  });
+
+  it('start a maintenance session only for chats with an agent, never with --print or --handover', async () => {
+    expect(commandHelp(commandSpec('ai')!)).toMatch(/--maintain/);
+    await expect(main(['ai', 'plan', '--maintain', '--print', '--no-interactive'])).rejects.toThrow(
+      /only one of/,
+    );
+    await expect(main(['ai', 'check', '123', '--maintain', '--no-interactive'])).rejects.toThrow(
+      /--maintain applies to the chats/,
+    );
+    await expect(main(['ai', 'audit', '--maintain', '--no-interactive'])).rejects.toThrow(
+      /--maintain applies/,
     );
   });
 

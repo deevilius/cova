@@ -260,7 +260,7 @@ export const commandSpecs: CommandSpec[] = [
     name: 'ai',
     group: 'core',
     summary: 'AI agents (GitHub Copilot CLI): plan, write, heal, review, check, explore',
-    usage: ['<plan|write|heal|review|check|explore> [<text>] [--print | --handover]'],
+    usage: ['<plan|write|heal|review|check|explore> [<text>] [--print | --handover | --maintain]'],
     subcommands: [
       { name: 'plan', usage: '[<user story>]', summary: 'user story → test plan' },
       { name: 'write', usage: '[<plan file | description>]', summary: 'Screenplay code + specs' },
@@ -286,6 +286,12 @@ export const commandSpecs: CommandSpec[] = [
         type: 'boolean',
         description: "hand the terminal over to Copilot CLI's own chat instead of chatting inside cova",
       },
+      {
+        name: 'maintain',
+        type: 'boolean',
+        description:
+          'maintenance session on a working branch: the agent may change guard-rail files, each with your OK',
+      },
       option.yes,
       {
         name: 'strict',
@@ -299,6 +305,7 @@ export const commandSpecs: CommandSpec[] = [
       'cova ai check 123456',
       'cova ai audit',
       'cova ai commits main --strict',
+      'cova ai write "add a rule for date pickers" --maintain',
     ],
   },
   {
