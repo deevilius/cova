@@ -13,8 +13,9 @@ import { previewRun } from '../src/ui/preview.js';
 import { stripAnsi } from '../src/ui/theme.js';
 import { formatPreview } from '../src/ui/preview.js';
 
-const local = defineEnvironment({ name: 'local', baseUrl: 'https://shop.example.com/' });
+const local = defineEnvironment({ ai: 'auto', name: 'local', baseUrl: 'https://shop.example.com/' });
 const prod = defineEnvironment({
+  ai: 'blocked',
   name: 'prod',
   baseUrl: 'https://shop.example.com/',
   production: true,

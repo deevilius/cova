@@ -1,3 +1,5 @@
+import { suggestedAiAccess } from '@comdirect-qa/cova-core';
+
 import { version } from './version.js';
 import { secretPrefix } from './project.js';
 
@@ -168,6 +170,9 @@ export function environmentFile(options: EnvironmentOptions): string {
 
 export default defineEnvironment({
   name: '${options.name}',
+  // what AI agents may do here: 'auto' (local/dev/feat/test), 'ask' (int/abn: every click is confirmed),
+  // 'blocked' (production) – see "AI access" in docs/guide/environments.md
+  ai: '${suggestedAiAccess(options.name)}',
   baseUrl: '${options.baseUrl}',${options.apiUrl ? `\n  apiUrl: '${options.apiUrl}',` : ''}
   credentials: {
     admin: { username: 'admin', password: secret('${prefix}_ADMIN_PASSWORD', { optional: true }) },

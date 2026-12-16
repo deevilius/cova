@@ -9,6 +9,7 @@ import { defineEnvironment, secret } from '@comdirect-qa/cova-core';
 
 export default defineEnvironment({
   name: 'staging',
+  ai: 'ask', // what AI agents may do here – see "AI access" below
   description: 'Shared integration environment',
   baseUrl: 'https://staging.shop.example.com/',
   apiUrl: 'https://api.staging.shop.example.com/',
@@ -52,6 +53,7 @@ export const environments = [local, staging, prod];
 ```ts
 export default defineEnvironment({
   name: 'prod',
+  ai: 'blocked', // production is always off-limits for AI agents
   baseUrl: 'https://www.example.com/',
   production: true, // requires onlyTags, makes all databases read-only
   onlyTags: ['@prod-safe'], // only tests explicitly marked as safe for production
@@ -70,6 +72,21 @@ database of the environment is read-only, whatever its own `readOnly` setting. F
 An environment named like production – `prod`, `production`, `prd`, `live`, also with a suffix such as `prod-eu` – must
 set `production: true`, otherwise it fails validation. So a second production environment can't slip in without the
 guard rails.
+
+## AI access
+
+Every environment states what AI agents (`cova ai …`, Copilot in VS Code) may do there. The key is **required**, so
+the decision is explicit and visible in review:
+
+| `ai`      | Meant for                                | Agents may …                                                         |
+| --------- | ---------------------------------------- | -------------------------------------------------------------------- |
+| `auto`    | `local`, `dev`, `feat-…`, `test` stages  | read and interact (click, fill, …) without asking                    |
+| `ask`     | `int`, `abn` and other shared stages     | read without asking; every interaction needs a person's confirmation |
+| `blocked` | production (`production: true` requires) | nothing – no agent access to the whole host                          |
+
+A URL that belongs to no environment is treated like `ask`. `cova new stage` suggests the level from the name;
+`comdirectEnvironment` sets it per stage (dev `auto`, int/abn `ask`, prod `blocked`) and can only make it stricter.
+`cova list --stages --json` shows the level of each environment.
 
 ## Validation
 
@@ -128,19 +145,20 @@ Available browsers: `chromium`, `firefox`, `webkit`, `mobile-chrome`, `mobile-sa
 
 ## Reference
 
-| Key             | Default                  | Description                                                         |
-| --------------- | ------------------------ | ------------------------------------------------------------------- |
-| `name`          | –                        | lowercase id, used in project names                                 |
-| `baseUrl`       | –                        | URL of the web application                                          |
-| `apiUrl`        | `baseUrl`                | URL of the API                                                      |
-| `credentials`   | `{}`                     | named roles with `username` and `password` (a `secret(…)`)          |
-| `databases`     | `{}`                     | Oracle databases by alias, see [Oracle database](./database)        |
-| `headers`       | `{}`                     | extra HTTP headers for browser and API client                       |
-| `timeouts`      | Playwright defaults      | `test`, `expect`, `action`, `navigation` in ms                      |
-| `retries`       | 0 locally, 2 in CI       | retries of failed tests                                             |
-| `excludeTags`   | `[]`                     | tests with these tags don't run in this environment                 |
-| `onlyTags`      | `[]`                     | allowlist: only tests with one of these tags run, e.g. `@prod-safe` |
-| `features`      | `{}`                     | feature flags, read with `Environment.feature(name)`                |
-| `accessibility` | WCAG 2.1 AA, all impacts | defaults for [accessibility checks](./accessibility)                |
-| `vars`          | `{}`                     | any project-specific values, read with `Environment.variable(name)` |
-| `production`    | `false`                  | mandatory `onlyTags`, all databases read-only                       |
+| Key             | Default                  | Description                                                              |
+| --------------- | ------------------------ | ------------------------------------------------------------------------ |
+| `name`          | –                        | lowercase id, used in project names                                      |
+| `ai`            | – (required)             | AI agent access: `auto`, `ask` or `blocked`, see [AI access](#ai-access) |
+| `baseUrl`       | –                        | URL of the web application                                               |
+| `apiUrl`        | `baseUrl`                | URL of the API                                                           |
+| `credentials`   | `{}`                     | named roles with `username` and `password` (a `secret(…)`)               |
+| `databases`     | `{}`                     | Oracle databases by alias, see [Oracle database](./database)             |
+| `headers`       | `{}`                     | extra HTTP headers for browser and API client                            |
+| `timeouts`      | Playwright defaults      | `test`, `expect`, `action`, `navigation` in ms                           |
+| `retries`       | 0 locally, 2 in CI       | retries of failed tests                                                  |
+| `excludeTags`   | `[]`                     | tests with these tags don't run in this environment                      |
+| `onlyTags`      | `[]`                     | allowlist: only tests with one of these tags run, e.g. `@prod-safe`      |
+| `features`      | `{}`                     | feature flags, read with `Environment.feature(name)`                     |
+| `accessibility` | WCAG 2.1 AA, all impacts | defaults for [accessibility checks](./accessibility)                     |
+| `vars`          | `{}`                     | any project-specific values, read with `Environment.variable(name)`      |
+| `production`    | `false`                  | mandatory `onlyTags`, all databases read-only                            |

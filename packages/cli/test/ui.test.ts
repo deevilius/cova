@@ -182,8 +182,9 @@ describe('list', () => {
 
   it('derives browsers from project names', () => {
     const environments = [
-      defineEnvironment({ name: 'int', baseUrl: 'https://example.com' }),
+      defineEnvironment({ ai: 'auto', name: 'int', baseUrl: 'https://example.com' }),
       defineEnvironment({
+        ai: 'blocked',
         name: 'prod',
         baseUrl: 'https://example.com',
         production: true,
@@ -309,7 +310,11 @@ describe('debug, ui and codegen', () => {
   });
 
   it('records relative to the base URL', () => {
-    const environment = defineEnvironment({ name: 'int', baseUrl: 'https://app.example.com/banking' });
+    const environment = defineEnvironment({
+      ai: 'auto',
+      name: 'int',
+      baseUrl: 'https://app.example.com/banking',
+    });
     expect(codegenUrl(environment)).toBe('https://app.example.com/banking/');
     expect(codegenUrl(environment, '/depot')).toBe('https://app.example.com/banking/depot');
     expect(codegenUrl(environment, 'https://other.example.com/')).toBe('https://other.example.com/');
@@ -363,7 +368,7 @@ describe('completion', () => {
 
 describe('run banner', () => {
   const environment = (databases: Record<string, unknown> = {}) =>
-    defineEnvironment({ name: 'int', baseUrl: 'https://int.example', databases } as never);
+    defineEnvironment({ ai: 'auto', name: 'int', baseUrl: 'https://int.example', databases } as never);
 
   it('names the database by service, or by alias when the connect string is a secret', () => {
     const database = { user: 'u', password: secret('DB_PASSWORD') };
