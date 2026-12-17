@@ -1,26 +1,12 @@
 # saucedemo
 
-Automated tests based on [COVA](https://serenity-js.org) (Serenity/JS + Playwright Test).
-
-```sh
-npm install
-npx playwright install chromium
-npx cova doctor          # check environments and secrets
-npx cova run             # run all tests against the default environment
-npx cova run --stage local --tag @smoke
-npx cova report          # open the Serenity/JS report
-```
-
-Scaffold more:
-
-```sh
-npx cova new stage staging --base-url https://staging.example.com
-npx cova new spec web checkout
-```
+Reference project of [COVA](../../README.md): real, passing web, hybrid and accessibility tests against
+[Sauce Demo](https://www.saucedemo.com), a public demo shop. `npx cova run -p saucedemo` runs them,
+`npx cova report -p saucedemo` shows the report; everything else: [Quick start](../../docs/guide/quick-start.md).
 
 ## Reference for the AI workflow
 
-This project is the worked example of the Copilot workflow (see `docs/guide/ai-assistant.md`):
+This project is the worked example of the Copilot workflow (see [AI assistant](../../docs/guide/ai-assistant.md)):
 
 - `qa/features/shop-basics/plan.md` – test plan as written by `/plan-tests` (agent `cova-planner`); all plans,
   exploration reports and page snapshots are listed in `qa/README.md`

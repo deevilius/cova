@@ -7,7 +7,8 @@ accessibility checks, reports and a CLI.
 
 ![One actor – web, API and database in one scenario](./images/architecture.svg)
 
-In a hurry? The [Quick start](./quick-start) gets you to a green test in 5 minutes.
+In a hurry? The [Quick start](./quick-start) gets you to a green test in 5 minutes. To learn COVA step by step, follow
+[Your first week](./learning-path); unknown words are explained in the [glossary](./glossary).
 
 ## Requirements
 

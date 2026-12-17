@@ -1,7 +1,7 @@
 # Quick start
 
 From zero to the first green test in 5 minutes. Every step has a command you can copy. If something goes wrong,
-`npx cova doctor` says what is missing.
+`npx cova doctor` says what is missing. New to COVA? After this page, follow [Your first week](./learning-path).
 
 ::: tip Boot sequence
 Install → run → report → write → secrets. Five steps, then COVA reports: _All systems nominal._

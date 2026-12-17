@@ -2,13 +2,8 @@
 
 API reference project of [COVA](../../README.md): real, passing API tests against
 [restful-booker](https://restful-booker.herokuapp.com/apidoc/index.html), a public demo API for hotel bookings.
-
-```sh
-npx cova doctor -p restful-booker          # check the environment
-npx cova run -p restful-booker             # run all tests against the stage test
-npx cova run -p restful-booker --tag @smoke
-npx cova report -p restful-booker          # open the Serenity/JS report with every request and response
-```
+`npx cova run -p restful-booker` runs them, `npx cova report -p restful-booker` shows every request and response; the
+guide is [API](../../docs/guide/api.md).
 
 ## What it shows
 
