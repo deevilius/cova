@@ -1,20 +1,26 @@
 # Writing tests
 
 COVA tests use the [Screenplay Pattern](https://serenity-js.org/handbook/design/screenplay-pattern/):
-**actors** with **abilities** perform **tasks** made of **interactions** and answer **questions**.
+**actors** with **abilities** perform **tasks** made of **interactions** and answer **questions** (see the
+[glossary](./glossary)).
 
 ```ts
+// projects/saucedemo/spec/web/cart.spec.ts
 import { Ensure, equals } from '@serenity-js/assertions';
 import { describe, it } from '@comdirect-qa/cova-core';
 
-import { AddTodos, StartWithAnEmptyList, TodoList } from '../../src/screenplay/todos';
+import { CartPage } from '../../src/screenplay/cart';
+import { AddToCart, InventoryPage, OpenCart } from '../../src/screenplay/inventory';
+import { LogInAs } from '../../src/screenplay/login';
 
-describe('Todo list', () => {
-  it('records new todos', { tag: ['@smoke'] }, async ({ actor }) => {
+describe('Cart', () => {
+  it('lets a customer add products to the cart', { tag: ['@smoke'] }, async ({ actor }) => {
     await actor.attemptsTo(
-      StartWithAnEmptyList(),
-      AddTodos('Write the test strategy', 'Automate the smoke tests'),
-      Ensure.that(TodoList.itemTitles(), equals(['Write the test strategy', 'Automate the smoke tests'])),
+      LogInAs('customer'),
+      AddToCart('Sauce Labs Backpack', 'Sauce Labs Bike Light'),
+      Ensure.that(InventoryPage.cartBadge(), equals('2')),
+      OpenCart(),
+      Ensure.that(CartPage.itemNames(), equals(['Sauce Labs Backpack', 'Sauce Labs Bike Light'])),
     );
   });
 });
