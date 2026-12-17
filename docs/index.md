@@ -23,7 +23,7 @@ features:
     details: Click through the UI, verify through the API and check the Oracle database in a single, readable scenario.
   - icon: ⇄
     title: N stages
-    details: Typed, validated environment definitions. Secrets come from CI or git-ignored .env files, never from the repository.
+    details: Typed, validated environment definitions. Secrets come from CI or git-ignored .env files, never from the repository. In production only @prod-safe tests run, never @destructive ones, and databases are read-only.
   - icon: ▦
     title: Stage × browser matrix
     details: Every environment runs as its own Playwright project – staging-chromium, prod-api – selectable with one option.
@@ -32,7 +32,7 @@ features:
     details: WCAG checks with axe-core as Screenplay building blocks, with per-environment defaults and baselines of known issues.
   - icon: ◐
     title: Mission reports
-    details: Self-contained Serenity/JS HTML report with history and trends per project and stage – no Java required – plus Playwright traces and JUnit.
+    details: Self-contained Serenity/JS HTML report with history and trends per project and stage – no Java required – plus Playwright traces and JUnit. Passwords, PINs, TANs, tokens and cookies are redacted.
   - icon: ›_
     title: cova CLI + agents
     details: Scaffold projects, run a systems check with doctor, run tests the same way on every shell – and hand over to the Copilot agents with cova ai plan, write, heal and review.
