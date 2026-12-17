@@ -33,20 +33,21 @@ npm run docs             # documentation with live reload at http://localhost:51
 
 ## Repository
 
-| Path                                               | Content                                                       |
-| -------------------------------------------------- | ------------------------------------------------------------- |
-| [`packages/core`](packages/core)                   | `@comdirect-qa/cova-core` – the framework                     |
-| [`packages/comdirect`](packages/comdirect)         | `@comdirect-qa/cova-comdirect` – stages, tags, test customers |
-| [`packages/confluence`](packages/confluence)       | `@comdirect-qa/cova-confluence` – Confluence client           |
-| [`packages/cli`](packages/cli)                     | `@comdirect-qa/cova-cli` – the `cova` command                 |
-| [`projects/comdirect-web`](projects/comdirect-web) | tests of the comdirect website (skeleton)                     |
-| [`projects/comdirect-api`](projects/comdirect-api) | tests of the comdirect API (skeleton)                         |
-| [`projects/protrader`](projects/protrader)         | tests of Protrader (skeleton)                                 |
-| [`projects/saucedemo`](projects/saucedemo)         | reference project against a public demo shop, AI workflow     |
-| [`.github`](.github)                               | GitHub Copilot rulebook, skills and agents                    |
-| [`docs`](docs)                                     | documentation site (VitePress + TypeDoc API reference)        |
-| `Jenkinsfile`                                      | Jenkins pipeline                                              |
-| [`.github/workflows`](.github/workflows)           | GitHub Actions CI: verify, docs and saucedemo                 |
+| Path                                                 | Content                                                       |
+| ---------------------------------------------------- | ------------------------------------------------------------- |
+| [`packages/core`](packages/core)                     | `@comdirect-qa/cova-core` – the framework                     |
+| [`packages/comdirect`](packages/comdirect)           | `@comdirect-qa/cova-comdirect` – stages, tags, test customers |
+| [`packages/confluence`](packages/confluence)         | `@comdirect-qa/cova-confluence` – Confluence client           |
+| [`packages/cli`](packages/cli)                       | `@comdirect-qa/cova-cli` – the `cova` command                 |
+| [`projects/comdirect-web`](projects/comdirect-web)   | tests of the comdirect website (skeleton)                     |
+| [`projects/comdirect-api`](projects/comdirect-api)   | tests of the comdirect API (skeleton)                         |
+| [`projects/protrader`](projects/protrader)           | tests of Protrader (skeleton)                                 |
+| [`projects/saucedemo`](projects/saucedemo)           | reference project against a public demo shop, AI workflow     |
+| [`projects/restful-booker`](projects/restful-booker) | API reference project against a public demo API               |
+| [`.github`](.github)                                 | GitHub Copilot rulebook, skills and agents                    |
+| [`docs`](docs)                                       | documentation site (VitePress + TypeDoc API reference)        |
+| `Jenkinsfile`                                        | Jenkins pipeline                                              |
+| [`.github/workflows`](.github/workflows)             | GitHub Actions CI: verify, docs and the reference projects    |
 
 ## AI assistant
 

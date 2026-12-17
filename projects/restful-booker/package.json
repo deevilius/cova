@@ -1,0 +1,27 @@
+{
+  "name": "@comdirect-qa/cova-restful-booker",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Automated tests: restful-booker (public demo API)",
+  "scripts": {
+    "test": "cova run",
+    "test:smoke": "cova run --tag @smoke",
+    "doctor": "cova doctor",
+    "report": "cova report",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@comdirect-qa/cova-core": "*",
+    "@serenity-js/assertions": "^3.49.1",
+    "@serenity-js/core": "^3.49.1",
+    "@serenity-js/html-reporter": "^3.49.1",
+    "@serenity-js/playwright-test": "^3.49.1",
+    "@serenity-js/rest": "^3.49.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@comdirect-qa/cova-cli": "*",
+    "@playwright/test": "~1.65.2",
+    "@types/node": "^24.0.0"
+  }
+}
