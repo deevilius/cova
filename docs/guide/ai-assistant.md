@@ -70,6 +70,11 @@ user story ──/plan-tests──► test plan (qa/features/*/plan.md) ──/w
 | Review  | `/review-tests` · `cova-reviewer`       | nothing (diff against `main`) or files     | report: must fix / should fix / nice to have             |
 | Helpers | `/new-environment`, `/explain-test`     | environment data / a file                  | a new environment / an explanation in plain words        |
 
+**Changing the framework itself** (`packages/*`) is not part of this workflow: every agent and the default Copilot
+mode refuse it and point you to **`cova-framework`**. Pick that agent from the drop-down only for deliberate framework
+work – it checks whether a project-level change is enough, then proposes the API change, adds unit tests, runs
+`npm run verify` and updates the guide. You can still change the framework by hand; the rules only steer the AI.
+
 The assistant always **proposes first** (files, tests, selectors, `Confidence: 1–10`, open questions) and asks
 when its confidence is below 5. Read the proposal – this is where you catch misunderstandings cheaply.
 
