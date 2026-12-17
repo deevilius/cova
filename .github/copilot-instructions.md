@@ -82,8 +82,10 @@ identifiers, test titles, comments, documentation, QA artefacts and generated te
 - Never type passwords or other secrets from `.env` files into `cova browser` or the chat. For pages behind a
   login, ask the user to log in themselves in the opened browser (public demo logins are fine).
 - Never commit real customer data, internal hostnames or credentials. Never commit or push unless asked.
-- Never change `packages/*` when a project-level change is enough. Framework changes need unit tests and a
-  conventional commit message (`feat(core): …`, `fix(cli): …`), see `docs/contributing/releasing.md`.
+- Never change `packages/*` (the framework) – unless you are the `cova-framework` agent. When a request needs a
+  framework change, do not make it: explain why a project-level change is not enough and tell the user to switch to
+  the **cova-framework** agent in the agent drop-down. Framework changes need unit tests and a conventional commit
+  message (`feat(core): …`, `fix(cli): …`), see `docs/contributing/releasing.md`.
 - Never use Playwright MCP or any other MCP browser, and never `npx playwright-cli` directly – use `npx cova browser`,
   which enforces the `ai` level of each environment. Exit code 3: ask the user, then repeat with `--confirmed`;
   exit code 4: not allowed – do not work around it.
@@ -101,5 +103,6 @@ For anything bigger than a one-line fix:
 
 Specialised workflows are agent skills in `.github/skills/` (`/plan-tests`, `/write-test`, `/fix-test`,
 `/review-tests`, `/review-requirements`, `/explore-app`, `/new-environment`, `/explain-test`, `cova browser`). Load the matching skill when a request fits
-it, even if the user did not type the slash command. Custom agents with restricted tools are in `.github/agents/`.
+it, even if the user did not type the slash command. Custom agents with restricted tools are in `.github/agents/`;
+`cova-framework` is the only one that changes `packages/*`.
 The security concept behind these limits (threats T1–T6, controls C1–C8) is `docs/security/ai-harness.md`.

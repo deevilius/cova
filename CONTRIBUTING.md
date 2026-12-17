@@ -45,6 +45,7 @@ shell session.
 ## AI assistant rules
 
 The rules for GitHub Copilot live in `.github/` (see [docs/guide/ai-assistant.md](docs/guide/ai-assistant.md)).
+To change `packages/*` with Copilot, pick the **cova-framework** agent – the default mode and the test agents refuse.
 When you change a convention, change these together so they stay in sync:
 
 - the rulebook `.github/copilot-instructions.md` and the matching `.github/instructions/*.instructions.md`
