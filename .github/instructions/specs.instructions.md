@@ -30,7 +30,8 @@ describe('Cart', () => {
 ```
 
 Reference specs: `projects/saucedemo/spec/web/` (`login.spec.ts`, `cart.spec.ts`, `checkout.spec.ts`,
-`accessibility.spec.ts`); API, hybrid and DB specs: the guides `docs/guide/api.md`, `hybrid.md`, `database.md`.
+`accessibility.spec.ts`), hybrid: `projects/saucedemo/spec/hybrid/prefilled-cart.spec.ts`; API and DB specs: the
+guides `docs/guide/api.md`, `database.md`.
 
 ## Rules
 
