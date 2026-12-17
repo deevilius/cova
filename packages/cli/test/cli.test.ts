@@ -113,6 +113,9 @@ describe('cova new spec', () => {
     expect(newSpec(dir, 'db', 'orders')).toBe(path.join(dir, 'spec', 'db', 'orders.spec.ts'));
     expect(newSpec(dir, 'a11y', 'checkout')).toBe(path.join(dir, 'spec', 'web', 'checkout.spec.ts'));
     expect(read('spec/web/checkout.spec.ts')).toContain('EnsureAccessible.page');
+    newSpec(dir, 'web', 'home');
+    expect(read('spec/web/home.spec.ts')).toContain('Ensure.that(Page.current().title(), matches(/\\S/))');
+    expect(read('spec/web/home.spec.ts')).not.toContain("includes('http')");
     expect(() => newSpec(dir, 'ui', 'x')).toThrow(/Unknown spec kind/);
   });
 });

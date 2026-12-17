@@ -86,6 +86,29 @@ describe('stage reports', () => {
     expect(box).toContain('cova ai heal');
     expect(box).toContain('cova docs reports');
   });
+
+  it('names the project in the hints, so they also work at the repository root', () => {
+    const box = stripAnsi(
+      formatSummary(
+        {
+          passed: 0,
+          failed: 1,
+          flaky: 0,
+          skipped: 0,
+          duration: 1,
+          projects: {},
+          failures: [{ title: 't', location: 'spec/a.spec.ts:1', project: 'local-chromium', error: 'boom' }],
+          flakes: [],
+        },
+        { stage: 'local', project: 'saucedemo' },
+      ),
+    );
+
+    expect(box).toContain('cova report -p saucedemo --stage local');
+    expect(box).toContain('cova report -p saucedemo --stage local --playwright');
+    expect(box).toContain('cova run -p saucedemo --stage local --last-failed');
+    expect(box).toContain('cova debug <spec>:<line> -p saucedemo --stage local');
+  });
 });
 
 describe('cova report --collect', () => {

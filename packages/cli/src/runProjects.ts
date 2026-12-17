@@ -77,7 +77,9 @@ async function runPlain(projects: ProjectInfo[], options: RunOptions): Promise<P
       runs.push({ project, ...result });
       if (result.summary) {
         const title = summaryTitle(projects, project, stages, result.stage);
-        console.log(`\n${formatSummary(result.summary, { title, stage: result.stage })}\n`);
+        console.log(
+          `\n${formatSummary(result.summary, { title, stage: result.stage, project: project.name })}\n`,
+        );
       }
     });
   }
@@ -118,7 +120,9 @@ export async function runProjectsMonitored(
         board.endRun(result.exitCode);
         if (result.summary) {
           const title = summaryTitle(projects, project, stages, result.stage);
-          summaries.push(formatSummary(result.summary, { title, stage: result.stage }));
+          summaries.push(
+            formatSummary(result.summary, { title, stage: result.stage, project: project.name }),
+          );
         }
       },
       monitor,
