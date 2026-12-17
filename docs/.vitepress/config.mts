@@ -30,6 +30,7 @@ const guide: DefaultTheme.SidebarItem[] = [
     items: [
       { text: 'Quick start', link: '/guide/quick-start' },
       { text: 'Your first week', link: '/guide/learning-path' },
+      { text: 'Exercises', link: '/guide/exercises' },
       { text: 'Glossary', link: '/guide/glossary' },
       { text: 'Getting started', link: '/guide/getting-started' },
       { text: 'Environments', link: '/guide/environments' },

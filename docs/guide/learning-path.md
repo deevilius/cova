@@ -89,7 +89,8 @@ Read: [Writing tests](./writing-tests), [Web](./web).
 
 **Goal:** a new, green test in saucedemo that follows the rules of the repository.
 
-Pick one behaviour that has no test yet, for example _"a customer can remove a product from the cart"_.
+Pick one behaviour that has no test yet, for example _"a customer can remove a product from the cart"_ – that is
+exercise 3 of the [exercises](./exercises), with a solution to compare at the end. Warm up with exercises 1 and 2.
 
 1. Create the spec from the template: `npx cova new spec web remove-from-cart -p saucedemo`.
 2. Find the selectors on the real page – never guess them. Either explore with `cova browser` (see
@@ -129,6 +130,8 @@ Read: [Writing tests](./writing-tests), [Test data](./test-data).
 3. Hybrid: read `projects/saucedemo/spec/hybrid/prefilled-cart.spec.ts`. The task `OpenCartPreparedWith` logs in and
    fills the cart through a cookie and the browser storage, so the test starts right at the cart.
 4. Compare the run times of `spec/web/cart.spec.ts` and `spec/hybrid/prefilled-cart.spec.ts` in the report.
+
+5. Practise: exercises 5 (API) and 6 (hybrid) of the [exercises](./exercises).
 
 **You are done when** you can say for three of your own test cases whether they belong in `spec/web`, `spec/api` or
 `spec/hybrid`, and why.
