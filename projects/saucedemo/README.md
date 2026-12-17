@@ -27,4 +27,6 @@ This project is the worked example of the Copilot workflow (see `docs/guide/ai-a
 - `src/screenplay/{login,inventory,cart,checkout}` – page elements and tasks, selectors taken from
   `cova browser snapshot`
 - `spec/web/{login,cart,checkout}.spec.ts` – the resulting specs
+- `spec/hybrid/prefilled-cart.spec.ts` – hybrid set-up: `OpenCartPreparedWith` logs in and fills the cart through
+  cookie and local storage instead of the UI
 - `OpenCart` shows the typical fix of `/fix-test` for a race: wait for the target page instead of sleeping

@@ -1,17 +1,42 @@
 # Hybrid tests
 
-Hybrid tests prepare state through the API – fast and reliable – and verify the result through the UI, or the other
-way round. Since every actor has both abilities, this needs no extra set-up.
+Hybrid tests prepare state through the API or the browser storage – fast and reliable – and verify the result through
+the UI, or the other way round. Since every actor has both abilities, this needs no extra set-up.
+
+## Example: a prefilled cart
+
+The spec only says what the customer sees; how the cart gets filled is hidden in a task. This test is real and runs in
+`projects/saucedemo`:
 
 ```ts
-await actor.attemptsTo(CreateBooking(booking)); // API
-const bookingId = await actor.answer(notes<BookingNotes>().get('bookingId'));
-
-await actor.attemptsTo(
-  StartWithTodos([{ id: String(bookingId), title: `Check in ${booking.firstname}`, completed: false }]),
-  Ensure.that(TodoList.itemTitles(), equals([`Check in ${booking.firstname}`])), // UI
-);
+// projects/saucedemo/spec/hybrid/prefilled-cart.spec.ts
+it('shows the products a customer put into the cart earlier', { tag: ['@regression'] }, async ({ actor }) => {
+  await actor.attemptsTo(
+    OpenCartPreparedWith('customer', 'Sauce Labs Backpack', 'Sauce Labs Bike Light'),
+    Ensure.that(CartPage.itemNames(), equals(['Sauce Labs Backpack', 'Sauce Labs Bike Light'])),
+    Ensure.that(InventoryPage.cartBadge(), equals('2')),
+  );
+});
 ```
+
+The shop keeps the login in the cookie `session-username` and the cart in the local storage item `cart-contents` (a
+JSON list of product ids). The task writes both instead of clicking through the login form and the product list:
+
+```ts
+// projects/saucedemo/src/screenplay/cart/tasks.ts
+export const OpenCartPreparedWith = (role: string, ...products: string[]) =>
+  Task.where(
+    `#actor opens a cart prepared with ${products.join(', ')} as ${role}`,
+    NavigateTo.homePage(), // cookies and storage belong to a page, so open the shop first
+    AddCookie.with(Question.fromObject({ name: 'session-username', value: Environment.username(role) })),
+    SetLocalStorageItem.called('cart-contents').to(products.map(productIdOf)),
+    NavigateTo.path('/cart.html'),
+    Wait.until(CartPage.checkoutButton(), isVisible()),
+  );
+```
+
+Where do names like `session-username` come from? Not from guessing: from the application's developers, its
+documentation or its public JavaScript. `cova browser` deliberately cannot read or change cookies and storage.
 
 ## Building blocks
 
