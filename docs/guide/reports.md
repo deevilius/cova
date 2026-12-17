@@ -20,7 +20,7 @@ The [Serenity/JS HTML reporter](https://serenity-js.org/handbook/reporting/html-
 `index.html` – no Java needed. It shows:
 
 - every task, interaction and assertion with timing
-- screenshots, HTTP requests and responses, SQL statements, accessibility scans
+- screenshots of failed steps, HTTP requests and responses, SQL statements, accessibility scans
 - requirements derived from the `spec/` folder structure
 - history and trends across runs, flaky and degraded tests, failures grouped by root cause
 

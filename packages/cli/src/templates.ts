@@ -215,15 +215,17 @@ export function specFile(kind: SpecKind, name: string): string {
   const title = name.replace(/[-_]+/g, ' ').replace(/^./, (char) => char.toUpperCase());
   switch (kind) {
     case 'web':
-      return `import { Ensure, includes } from '@serenity-js/assertions';
+      return `import { Ensure, matches } from '@serenity-js/assertions';
 import { Page } from '@serenity-js/web';
 import { describe, it, NavigateTo } from '@comdirect-qa/cova-core';
 
 describe('${title}', () => {
-  it('shows the home page', { tag: ['@smoke'] }, async ({ actor }) => {
+  it('opens the home page', { tag: ['@smoke'] }, async ({ actor }) => {
     await actor.attemptsTo(
       NavigateTo.homePage(),
-      Ensure.that(Page.current().url().href, includes('http')),
+      // A page that failed to load has no title. TODO: replace with a check of what a user sees,
+      // e.g. Ensure.that(Text.of(SomePage.heading()), equals('…')) – find selectors with "cova browser".
+      Ensure.that(Page.current().title(), matches(/\\S/)),
     );
   });
 });
@@ -243,7 +245,7 @@ describe('${title} (API)', () => {
 });
 `;
     case 'hybrid':
-      return `import { Ensure, includes, isLessThan } from '@serenity-js/assertions';
+      return `import { Ensure, isLessThan, matches } from '@serenity-js/assertions';
 import { GetRequest, LastResponse, Send } from '@serenity-js/rest';
 import { Page } from '@serenity-js/web';
 import { describe, it, NavigateTo, SetLocalStorageItem } from '@comdirect-qa/cova-core';
@@ -258,7 +260,7 @@ describe('${title} (hybrid)', () => {
       SetLocalStorageItem.called('cova:last-api-status').to(LastResponse.status()),
       NavigateTo.homePage(),
       // TODO: replace with a check of your UI that relies on the state prepared via the API
-      Ensure.that(Page.current().url().href, includes('http')),
+      Ensure.that(Page.current().title(), matches(/\\S/)),
     );
   });
 });

@@ -17,6 +17,10 @@ npx playwright install chromium
 npm run build
 ```
 
+`npm install` may end with _"… moderate severity vulnerabilities"_. They are in the tools that build this documentation
+website, not in COVA or your tests – `npm audit --omit=dev` shows that the framework itself has none. Don't run
+`npm audit fix --force`: it downgrades the documentation tools to old versions that no longer fit together.
+
 After a `git pull` or a branch switch you don't need to build again: `cova` notices changed framework sources and
 rebuilds them on its next start.
 
@@ -44,7 +48,8 @@ After the run a result box shows passed, failed and flaky tests and what to do n
 npx cova report -p saucedemo
 ```
 
-The Serenity/JS report shows every step with screenshots and HTTP requests, plus the **history** of the stage: trends,
+The Serenity/JS report shows every step with its timing and HTTP requests – and a screenshot where a step failed –,
+plus the **history** of the stage: trends,
 flaky tests and failures grouped by cause. Every stage has its own report and history – `feat` never mixes with
 `test`. More: [Reports](./reports).
 

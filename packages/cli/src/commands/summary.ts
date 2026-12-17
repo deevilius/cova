@@ -140,9 +140,11 @@ export function formatSummary(
     reportHint = true,
     maxFailures = 10,
     stage,
-  }: { title?: string; reportHint?: boolean; maxFailures?: number; stage?: string } = {},
+    project,
+  }: { title?: string; reportHint?: boolean; maxFailures?: number; stage?: string; project?: string } = {},
 ): string {
-  const envOption = stage ? ` --stage ${stage}` : '';
+  // -p keeps the hints working at the repository root, where several projects exist.
+  const envOption = `${project ? ` -p ${project}` : ''}${stage ? ` --stage ${stage}` : ''}`;
   const total = summary.passed + summary.failed + summary.flaky + summary.skipped;
   const ok = summary.failed === 0;
   const counts = [

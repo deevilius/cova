@@ -32,8 +32,8 @@ explained in the [glossary](./glossary).
    npx cova run -p restful-booker --tag @smoke
    ```
 
-3. Open the report and click through one test: every step, its screenshot, and for API tests every request and
-   response.
+3. Open the report and click through one test: every step, and for API tests every request and response.
+   Screenshots are only taken when a step fails – you will see one on Day 2.
 
    ```sh
    npx cova report -p saucedemo
@@ -41,8 +41,8 @@ explained in the [glossary](./glossary).
 
 4. See what exists: `npx cova list` shows projects, stages and tags; `npx cova doctor -p saucedemo` checks the set-up.
 
-**You are done when** both projects are green and you can find the screenshot of the last step of
-`lets a customer add products to the cart` in the report.
+**You are done when** both projects are green and you can find the steps of
+`lets a customer add products to the cart` and the response of an API request in the report.
 
 Read: [Reports](./reports), [Environments](./environments) (what a stage is).
 
@@ -78,7 +78,7 @@ Read: [Reports](./reports), [Environments](./environments) (what a stage is).
    ```
 
 4. Break it on purpose: change `equals('2')` to `equals('3')`, run it, read the error in the terminal and in the
-   report, then change it back.
+   report – there you also find the screenshot of the failed step – then change it back.
 
 **You are done when** you can explain the test to a colleague without opening any file but the spec. With GitHub
 Copilot, `/explain-test` explains any file in plain words – compare its answer with yours.
@@ -141,6 +141,12 @@ Read: [API](./api), [Hybrid](./hybrid).
 ## Day 5 – work with the AI assistant
 
 **Goal:** you let the COVA agents do the typing and you check their work.
+
+**Before you start:** the agents run in GitHub Copilot – in VS Code (Copilot Chat, agent mode) or in the terminal
+through GitHub Copilot CLI. For the terminal, install it once with `npm install -g @github/copilot`, sign in by running
+`copilot`, and check with `npx cova doctor --setup`. No Copilot at all? Add `--print` to any `npx cova ai …` command
+below: cova then only prints the prompt, ready to paste into any AI chat opened on the repository
+([AI assistant › Without Copilot CLI](./ai-assistant#from-the-terminal-cova-ai)).
 
 1. Read [AI assistant](./ai-assistant) up to "The workflow": what the agents may and may not do.
 2. Plan: give the planner a short user story for saucedemo, e.g. _"As a customer I want to sort the products by
