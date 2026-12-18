@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import {
   branchSlug,
+  gitEnv,
   changedPaths,
   commitMessage,
   pullRequestUrl,
@@ -14,7 +15,24 @@ import {
   type SyncStatus,
 } from '../src/server/sync.js';
 
+// git hooks (e.g. pre-push in a worktree) export GIT_DIR and friends: without this, the git calls of the tests
+// would work on the repository of the hook instead of the temporary ones
+for (const variable of Object.keys(process.env).filter((name) => /^GIT_(?!CONFIG_NOSYSTEM)/.test(name))) {
+  delete process.env[variable];
+}
+
 describe('sync helpers', () => {
+  it('never lets git hook variables point sync at another repository', () => {
+    const env = gitEnv({
+      GIT_DIR: '/repo/.git',
+      GIT_INDEX_FILE: 'i',
+      GIT_WORK_TREE: '/repo',
+      GIT_SSH: 'ssh',
+      PATH: 'p',
+    });
+    expect(env).toEqual({ GIT_SSH: 'ssh', PATH: 'p' });
+  });
+
   it('names the personal branch after the Git user', () => {
     expect(branchSlug('Jäne Doe')).toBe('jane-doe');
     expect(branchSlug('  Müller, Hans-Peter ')).toBe('muller-hans-peter');

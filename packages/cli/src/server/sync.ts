@@ -48,6 +48,25 @@ export interface GitResult {
   stderr: string;
 }
 
+/**
+ * The environment for git without the variables that point it at another repository (git hooks export them) –
+ * sync works on `cwd` and nothing else.
+ */
+export function gitEnv(env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
+  const clean = { ...env };
+  for (const name of [
+    'GIT_DIR',
+    'GIT_WORK_TREE',
+    'GIT_INDEX_FILE',
+    'GIT_COMMON_DIR',
+    'GIT_OBJECT_DIRECTORY',
+    'GIT_PREFIX',
+  ]) {
+    delete clean[name];
+  }
+  return clean;
+}
+
 /** Git through `execFile` (no shell), with a timeout so a hanging network or hook can't block sync forever. */
 export function gitIn(cwd: string): Git {
   return (args, { timeout = 60_000 } = {}) =>
@@ -55,7 +74,7 @@ export function gitIn(cwd: string): Git {
       execFile(
         'git',
         args,
-        { cwd, timeout, windowsHide: true, maxBuffer: 16 * 1024 * 1024, encoding: 'utf8' },
+        { cwd, env: gitEnv(), timeout, windowsHide: true, maxBuffer: 16 * 1024 * 1024, encoding: 'utf8' },
         (error, stdout, stderr) => {
           const code = error ? (typeof error.code === 'number' ? error.code : 1) : 0;
           resolve({ code, stdout, stderr: stderr || (error && !stdout ? error.message : '') });
