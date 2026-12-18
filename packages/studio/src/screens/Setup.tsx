@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import { api, type DoctorCheck, type DoctorReport } from '../api';
+import { DocTopic } from '../components/DocTopic';
 import { useSession } from '../session';
 
 const icons = { ok: '✔', warn: '!', fail: '✘' } as const;
@@ -19,7 +20,7 @@ function Check({ check }: { check: DoctorCheck }) {
         {check.hint && check.status !== 'ok' ? <div className="hint">{check.hint}</div> : null}
         {check.help && check.status === 'fail' ? (
           <div className="muted">
-            Help: <code>cova docs {check.help}</code>
+            Help: <DocTopic topic={check.help} />
           </div>
         ) : null}
       </div>

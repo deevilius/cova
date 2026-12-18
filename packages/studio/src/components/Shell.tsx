@@ -1,6 +1,6 @@
 import { type ReactNode } from 'react';
 
-import { navigate, sections } from '../routes';
+import { navigate, routeOf, sections } from '../routes';
 import { useSession } from '../session';
 import { useChat } from '../chat';
 import { useTasks } from '../task';
@@ -23,6 +23,7 @@ export function Shell({
   const production = stage?.production ?? false;
   const { busy, snapshot } = useTasks();
   const chat = useChat();
+  const current = routeOf(path)?.path;
 
   return (
     <div className={`shell${production ? ' production' : ''}`}>
@@ -48,8 +49,8 @@ export function Shell({
                 <a
                   key={route.path}
                   href={route.path}
-                  className={`nav-item${path === route.path ? ' active' : ''}${route.phase ? ' planned' : ''}`}
-                  aria-current={path === route.path ? 'page' : undefined}
+                  className={`nav-item${current === route.path ? ' active' : ''}${route.phase ? ' planned' : ''}`}
+                  aria-current={current === route.path ? 'page' : undefined}
                   title={route.summary}
                   onClick={(event) => {
                     event.preventDefault();

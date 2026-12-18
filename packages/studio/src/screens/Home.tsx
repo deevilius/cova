@@ -1,5 +1,6 @@
 import { ago, duration, total } from '../api';
 import { OutcomeBar, OutcomeCounts } from '../components/Outcome';
+import { Welcome } from '../components/Welcome';
 import { navigate } from '../routes';
 import { useSession } from '../session';
 import { useTasks } from '../task';
@@ -19,6 +20,8 @@ export function Home() {
     <div className="screen">
       <h1>{project ?? 'No project'}</h1>
       {description ? <p className="lead">{description}</p> : null}
+
+      <Welcome project={project} stage={stage?.name} />
 
       <div className="tiles">
         <section className="tile" aria-labelledby="last-run">
