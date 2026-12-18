@@ -1,9 +1,20 @@
 import { Fragment, type ReactNode } from 'react';
 
-/** `**bold**`, `` `code` `` and links in one line of text – as React elements, never as HTML. */
+import { FileLink, repoPath } from '../files';
+
+/** A path of the repository in plain text, e.g. `projects/saucedemo/qa/sessions/2026-12-18-menu/report.md`. */
+const PATH = String.raw`(?<![\w/.-])(?:\./)?(?:projects|docs)/[^\s\`'"<>()|]+\.(?:md|markdown|ya?ml|feature|txt|png|jpe?g|gif|webp)\b`;
+
+/**
+ * `**bold**`, `` `code` ``, links and file paths in one line of text – as React elements, never as HTML. A path of
+ * the repository (plain, in backticks or as a relative link) opens the file in Studio's side panel.
+ */
 export function inline(text: string): ReactNode[] {
   const parts: ReactNode[] = [];
-  const pattern = /(\*\*[^*\n]+\*\*|`[^`\n]+`|\[[^\]\n]+\]\((?:https?:\/\/|\.{0,2}\/)[^)\s]+\))/g;
+  const pattern = new RegExp(
+    String.raw`(\*\*[^*\n]+\*\*|\x60[^\x60\n]+\x60|\[[^\]\n]+\]\((?:https?:\/\/|\.{0,2}\/|projects\/|docs\/)[^)\s]+\)|${PATH})`,
+    'g',
+  );
   let last = 0;
   let index = 0;
   for (const match of text.matchAll(pattern)) {
@@ -14,16 +25,42 @@ export function inline(text: string): ReactNode[] {
     if (token.startsWith('**')) {
       parts.push(<strong key={index++}>{token.slice(2, -2)}</strong>);
     } else if (token.startsWith('`')) {
-      parts.push(<code key={index++}>{token.slice(1, -1)}</code>);
-    } else {
+      const code = token.slice(1, -1);
+      const file = repoPath(code);
+      parts.push(
+        file ? (
+          <FileLink key={index++} path={file}>
+            <code>{code}</code>
+          </FileLink>
+        ) : (
+          <code key={index++}>{code}</code>
+        ),
+      );
+    } else if (token.startsWith('[')) {
       const [, label, href] = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(token)!;
+      const file = repoPath(href!);
       parts.push(
         /^https?:\/\//.test(href!) ? (
           <a key={index++} href={href} target="_blank" rel="noreferrer noopener">
             {label}
           </a>
+        ) : file ? (
+          <FileLink key={index++} path={file}>
+            {label}
+          </FileLink>
         ) : (
           <code key={index++}>{label}</code>
+        ),
+      );
+    } else {
+      const file = repoPath(token);
+      parts.push(
+        file ? (
+          <FileLink key={index++} path={file}>
+            {token}
+          </FileLink>
+        ) : (
+          token
         ),
       );
     }

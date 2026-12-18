@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
 import type { AgentGroup } from '../commands/agent.js';
@@ -11,7 +12,9 @@ import type { HistoryEntry } from '../ui/history.js';
 import type { PreviewRow } from '../ui/preview.js';
 import type { ChatState } from './chat.js';
 import type { EventHub } from './events.js';
-import { HttpError, readJson, sendJson } from './http.js';
+import type { RepoFile, SavedFile } from './files.js';
+import { HttpError, MAX_BODY, readJson, sendJson } from './http.js';
+import type { SyncStatus } from './sync.js';
 import { TaskBusy, type TaskInfo, type TaskSnapshot } from './tasks.js';
 
 export { sendJson } from './http.js';
@@ -99,10 +102,29 @@ export interface StudioServices {
   chatAnswer(body: Record<string, unknown>): void;
   chatCancel(): void;
   chatEnd(): ChatState | null;
+  /** Markdown and YAML of the repository, and the pictures in reports; missing in tests that do not need them. */
+  files?: FileServices;
+  /** Sync of a tester's work to a personal branch; missing in tests that do not need it. */
+  sync?: SyncServices;
   /** Connections, test library, releases and their gate (phase 3); missing in tests that do not need them. */
   quality?: QualityServices;
   /** Stops what the services started (runs, report servers, a chat) – when the server closes. */
   dispose?(): void;
+}
+
+/** Files of the repository for the viewer and editor. */
+export interface FileServices {
+  read(file: unknown): RepoFile;
+  save(body: Record<string, unknown>): SavedFile;
+  /** A picture: its absolute path and content type. */
+  raw(file: unknown): { absolute: string; type: string };
+}
+
+export interface SyncServices {
+  status(): SyncStatus;
+  /** `action`: `sync` (now), `enable` or `disable`. */
+  act(body: Record<string, unknown>): Promise<SyncStatus>;
+  report(): Promise<{ report: string }>;
 }
 
 type Handler = (match: string[], request: IncomingMessage, url: URL) => Promise<unknown>;
@@ -142,6 +164,10 @@ type Handler = (match: string[], request: IncomingMessage, url: URL) => Promise<
  * | `GET /api/releases/gate`                | go/no-go of a release (`?version=`), with Markdown       |
  * | `GET /api/trace`, `GET /api/jenkins`    | traceability of the library, builds of the regression job |
  * | `GET /api/manual`                       | manual cases with their Octane runs (`?version=&stage=`) |
+ * | `GET /api/files`, `POST /api/files`      | a Markdown/YAML file (`?path=`), save an edited qa/ file |
+ * | `GET /api/files/raw`                     | a picture of a report (`?path=`)                         |
+ * | `GET /api/sync`, `POST /api/sync`        | sync state; sync now, turn it on or off                  |
+ * | `GET /api/sync/report`                   | what a developer needs to help with a paused sync        |
  */
 function routes(services: StudioServices): Array<[string, RegExp, Handler]> {
   const project = (match: string[]) => decodeURIComponent(match[1]!);
@@ -253,8 +279,49 @@ function routes(services: StudioServices): Array<[string, RegExp, Handler]> {
       },
     ],
     ['POST', /^\/api\/create$/, async (_m, r) => services.create(await readJson(r))],
+    ...(services.files ? fileRoutes(services.files) : []),
+    ...(services.sync ? syncRoutes(services.sync) : []),
     ...(services.quality ? qualityRoutes(services.quality) : []),
   ];
+}
+
+/** Largest body of a save: a Markdown file of up to 1 MB as JSON. */
+const MAX_FILE_BODY = 2 * 1024 * 1024 + MAX_BODY;
+
+function fileRoutes(files: FileServices): Array<[string, RegExp, Handler]> {
+  return [
+    ['GET', /^\/api\/files$/, async (_m, _r, url) => files.read(url.searchParams.get('path'))],
+    ['POST', /^\/api\/files$/, async (_m, r) => files.save(await readJson(r, MAX_FILE_BODY))],
+  ];
+}
+
+function syncRoutes(sync: SyncServices): Array<[string, RegExp, Handler]> {
+  return [
+    ['GET', /^\/api\/sync$/, async () => sync.status()],
+    ['POST', /^\/api\/sync$/, async (_m, r) => sync.act(await readJson(r))],
+    ['GET', /^\/api\/sync\/report$/, () => sync.report()],
+  ];
+}
+
+/** Sends a picture of the repository, e.g. a screenshot of an exploration report. */
+function sendPicture(
+  response: ServerResponse,
+  files: FileServices,
+  file: string | null,
+  headers: Record<string, string>,
+): void {
+  let picture: { absolute: string; type: string };
+  try {
+    picture = files.raw(file);
+  } catch (error) {
+    if (error instanceof HttpError) {
+      sendJson(response, error.status, { error: error.message }, headers);
+      return;
+    }
+    throw error;
+  }
+  response.writeHead(200, { ...headers, 'Content-Type': picture.type, 'Cache-Control': 'no-store' });
+  fs.createReadStream(picture.absolute).pipe(response);
 }
 
 function qualityRoutes(quality: QualityServices): Array<[string, RegExp, Handler]> {
@@ -323,6 +390,10 @@ export async function handleApi(
 
   if (url.pathname === '/api/events' && method === 'GET') {
     hub.subscribe(response, headers);
+    return true;
+  }
+  if (url.pathname === '/api/files/raw' && method === 'GET' && services.files) {
+    sendPicture(response, services.files, url.searchParams.get('path'), headers);
     return true;
   }
   const candidates = routes(services).filter(([, pattern]) => pattern.test(url.pathname));

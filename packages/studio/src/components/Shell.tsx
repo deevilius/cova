@@ -4,7 +4,9 @@ import { navigate, routeOf, sections } from '../routes';
 import { useSession } from '../session';
 import { useChat } from '../chat';
 import { useTasks } from '../task';
+import { FilePanel } from './FileView';
 import { Logo } from './Logo';
+import { SyncBadge, SyncBanner } from './SyncBadge';
 
 /** Sidebar with the sections, header with project and stage, the screen in between. */
 export function Shell({
@@ -135,6 +137,7 @@ export function Shell({
             <span className="spinner" aria-hidden="true" /> {snapshot.task.title}
           </a>
         ) : null}
+        <SyncBadge />
         <button type="button" className="ghost" onClick={onOpenPalette} aria-label="Open command palette">
           Search <kbd>Ctrl K</kbd>
         </button>
@@ -148,7 +151,11 @@ export function Shell({
         </button>
       </header>
 
-      <main className="content">{children}</main>
+      <main className="content">
+        <SyncBanner />
+        {children}
+      </main>
+      <FilePanel />
     </div>
   );
 }

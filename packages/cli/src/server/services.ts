@@ -20,11 +20,17 @@ import { readMemory, writeMemory } from '../ui/memory.js';
 import { previewRun } from '../ui/preview.js';
 import { findWorkspace, type ProjectInfo, type Workspace } from '../workspace.js';
 import type { OverviewInfo, StudioServices } from './api.js';
-import { type ChatBackend, ChatManager } from './chat.js';
+import { type ChatBackend, ChatManager, type ChatState } from './chat.js';
+import { rawRepoFile, readRepoFile, saveRepoFile } from './files.js';
 import { HttpError, optionalString, requiredString } from './http.js';
 import { parseCreateRequest, parseRunRequest, parseTracePath, type RunRequest } from './requests.js';
 import { qualityServices } from './quality.js';
+import { SyncManager } from './sync.js';
 import { TaskRunner } from './tasks.js';
+
+/** How long sync waits after a save in the editor and after an agent's turn – so a burst of edits is one commit. */
+export const SYNC_AFTER_SAVE_MS = 30_000;
+export const SYNC_AFTER_TURN_MS = 2 * 60_000;
 
 /** The options of `cova run` for a run request. */
 export function runOptionsOf(request: RunRequest): RunOptions {
@@ -61,6 +67,7 @@ export function workspaceServices(
   version: string,
   publish: (type: string, data: unknown) => void = () => {},
   chatBackend?: ChatBackend,
+  options: { sync?: SyncManager | boolean } = {},
 ): StudioServices {
   const root = initial.root;
   // re-read on every call, so a project created from the app shows up at once
@@ -73,7 +80,29 @@ export function workspaceServices(
     return project;
   };
   const tasks = new TaskRunner(publish);
-  const chat = new ChatManager(root, version, publish, chatBackend);
+  const busy = new Set<ChatState['status']>(['starting', 'working', 'waiting']);
+  const sync =
+    options.sync instanceof SyncManager
+      ? options.sync
+      : options.sync
+        ? new SyncManager(root, publish, { isBusy: () => busy.has(chat.snapshot()?.status ?? 'ended') })
+        : undefined;
+  let lastChatStatus: ChatState['status'] | undefined;
+  // an agent's turn that ended, or a chat that ended, is a reason to sync
+  const publishChat = (type: string, data: unknown) => {
+    publish(type, data);
+    const status = type === 'chat' ? (data as ChatState | undefined)?.status : undefined;
+    if (sync && status && status !== lastChatStatus) {
+      if (status === 'ended') {
+        sync.request('after a chat with an agent', 5_000);
+      } else if (status === 'idle' && lastChatStatus && busy.has(lastChatStatus)) {
+        sync.request('after a chat with an agent', SYNC_AFTER_TURN_MS);
+      }
+    }
+    lastChatStatus = status ?? lastChatStatus;
+  };
+  const chat = new ChatManager(root, version, publishChat, chatBackend);
+  sync?.start();
   const overviews = new Map<string, Promise<ProjectOverview>>();
   const children = new Set<ChildProcess>();
   const track = (child: ChildProcess) => {
@@ -93,6 +122,34 @@ export function workspaceServices(
 
   return {
     quality: qualityServices({ root, workspace, find }),
+    files: {
+      read: (file) => readRepoFile(root, file),
+      raw: (file) => rawRepoFile(root, file),
+      save: (body) => {
+        const saved = saveRepoFile(root, body.path, body.content, body.hash);
+        publish('file-saved', { path: saved.path, hash: saved.hash });
+        sync?.changed('after an edit in Studio', SYNC_AFTER_SAVE_MS);
+        return saved;
+      },
+    },
+    ...(sync
+      ? {
+          sync: {
+            status: () => sync.status(),
+            act: async (body) => {
+              const action = body.action;
+              if (action === 'enable' || action === 'disable') {
+                return sync.setEnabled(action === 'enable');
+              }
+              if (action !== undefined && action !== 'sync') {
+                throw new HttpError(400, '"action" is sync, enable or disable.');
+              }
+              return sync.sync('on request');
+            },
+            report: async () => ({ report: await sync.report() }),
+          },
+        }
+      : {}),
     session: async () => {
       const current = workspace();
       const memory = readMemory(root);
@@ -322,6 +379,7 @@ export function workspaceServices(
     dispose: () => {
       chat.dispose();
       tasks.dispose();
+      sync?.dispose();
       for (const child of children) {
         child.kill();
       }

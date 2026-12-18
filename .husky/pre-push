@@ -1,1 +1,6 @@
-npm run verify
+# branches without the script (older ones, other worktrees) verify everything
+if [ -f scripts/pre-push.mjs ]; then
+  node scripts/pre-push.mjs "$1" "$2"
+else
+  npm run verify
+fi

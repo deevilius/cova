@@ -38,7 +38,10 @@ export async function startStudio(
   }
   return startStudioServer({
     root,
-    services: (hub) => workspaceServices(workspace, version, (type, data) => hub.publish(type, data)),
+    services: (hub) =>
+      workspaceServices(workspace, version, (type, data) => hub.publish(type, data), undefined, {
+        sync: true,
+      }),
     port,
   });
 }

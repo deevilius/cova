@@ -12,6 +12,8 @@ import {
 } from '../api';
 import { isOpen, useChat } from '../chat';
 import { Markdown } from '../components/Markdown';
+import { FileLink, repoPath } from '../files';
+import { syncLabel, useSync } from '../sync';
 import { useSession } from '../session';
 import { useTasks } from '../task';
 
@@ -559,6 +561,7 @@ function Summary({
 }) {
   const { stage, info } = useSession();
   const tasks = useTasks();
+  const sync = useSync();
   const root = info.root;
   const runStep = (step: Extract<NextStep, { run: string[] }>) =>
     chat.project && stage && void tasks.start('run', chat.project, { stage: stage.name, targets: step.run });
@@ -568,12 +571,29 @@ function Summary({
       {chat.changedFiles?.length ? (
         <ul className="plain mono">
           {chat.changedFiles.map((file) => (
-            <li key={file}>{root ? <a href={editorLink(root, file)}>{file}</a> : file}</li>
+            <li key={file}>
+              {repoPath(file) ? (
+                <>
+                  <FileLink path={file} />{' '}
+                  {root ? (
+                    <a className="muted small" href={editorLink(root, file)} title="Open in VS Code">
+                      VS Code
+                    </a>
+                  ) : null}
+                </>
+              ) : root ? (
+                <a href={editorLink(root, file)}>{file}</a>
+              ) : (
+                file
+              )}
+            </li>
           ))}
         </ul>
       ) : null}
       <p className="muted">
-        Review the changes in Git before you commit – AI-assisted commits are marked by the git hooks.
+        {sync?.enabled
+          ? `Studio syncs these changes to your branch ${sync.branch ?? ''} (${syncLabel(sync).toLowerCase()}). Use “Share for review” in the header when they are ready.`
+          : 'Review the changes in Git before you commit – AI-assisted commits are marked by the git hooks.'}
       </p>
       <dl className="facts">
         {chat.sessionId ? (
