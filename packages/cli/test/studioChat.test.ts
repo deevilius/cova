@@ -348,6 +348,16 @@ describe('ChatManager', () => {
     );
     await until(() => expect(prompts).toHaveLength(1));
     expect(prompts[0]).toContain('from: SHOP-42');
+    expect(prompts[0]).not.toContain('Gherkin');
+    chat.end();
+  });
+
+  it('asks the planner for Gherkin with the library cases when wanted', async () => {
+    const { backend, prompts } = fakeBackend([]);
+    const { chat } = manager(backend);
+    chat.start({ agent: 'planner', project, input: 'SHOP-42', libraryCases: true, gherkin: true });
+    await until(() => expect(prompts).toHaveLength(1));
+    expect(prompts[0]).toContain('"## Gherkin" section in every case');
     chat.end();
   });
 });
@@ -359,6 +369,13 @@ describe('libraryCasesPrompt', () => {
     expect(prompt).toContain('Capabilities of the project: cart, checkout');
     expect(prompt).toContain('projects/shop/qa/library/<capability>/<id>.md');
     expect(prompt).toContain('npx cova qa check -p shop');
+    expect(prompt).not.toContain('## Gherkin');
+  });
+
+  it('asks for a Gherkin scenario per case when wanted', () => {
+    const prompt = libraryCasesPrompt(project, 'SHOP-42', { gherkin: true });
+    expect(prompt).toContain('"## Gherkin" section in every case');
+    expect(prompt).toContain('Given/When/Then');
   });
 
   it('asks before inventing capabilities', () => {
@@ -398,13 +415,14 @@ describe('the chat in workspaceServices', () => {
     const { findWorkspace } = await import('../src/workspace.js');
     const workspace = findWorkspace(import.meta.dirname)!;
     const live = workspaceServices(workspace, '1.0.0', () => {}, fakeBackend([]).backend);
-    expect(live.agents().map((agent) => agent.shortcut)).toEqual([
-      'plan',
-      'write',
-      'heal',
-      'review',
-      'check',
-      'explore',
+    // test analysis first, then automation
+    expect(live.agents().map((agent) => [agent.shortcut, agent.group])).toEqual([
+      ['check', 'analysis'],
+      ['explore', 'analysis'],
+      ['plan', 'automation'],
+      ['write', 'automation'],
+      ['heal', 'automation'],
+      ['review', 'automation'],
     ]);
     expect(live.agents().find((agent) => agent.shortcut === 'review')!.project).toBe(false);
     expect(live.chat()).toBeNull();

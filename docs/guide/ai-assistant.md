@@ -60,15 +60,23 @@ user story ──/plan-tests──► test plan (qa/features/*/plan.md) ──/w
                      /review-tests ◄──── green ◄── lint, typecheck, run ──► red ──/fix-test──┘
 ```
 
-| Step    | Skill / agent                           | You give                                   | You get                                                  |
-| ------- | --------------------------------------- | ------------------------------------------ | -------------------------------------------------------- |
-| Check   | `/review-requirements` · `cova-analyst` | a Confluence page (URL or id)              | one review comment with questions, posted after your OK  |
-| Explore | `/explore-app` · `cova-explorer`        | project + area, page or charter            | `projects/<p>/qa/sessions/<date>-<area>/report.md`       |
-| Plan    | `/plan-tests` · `cova-planner`          | project + user story / acceptance criteria | `projects/<p>/qa/features/<feature>/plan.md` to review   |
-| Write   | `/write-test` · `cova-generator`        | the plan file or a short description       | page elements, tasks, specs – lint, typecheck, run green |
-| Fix     | `/fix-test` · `cova-healer`             | failing spec or error output               | cause (test / app bug / environment / flaky) and a fix   |
-| Review  | `/review-tests` · `cova-reviewer`       | nothing (diff against `main`) or files     | report: must fix / should fix / nice to have             |
-| Helpers | `/new-environment`, `/explain-test`     | environment data / a file                  | a new environment / an explanation in plain words        |
+The agents fall into two groups – COVA Studio and `cova ai` list them that way:
+
+- **Test analysis & manual testing** – requirements, test cases (manual or automated) and Gherkin for Octane,
+  exploration: Check, _Generate test cases_ and Explore (Studio, see [COVA Studio](studio.md#ai-assistant) and the
+  [test library](./test-library.md)).
+- **Test automation** – Playwright + Serenity/JS: Plan, Write, Fix, Review.
+
+| Group      | Step    | Skill / agent                           | You give                                   | You get                                                  |
+| ---------- | ------- | --------------------------------------- | ------------------------------------------ | -------------------------------------------------------- |
+| Analysis   | Check   | `/review-requirements` · `cova-analyst` | a Confluence page (URL or id)              | one review comment with questions, posted after your OK  |
+| Analysis   | Cases   | _Generate test cases_ (Studio)          | Jira ticket or Confluence page             | draft cases in `qa/library/`, optionally with Gherkin    |
+| Analysis   | Explore | `/explore-app` · `cova-explorer`        | project + area, page or charter            | `projects/<p>/qa/sessions/<date>-<area>/report.md`       |
+| Automation | Plan    | `/plan-tests` · `cova-planner`          | project + user story / acceptance criteria | `projects/<p>/qa/features/<feature>/plan.md` to review   |
+| Automation | Write   | `/write-test` · `cova-generator`        | the plan file or a short description       | page elements, tasks, specs – lint, typecheck, run green |
+| Automation | Fix     | `/fix-test` · `cova-healer`             | failing spec or error output               | cause (test / app bug / environment / flaky) and a fix   |
+| Automation | Review  | `/review-tests` · `cova-reviewer`       | nothing (diff against `main`) or files     | report: must fix / should fix / nice to have             |
+| Both       | Helpers | `/new-environment`, `/explain-test`     | environment data / a file                  | a new environment / an explanation in plain words        |
 
 **Changing the framework itself** (`packages/*`) is not part of this workflow: every agent and the default Copilot
 mode refuse it and point you to **`cova-framework`**. Pick that agent from the drop-down only for deliberate framework

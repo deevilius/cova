@@ -11,10 +11,34 @@ const agents = [
     shortcut: 'plan',
     title: 'Plan tests',
     hint: 'story → plan',
+    group: 'automation',
     ask: 'User story',
     project: true,
   },
-  { name: 'reviewer', shortcut: 'review', title: 'Review test changes', hint: 'read-only', project: false },
+  {
+    name: 'reviewer',
+    shortcut: 'review',
+    title: 'Review test changes',
+    hint: 'read-only',
+    group: 'automation',
+    project: false,
+  },
+  {
+    name: 'explorer',
+    shortcut: 'explore',
+    title: 'Explore the app',
+    hint: 'bugs',
+    group: 'analysis',
+    project: true,
+  },
+  {
+    name: 'analyst',
+    shortcut: 'check',
+    title: 'Check a requirement',
+    hint: 'review',
+    group: 'analysis',
+    project: true,
+  },
 ];
 
 const tool = (id: string, extra: Record<string, unknown> = {}) => ({
@@ -178,6 +202,44 @@ afterEach(() => {
 });
 
 describe('AI assistant', () => {
+  it('shows test analysis and test automation apart', async () => {
+    mockApi(null);
+    render(<App />);
+    const analysis = await screen.findByRole('radiogroup', { name: 'Test analysis & manual testing' });
+    const automation = screen.getByRole('radiogroup', { name: 'Test automation' });
+    await waitFor(() => expect(within(automation).getByRole('radio', { name: /Plan tests/ })).toBeTruthy());
+    expect(within(analysis).getByRole('radio', { name: /Generate test cases/ })).toBeTruthy();
+    expect(within(analysis).queryByRole('radio', { name: /Plan tests/ })).toBeNull();
+    expect(within(analysis).queryByRole('radio', { name: /Review test changes/ })).toBeNull();
+    expect(within(automation).getByRole('radio', { name: /Review test changes/ })).toBeTruthy();
+    expect(within(automation).queryByRole('radio', { name: /Generate test cases/ })).toBeNull();
+    // requirement analysis, then the test cases, then exploration
+    expect(
+      within(analysis)
+        .getAllByRole('radio')
+        .map((radio) => radio.querySelector('strong')!.textContent),
+    ).toEqual(['Check a requirement', 'Generate test cases', 'Explore the app']);
+  });
+
+  it('asks for Gherkin only with the library cases', async () => {
+    const calls = mockApi(null);
+    render(<App />);
+    fireEvent.click(await screen.findByRole('radio', { name: /Plan tests/ }));
+    expect(screen.queryByRole('checkbox', { name: /Gherkin/ })).toBeNull();
+    fireEvent.click(screen.getByRole('radio', { name: /Generate test cases/ }));
+    fireEvent.change(screen.getByLabelText(/Jira ticket, Confluence page/), { target: { value: 'SHOP-42' } });
+    fireEvent.click(screen.getByRole('checkbox', { name: /Also write Gherkin scenarios/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    await waitFor(() => expect(calls.filter((call) => call.method === 'POST')).toHaveLength(1));
+    expect(calls.find((call) => call.method === 'POST')!.body).toEqual({
+      agent: 'plan',
+      project: 'saucedemo',
+      input: 'SHOP-42',
+      libraryCases: true,
+      gherkin: true,
+    });
+  });
+
   it('picks an agent and starts a chat on the project', async () => {
     const calls = mockApi(null);
     render(<App />);

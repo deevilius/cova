@@ -14,6 +14,23 @@ import { findWorkspace, type ProjectInfo } from '../workspace.js';
 
 export type AgentName = 'planner' | 'generator' | 'healer' | 'reviewer' | 'analyst' | 'explorer';
 
+/**
+ * Where an agent belongs: test analysis (requirements, test cases and Gherkin for Octane, exploration) or test
+ * automation (Playwright + Serenity/JS: test plans, specs and Screenplay code). The menus show the two groups apart.
+ */
+export type AgentGroup = 'analysis' | 'automation';
+
+export const agentGroups: Record<AgentGroup, { title: string; hint: string }> = {
+  analysis: {
+    title: 'Test analysis & manual testing',
+    hint: 'requirements, test cases and Gherkin for Octane, exploration',
+  },
+  automation: {
+    title: 'Test automation',
+    hint: 'Playwright + Serenity/JS: test plans, specs and Screenplay code',
+  },
+};
+
 export interface AgentRequest {
   /** The project the agent works on (the reviewer works on the whole diff). */
   project?: ProjectInfo;
@@ -28,6 +45,7 @@ export interface AgentDefinition {
   shortcut: string;
   title: string;
   hint: string;
+  group: AgentGroup;
   /** What the tester is asked for in the menu; undefined: nothing to ask. */
   ask?: string;
   prompt: (request: AgentRequest, file: (input: string) => string) => string;
@@ -39,6 +57,7 @@ export const agents: Record<AgentName, AgentDefinition> = {
     id: 'cova-planner',
     shortcut: 'plan',
     title: 'Plan tests',
+    group: 'automation',
     hint: 'user story → test plan in qa/features/',
     ask: 'User story or acceptance criteria (optional – the agent asks otherwise)',
     prompt: ({ project, input }) =>
@@ -49,6 +68,7 @@ export const agents: Record<AgentName, AgentDefinition> = {
     id: 'cova-generator',
     shortcut: 'write',
     title: 'Write tests',
+    group: 'automation',
     hint: 'plan or description → Screenplay code + specs',
     ask: 'Plan file or a short description of the test',
     prompt: ({ project, input }, file) =>
@@ -60,6 +80,7 @@ export const agents: Record<AgentName, AgentDefinition> = {
     id: 'cova-healer',
     shortcut: 'heal',
     title: 'Fix a failing test',
+    group: 'automation',
     hint: 'diagnose: test, app bug, environment or flaky',
     ask: 'Failing spec (path[:line]) – empty: the failures of the last run',
     prompt: ({ project, input }, file) =>
@@ -72,6 +93,7 @@ export const agents: Record<AgentName, AgentDefinition> = {
     id: 'cova-reviewer',
     shortcut: 'review',
     title: 'Review test changes',
+    group: 'automation',
     hint: 'read-only review against the rulebook',
     prompt: ({ project, input }) =>
       `Review the test changes against ${input || 'main'}` +
@@ -81,6 +103,7 @@ export const agents: Record<AgentName, AgentDefinition> = {
     id: 'cova-analyst',
     shortcut: 'check',
     title: 'Check a requirement in Confluence',
+    group: 'analysis',
     hint: 'criteria catalog → review comment with questions',
     ask: 'Confluence page (URL or page id)',
     // started through `cova ai check` (one run, no chat); this prompt is only the fallback for a chat
@@ -93,6 +116,7 @@ export const agents: Record<AgentName, AgentDefinition> = {
     id: 'cova-explorer',
     shortcut: 'explore',
     title: 'Explore the app',
+    group: 'analysis',
     hint: 'find and reproduce bugs → report in qa/sessions/',
     ask: 'Area, page or charter to explore (optional – the agent asks otherwise)',
     prompt: ({ project, input }) =>
@@ -113,6 +137,11 @@ export function agentByName(name: string | undefined): AgentName | undefined {
 }
 
 export const agentShortcuts = agentNames.map((agent) => agents[agent].shortcut);
+
+/** The agents ordered by group – test analysis first, then automation – as the menus list them. */
+export const agentsByGroup: AgentName[] = (Object.keys(agentGroups) as AgentGroup[]).flatMap((group) =>
+  agentNames.filter((agent) => agents[agent].group === group),
+);
 
 function projectName(project: ProjectInfo | undefined): string {
   return project?.name ?? '<ask me which project>';
