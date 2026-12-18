@@ -133,6 +133,26 @@ describe('COVA Studio', () => {
     expect(screen.getByText('lets a customer log in')).toBeTruthy();
   });
 
+  it('greets with the onboard-computer hero and the state of the last run', async () => {
+    mockApi();
+    render(<App />);
+    const hero = await screen.findByRole('region', { name: 'Overview' });
+    const status = within(hero).getByRole('status');
+    await waitFor(() => expect(status.textContent).toContain('Last run'));
+    expect(status.textContent).toMatch(/10 tests · stage local/);
+    expect(hero.className).toContain('hero-failed');
+    expect(hero.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Project' }), {
+      target: { value: 'restful-booker' },
+    });
+    await screen.findByRole('heading', { name: 'restful-booker', level: 1 });
+    await waitFor(() =>
+      expect(screen.getByRole('region', { name: 'Overview' }).textContent).toContain('No run yet'),
+    );
+    expect(screen.getByRole('region', { name: 'Overview' }).className).toContain('hero-idle');
+  });
+
   it('warns on a production stage', async () => {
     mockApi();
     render(<App />);

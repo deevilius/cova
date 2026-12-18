@@ -1408,9 +1408,11 @@ fieldset.touched {
   gap: 24px;
   margin-top: 8px;
   padding: 18px 20px;
-  background: var(--surface);
   border: 1px solid var(--border);
-  border-left: 3px solid var(--accent);
+  border-top: 2px solid transparent;
+  background:
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    linear-gradient(90deg, var(--accent), var(--border) 60%) border-box;
   border-radius: var(--radius);
   box-shadow: var(--shadow);
 }
@@ -1687,5 +1689,345 @@ fieldset.touched {
     max-height: 40vh;
     border-right: 0;
     border-bottom: 1px solid var(--border);
+  }
+}
+
+/* brand: logo, hero */
+
+.brand {
+  position: relative;
+  letter-spacing: 0.02em;
+}
+
+.brand::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  opacity: 0.6;
+}
+
+.brand strong {
+  letter-spacing: 0.18em;
+}
+
+.brand-sub {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.logo {
+  flex: none;
+  border-radius: 8px;
+  filter: drop-shadow(0 0 6px rgb(45 212 191 / 35%));
+}
+
+.logo-orbit {
+  transform-box: view-box;
+  transform-origin: 16px 16px;
+  animation: cova-spin 24s linear infinite;
+}
+
+.logo-core {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cova-pulse 3.2s ease-in-out infinite;
+}
+
+.hero {
+  --glow: #2dd4bf;
+  --glow-soft: rgb(45 212 191 / 35%);
+  position: relative;
+  min-height: 220px;
+  margin-bottom: 20px;
+  border-radius: 14px;
+  overflow: hidden;
+  color: #e6f6f4;
+  background:
+    radial-gradient(ellipse at 85% 50%, rgb(20 60 80 / 90%), transparent 60%),
+    linear-gradient(120deg, #06121d 0%, #0a1a2a 55%, #050c14 100%);
+  border: 1px solid rgb(45 212 191 / 18%);
+  box-shadow:
+    0 10px 30px rgb(2 8 16 / 25%),
+    inset 0 0 0 1px rgb(255 255 255 / 3%);
+}
+
+.hero-idle {
+  --glow: #67e8f9;
+  --glow-soft: rgb(103 232 249 / 30%);
+}
+
+.hero-flaky {
+  --glow: #facc15;
+  --glow-soft: rgb(250 204 21 / 30%);
+}
+
+.hero-failed {
+  --glow: #fb923c;
+  --glow-soft: rgb(251 146 60 / 32%);
+}
+
+.hero-production {
+  --glow: #f87171;
+  --glow-soft: rgb(248 113 113 / 32%);
+  border-color: rgb(248 113 113 / 35%);
+}
+
+.hero-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.hero-stars circle {
+  fill: #cfe9ff;
+  opacity: 0.55;
+}
+
+.hero-stars .twinkle {
+  animation: cova-twinkle 4s ease-in-out infinite;
+}
+
+.hero-stop-strong {
+  stop-color: var(--glow);
+}
+
+.hero-stop-halo {
+  stop-color: var(--glow);
+  stop-opacity: 0.28;
+}
+
+.hero-stop-fade {
+  stop-color: var(--glow);
+  stop-opacity: 0;
+}
+
+.hero-ring {
+  fill: none;
+  stroke: var(--glow);
+  transform-box: view-box;
+  transform-origin: 0 0;
+}
+
+.hero-ring-ticks {
+  stroke-opacity: 0.45;
+  stroke-width: 1.2;
+  animation: cova-spin 90s linear infinite;
+}
+
+.hero-ring-dash {
+  stroke-width: 2;
+  stroke-opacity: 0.7;
+  stroke-dasharray: 46 14 8 14;
+  animation: cova-spin 40s linear infinite;
+}
+
+.hero-ring-dash-rev {
+  stroke-width: 1.2;
+  stroke-opacity: 0.55;
+  stroke-dasharray: 3 7;
+  animation: cova-spin 28s linear infinite reverse;
+}
+
+.hero-ring-thin {
+  stroke-width: 1;
+  stroke-opacity: 0.35;
+}
+
+.hero-sweep {
+  fill: var(--glow);
+  opacity: 0.14;
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation: cova-spin 6s linear infinite;
+}
+
+.hero-orbit {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation: cova-spin 12s linear infinite;
+}
+
+.hero-satellite {
+  fill: var(--glow);
+}
+
+.hero-core {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cova-pulse 3.2s ease-in-out infinite;
+}
+
+.hero-halo {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cova-pulse 6s ease-in-out infinite;
+}
+
+.hero-labels {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  fill: var(--glow);
+  fill-opacity: 0.8;
+}
+
+.hero-labels line {
+  stroke: var(--glow);
+  stroke-opacity: 0.45;
+}
+
+.hero-label-state {
+  font-size: 11px;
+  fill-opacity: 1;
+}
+
+.hero-text {
+  position: relative;
+  max-width: 560px;
+  padding: 30px 32px 28px;
+}
+
+.hero-eyebrow {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--glow);
+  margin-bottom: 10px;
+}
+
+.hero h1 {
+  font-size: 32px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  margin: 0 0 6px;
+  color: #ffffff;
+  text-shadow: 0 0 24px var(--glow-soft);
+}
+
+.hero-lead {
+  margin: 0 0 18px;
+  color: #a9bfcc;
+  font-size: 15px;
+}
+
+.hero-status {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 6%);
+  border: 1px solid rgb(255 255 255 / 10%);
+  backdrop-filter: blur(4px);
+  font-size: 13px;
+}
+
+.hero-status .counts .passed {
+  color: #4ade80;
+}
+
+.hero-status .counts .failed {
+  color: #fb923c;
+}
+
+.hero-status .counts .flaky {
+  color: #facc15;
+}
+
+.hero-status .counts .skipped {
+  color: #94a3b8;
+}
+
+.hero-meta {
+  color: #a9bfcc;
+}
+
+.hero-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--glow);
+  box-shadow: 0 0 10px var(--glow);
+  animation: cova-blink 2s ease-in-out infinite;
+}
+
+@keyframes cova-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes cova-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+
+  50% {
+    transform: scale(1.08);
+    opacity: 0.85;
+  }
+}
+
+@keyframes cova-twinkle {
+  0%,
+  100% {
+    opacity: 0.2;
+  }
+
+  50% {
+    opacity: 0.9;
+  }
+}
+
+@keyframes cova-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (max-width: 900px) {
+  .hero-labels {
+    display: none;
+  }
+
+  .hero-art {
+    opacity: 0.55;
+  }
+
+  .hero-text {
+    padding: 24px 20px;
+  }
+
+  .hero h1 {
+    font-size: 26px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo-orbit,
+  .logo-core,
+  .hero-stars .twinkle,
+  .hero-ring,
+  .hero-sweep,
+  .hero-orbit,
+  .hero-core,
+  .hero-halo,
+  .hero-dot {
+    animation: none;
   }
 }

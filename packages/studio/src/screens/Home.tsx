@@ -1,4 +1,5 @@
 import { ago, duration, total } from '../api';
+import { Hero } from '../components/Hero';
 import { OutcomeBar, OutcomeCounts } from '../components/Outcome';
 import { Welcome } from '../components/Welcome';
 import { navigate } from '../routes';
@@ -18,8 +19,7 @@ export function Home() {
 
   return (
     <div className="screen">
-      <h1>{project ?? 'No project'}</h1>
-      {description ? <p className="lead">{description}</p> : null}
+      <Hero project={project} description={description} stage={stage} last={last} />
 
       <Welcome project={project} stage={stage?.name} />
 
