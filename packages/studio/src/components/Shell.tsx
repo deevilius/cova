@@ -4,6 +4,7 @@ import { navigate, routeOf, sections } from '../routes';
 import { useSession } from '../session';
 import { useChat } from '../chat';
 import { useTasks } from '../task';
+import { Logo } from './Logo';
 
 /** Sidebar with the sections, header with project and stage, the screen in between. */
 export function Shell({
@@ -36,9 +37,9 @@ export function Shell({
             navigate('/');
           }}
         >
-          <img src="/favicon.svg" alt="" width={28} height={28} />
-          <span>
-            <strong>COVA</strong> Studio
+          <Logo size={32} />
+          <span className="brand-text">
+            <strong>COVA</strong> <span className="brand-sub">Studio</span>
           </span>
         </a>
         <nav>
