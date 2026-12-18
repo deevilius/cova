@@ -2,6 +2,7 @@ import { type ReactNode } from 'react';
 
 import { navigate, sections } from '../routes';
 import { useSession } from '../session';
+import { useTasks } from '../task';
 
 /** Sidebar with the sections, header with project and stage, the screen in between. */
 export function Shell({
@@ -19,6 +20,7 @@ export function Shell({
 }) {
   const { info, project, stage, stages, selectProject, selectStage } = useSession();
   const production = stage?.production ?? false;
+  const { busy, snapshot } = useTasks();
 
   return (
     <div className={`shell${production ? ' production' : ''}`}>
@@ -104,6 +106,18 @@ export function Shell({
         ) : (
           <div className="spacer" />
         )}
+        {busy && snapshot?.task ? (
+          <a
+            className="task-pill"
+            href="/run"
+            onClick={(event) => {
+              event.preventDefault();
+              navigate('/run');
+            }}
+          >
+            <span className="spinner" aria-hidden="true" /> {snapshot.task.title}
+          </a>
+        ) : null}
         <button type="button" className="ghost" onClick={onOpenPalette} aria-label="Open command palette">
           Search <kbd>Ctrl K</kbd>
         </button>

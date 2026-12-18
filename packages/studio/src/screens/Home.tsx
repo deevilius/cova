@@ -2,12 +2,14 @@ import { ago, duration, total } from '../api';
 import { OutcomeBar, OutcomeCounts } from '../components/Outcome';
 import { navigate } from '../routes';
 import { useSession } from '../session';
+import { useTasks } from '../task';
 import { useResults } from '../useResults';
 
 /** Start screen: the project and stage of the session, its last run and what to do next. */
 export function Home() {
   const { info, project, stage } = useSession();
-  const { runs, error } = useResults();
+  const tasks = useTasks();
+  const { runs, error } = useResults(tasks.snapshot?.task?.endedAt);
   const description = info.projects.find((p) => p.name === project)?.description;
   const projectRuns = (runs ?? []).filter((run) => run.project === project);
   const last = projectRuns.find((run) => run.stage === stage?.name) ?? projectRuns[0];

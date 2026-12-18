@@ -59,6 +59,10 @@ const results = [
       flakes: [{ ...failure, title: 'lets a customer log in', location: 'web/login.spec.ts:8' }],
     },
     reports: { serenity: true, playwright: true },
+    history: [
+      { finished: 1, duration: 5000, passed: 10, failed: 0, flaky: 0, skipped: 0 },
+      { finished: 2, duration: 6200, passed: 8, failed: 1, flaky: 1, skipped: 0 },
+    ],
   },
 ];
 

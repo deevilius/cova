@@ -1,8 +1,8 @@
 import { type Counts, total } from '../api';
 
-/** A bar of the outcomes of a run: passed, flaky, failed, skipped. */
-export function OutcomeBar({ counts }: { counts: Counts }) {
-  const all = total(counts) || 1;
+/** A bar of the outcomes of a run: passed, flaky, failed, skipped – of `of` tests, the rest stays empty. */
+export function OutcomeBar({ counts, of }: { counts: Counts; of?: number }) {
+  const all = Math.max(of ?? 0, total(counts)) || 1;
   const parts: Array<[keyof Counts, number]> = [
     ['passed', counts.passed],
     ['flaky', counts.flaky],

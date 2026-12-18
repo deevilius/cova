@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { CliError } from '../output.js';
-import { workspaceServices } from '../server/api.js';
+import { workspaceServices } from '../server/services.js';
 import { startStudioServer, type StudioServer } from '../server/server.js';
 import { style } from '../ui/theme.js';
 import { findWorkspace } from '../workspace.js';
@@ -36,7 +36,11 @@ export async function startStudio(
       'COVA Studio is not built. In the COVA repository run "npm run build -w @comdirect-qa/cova-studio".',
     );
   }
-  return startStudioServer({ root, services: workspaceServices(workspace, version), port });
+  return startStudioServer({
+    root,
+    services: (hub) => workspaceServices(workspace, version, (type, data) => hub.publish(type, data)),
+    port,
+  });
 }
 
 /**

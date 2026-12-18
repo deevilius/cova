@@ -5,8 +5,13 @@ import { Shell } from './components/Shell';
 import { navigate, routeOf, routes, usePath } from './routes';
 import { Home } from './screens/Home';
 import { NotFound, Planned, SignedOut } from './screens/Planned';
+import { Create } from './screens/Create';
 import { Results } from './screens/Results';
+import { Run } from './screens/Run';
+import { Setup } from './screens/Setup';
+import { Tests } from './screens/Tests';
 import { SessionProvider, useSessionState } from './session';
+import { TaskProvider } from './task';
 
 type Theme = 'light' | 'dark';
 
@@ -64,7 +69,20 @@ function Screen({ path }: { path: string }) {
   if (route.phase) {
     return <Planned route={route} />;
   }
-  return path === '/results' ? <Results /> : <Home />;
+  switch (path) {
+    case '/run':
+      return <Run />;
+    case '/results':
+      return <Results />;
+    case '/tests':
+      return <Tests />;
+    case '/setup':
+      return <Setup />;
+    case '/create':
+      return <Create />;
+    default:
+      return <Home />;
+  }
 }
 
 export function App() {
@@ -103,15 +121,17 @@ export function App() {
 
   return (
     <SessionProvider session={state.session}>
-      <Shell
-        path={path}
-        theme={theme}
-        onToggleTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-        onOpenPalette={openPalette}
-      >
-        <Screen path={path} />
-      </Shell>
-      <CommandPalette open={palette} onClose={() => setPalette(false)} />
+      <TaskProvider>
+        <Shell
+          path={path}
+          theme={theme}
+          onToggleTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+          onOpenPalette={openPalette}
+        >
+          <Screen path={path} />
+        </Shell>
+        <CommandPalette open={palette} onClose={() => setPalette(false)} />
+      </TaskProvider>
     </SessionProvider>
   );
 }

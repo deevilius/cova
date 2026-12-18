@@ -15,11 +15,22 @@ Stop it with <kbd>Ctrl</kbd>+<kbd>C</kbd> in the terminal.
 
 ## What it shows today
 
-| Screen        | What it does                                                                        |
-| ------------- | ----------------------------------------------------------------------------------- |
-| Home          | the last run of the project and stage, the stage's addresses and roles, flaky tests |
-| Results       | the last run per project × stage, failed and flaky tests with their errors          |
-| other screens | announced with the phase that brings them (run, AI, test library, releases, …)      |
+| Screen        | What it does                                                                                                                                                                           |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Home          | the last run of the project and stage, the stage's addresses and roles, flaky tests                                                                                                    |
+| Run tests     | browsers and tags, how many tests will run, the `cova run` command line; then the run live: progress per browser, running tests, failures, Playwright's output, stop and re-run failed |
+| Results       | the last run per project × stage with its trend, failed and flaky tests with their errors; re-run failed, open the Serenity/JS or Playwright report, open a test's trace, debug it     |
+| Test explorer | the spec files and tests of the project, filtered by text and tag; run a file or a test, debug a test, open it in VS Code                                                              |
+| Check setup   | the checks of `cova doctor` for the stage, optionally of this machine                                                                                                                  |
+| Create        | a spec from a template, a stage or a project – like `cova new` and `cova init`, never overwriting a file                                                                               |
+| other screens | announced with the phase that brings them (AI, test library, releases, …)                                                                                                              |
+
+One task runs at a time, like in the terminal app: while a run or a debug session goes on, the header shows it and
+the start buttons wait. Reports open in a new browser tab, traces and the Playwright Inspector in their own window.
+**Open in VS Code** uses VS Code's `vscode://` links – the browser asks once whether to allow them.
+
+On a **production stage** every start asks you to type the stage's name – checked again by the server, so no page
+and no script can skip it.
 
 The header holds the **project and stage** of the session – shared with the terminal app, remembered across reloads.
 A production stage turns the header red. <kbd>Ctrl</kbd>+<kbd>K</kbd> finds every screen; <kbd>g</kbd> followed by
@@ -28,13 +39,12 @@ your system and can be switched in the header.
 
 ## Roadmap
 
-1. **Automation cockpit** – start runs and follow them live, test explorer, setup check, create projects/stages/specs.
-2. **AI in the browser** – the COVA agents as a chat, with the same guard rails, approvals and audit log
+1. **AI in the browser** – the COVA agents as a chat, with the same guard rails, approvals and audit log
    ([decision 0005](../decisions/0005-copilot-sdk.md)); test cases generated from Confluence pages and Jira tickets.
-3. **Quality** – a test library of reusable regression cases by capability, published to Octane (the official
+2. **Quality** – a test library of reusable regression cases by capability, published to Octane (the official
    record for acceptance), traceability Confluence → Jira → test case → spec → result, and a go/no-go view per Jira
    fix version with Jenkins and Octane results.
-4. **Manual testing** – status and links of manual runs (they are executed in Octane).
+3. **Manual testing** – status and links of manual runs (they are executed in Octane).
 
 ## Security
 
@@ -44,7 +54,9 @@ The server is only reachable from your own machine and only from the browser tha
 - the link `cova` opens contains a random one-time token; the server swaps it for a cookie the page cannot read and
   that is never sent from other sites – without it, the API answers _401_;
 - requests naming another host or coming from another site are refused (DNS rebinding, cross-site requests);
-- the API never returns credentials: stages show addresses and role names only, like `cova list --stages`.
+- the API never returns credentials: stages show addresses and role names only, like `cova list --stages`;
+- what starts something is a `POST` with a JSON body – a plain cross-site form can't send one; names, tags and spec
+  paths are checked before anything runs, and only traces below the project's `target/` folder can be opened.
 
 Do not share the link `cova app --no-open` prints – it signs in whoever opens it on your machine while the server
 runs.

@@ -150,6 +150,7 @@ function request(
   urlPath: string,
   headers: Record<string, string> = {},
   method = 'GET',
+  payload?: string,
 ): Promise<Answer> {
   const { port } = new URL(studio.url);
   return new Promise((resolve, reject) => {
@@ -169,7 +170,7 @@ function request(
       },
     );
     req.on('error', reject);
-    req.end();
+    req.end(payload);
   });
 }
 
@@ -182,6 +183,16 @@ const services: StudioServices = {
   }),
   stages: async (name) => (name === 'saucedemo' ? [] : undefined),
   results: async () => [],
+  overview: async (project) => ({ project, root: '/x', browsers: [], tags: [], tests: [] }),
+  preview: async () => [],
+  doctor: async () => ({ items: [], problems: 0, warnings: 0 }),
+  task: () => ({ dashboard: { runs: [], log: [], partial: '', finished: false } }),
+  startRun: () => Promise.reject(new Error('not here')),
+  startDebug: () => Promise.reject(new Error('not here')),
+  stopTask: () => false,
+  openReport: async () => ({ stage: 'local' }),
+  openTrace: async () => {},
+  create: async () => ({ created: [] }),
 };
 
 describe('startStudioServer', () => {
@@ -274,7 +285,7 @@ describe('EventHub', () => {
 
 describe('workspaceServices', () => {
   it('reads projects, stages and results of a workspace with the CLI modules', async () => {
-    const { workspaceServices } = await import('../src/server/api.js');
+    const { workspaceServices } = await import('../src/server/services.js');
     const { findWorkspace } = await import('../src/workspace.js');
     const workspace = findWorkspace(import.meta.dirname)!;
     const live = workspaceServices(workspace, '1.2.3');
@@ -292,6 +303,140 @@ describe('workspaceServices', () => {
     expect(Array.isArray(results)).toBe(true);
     for (const run of results) {
       expect(typeof run.project).toBe('string');
+      expect(Array.isArray(run.history)).toBe(true);
     }
+    expect(live.task().task).toBeUndefined();
+    expect(live.stopTask()).toBe(false);
+    await expect(live.overview('no-such-project')).rejects.toMatchObject({ status: 404 });
+    await expect(live.startRun('saucedemo', { stage: 'nope' })).rejects.toMatchObject({ status: 404 });
+    await expect(live.openTrace('saucedemo', { trace: '../../package.json' })).rejects.toMatchObject({
+      status: 400,
+    });
+    await expect(
+      live.create({ kind: 'spec', project: 'saucedemo', specKind: 'bad', name: 'x' }),
+    ).rejects.toMatchObject({ status: 400 });
+    live.dispose?.();
+  });
+});
+
+describe('the API of the cockpit', () => {
+  let studio: StudioServer;
+  let calls: Array<[string, unknown]>;
+  const signedIn = { cookie: 'cova_session=tok' };
+
+  const post = (urlPath: string, body: unknown, headers: Record<string, string> = {}) =>
+    request(
+      studio,
+      urlPath,
+      { ...signedIn, 'content-type': 'application/json', ...headers },
+      'POST',
+      typeof body === 'string' ? body : JSON.stringify(body),
+    );
+
+  beforeEach(async () => {
+    calls = [];
+    const { HttpError } = await import('../src/server/http.js');
+    const { TaskBusy } = await import('../src/server/tasks.js');
+    const { CliError } = await import('../src/output.js');
+    const task = {
+      id: 1,
+      kind: 'run' as const,
+      title: 'Run',
+      project: 'saucedemo',
+      status: 'running' as const,
+      startedAt: 1,
+    };
+    studio = await startStudioServer({
+      root: dir,
+      token: 'tok',
+      services: (hub) => ({
+        ...services,
+        overview: async (project, refresh) => {
+          calls.push(['overview', { project, refresh }]);
+          return { project, root: '/x', browsers: [], tags: [], tests: [] };
+        },
+        preview: async (project, query) => {
+          calls.push(['preview', { project, ...query }]);
+          return [];
+        },
+        doctor: async (project, stage, setup) => {
+          calls.push(['doctor', { project, stage, setup }]);
+          return { items: [], problems: 0, warnings: 0 };
+        },
+        startRun: async (_project, body) => {
+          if (body.stage === 'prod') {
+            throw new HttpError(409, 'confirm', { production: 'prod' });
+          }
+          if (body.stage === 'busy') {
+            throw new TaskBusy(task);
+          }
+          hub.publish('task', { task });
+          return task;
+        },
+        startDebug: async () => {
+          throw new CliError('no such test');
+        },
+        stopTask: () => true,
+        openTrace: async (_project, body) => {
+          calls.push(['trace', body]);
+        },
+        create: async (body) => ({ created: [String(body.name)] }),
+        dispose: () => calls.push(['dispose', undefined]),
+      }),
+    });
+  });
+
+  afterEach(async () => {
+    await studio.close();
+    expect(calls.at(-1)).toEqual(['dispose', undefined]);
+  });
+
+  it('reads overview, preview and setup checks with their query', async () => {
+    expect((await request(studio, '/api/projects/saucedemo/overview?refresh=1', signedIn)).status).toBe(200);
+    await request(
+      studio,
+      '/api/projects/saucedemo/preview?stage=local&browsers=chromium&tags=@smoke,@a11y',
+      signedIn,
+    );
+    await request(studio, '/api/projects/saucedemo/doctor?stage=local&setup=1', signedIn);
+    expect(calls).toEqual([
+      ['overview', { project: 'saucedemo', refresh: true }],
+      ['preview', { project: 'saucedemo', stage: 'local', browsers: 'chromium', tags: ['@smoke', '@a11y'] }],
+      ['doctor', { project: 'saucedemo', stage: 'local', setup: true }],
+    ]);
+    expect(JSON.parse((await request(studio, '/api/task', signedIn)).body)).toHaveProperty('dashboard');
+  });
+
+  it('starts with 202 and maps errors to their status', async () => {
+    const started = await post('/api/projects/saucedemo/runs', { stage: 'local' });
+    expect(started.status).toBe(202);
+    expect(JSON.parse(started.body)).toMatchObject({ title: 'Run' });
+
+    const production = await post('/api/projects/saucedemo/runs', { stage: 'prod' });
+    expect(production.status).toBe(409);
+    expect(JSON.parse(production.body)).toEqual({ error: 'confirm', production: 'prod' });
+
+    const busy = await post('/api/projects/saucedemo/runs', { stage: 'busy' });
+    expect(busy.status).toBe(409);
+    expect(JSON.parse(busy.body).running).toMatchObject({ id: 1 });
+
+    expect((await post('/api/projects/saucedemo/debug', {})).status).toBe(400);
+    expect(JSON.parse((await post('/api/task/stop', {})).body)).toEqual({ stopped: true });
+    expect(JSON.parse((await post('/api/projects/saucedemo/traces', { trace: 'a.zip' })).body)).toEqual({
+      opened: true,
+    });
+    expect(JSON.parse((await post('/api/create', { name: 'x' })).body)).toEqual({ created: ['x'] });
+  });
+
+  it('accepts only JSON objects as bodies', async () => {
+    expect((await post('/api/task/stop', '{}', { 'content-type': 'text/plain' })).status).toBe(415);
+    expect((await post('/api/task/stop', '{oops')).status).toBe(400);
+    expect((await post('/api/task/stop', '[1]')).status).toBe(400);
+    expect((await post('/api/task/stop', 'x'.repeat(70 * 1024))).status).toBe(413);
+    expect((await request(studio, '/api/task/stop', signedIn)).status).toBe(405);
+  });
+
+  it('refuses posts from another origin', async () => {
+    expect((await post('/api/task/stop', {}, { origin: 'http://evil.example' })).status).toBe(403);
   });
 });

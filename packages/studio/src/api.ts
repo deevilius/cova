@@ -4,7 +4,7 @@ export interface SessionInfo {
   version: string;
   workspace: string;
   projects: Array<{ name: string; description?: string }>;
-  last: { project?: string; stage?: string };
+  last: { project?: string; stage?: string; browsers?: string; tags?: string[] };
 }
 
 export interface StageInfo {
@@ -49,37 +49,191 @@ export interface RunInfo {
     flakes: FailedTest[];
   };
   reports: { serenity: boolean; playwright: boolean };
+  /** The last runs of this project and stage, oldest first. */
+  history: Array<Counts & { finished: number; duration: number }>;
 }
 
-/** An error answer of the API; `status` 401 means the browser is not signed in. */
+export interface TestCase {
+  file: string;
+  line: number;
+  title: string;
+  tags: string[];
+  projects: string[];
+}
+
+export interface OverviewInfo {
+  project: string;
+  root: string;
+  browsers: string[];
+  tags: Array<{ tag: string; count: number }>;
+  tests: TestCase[];
+}
+
+export interface PreviewRow {
+  project: string;
+  stage: string;
+  production: boolean;
+  browsers: string[];
+  tests: number;
+  runs: number;
+}
+
+export interface DoctorCheck {
+  status: 'ok' | 'warn' | 'fail';
+  message: string;
+  detail?: string;
+  hint?: string;
+  help?: string;
+}
+
+export type DoctorItem =
+  | { kind: 'section'; title: string; checks: DoctorCheck[] }
+  | { kind: 'stage'; name: string; description?: string; facts: Array<[string, string]> }
+  | { kind: 'check'; check: DoctorCheck };
+
+export interface DoctorReport {
+  items: DoctorItem[];
+  problems: number;
+  warnings: number;
+}
+
+export interface Lane extends Counts {
+  name: string;
+  total: number;
+}
+
+export interface LiveRun {
+  project: string;
+  stage: string;
+  status: 'starting' | 'running' | 'done';
+  startedAt: number;
+  duration?: number;
+  exitCode?: number;
+  total: number;
+  lanes: Lane[];
+  running: Array<{
+    id: string;
+    title: string;
+    location: string;
+    project: string;
+    retry: number;
+    startedAt: number;
+  }>;
+  failures: Array<{ title: string; location: string; project: string; error?: string }>;
+  retries: number;
+}
+
+export interface TaskInfo {
+  id: number;
+  kind: 'run' | 'debug';
+  title: string;
+  project: string;
+  stage?: string;
+  command?: string;
+  status: 'running' | 'done' | 'stopped' | 'failed';
+  startedAt: number;
+  endedAt?: number;
+  exitCode?: number;
+  error?: string;
+}
+
+export interface TaskSnapshot {
+  task?: TaskInfo;
+  dashboard: { runs: LiveRun[]; log: string[]; partial: string; finished: boolean };
+}
+
+/** What starting a run or a debug session sends. */
+export interface RunBody {
+  stage: string;
+  browsers?: string[];
+  tags?: string[];
+  lastFailed?: boolean;
+  target?: string;
+  confirm?: string;
+}
+
+/** An error answer of the API; `status` 401 means the browser is not signed in, 409 a confirmation is missing. */
 export class ApiError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    readonly extra: Record<string, unknown> = {},
   ) {
     super(message);
   }
 }
 
-async function get<T>(path: string): Promise<T> {
-  const response = await fetch(path, { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const response = await fetch(path, {
+    credentials: 'same-origin',
+    ...init,
+    headers: { Accept: 'application/json', ...(init.headers ?? {}) },
+  });
   if (!response.ok) {
-    let message = response.statusText;
+    let body: Record<string, unknown> = {};
     try {
-      message = ((await response.json()) as { error?: string }).error ?? message;
+      body = (await response.json()) as Record<string, unknown>;
     } catch {
       // not JSON
     }
-    throw new ApiError(response.status, message);
+    const { error, ...extra } = body;
+    throw new ApiError(response.status, typeof error === 'string' ? error : response.statusText, extra);
   }
   return (await response.json()) as T;
 }
+
+const get = <T>(path: string) => call<T>(path);
+
+const post = <T>(path: string, body: unknown) =>
+  call<T>(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+
+const projectPath = (project: string, rest: string) => `/api/projects/${encodeURIComponent(project)}/${rest}`;
 
 export const api = {
   session: () => get<SessionInfo>('/api/session'),
   stages: (project: string) => get<StageInfo[]>(`/api/projects/${encodeURIComponent(project)}/stages`),
   results: () => get<RunInfo[]>('/api/results'),
+  overview: (project: string, refresh = false) =>
+    get<OverviewInfo>(projectPath(project, `overview${refresh ? '?refresh=1' : ''}`)),
+  preview: (project: string, query: { stage: string; browsers: string[]; tags: string[] }) =>
+    get<PreviewRow[]>(
+      projectPath(
+        project,
+        `preview?${new URLSearchParams({ stage: query.stage, browsers: query.browsers.join(','), tags: query.tags.join(',') })}`,
+      ),
+    ),
+  doctor: (project: string, stage: string | undefined, setup: boolean) =>
+    get<DoctorReport>(
+      projectPath(
+        project,
+        `doctor?${new URLSearchParams({ ...(stage ? { stage } : {}), ...(setup ? { setup: '1' } : {}) })}`,
+      ),
+    ),
+  task: () => get<TaskSnapshot>('/api/task'),
+  startRun: (project: string, body: RunBody) => post<TaskInfo>(projectPath(project, 'runs'), body),
+  startDebug: (project: string, body: RunBody) => post<TaskInfo>(projectPath(project, 'debug'), body),
+  stopTask: () => post<{ stopped: boolean }>('/api/task/stop', {}),
+  openReport: (project: string, stage: string, kind: 'serenity' | 'playwright') =>
+    post<{ stage: string }>(projectPath(project, 'reports'), { stage, kind }),
+  openTrace: (project: string, trace: string) =>
+    post<{ opened: boolean }>(projectPath(project, 'traces'), { trace }),
+  create: (body: Record<string, unknown>) => post<{ created: string[]; hint?: string }>('/api/create', body),
 };
+
+/** A link that opens a file at a line in VS Code (handled by VS Code's URL protocol, nothing runs on the server). */
+export function editorLink(root: string, file: string, line?: number): string {
+  const absolute = `${root.replaceAll('\\', '/').replace(/^\/+|\/+$/g, '')}/${file}`;
+  return `vscode://file/${encodeURI(absolute)}${line ? `:${line}` : ''}`;
+}
+
+/** "1 test", "3 tests" – `count` with the word in the right number. */
+export function plural(count: number, word: string): string {
+  return `${count} ${word}${count === 1 ? '' : 's'}`;
+}
 
 /** Total number of tests of a run. */
 export function total(counts: Counts): number {

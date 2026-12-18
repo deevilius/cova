@@ -1,0 +1,264 @@
+import type { ChildProcess } from 'node:child_process';
+import { spawn } from 'node:child_process';
+import path from 'node:path';
+
+import { debugInvocation } from '../commands/debug.js';
+import { doctorItems, doctorVerdict } from '../commands/doctor.js';
+import { projectEnvironments } from '../commands/env.js';
+import { init } from '../commands/init.js';
+import { projectOverview, type ProjectOverview, tagCounts } from '../commands/list.js';
+import { newEnvironment } from '../commands/newEnvironment.js';
+import { newSpec } from '../commands/newSpec.js';
+import { startReport } from '../commands/report.js';
+import { resolvePlaywrightCli, type RunOptions, spawnPlaywright } from '../commands/run.js';
+import { loadEnvironments } from '../project.js';
+import { commandLine, runProjectsMonitored } from '../runProjects.js';
+import { collectRuns } from '../tui/results/model.js';
+import { historyOf, readHistory } from '../ui/history.js';
+import { readMemory, writeMemory } from '../ui/memory.js';
+import { previewRun } from '../ui/preview.js';
+import { findWorkspace, type ProjectInfo, type Workspace } from '../workspace.js';
+import type { OverviewInfo, StudioServices } from './api.js';
+import { HttpError } from './http.js';
+import { parseCreateRequest, parseRunRequest, parseTracePath, type RunRequest } from './requests.js';
+import { TaskRunner } from './tasks.js';
+
+/** The options of `cova run` for a run request. */
+export function runOptionsOf(request: RunRequest): RunOptions {
+  return {
+    env: request.stage,
+    ...(request.browsers.length ? { browsers: request.browsers.join(',') } : {}),
+    ...(request.tags.length ? { tags: request.tags } : {}),
+    ...(request.excludeTags.length ? { excludeTags: request.excludeTags } : {}),
+    ...(request.lastFailed ? { lastFailed: true } : {}),
+    ...(request.target ? { extraArgs: [request.target] } : {}),
+  };
+}
+
+/** The tests of a project for the browser: Playwright's list plus browsers and tag counts. */
+export function overviewInfo(overview: ProjectOverview): OverviewInfo {
+  return {
+    project: overview.project.name,
+    root: overview.project.root,
+    browsers: overview.browsers,
+    tags: tagCounts(overview.catalog.tests).map(([tag, count]) => ({ tag, count })),
+    tests: overview.catalog.tests,
+  };
+}
+
+/**
+ * The services on top of a real workspace, reusing the modules of the CLI: runs go through `runProjectsMonitored`
+ * (like `cova run`), checks through `doctorItems`, reports through `startReport`. `publish` sends live events to
+ * the open pages.
+ */
+export function workspaceServices(
+  initial: Workspace,
+  version: string,
+  publish: (type: string, data: unknown) => void = () => {},
+): StudioServices {
+  const root = initial.root;
+  // re-read on every call, so a project created from the app shows up at once
+  const workspace = () => findWorkspace(root) ?? initial;
+  const find = (name: string): ProjectInfo => {
+    const project = workspace().projects.find((candidate) => candidate.name === name);
+    if (!project) {
+      throw new HttpError(404, `Unknown project "${name}".`);
+    }
+    return project;
+  };
+  const tasks = new TaskRunner(publish);
+  const overviews = new Map<string, Promise<ProjectOverview>>();
+  const children = new Set<ChildProcess>();
+  const track = (child: ChildProcess) => {
+    children.add(child);
+    child.on('exit', () => children.delete(child));
+    return child;
+  };
+
+  const overviewOf = (project: ProjectInfo, refresh = false) => {
+    if (refresh || !overviews.has(project.name)) {
+      const loading = projectOverview(project);
+      loading.catch(() => overviews.delete(project.name));
+      overviews.set(project.name, loading);
+    }
+    return overviews.get(project.name)!;
+  };
+
+  return {
+    session: async () => {
+      const current = workspace();
+      const memory = readMemory(root);
+      return {
+        version,
+        workspace: path.basename(current.root),
+        projects: current.projects.map(({ name, description }) => ({
+          name,
+          ...(description ? { description } : {}),
+        })),
+        last: {
+          ...memory.session,
+          ...(memory.browsers ? { browsers: memory.browsers } : {}),
+          ...(memory.tags ? { tags: memory.tags } : {}),
+        },
+      };
+    },
+
+    stages: async (name) => {
+      const project = workspace().projects.find((candidate) => candidate.name === name);
+      return project ? projectEnvironments(project) : undefined;
+    },
+
+    results: async () => {
+      const history = readHistory(root);
+      return collectRuns(workspace().projects).map((run) => ({
+        project: run.project.name,
+        stage: run.stage,
+        finished: run.finished,
+        summary: run.summary,
+        reports: run.reports,
+        history: historyOf(history, run.project.name, run.stage),
+      }));
+    },
+
+    overview: async (name, refresh) => overviewInfo(await overviewOf(find(name), refresh)),
+
+    preview: async (name, query) => {
+      const overview = await overviewOf(find(name));
+      return previewRun([overview], { env: query.stage, browsers: query.browsers, tags: query.tags });
+    },
+
+    doctor: async (name, stage, setup) => {
+      const items = [];
+      for await (const item of doctorItems(find(name).root, stage, { setup })) {
+        items.push(item);
+      }
+      const { problems, warnings } = doctorVerdict(items);
+      return { items, problems, warnings };
+    },
+
+    task: () => tasks.snapshot(),
+
+    startRun: async (name, body) => {
+      const project = find(name);
+      const request = parseRunRequest(body, name, await loadEnvironments(project.root));
+      const options = runOptionsOf(request);
+      writeMemory(
+        {
+          projects: [name],
+          stage: request.stage,
+          browsers: options.browsers,
+          tags: options.tags,
+          session: { project: name, stage: request.stage },
+        },
+        root,
+      );
+      return tasks.start(
+        {
+          kind: 'run',
+          title: `Run ${name} · ${request.stage}${request.target ? ` · ${request.target}` : ''}`,
+          project: name,
+          stage: request.stage,
+          command: commandLine([name], options),
+        },
+        async (board, signal) => {
+          const { runs } = await runProjectsMonitored([project], options, board, signal);
+          return runs.reduce((worst, run) => Math.max(worst, run.exitCode), 0);
+        },
+      );
+    },
+
+    startDebug: async (name, body) => {
+      const project = find(name);
+      const request = parseRunRequest(body, name, await loadEnvironments(project.root));
+      const { args, env } = debugInvocation({
+        env: request.stage,
+        browsers: request.browsers[0],
+        target: request.target,
+        tags: request.tags,
+      });
+      return tasks.start(
+        {
+          kind: 'debug',
+          title: `Debug ${request.target ?? name} · ${request.stage}`,
+          project: name,
+          stage: request.stage,
+          command: `cova debug ${request.target ?? ''} -p ${name} -s ${request.stage}`.replace(/\s+/g, ' '),
+        },
+        async (board, signal) => {
+          board.beginRun(name, request.stage);
+          const exitCode = await spawnPlaywright(project.root, args, env, {
+            onEvent: board.event,
+            onOutput: board.output,
+            signal,
+          });
+          board.endRun(exitCode);
+          return exitCode;
+        },
+      );
+    },
+
+    stopTask: () => tasks.stop(),
+
+    openReport: async (name, body) => {
+      const project = find(name);
+      const kind = body.kind === 'playwright' ? 'playwright' : 'serenity';
+      const stage = typeof body.stage === 'string' ? body.stage : undefined;
+      const { stage: opened, child } = await startReport(
+        project.root,
+        { playwright: kind === 'playwright', env: stage },
+        () => {},
+      );
+      track(child);
+      return { stage: opened };
+    },
+
+    openTrace: async (name, body) => {
+      const project = find(name);
+      const trace = parseTracePath(project.root, body.trace);
+      track(
+        spawn(process.execPath, [resolvePlaywrightCli(project.root), 'show-trace', trace], {
+          cwd: project.root,
+          stdio: 'ignore',
+          windowsHide: true,
+        }),
+      );
+    },
+
+    create: async (body) => {
+      const request = parseCreateRequest(body);
+      if (request.kind === 'spec') {
+        const project = find(request.project);
+        const file = newSpec(project.root, request.specKind, request.name);
+        overviews.delete(project.name);
+        return { created: [path.relative(root, file).replaceAll('\\', '/')] };
+      }
+      if (request.kind === 'stage') {
+        const project = find(request.project);
+        newEnvironment(project.root, {
+          name: request.name,
+          baseUrl: request.baseUrl,
+          apiUrl: request.apiUrl,
+          withDatabase: request.withDatabase,
+        });
+        overviews.delete(project.name);
+        return {
+          created: [`projects/${project.name}/environments/${request.name}.ts`],
+          hint: `Provide the secrets of the stage in a git-ignored projects/${project.name}/.env.${request.name}.`,
+        };
+      }
+      const dir = path.join(root, 'projects', request.name);
+      const files = init({ dir, name: request.name, baseUrl: request.baseUrl, apiUrl: request.apiUrl });
+      return {
+        created: files.map((file) => `projects/${request.name}/${file}`),
+        hint: 'Run "npm install" in the repository root, then "npx playwright install chromium".',
+      };
+    },
+
+    dispose: () => {
+      tasks.dispose();
+      for (const child of children) {
+        child.kill();
+      }
+    },
+  };
+}

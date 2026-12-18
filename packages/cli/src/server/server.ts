@@ -38,7 +38,8 @@ export interface StudioServer {
 export interface StudioServerOptions {
   /** The built single-page app (`index.html` and `assets/`). */
   root: string;
-  services: StudioServices;
+  /** The services, or a factory that gets the event hub to publish live events with. */
+  services: StudioServices | ((hub: EventHub) => StudioServices);
   /** Fixed port, for tests; default: a free one. */
   port?: number;
   /** Fixed token, for tests; default: a random one. */
@@ -72,6 +73,7 @@ export function resolveAppFile(root: string, urlPath: string): string | undefine
 export async function startStudioServer(options: StudioServerOptions): Promise<StudioServer> {
   const token = options.token ?? createSessionToken();
   const hub = new EventHub();
+  const services = typeof options.services === 'function' ? options.services(hub) : options.services;
   let port = options.port ?? 0;
 
   const server = http.createServer((request, response) => {
@@ -112,9 +114,7 @@ export async function startStudioServer(options: StudioServerOptions): Promise<S
 
     const { pathname } = new URL(request.url ?? '/', 'http://local');
     if (pathname.startsWith('/api/')) {
-      if (
-        !(await handleApi(request, response, { services: options.services, hub, headers: SECURITY_HEADERS }))
-      ) {
+      if (!(await handleApi(request, response, { services, hub, headers: SECURITY_HEADERS }))) {
         sendJson(response, 404, { error: `No API at ${pathname}.` }, SECURITY_HEADERS);
       }
       return;
@@ -149,6 +149,7 @@ export async function startStudioServer(options: StudioServerOptions): Promise<S
     close: () =>
       new Promise<void>((resolve) => {
         hub.close();
+        services.dispose?.();
         server.closeAllConnections();
         server.close(() => resolve());
       }),

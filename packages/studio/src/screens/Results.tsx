@@ -1,16 +1,29 @@
 import { useState } from 'react';
 
-import { ago, duration, type FailedTest, type RunInfo, total } from '../api';
+import { ago, api, duration, type FailedTest, type RunInfo, total } from '../api';
 import { OutcomeBar, OutcomeCounts } from '../components/Outcome';
 import { useSession } from '../session';
+import { useTasks } from '../task';
 import { useResults } from '../useResults';
 
 /** The last run per project × stage – the selected one with its failed and flaky tests and their errors. */
 export function Results() {
   const { project } = useSession();
-  const { runs, error } = useResults();
+  const tasks = useTasks();
+  const { runs, error } = useResults(tasks.snapshot?.task?.endedAt);
   const [selected, setSelected] = useState<string>();
   const [openTest, setOpenTest] = useState<string>();
+  const [notice, setNotice] = useState<string>();
+
+  const act = async (work: () => Promise<unknown>, done: string) => {
+    setNotice(undefined);
+    try {
+      await work();
+      setNotice(done);
+    } catch (failure) {
+      setNotice((failure as Error).message);
+    }
+  };
 
   if (error) {
     return (
@@ -81,6 +94,55 @@ export function Results() {
                 {current.project} · {current.stage}
               </h2>
               <OutcomeBar counts={current.summary} />
+              <Trend run={current} />
+              <div className="actions start">
+                {current.summary.failed > 0 ? (
+                  <button
+                    type="button"
+                    className="primary"
+                    disabled={tasks.busy}
+                    onClick={() =>
+                      void tasks.start('run', current.project, { stage: current.stage, lastFailed: true })
+                    }
+                  >
+                    Re-run failed
+                  </button>
+                ) : null}
+                {current.reports.serenity ? (
+                  <button
+                    type="button"
+                    className="ghost"
+                    onClick={() =>
+                      void act(
+                        () => api.openReport(current.project, current.stage, 'serenity'),
+                        'The Serenity/JS report opens in a new browser tab.',
+                      )
+                    }
+                  >
+                    Serenity/JS report
+                  </button>
+                ) : null}
+                {current.reports.playwright ? (
+                  <button
+                    type="button"
+                    className="ghost"
+                    onClick={() =>
+                      void act(
+                        () => api.openReport(current.project, current.stage, 'playwright'),
+                        'The Playwright report opens in a new browser tab.',
+                      )
+                    }
+                  >
+                    Playwright report
+                  </button>
+                ) : null}
+              </div>
+              {notice ? (
+                <p className="notice" role="status">
+                  {notice}
+                </p>
+              ) : null}
+              {tasks.error ? <p className="error">{tasks.error}</p> : null}
               <table className="table">
                 <thead>
                   <tr>
@@ -124,7 +186,38 @@ export function Results() {
                         </span>
                       </button>
                       {openTest === id ? (
-                        <pre className="error-details">{test.details ?? test.error}</pre>
+                        <>
+                          <pre className="error-details">{test.details ?? test.error}</pre>
+                          <div className="actions start">
+                            {test.trace ? (
+                              <button
+                                type="button"
+                                className="mini"
+                                onClick={() =>
+                                  void act(
+                                    () => api.openTrace(current.project, test.trace!),
+                                    'The trace viewer opens in its own window.',
+                                  )
+                                }
+                              >
+                                Open trace
+                              </button>
+                            ) : null}
+                            <button
+                              type="button"
+                              className="mini"
+                              disabled={tasks.busy}
+                              onClick={() =>
+                                void tasks.start('debug', current.project, {
+                                  stage: current.stage,
+                                  target: `spec/${test.location}`,
+                                })
+                              }
+                            >
+                              Debug
+                            </button>
+                          </div>
+                        </>
                       ) : null}
                     </li>
                   );
@@ -134,6 +227,25 @@ export function Results() {
           ) : null}
         </div>
       )}
+    </div>
+  );
+}
+
+/** The trend of a project × stage: one cell per run (green, amber with flaky, red with failures), oldest first. */
+export function Trend({ run }: { run: RunInfo }) {
+  if (run.history.length < 2) {
+    return null;
+  }
+  return (
+    <div className="trend" aria-label={`Last ${run.history.length} runs`}>
+      <span className="muted">Trend</span>
+      {run.history.map((entry) => (
+        <span
+          key={entry.finished}
+          className={`cell ${entry.failed ? 'failed' : entry.flaky ? 'flaky' : 'passed'}`}
+          title={`${new Date(entry.finished).toLocaleString()} · ✔ ${entry.passed} ✘ ${entry.failed} ◐ ${entry.flaky} · ${duration(entry.duration)}`}
+        />
+      ))}
     </div>
   );
 }

@@ -26,7 +26,7 @@ export const sections: Section[] = [
         path: '/run',
         title: 'Run tests',
         key: 'r',
-        phase: 'Phase 1',
+
         summary: 'Pick browsers and tags, start a run and follow it live',
       },
       {
@@ -39,7 +39,7 @@ export const sections: Section[] = [
         path: '/tests',
         title: 'Test explorer',
         key: 't',
-        phase: 'Phase 1',
+
         summary: 'Projects, stages, files and tests as a tree – run, debug, open',
       },
     ],
@@ -89,14 +89,14 @@ export const sections: Section[] = [
         path: '/setup',
         title: 'Check setup',
         key: 'k',
-        phase: 'Phase 1',
+
         summary: 'The checks of cova doctor --setup, with fixes',
       },
       {
         path: '/create',
         title: 'Create',
         key: 'n',
-        phase: 'Phase 1',
+
         summary: 'New project, stage or spec from a template',
       },
     ],
