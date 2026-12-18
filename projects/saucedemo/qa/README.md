@@ -25,3 +25,14 @@
 | Stage | Page | URL | Captured |
 | --- | --- | --- | --- |
 | local | [login](pages/local/login.yml) | `/` | 2026-12-16 |
+
+## Test library
+
+| Capability | Id | Title | Kind | Priority | Regression | Status | Octane |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| cart | [SAUCE-TC-0003](library/cart/SAUCE-TC-0003.md) | A customer can add products to the cart | automated | critical | yes | reviewed | – |
+| cart | [SAUCE-TC-0004](library/cart/SAUCE-TC-0004.md) | A customer can remove a product from the cart | manual | medium | yes | draft | – |
+| checkout | [SAUCE-TC-0005](library/checkout/SAUCE-TC-0005.md) | A customer can order a product | automated | critical | yes | reviewed | – |
+| checkout | [SAUCE-TC-0006](library/checkout/SAUCE-TC-0006.md) | The checkout asks for the first name when it is missing | automated | medium | yes | reviewed | – |
+| login | [SAUCE-TC-0001](library/login/SAUCE-TC-0001.md) | A customer can log in and see the products | automated | critical | yes | reviewed | – |
+| login | [SAUCE-TC-0002](library/login/SAUCE-TC-0002.md) | A locked-out user is rejected with a clear message | automated | high | yes | reviewed | – |

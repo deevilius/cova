@@ -9,23 +9,24 @@ identifiers, test titles, comments, documentation, QA artefacts and generated te
 
 ## Repository map
 
-| Path                                    | What it is                                                                           |
-| --------------------------------------- | ------------------------------------------------------------------------------------ |
-| `packages/core`                         | `@comdirect-qa/cova-core` – fixtures, config, environments, Screenplay blocks        |
-| `packages/comdirect`                    | `@comdirect-qa/cova-comdirect` – `Tags`, roles, stages, comdirect helpers            |
-| `packages/confluence`                   | `@comdirect-qa/cova-confluence` – Confluence client (pages, comments, Markdown)      |
-| `packages/integrations`                 | `@comdirect-qa/cova-integrations` – Jira, Octane, Jenkins clients, credential store  |
-| `packages/cli`                          | `cova` CLI                                                                           |
-| `projects/<name>`                       | one test project per application                                                     |
-| `projects/<name>/environments/`         | `defineEnvironment(...)` per environment, `index.ts` lists them (first = default)    |
-| `projects/<name>/spec/<kind>/`          | specs; the folder (`web`, `api`, `hybrid`, `db`) decides how they run                |
-| `projects/<name>/src/screenplay/<cap>/` | page elements, tasks, questions and data of one business capability                  |
-| `projects/<name>/qa/`                   | test artefacts: `features/<f>/plan.md`, `sessions/<date>-<area>/report.md`, `pages/` |
-| `projects/saucedemo`                    | **the reference** – real, passing web and accessibility tests of a public demo shop  |
-| `projects/restful-booker`               | **the API reference** – real, passing API tests of a public demo API                 |
-| `requirements/catalog.md`               | criteria catalog for `cova ai check` (Confluence requirement review)                 |
-| `docs/guide/`                           | user guide (`writing-tests.md`, `web.md`, `api.md`, `environments.md`, …)            |
-| `docs/decisions/`, `docs/specs/`        | design decisions (ADRs) and feature specs of the framework itself                    |
+| Path                                    | What it is                                                                                                                                                           |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/core`                         | `@comdirect-qa/cova-core` – fixtures, config, environments, Screenplay blocks                                                                                        |
+| `packages/comdirect`                    | `@comdirect-qa/cova-comdirect` – `Tags`, roles, stages, comdirect helpers                                                                                            |
+| `packages/confluence`                   | `@comdirect-qa/cova-confluence` – Confluence client (pages, comments, Markdown)                                                                                      |
+| `packages/integrations`                 | `@comdirect-qa/cova-integrations` – Jira, Octane, Jenkins clients, credential store                                                                                  |
+| `packages/cli`                          | `cova` CLI                                                                                                                                                           |
+| `packages/studio`                       | COVA Studio – the local web app served by `cova app` (React + Vite)                                                                                                  |
+| `projects/<name>`                       | one test project per application                                                                                                                                     |
+| `projects/<name>/environments/`         | `defineEnvironment(...)` per environment, `index.ts` lists them (first = default)                                                                                    |
+| `projects/<name>/spec/<kind>/`          | specs; the folder (`web`, `api`, `hybrid`, `db`) decides how they run                                                                                                |
+| `projects/<name>/src/screenplay/<cap>/` | page elements, tasks, questions and data of one business capability                                                                                                  |
+| `projects/<name>/qa/`                   | test artefacts: `features/<f>/plan.md`, `sessions/<date>-<area>/report.md`, `pages/`, `library/<capability>/<ID>.md` (regression cases, linked with `testCase(...)`) |
+| `projects/saucedemo`                    | **the reference** – real, passing web and accessibility tests of a public demo shop                                                                                  |
+| `projects/restful-booker`               | **the API reference** – real, passing API tests of a public demo API                                                                                                 |
+| `requirements/catalog.md`               | criteria catalog for `cova ai check` (Confluence requirement review)                                                                                                 |
+| `docs/guide/`                           | user guide (`writing-tests.md`, `web.md`, `api.md`, `environments.md`, …)                                                                                            |
+| `docs/decisions/`, `docs/specs/`        | design decisions (ADRs) and feature specs of the framework itself                                                                                                    |
 
 ## MUST
 

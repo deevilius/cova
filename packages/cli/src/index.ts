@@ -47,3 +47,26 @@ export {
   type ProjectSelection,
   type Workspace,
 } from './workspace.js';
+export {
+  capabilitiesForTicket,
+  defaultPrefix,
+  nextTestCaseId,
+  parseCapabilities,
+  parseSpecLink,
+  parseTestCase,
+  parseTestCaseBody,
+  renderTestCase,
+  scanLibrary,
+  testCaseHash,
+  TEST_CASE_KINDS,
+  TEST_CASE_PRIORITIES,
+  TEST_CASE_STATUSES,
+  type Capabilities,
+  type Capability,
+  type LibraryCase,
+  type LibraryScan,
+  type SpecLink,
+  type TestCase as LibraryTestCase,
+  type TestCaseContent,
+} from './commands/library.js';
+export { checkQa, scanQa, type QaProblem, type QaScan } from './commands/qa.js';

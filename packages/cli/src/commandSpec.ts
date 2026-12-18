@@ -339,19 +339,21 @@ export const commandSpecs: CommandSpec[] = [
   {
     name: 'qa',
     group: 'more',
-    summary: 'check the test artefacts in qa/ (plans, sessions, page snapshots) and write their index',
+    summary:
+      'check the test artefacts in qa/ (plans, sessions, page snapshots, test library) and write their index',
     usage: ['check', 'index'],
     options: [],
     subcommands: [
       {
         name: 'check',
         usage: 'check',
-        summary: 'front matter, links, evidence sizes, page age, an up-to-date index',
+        summary:
+          'front matter, links, evidence sizes, page age, library ids and spec links, an up-to-date index',
       },
       {
         name: 'index',
         usage: 'index',
-        summary: 'write qa/README.md from the plans, sessions and page snapshots',
+        summary: 'write qa/README.md from the plans, sessions, page snapshots and library cases',
       },
     ],
     examples: ['cova qa check -p all', 'cova qa index -p saucedemo'],

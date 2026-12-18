@@ -1,6 +1,17 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import {
+  type FrontMatter,
+  frontMatterList as list,
+  frontMatterText as text,
+  parseFrontMatter,
+  type QaProblem,
+} from './frontMatter.js';
+import { type LibraryScan, renderLibrarySection, scanLibrary } from './library.js';
+
+export { type FrontMatter, type FrontMatterValue, parseFrontMatter, type QaProblem } from './frontMatter.js';
+
 /**
  * The test artefacts of a project in `qa/` (docs/decisions/0002-qa-artifact-layout.md):
  *
@@ -10,6 +21,7 @@ import path from 'node:path';
  * qa/sessions/<yyyy-mm-dd>-<area>/report.md exploration report (front matter type: exploration)
  * qa/<…>/assets/                            pictures the Markdown file links
  * qa/pages/<stage>/<page>.yml               ARIA snapshot kept with `cova browser snapshot --keep <page>`
+ * qa/library/<capability>/<ID>.md           test case of the regression library (docs/decisions/0004, library.ts)
  * ```
  *
  * `cova qa check` finds what breaks these rules, `cova qa index` writes the index. Pure file work, no browser.
@@ -29,76 +41,6 @@ export const PAGE_FRESH_DAYS = 30;
 const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const SESSION = /^(\d{4}-\d{2}-\d{2})-([a-z0-9]+(?:-[a-z0-9]+)*)$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-
-export type FrontMatterValue = string | string[];
-export type FrontMatter = Record<string, FrontMatterValue>;
-
-/**
- * The front matter of a Markdown file – the small part of YAML the artefacts use: `key: value`, quoted values,
- * lists as `[a, b]` or as `- a` lines below the key. Undefined when the file does not start with `---`.
- */
-export function parseFrontMatter(text: string): { data: FrontMatter; body: string } | undefined {
-  const match = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(text);
-  if (!match) {
-    return undefined;
-  }
-  const data: FrontMatter = {};
-  let listKey: string | undefined;
-  for (const raw of match[1]!.split(/\r?\n/)) {
-    // a comment after whitespace – but not inside a quoted value
-    const line = /^\s*(?:-\s+|[\w-]+:\s*)['"]/.test(raw)
-      ? raw.trimEnd()
-      : raw.replace(/\s+#.*$/, '').trimEnd();
-    if (!line.trim() || line.trim().startsWith('#')) {
-      continue;
-    }
-    const item = /^\s+-\s+(.*)$/.exec(line);
-    if (item && listKey) {
-      (data[listKey] as string[]).push(unquote(item[1]!));
-      continue;
-    }
-    const pair = /^([A-Za-z][\w-]*):\s*(.*)$/.exec(line);
-    if (!pair) {
-      continue;
-    }
-    const [, key, value] = pair as unknown as [string, string, string];
-    listKey = undefined;
-    if (value === '') {
-      data[key] = [];
-      listKey = key;
-    } else if (value.startsWith('[') && value.endsWith(']')) {
-      data[key] = value
-        .slice(1, -1)
-        .split(',')
-        .map((entry) => unquote(entry.trim()))
-        .filter(Boolean);
-    } else {
-      data[key] = unquote(value);
-    }
-  }
-  return { data, body: text.slice(match[0].length) };
-}
-
-function unquote(value: string): string {
-  return /^(['"]).*\1$/.test(value) ? value.slice(1, -1) : value;
-}
-
-function text(data: FrontMatter, key: string): string | undefined {
-  const value = data[key];
-  return typeof value === 'string' && value ? value : undefined;
-}
-
-function list(data: FrontMatter, key: string): string[] {
-  const value = data[key];
-  return Array.isArray(value) ? value : typeof value === 'string' && value ? [value] : [];
-}
-
-export interface QaProblem {
-  level: 'error' | 'warning';
-  /** Relative to the project, forward slashes. */
-  file: string;
-  message: string;
-}
 
 export interface TestPlan {
   folder: string;
@@ -131,6 +73,7 @@ export interface QaScan {
   plans: TestPlan[];
   sessions: Session[];
   pages: PageSnapshot[];
+  library: LibraryScan;
   problems: QaProblem[];
 }
 
@@ -418,13 +361,13 @@ export function scanQa(
   if (fs.existsSync(qa)) {
     for (const entry of fs.readdirSync(qa, { withFileTypes: true })) {
       const known = entry.isDirectory()
-        ? ['features', 'sessions', 'pages'].includes(entry.name)
+        ? ['features', 'sessions', 'pages', 'library'].includes(entry.name)
         : entry.name === INDEX_FILE;
       if (!known) {
         problems.push({
           level: 'error',
           file: `${QA_DIR}/${entry.name}`,
-          message: 'does not belong here – qa/ holds features/, sessions/, pages/ and README.md',
+          message: 'does not belong here – qa/ holds features/, sessions/, pages/, library/ and README.md',
         });
       }
     }
@@ -432,13 +375,18 @@ export function scanQa(
   const plans = scanPlans(root, project, problems);
   const sessions = scanSessions(root, project, problems);
   const pages = scanPages(root, options.stages, options.now ?? new Date(), problems);
-  return { plans, sessions, pages, problems };
+  const library = scanLibrary(root, project);
+  problems.push(...library.problems);
+  return { plans, sessions, pages, library, problems };
 }
 
 const cell = (value: string) => value.replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim();
 
 /** `qa/README.md` of a project, written by `cova qa index`. */
-export function renderIndex(project: string, scan: Pick<QaScan, 'plans' | 'sessions' | 'pages'>): string {
+export function renderIndex(
+  project: string,
+  scan: Pick<QaScan, 'plans' | 'sessions' | 'pages'> & { library?: Pick<LibraryScan, 'cases'> },
+): string {
   const lines = [
     '<!-- Written by "cova qa index" – do not edit by hand. Layout: docs/decisions/0002-qa-artifact-layout.md -->',
     '',
@@ -483,6 +431,7 @@ export function renderIndex(project: string, scan: Pick<QaScan, 'plans' | 'sessi
       );
     }
   }
+  lines.push('', ...renderLibrarySection(scan.library));
   return `${lines.join('\n')}\n`;
 }
 
@@ -495,7 +444,8 @@ export function checkQa(
   const scan = scanQa(root, project, options);
   const problems = [...scan.problems];
   const index = path.join(root, QA_DIR, INDEX_FILE);
-  const hasArtefacts = scan.plans.length + scan.sessions.length + scan.pages.length > 0;
+  const hasArtefacts =
+    scan.plans.length + scan.sessions.length + scan.pages.length + scan.library.cases.length > 0;
   if (fs.existsSync(index) || hasArtefacts) {
     const current = fs.existsSync(index) ? fs.readFileSync(index, 'utf8').replace(/\r\n/g, '\n') : '';
     if (current !== renderIndex(project, scan)) {

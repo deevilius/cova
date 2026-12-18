@@ -7,6 +7,7 @@ import type {
   TestResult,
 } from '@playwright/test/reporter';
 
+import { testCaseIdsOf } from '../annotations/testCase';
 import { createRedactor, type Redactor } from './redact';
 import { type RedactingHtmlReporterConfig, resolveRedaction } from './RedactingHtmlReporter';
 
@@ -34,6 +35,8 @@ export type CovaRunEvent =
       location: string;
       project: string;
       retry: number;
+      /** Ids of the library test cases the test is linked to with `testCase(…)`, if any. */
+      testCases?: string[];
     }
   | {
       type: 'testEnd';
@@ -42,6 +45,8 @@ export type CovaRunEvent =
       location: string;
       project: string;
       retry: number;
+      /** Ids of the library test cases the test is linked to with `testCase(…)`, if any. */
+      testCases?: string[];
       /** Status of this attempt. */
       status: TestResult['status'];
       /** Outcome of the test so far; `failed` may still become `flaky` on a retry. */
@@ -126,11 +131,13 @@ export default class CovaEventReporter implements Reporter {
     const file = test.location.file.startsWith(this.rootDir)
       ? test.location.file.slice(this.rootDir.length).replace(/^[\\/]+/, '')
       : test.location.file;
+    const testCases = testCaseIdsOf(test.annotations ?? []);
     return {
       id: test.id,
       title: test.title,
       location: `${file.replace(/\\/g, '/')}:${test.location.line}`,
       project: test.parent.project()?.name ?? '',
+      ...(testCases.length > 0 ? { testCases } : {}),
     };
   }
 
