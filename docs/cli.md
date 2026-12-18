@@ -30,7 +30,7 @@ Every command explains itself: `cova <command> --help` (or `cova help <command>`
 examples. A mistyped command, project, stage or option ends with a suggestion – `Unknown stage "tset". Did you mean
 "test"?` – and an option that does not belong to a command is an error instead of being ignored.
 
-## Changed in the next release
+## Changed in 0.6
 
 The terminal app is gone – [COVA Studio](#cova-studio) took its place (decision
 [0003](./decisions/0003-local-web-app.md)). The commands for Jenkins and the terminal stay:

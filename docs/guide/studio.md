@@ -42,7 +42,7 @@ a screen's letter goes there (<kbd>g</kbd> <kbd>o</kbd> results, <kbd>g</kbd> <k
 your system and can be switched in the header.
 
 Studio replaced the full-screen terminal app (`cova tui`), which is gone. The commands for Jenkins and the terminal
-stay, see [CLI](../cli.md#changed-in-the-next-release).
+stay, see [CLI](../cli.md#changed-in-0-6).
 
 ## AI assistant
 
