@@ -9,6 +9,8 @@ export interface Route {
   phase?: string;
   /** What the screen will do – shown on announced screens and in the command palette. */
   summary: string;
+  /** The screen also shows the paths below its own, e.g. /docs/guide/ci. */
+  nested?: boolean;
 }
 
 export interface Section {
@@ -110,12 +112,27 @@ export const sections: Section[] = [
       },
     ],
   },
+  {
+    title: 'Help',
+    routes: [
+      {
+        path: '/docs',
+        title: 'Docs',
+        key: 'd',
+        summary: 'The COVA guide, CLI reference and decisions',
+        nested: true,
+      },
+    ],
+  },
 ];
 
 export const routes: Route[] = sections.flatMap((section) => section.routes);
 
+/** The screen of a path; a `nested` screen also owns the paths below it, e.g. /docs/guide/ci. */
 export function routeOf(path: string): Route | undefined {
-  return routes.find((route) => route.path === path);
+  return routes.find(
+    (route) => route.path === path || (route.nested === true && path.startsWith(`${route.path}/`)),
+  );
 }
 
 const NAVIGATE = 'cova:navigate';

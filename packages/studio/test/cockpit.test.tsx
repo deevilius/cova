@@ -419,7 +419,9 @@ describe('setup, create and result actions', () => {
     fireEvent.click(screen.getByRole('button', { name: /Check saucedemo/ }));
     expect(await screen.findByText('1 problem, 1 warning')).toBeTruthy();
     expect(screen.getByText('add it')).toBeTruthy();
-    expect(screen.getByText('cova docs secrets')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Environments' }).getAttribute('href')).toBe(
+      '/docs/guide/environments#secrets',
+    );
     expect(calls.find((call) => call.url.includes('/doctor'))!.url).toContain('setup=1');
   });
 

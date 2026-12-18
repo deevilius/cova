@@ -9,6 +9,7 @@ import { ChatProvider } from './chat';
 import { Assistant } from './screens/Assistant';
 import { Connections } from './screens/Connections';
 import { Create } from './screens/Create';
+import { Docs } from './screens/Docs';
 import { Library } from './screens/Library';
 import { Manual } from './screens/Manual';
 import { Releases } from './screens/Releases';
@@ -76,7 +77,9 @@ function Screen({ path }: { path: string }) {
   if (route.phase) {
     return <Planned route={route} />;
   }
-  switch (path) {
+  switch (route.path) {
+    case '/docs':
+      return <Docs path={path} />;
     case '/run':
       return <Run />;
     case '/results':
@@ -118,6 +121,9 @@ export function App() {
   }, [theme]);
 
   useEffect(() => {
+    if (routeOf(path)?.path === '/docs') {
+      return; // the docs screen names its page
+    }
     const title = routeOf(path)?.title;
     document.title = title && path !== '/' ? `${title} · COVA Studio` : 'COVA Studio';
   }, [path]);

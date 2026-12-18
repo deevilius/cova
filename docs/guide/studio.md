@@ -16,7 +16,7 @@ Stop it with <kbd>Ctrl</kbd>+<kbd>C</kbd> in the terminal.
 
 | Screen         | What it does                                                                                                                                                                                                      |
 | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Home           | the last run of the project and stage, the stage's addresses and roles, flaky tests                                                                                                                               |
+| Home           | a welcome with links into the docs and the first steps – setup checks, connections – with their real state; the last run of the project and stage, the stage's addresses and roles, flaky tests                   |
 | Run tests      | browsers and tags, how many tests will run, the `cova run` command line; then the run live: progress per browser, running tests, failures, Playwright's output, stop and re-run failed                            |
 | Results        | the last run per project × stage with its trend, failed and flaky tests with their errors; re-run failed, open the Serenity/JS or Playwright report, open a test's trace, debug it; the builds of the Jenkins job |
 | Test explorer  | the spec files and tests of the project, filtered by text and tag; run a file or a test, debug a test, open it in VS Code                                                                                         |
@@ -28,6 +28,7 @@ Stop it with <kbd>Ctrl</kbd>+<kbd>C</kbd> in the terminal.
 | Traceability   | requirement → ticket → test case → spec → local and Octane result → defects, for the library or a release                                                                                                         |
 | Manual testing | the manual cases of a release or the library on a stage – not in Octane, not run, open, failed, blocked, passed – with their steps and links to the Octane test and run ([releases](releases.md#manual-testing))  |
 | Connections    | Jira, Octane, Jenkins and Confluence: addresses per user, tokens in the Windows Credential Manager                                                                                                                |
+| Docs           | this documentation inside Studio – guide, CLI reference, decisions, security, contributing; the API reference stays in `cova docs reference`                                                                      |
 
 One task runs at a time: while a run or a debug session goes on, the header shows it and
 the start buttons wait. Reports open in a new browser tab, traces and the Playwright Inspector in their own window.
@@ -40,6 +41,9 @@ The header holds the **project and stage** of the session – shared with the wi
 A production stage turns the header red. <kbd>Ctrl</kbd>+<kbd>K</kbd> finds every screen; <kbd>g</kbd> followed by
 a screen's letter goes there (<kbd>g</kbd> <kbd>o</kbd> results, <kbd>g</kbd> <kbd>h</kbd> home). The theme follows
 your system and can be switched in the header.
+
+Help in Studio links to the matching page of the **Docs** screen (<kbd>g</kbd> <kbd>d</kbd>); the full site with
+search and the API reference is still `cova docs`.
 
 Studio replaced the full-screen terminal app (`cova tui`), which is gone. The commands for Jenkins and the terminal
 stay, see [CLI](../cli.md#changed-in-0-6).

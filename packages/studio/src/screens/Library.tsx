@@ -12,6 +12,7 @@ import {
   type LibraryInfo,
   plural,
 } from '../api';
+import { DocTopic } from '../components/DocTopic';
 import { useSession } from '../session';
 
 const KINDS: CaseKind[] = ['manual', 'automated', 'both'];
@@ -558,7 +559,7 @@ export function Library() {
       {library && !library.exists ? (
         <p className="notice">
           {project} has no test library yet: create <code>qa/library/capabilities.yml</code> – see{' '}
-          <code>cova docs test-library</code>.
+          <DocTopic topic="test-library" />.
         </p>
       ) : null}
       {library?.exists ? (
