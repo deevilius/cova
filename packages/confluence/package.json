@@ -1,6 +1,6 @@
 {
   "name": "@comdirect-qa/cova-confluence",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Confluence client for COVA: read pages and comments, post comments – Server / Data Center and Cloud, storage format ↔ Markdown",
   "keywords": [
     "confluence",

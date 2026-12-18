@@ -5,6 +5,27 @@ Versions of the COVA framework – `@comdirect-qa/cova-core`, `@comdirect-qa/cov
 commits that touch `packages/*`; see [Releasing](docs/contributing/releasing.md). Nothing is published – a release is
 a commit and a Git tag `vX.Y.Z` in this repository.
 
+## 0.6.0 (2026-12-18)
+
+### Breaking changes
+
+- **cli:** retire the Ink terminal app in favour of COVA Studio (360f040)
+- **cli:** COVA Studio, a local web app served by cova app (9d45757)
+
+### Features
+
+- **studio:** manual testing worklist with Octane runs (209c6b4)
+- **studio:** test library, releases and traceability with Octane, Jira and Jenkins (5264df6)
+- **studio:** AI assistant in the browser on the GitHub Copilot SDK (3da59be)
+- **studio:** automation cockpit – run live, explorer, setup check, create (300488e)
+- **cli:** test library in qa/library with capabilities.yml (ADR 0004) (f11bdc8)
+- **core:** testCase() annotation links a test to its library case (8de2e7f)
+- **integrations:** add Jira, Octane and Jenkins clients and a credential store (7ca07c0)
+
+### Bug fixes
+
+- **cli:** name the project in run hints and give the spec template a real check (30c586c)
+
 ## 0.5.0 (2026-12-16)
 
 ### Breaking changes

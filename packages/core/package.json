@@ -1,6 +1,6 @@
 {
   "name": "@comdirect-qa/cova-core",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "COVA core: Screenplay building blocks, multi-environment config and Oracle DB ability for Serenity/JS + Playwright Test",
   "keywords": [
     "testing",

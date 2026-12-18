@@ -1,6 +1,6 @@
 {
   "name": "@comdirect-qa/cova-comdirect",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "comdirect conventions for COVA: environment stages, test customers and personas, tags, banking test data and shared Screenplay tasks",
   "keywords": [
     "testing",
@@ -33,7 +33,7 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
-    "@comdirect-qa/cova-core": "^0.5.0",
+    "@comdirect-qa/cova-core": "^0.6.0",
     "@serenity-js/core": "^3.49.1",
     "@serenity-js/web": "^3.49.1"
   },

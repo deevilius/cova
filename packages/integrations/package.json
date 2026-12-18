@@ -1,6 +1,6 @@
 {
   "name": "@comdirect-qa/cova-integrations",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Jira, Octane and Jenkins clients for COVA, plus a credential store on the Windows Credential Manager",
   "keywords": [
     "jira",
