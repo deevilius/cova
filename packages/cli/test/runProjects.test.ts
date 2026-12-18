@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { RunMonitor, RunOptions, RunResult } from '../src/commands/run.js';
 import type { RunSummary } from '../src/commands/summary.js';
-import { canUseDashboard, exitCodeOf, runProjects } from '../src/runProjects.js';
+import { exitCodeOf, runProjects, runProjectsMonitored } from '../src/runProjects.js';
 import { stripAnsi } from '../src/ui/theme.js';
 import type { ProjectInfo } from '../src/workspace.js';
 
@@ -13,14 +13,11 @@ const mocks = vi.hoisted(() => ({
     event: vi.fn(),
     output: vi.fn(),
     endRun: vi.fn(),
-    onInterrupt: vi.fn(),
-    finish: vi.fn(async () => {}),
   },
 }));
 
 vi.mock('../src/commands/run.js', () => ({ run: mocks.run }));
 vi.mock('../src/ui/runContext.js', () => ({ printRunBanner: vi.fn(async () => {}) }));
-vi.mock('../src/tui/dashboard/index.js', () => ({ startDashboard: () => mocks.board }));
 
 const summary = (failed = 0): RunSummary => ({
   passed: 3,
@@ -105,71 +102,24 @@ describe('runProjects', () => {
     expect(output.join('\n')).toContain('MISSION REPORT');
   });
 
-  it('follows the runs in the dashboard and prints the boxes once it is done', async () => {
+  it('reports the runs to the live board of COVA Studio and stops when aborted', async () => {
     fakeRun({
       [shop.root]: [{ stage: 'int', exitCode: 1, summary: summary(1) }],
       [api.root]: [{ stage: 'int', exitCode: 0, summary: summary() }],
     });
-    mocks.board.finish.mockImplementation(async () => {
-      output.push('<dashboard finished>');
-    });
-    const runs = await runProjects([shop, api], { env: 'int' }, { dashboard: true });
+    const stop = new AbortController();
+    mocks.board.endRun.mockImplementationOnce(() => stop.abort());
+    const { runs, summaries } = await runProjectsMonitored(
+      [shop, api],
+      { env: 'int' },
+      mocks.board,
+      stop.signal,
+    );
 
-    expect(runs).toHaveLength(2);
-    expect(mocks.board.beginRun.mock.calls).toEqual([
-      ['shop', 'int'],
-      ['api', 'int'],
-    ]);
+    expect(runs.map((run) => [run.project.name, run.exitCode])).toEqual([['shop', 1]]);
+    expect(mocks.board.beginRun).toHaveBeenCalledWith('shop', 'int');
     expect(mocks.board.event).toHaveBeenCalledWith({ type: 'end', status: 'passed', duration: 1 });
     expect(mocks.board.output).toHaveBeenCalledWith('ok\n');
-    expect(mocks.board.endRun.mock.calls).toEqual([[1], [0]]);
-    const finished = output.indexOf('<dashboard finished>');
-    expect(finished).toBeGreaterThanOrEqual(0);
-    expect(output.slice(finished).join('\n')).toContain('╭─ shop ─');
-  });
-
-  it('stops the remaining projects after Ctrl+C in the dashboard', async () => {
-    fakeRun({
-      [shop.root]: [{ stage: 'int', exitCode: 130 }],
-      [api.root]: [{ stage: 'int', exitCode: 0 }],
-    });
-    let interrupt = () => {};
-    mocks.board.onInterrupt.mockImplementation((handler: () => void) => {
-      interrupt = handler;
-    });
-    mocks.board.endRun.mockImplementationOnce(() => interrupt());
-
-    const runs = await runProjects([shop, api], { env: 'int' }, { dashboard: true });
-
-    expect(runs.map((run) => run.project.name)).toEqual(['shop']);
-    expect(mocks.board.finish).toHaveBeenCalled();
-    expect(output.join('\n')).toContain('Stopped – remaining runs were not started.');
-  });
-
-  it('ends the dashboard also when a run throws', async () => {
-    mocks.run.mockRejectedValue(new Error('Playwright not installed'));
-    await expect(runProjects([shop], { env: 'int' }, { dashboard: true })).rejects.toThrow(
-      'Playwright not installed',
-    );
-    expect(mocks.board.finish).toHaveBeenCalled();
-  });
-});
-
-describe('canUseDashboard', () => {
-  const tty = process.stdout.isTTY;
-  afterEach(() => {
-    process.stdout.isTTY = tty;
-  });
-
-  it('is used at a terminal unless plain output is asked for or Playwright needs the terminal', () => {
-    process.stdout.isTTY = true;
-    expect(canUseDashboard({}, { interactive: true })).toBe(true);
-    expect(canUseDashboard({}, { interactive: false })).toBe(false);
-    expect(canUseDashboard({}, { interactive: true, plain: true })).toBe(false);
-    expect(canUseDashboard({ extraArgs: ['--ui'] }, { interactive: true })).toBe(false);
-    expect(canUseDashboard({ extraArgs: ['--debug'] }, { interactive: true })).toBe(false);
-    expect(canUseDashboard({ extraArgs: ['web/cart.spec.ts:9'] }, { interactive: true })).toBe(true);
-    process.stdout.isTTY = false;
-    expect(canUseDashboard({}, { interactive: true })).toBe(false);
+    expect(stripAnsi(summaries[0]!)).toContain('shop');
   });
 });

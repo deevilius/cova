@@ -1,12 +1,12 @@
 import { CliError } from '../output.js';
 
-/** COVA's Ink prompts (React); loaded on demand so that non-interactive use (CI) never loads React or Ink. */
-export type Prompts = typeof import('../tui/prompts.js');
+/** COVA's terminal prompts (readline); loaded on demand, only when a command asks something. */
+export type Prompts = typeof import('./terminalPrompts.js');
 
 let prompts: Promise<Prompts> | undefined;
 
 export function loadPrompts(): Promise<Prompts> {
-  prompts ??= import('../tui/prompts.js');
+  prompts ??= import('./terminalPrompts.js');
   return prompts;
 }
 

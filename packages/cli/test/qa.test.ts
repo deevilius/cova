@@ -157,7 +157,7 @@ describe('checkQa', () => {
     write('qa/sessions/login/assets/1-empty.png', 'png');
     writeIndex(root, 'shop', { stages });
     expect(messages()).toEqual([
-      'error qa/notes.md: does not belong here – qa/ holds features/, sessions/, pages/ and README.md',
+      'error qa/notes.md: does not belong here – qa/ holds features/, sessions/, pages/, library/ and README.md',
       'error qa/features/Cart_Page/plan.md: folder "Cart_Page" must be kebab-case (e.g. cart-checkout)',
       'error qa/sessions/login/report.md: folder "login" must be <yyyy-mm-dd>-<area-kebab>',
     ]);

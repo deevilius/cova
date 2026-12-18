@@ -1,14 +1,12 @@
-import { browseWizard } from '../interactive.js';
-import { CliError } from '../output.js';
+import { browseTests } from '../commands/browse.js';
 import type { CommandHandler } from './context.js';
 
-/** `cova browse`: the test browser – pick tests, then run them in the live dashboard. Needs a terminal. */
-export const browseCommand: CommandHandler = async ({ values, interactive, selection }) => {
-  if (!interactive) {
-    throw new CliError(
-      '"cova browse" needs a terminal. List tests with "cova list --tests", run some with "cova run -- <file>:<line>".',
-      2,
-    );
-  }
-  return browseWizard(selection(), { stage: values.stage, browsers: values.browsers, plain: values.plain });
+/** `cova browse [words…]`: find tests by file, title and tag, with the location to run each. */
+export const browseCommand: CommandHandler = async ({ args, values, selection }) => {
+  const chosen = selection();
+  return browseTests(
+    chosen.projects.length > 0 ? chosen.projects : chosen.candidates,
+    args,
+    values.tag ?? [],
+  );
 };

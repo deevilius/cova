@@ -1,0 +1,144 @@
+import { useEffect, useState } from 'react';
+
+/** A screen of the app; `phase` marks one that is announced but not built yet. */
+export interface Route {
+  path: string;
+  title: string;
+  /** One key that opens the screen with `g` + key, e.g. `g r` for results. */
+  key: string;
+  phase?: string;
+  /** What the screen will do – shown on announced screens and in the command palette. */
+  summary: string;
+}
+
+export interface Section {
+  title: string;
+  routes: Route[];
+}
+
+/** The navigation: the same sections as the terminal app's menu, plus quality management. */
+export const sections: Section[] = [
+  {
+    title: 'Test',
+    routes: [
+      { path: '/', title: 'Home', key: 'h', summary: 'Last runs, trends and the state of the project' },
+      {
+        path: '/run',
+        title: 'Run tests',
+        key: 'r',
+
+        summary: 'Pick browsers and tags, start a run and follow it live',
+      },
+      {
+        path: '/results',
+        title: 'Results',
+        key: 'o',
+        summary: 'The last run per stage, failed and flaky tests with their errors',
+      },
+      {
+        path: '/tests',
+        title: 'Test explorer',
+        key: 't',
+
+        summary: 'Projects, stages, files and tests as a tree – run, debug, open',
+      },
+    ],
+  },
+  {
+    title: 'AI',
+    routes: [
+      {
+        path: '/ai',
+        title: 'AI assistant',
+        key: 'a',
+
+        summary: 'Plan, write, fix, review and explore with the COVA agents',
+      },
+    ],
+  },
+  {
+    title: 'Quality',
+    routes: [
+      {
+        path: '/library',
+        title: 'Test library',
+        key: 'l',
+        summary: 'Reusable regression cases by capability, published to Octane',
+      },
+      {
+        path: '/releases',
+        title: 'Releases',
+        key: 'e',
+        summary: 'Scope and go/no-go per Jira fix version',
+      },
+      {
+        path: '/traceability',
+        title: 'Traceability',
+        key: 'm',
+        summary: 'Requirement → ticket → test case → spec → result',
+      },
+      {
+        path: '/manual',
+        title: 'Manual testing',
+        key: 'u',
+        summary: 'Manual cases of a release and their runs in Octane',
+      },
+    ],
+  },
+  {
+    title: 'Tools',
+    routes: [
+      {
+        path: '/setup',
+        title: 'Check setup',
+        key: 'k',
+
+        summary: 'The checks of cova doctor --setup, with fixes',
+      },
+      {
+        path: '/create',
+        title: 'Create',
+        key: 'n',
+
+        summary: 'New project, stage or spec from a template',
+      },
+      {
+        path: '/connections',
+        title: 'Connections',
+        key: 'c',
+        summary: 'Jira, Octane, Jenkins and Confluence: addresses and your tokens',
+      },
+    ],
+  },
+];
+
+export const routes: Route[] = sections.flatMap((section) => section.routes);
+
+export function routeOf(path: string): Route | undefined {
+  return routes.find((route) => route.path === path);
+}
+
+const NAVIGATE = 'cova:navigate';
+
+/** Goes to a screen without reloading the page. */
+export function navigate(path: string): void {
+  if (window.location.pathname !== path) {
+    window.history.pushState(null, '', path);
+    window.dispatchEvent(new Event(NAVIGATE));
+  }
+}
+
+/** The path of the current screen; follows `navigate` and the browser's back and forward buttons. */
+export function usePath(): string {
+  const [path, setPath] = useState(window.location.pathname);
+  useEffect(() => {
+    const update = () => setPath(window.location.pathname);
+    window.addEventListener('popstate', update);
+    window.addEventListener(NAVIGATE, update);
+    return () => {
+      window.removeEventListener('popstate', update);
+      window.removeEventListener(NAVIGATE, update);
+    };
+  }, []);
+  return path;
+}

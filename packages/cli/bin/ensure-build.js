@@ -34,7 +34,27 @@ function isStale(packageDir) {
   return newestFile(join(packageDir, 'src')) > builtAt;
 }
 
+/**
+ * Whether the web app (packages/studio, built by Vite – not part of tsc -b) is older than its sources. False when
+ * the repository has no studio package.
+ *
+ * @param {string} repoRoot
+ * @returns {boolean}
+ */
+export function isStudioStale(repoRoot) {
+  const studio = join(repoRoot, 'packages', 'studio');
+  if (!existsSync(join(studio, 'package.json'))) return false;
+  const built = join(studio, 'dist', 'index.html');
+  if (!existsSync(built)) return true;
+  const builtAt = statSync(built).mtimeMs;
+  return ['src', 'public', 'index.html', 'vite.config.ts', 'package.json'].some((name) => {
+    const path = join(studio, name);
+    return existsSync(path) && newestFile(path) > builtAt;
+  });
+}
+
 function newestFile(dir) {
+  if (!statSync(dir).isDirectory()) return statSync(dir).mtimeMs;
   let newest = 0;
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const path = join(dir, entry.name);
@@ -47,7 +67,7 @@ function newestFile(dir) {
  * Builds the workspace packages when `cova` runs from a source checkout and dist/ is out of date.
  *
  * @param {string} cliRoot folder of the cli package (the one containing bin/)
- * @param {{ env?: NodeJS.ProcessEnv, log?: (message: string) => void, build?: (repoRoot: string) => number }} [options]
+ * @param {{ env?: NodeJS.ProcessEnv, log?: (message: string) => void, build?: (repoRoot: string) => number, buildStudio?: (repoRoot: string) => number }} [options]
  * @returns {'skipped' | 'up-to-date' | 'built' | 'failed'} what happened
  */
 export function ensureBuild(cliRoot, options = {}) {
@@ -55,13 +75,25 @@ export function ensureBuild(cliRoot, options = {}) {
     env = process.env,
     log = (message) => process.stderr.write(`${message}\n`),
     build = runTsc,
+    buildStudio = runVite,
   } = options;
   const repoRoot = join(cliRoot, '..', '..');
   const isCheckout = existsSync(join(cliRoot, 'src')) && existsSync(join(repoRoot, BUILD_CONFIG));
   if (env.COVA_SKIP_BUILD_CHECK === '1' || !isCheckout) return 'skipped';
 
   const stale = stalePackages(repoRoot);
-  if (stale.length === 0) return 'up-to-date';
+  const studio = isStudioStale(repoRoot);
+  if (stale.length === 0 && !studio) return 'up-to-date';
+
+  if (studio) {
+    log('cova: the web app (packages/studio) changed since the last build – building…');
+    if (buildStudio(repoRoot) !== 0) {
+      log(
+        'cova: building the web app failed (see above) – "cova app" uses the previous build, if there is one.',
+      );
+    }
+  }
+  if (stale.length === 0) return 'built';
 
   log(`cova: sources changed since the last build (${stale.join(', ')}) – building…`);
   if (build(repoRoot) === 0) return 'built';
@@ -79,4 +111,15 @@ function runTsc(repoRoot) {
   return (
     spawnSync(process.execPath, [tsc, '-b', BUILD_CONFIG], { cwd: repoRoot, stdio: 'inherit' }).status ?? 1
   );
+}
+
+function runVite(repoRoot) {
+  const studio = join(repoRoot, 'packages', 'studio');
+  let vite;
+  try {
+    vite = createRequire(join(studio, 'package.json')).resolve('vite/bin/vite.js');
+  } catch {
+    return 1;
+  }
+  return spawnSync(process.execPath, [vite, 'build'], { cwd: studio, stdio: 'inherit' }).status ?? 1;
 }

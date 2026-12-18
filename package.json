@@ -11,7 +11,7 @@
     "node": "^22.12.0 || ^24.0.0"
   },
   "scripts": {
-    "build": "tsc -b tsconfig.build.json",
+    "build": "tsc -b tsconfig.build.json && npm run build -w @comdirect-qa/cova-studio",
     "build:clean": "tsc -b tsconfig.build.json --clean",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "eslint .",
@@ -20,8 +20,8 @@
     "verify": "npm run lint && npm run format:check && npm run build && npm run qa:check && npm run typecheck && npm run test:coverage",
     "qa:check": "cova qa check -p all --no-interactive",
     "qa:index": "cova qa index -p all --no-interactive",
-    "test:unit": "npm test -w @comdirect-qa/cova-core -w @comdirect-qa/cova-comdirect -w @comdirect-qa/cova-confluence -w @comdirect-qa/cova-cli && vitest run --config eslint/cova-rules/vitest.config.mjs",
-    "test:coverage": "npm run test:coverage -w @comdirect-qa/cova-core -w @comdirect-qa/cova-comdirect -w @comdirect-qa/cova-confluence -w @comdirect-qa/cova-cli && vitest run --config eslint/cova-rules/vitest.config.mjs",
+    "test:unit": "npm test -w @comdirect-qa/cova-core -w @comdirect-qa/cova-comdirect -w @comdirect-qa/cova-confluence -w @comdirect-qa/cova-integrations -w @comdirect-qa/cova-cli -w @comdirect-qa/cova-studio && vitest run --config eslint/cova-rules/vitest.config.mjs",
+    "test:coverage": "npm run test:coverage -w @comdirect-qa/cova-core -w @comdirect-qa/cova-comdirect -w @comdirect-qa/cova-confluence -w @comdirect-qa/cova-integrations -w @comdirect-qa/cova-cli -w @comdirect-qa/cova-studio && vitest run --config eslint/cova-rules/vitest.config.mjs",
     "test": "npm run build && npm test -w projects/saucedemo",
     "report": "npm run report -w projects/saucedemo",
     "doctor": "npm run doctor -w projects/saucedemo",
@@ -30,8 +30,10 @@
     "docs:build": "npm run build && npm run build -w @comdirect-qa/cova-docs",
     "docs:preview": "npm run preview -w @comdirect-qa/cova-docs",
     "docs:bundle": "npm run docs:build && npm run copy-docs -w @comdirect-qa/cova-cli",
+    "studio:bundle": "npm run build && npm run copy-studio -w @comdirect-qa/cova-cli",
     "export-bundle": "node scripts/export-bundle.mjs",
-    "prepare": "husky"
+    "prepare": "husky",
+    "studio": "npm run build && cova app"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.0",

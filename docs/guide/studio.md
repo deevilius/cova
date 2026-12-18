@@ -1,0 +1,97 @@
+# COVA Studio (web app)
+
+COVA Studio is the web app of COVA: run tests and follow them, read results, and – step by step – plan and release
+with a test library, traceability and AI. It runs **on your machine**: `cova` starts a small server on `127.0.0.1`
+and opens the app in your browser. Nothing is hosted and nothing is installed besides the npm packages you already
+have. Why: [decision 0003](../decisions/0003-local-web-app.md).
+
+```sh
+npx cova                 # opens COVA Studio (same as: npx cova app)
+npx cova app --no-open   # only prints the sign-in link
+```
+
+Stop it with <kbd>Ctrl</kbd>+<kbd>C</kbd> in the terminal.
+
+## What it shows today
+
+| Screen         | What it does                                                                                                                                                                                                      |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Home           | the last run of the project and stage, the stage's addresses and roles, flaky tests                                                                                                                               |
+| Run tests      | browsers and tags, how many tests will run, the `cova run` command line; then the run live: progress per browser, running tests, failures, Playwright's output, stop and re-run failed                            |
+| Results        | the last run per project × stage with its trend, failed and flaky tests with their errors; re-run failed, open the Serenity/JS or Playwright report, open a test's trace, debug it; the builds of the Jenkins job |
+| Test explorer  | the spec files and tests of the project, filtered by text and tag; run a file or a test, debug a test, open it in VS Code                                                                                         |
+| Check setup    | the checks of `cova doctor` for the stage, optionally of this machine                                                                                                                                             |
+| Create         | a spec from a template, a stage or a project – like `cova new` and `cova init`, never overwriting a file                                                                                                          |
+| AI assistant   | the COVA agents as a chat – plan, write, heal, review, check, explore – and **Generate test cases**: draft cases for the [test library](test-library.md) from a Jira ticket, a Confluence page or a description   |
+| Test library   | the reusable regression cases of the project by capability – filter, read, edit, create; **Publish to Octane**; drift and last local result per case ([test library](test-library.md))                            |
+| Releases       | the scope of a Jira fix version – suggested from its tickets – and its live **go/no-go** with Markdown export ([releases](releases.md))                                                                           |
+| Traceability   | requirement → ticket → test case → spec → local and Octane result → defects, for the library or a release                                                                                                         |
+| Manual testing | the manual cases of a release or the library on a stage – not in Octane, not run, open, failed, blocked, passed – with their steps and links to the Octane test and run ([releases](releases.md#manual-testing))  |
+| Connections    | Jira, Octane, Jenkins and Confluence: addresses per user, tokens in the Windows Credential Manager                                                                                                                |
+
+One task runs at a time: while a run or a debug session goes on, the header shows it and
+the start buttons wait. Reports open in a new browser tab, traces and the Playwright Inspector in their own window.
+**Open in VS Code** uses VS Code's `vscode://` links – the browser asks once whether to allow them.
+
+On a **production stage** every start asks you to type the stage's name – checked again by the server, so no page
+and no script can skip it.
+
+The header holds the **project and stage** of the session – shared with the wizards of the CLI, remembered across reloads.
+A production stage turns the header red. <kbd>Ctrl</kbd>+<kbd>K</kbd> finds every screen; <kbd>g</kbd> followed by
+a screen's letter goes there (<kbd>g</kbd> <kbd>o</kbd> results, <kbd>g</kbd> <kbd>h</kbd> home). The theme follows
+your system and can be switched in the header.
+
+Studio replaced the full-screen terminal app (`cova tui`), which is gone. The commands for Jenkins and the terminal
+stay, see [CLI](../cli.md#changed-in-the-next-release).
+
+## AI assistant
+
+The chat runs the agents of `.github/agents` on the GitHub Copilot SDK with your own Copilot licence – the same
+session as `cova ai` in the terminal, with the same rules ([decision 0005](../decisions/0005-copilot-sdk.md),
+[security concept](../security/ai-harness.md)):
+
+- every command and every change waits for **Allow once** or **Deny** – with the command or the diff in front of you;
+  "always" is never offered; read-only commands of the auto-approve list run without asking;
+- guard-rail files (rules, environments, hooks, the guard rails themselves, `.env`) are refused before you are asked;
+- everything goes to the audit log `target/ai-audit/` (`cova ai audit` checks it), changed files are marked for the
+  commit hooks;
+- one chat at a time; it survives a reload of the page and ends with **End session** or when `cova app` stops;
+- without the SDK (not installed, or its runtime blocked) the chat says so and uses GitHub Copilot CLI over ACP;
+  `COVA_AI_BACKEND=sdk|acp|auto` chooses, `cova doctor --setup` shows what is there.
+
+When the session ends, the app lists the changed files (open them in VS Code), offers the next step – run the new specs,
+write the tests of a new plan – and the command to continue in the terminal (`copilot --resume=…`). Review every
+change in Git before you commit. Maintenance sessions (`--maintain`) stay in the terminal.
+
+**Generate test cases** asks the planner for draft cases in `qa/library/<capability>/`: COVA gives it the next free
+id and the capabilities of the project, the agent reads the Confluence page (or asks you to paste the ticket), writes
+`status: draft` cases and runs `cova qa check`. Review them in a pull request like code.
+
+## Security
+
+The server is only reachable from your own machine and only from the browser that opened its link:
+
+- it listens on `127.0.0.1`, never on the network;
+- the link `cova` opens contains a random one-time token; the server swaps it for a cookie the page cannot read and
+  that is never sent from other sites – without it, the API answers _401_;
+- requests naming another host or coming from another site are refused (DNS rebinding, cross-site requests);
+- the API never returns credentials: stages show addresses and role names only, like `cova list --stages`;
+- what starts something is a `POST` with a JSON body – a plain cross-site form can't send one; names, tags and spec
+  paths are checked before anything runs, and only traces below the project's `target/` folder can be opened.
+
+Do not share the link `cova app --no-open` prints – it signs in whoever opens it on your machine while the server
+runs.
+
+## For framework developers
+
+The app lives in `packages/studio` (React + Vite), the server in `packages/cli/src/server`. `cova` rebuilds the app
+when its sources changed, like the CLI itself. While working on the app:
+
+```sh
+npm run dev -w @comdirect-qa/cova-studio   # rebuilds dist/ on every change
+npx cova app                               # in a second terminal; reload the page after a change
+npm test -w @comdirect-qa/cova-studio      # component tests
+```
+
+For a release, `npm run studio:bundle` copies the built app into the CLI package (`packages/cli/studio`), so
+`cova app` also works where the CLI is installed from Nexus.

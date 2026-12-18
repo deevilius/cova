@@ -1,0 +1,259 @@
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { ago, duration, total } from '../src/api';
+import { App } from '../src/App';
+import { searchRoutes } from '../src/components/CommandPalette';
+import { navigate, routeOf, routes } from '../src/routes';
+
+const stages = [
+  {
+    project: 'saucedemo',
+    name: 'local',
+    default: true,
+    baseUrl: 'https://www.saucedemo.com/',
+    apiUrl: 'https://www.saucedemo.com/',
+    roles: ['standard'],
+    onlyTags: [],
+    excludeTags: [],
+    production: false,
+    ai: 'auto',
+    placeholder: false,
+  },
+  {
+    project: 'saucedemo',
+    name: 'prod',
+    default: false,
+    baseUrl: 'https://prod.placeholder.invalid/',
+    apiUrl: 'https://prod.placeholder.invalid/',
+    roles: [],
+    onlyTags: ['@prod-safe'],
+    excludeTags: [],
+    production: true,
+    ai: 'blocked',
+    placeholder: true,
+  },
+];
+
+const failure = {
+  title: 'lets a customer add products to the cart',
+  location: 'web/cart.spec.ts:9',
+  project: 'local-chromium',
+  error: 'Expected 2 items',
+  details: 'Expected 2 items\nReceived 1',
+};
+
+const results = [
+  {
+    project: 'saucedemo',
+    stage: 'local',
+    finished: Date.now() - 5 * 60_000,
+    summary: {
+      passed: 8,
+      failed: 1,
+      flaky: 1,
+      skipped: 0,
+      duration: 6200,
+      projects: { 'local-chromium': { passed: 8, failed: 1, flaky: 1, skipped: 0 } },
+      failures: [failure],
+      flakes: [{ ...failure, title: 'lets a customer log in', location: 'web/login.spec.ts:8' }],
+    },
+    reports: { serenity: true, playwright: true },
+    history: [
+      { finished: 1, duration: 5000, passed: 10, failed: 0, flaky: 0, skipped: 0 },
+      { finished: 2, duration: 6200, passed: 8, failed: 1, flaky: 1, skipped: 0 },
+    ],
+  },
+];
+
+function answer(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+}
+
+function mockApi(overrides: Record<string, () => Response> = {}) {
+  const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (overrides[url]) {
+      return overrides[url]();
+    }
+    if (url === '/api/session') {
+      return answer(200, {
+        version: '0.5.0',
+        workspace: 'cova',
+        root: '/cova',
+        projects: [{ name: 'saucedemo', description: 'Reference shop' }, { name: 'restful-booker' }],
+        last: { project: 'saucedemo' },
+      });
+    }
+    if (url === '/api/projects/saucedemo/stages') {
+      return answer(200, stages);
+    }
+    if (url.startsWith('/api/projects/')) {
+      return answer(200, []);
+    }
+    if (url === '/api/results') {
+      return answer(200, results);
+    }
+    return answer(404, { error: 'nope' });
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
+}
+
+beforeEach(() => {
+  window.localStorage.clear();
+  window.history.replaceState(null, '', '/');
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe('COVA Studio', () => {
+  it('asks to start "cova app" when the browser is not signed in', async () => {
+    mockApi({ '/api/session': () => answer(401, { error: 'Not signed in.' }) });
+    render(<App />);
+    expect(await screen.findByText('Not signed in.')).toBeTruthy();
+  });
+
+  it('shows an error when the server is gone', async () => {
+    mockApi({ '/api/session': () => answer(500, { error: 'boom' }) });
+    render(<App />);
+    expect(await screen.findByText('boom')).toBeTruthy();
+  });
+
+  it('opens on the project of the last session with its last run and stage', async () => {
+    mockApi();
+    render(<App />);
+    expect(await screen.findByRole('heading', { name: 'saucedemo', level: 1 })).toBeTruthy();
+    expect(screen.getByText('Reference shop')).toBeTruthy();
+    await screen.findByText('https://www.saucedemo.com/');
+    expect(await screen.findByText(/10 tests · 6.2 s · stage local/)).toBeTruthy();
+    expect(screen.getByText('lets a customer log in')).toBeTruthy();
+  });
+
+  it('warns on a production stage', async () => {
+    mockApi();
+    render(<App />);
+    const stage = await screen.findByRole('combobox', { name: 'Stage' });
+    await waitFor(() => expect((stage as HTMLSelectElement).options.length).toBe(2));
+    fireEvent.change(stage, { target: { value: 'prod' } });
+    expect((await screen.findByRole('alert')).textContent).toContain('Production stage');
+    expect(window.localStorage.getItem('cova-studio:selection')).toContain('prod');
+  });
+
+  it('switches the project', async () => {
+    const fetchMock = mockApi();
+    render(<App />);
+    const project = await screen.findByRole('combobox', { name: 'Project' });
+    fireEvent.change(project, { target: { value: 'restful-booker' } });
+    expect(await screen.findByRole('heading', { name: 'restful-booker', level: 1 })).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledWith('/api/projects/restful-booker/stages', expect.anything());
+    expect(await screen.findByText('No run yet in this project.')).toBeTruthy();
+  });
+
+  it('shows results with failed and flaky tests and their errors', async () => {
+    mockApi();
+    window.history.replaceState(null, '', '/results');
+    render(<App />);
+    const detail = await screen.findByRole('region', { name: 'Run saucedemo · local' });
+    const test = within(detail).getByRole('button', { name: /lets a customer add products/ });
+    fireEvent.click(test);
+    expect(within(detail).getByText(/Received 1/)).toBeTruthy();
+    fireEvent.click(test);
+    expect(within(detail).queryByText(/Received 1/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /saucedemo · local/ }));
+    expect(document.title).toBe('Results · COVA Studio');
+  });
+
+  it('says so when there are no results', async () => {
+    mockApi({ '/api/results': () => answer(200, []) });
+    window.history.replaceState(null, '', '/results');
+    render(<App />);
+    expect(await screen.findByText(/No results yet/)).toBeTruthy();
+  });
+
+  it('opens the quality screens and finds unknown paths', async () => {
+    mockApi({
+      '/api/projects/saucedemo/library': () =>
+        answer(200, {
+          project: 'saucedemo',
+          exists: false,
+          prefix: 'SAUCE',
+          nextId: 'SAUCE-TC-0001',
+          capabilities: [],
+          cases: [],
+          problems: [],
+        }),
+    });
+    window.history.replaceState(null, '', '/library');
+    render(<App />);
+    expect(await screen.findByRole('heading', { name: /Test library/ })).toBeTruthy();
+    expect(await screen.findByText(/has no test library yet/)).toBeTruthy();
+    act(() => navigate('/nowhere'));
+    expect(await screen.findByRole('heading', { name: 'Not found' })).toBeTruthy();
+  });
+
+  it('navigates with the sidebar, g + key and the command palette', async () => {
+    mockApi();
+    render(<App />);
+    await screen.findByRole('heading', { name: 'saucedemo', level: 1 });
+
+    fireEvent.click(screen.getByRole('link', { name: /Results/ }));
+    expect(window.location.pathname).toBe('/results');
+
+    fireEvent.keyDown(window, { key: 'g' });
+    fireEvent.keyDown(window, { key: 'h' });
+    expect(window.location.pathname).toBe('/');
+
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+    const search = await screen.findByRole('textbox', { name: 'Search screens' });
+    fireEvent.change(search, { target: { value: 'go/no-go' } });
+    fireEvent.keyDown(search, { key: 'Enter' });
+    expect(window.location.pathname).toBe('/releases');
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open command palette' }));
+    const again = await screen.findByRole('textbox', { name: 'Search screens' });
+    fireEvent.keyDown(again, { key: 'ArrowDown' });
+    fireEvent.keyDown(again, { key: 'ArrowUp' });
+    fireEvent.change(again, { target: { value: 'zzzz' } });
+    expect(screen.getByText('Nothing found.')).toBeTruthy();
+    fireEvent.keyDown(again, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('toggles and remembers the theme', async () => {
+    mockApi();
+    render(<App />);
+    const toggle = await screen.findByRole('button', { name: /Switch to (dark|light) theme/ });
+    const before = document.documentElement.dataset.theme;
+    fireEvent.click(toggle);
+    expect(document.documentElement.dataset.theme).not.toBe(before);
+    expect(window.localStorage.getItem('cova-studio:theme')).toBe(document.documentElement.dataset.theme);
+  });
+});
+
+describe('helpers', () => {
+  it('searches routes by every word', () => {
+    expect(searchRoutes('octane').map((route) => route.path)).toEqual([
+      '/library',
+      '/manual',
+      '/connections',
+    ]);
+    expect(searchRoutes('').length).toBe(routes.length);
+    expect(routeOf('/results')?.title).toBe('Results');
+  });
+
+  it('formats times and counts', () => {
+    const now = 1_000_000_000;
+    expect(ago(now, now)).toBe('just now');
+    expect(ago(now - 5 * 60_000, now)).toBe('5 min ago');
+    expect(ago(now - 3 * 3_600_000, now)).toBe('3 h ago');
+    expect(ago(now - 72 * 3_600_000, now)).toBe('3 d ago');
+    expect(duration(6200)).toBe('6.2 s');
+    expect(duration(184_000)).toBe('3 min 4 s');
+    expect(total({ passed: 1, failed: 2, flaky: 3, skipped: 4 })).toBe(10);
+  });
+});

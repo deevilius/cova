@@ -25,6 +25,8 @@ export const PROTECTED_PATHS = [
   '.playwright/**',
   'projects/*/environments/**',
   'packages/cli/src/acp/**',
+  'packages/cli/src/ai/**',
+  'packages/cli/src/server/chat.ts',
   'packages/cli/src/browser/**',
   'packages/cli/src/commands/browser.ts',
   'packages/core/src/config/schema.ts',
@@ -175,6 +177,27 @@ export function checkToolCall(
   return guardRail ? { allowed: true, guardRail } : { allowed: true };
 }
 
+const SECRET_FILE = /(?:^|\/)\.env(?:\.(?!example$)[^/]*)?$/i;
+
+/**
+ * A read of files inside the repository that holds no secrets – the Copilot SDK runtime asks for such reads, Copilot
+ * CLI over ACP does them without asking. `.env` files (except `.env.example`) and reads outside the repository
+ * still go to the tester.
+ */
+export function isRepositoryRead(call: ToolCall, root: string): boolean {
+  const files = (call.locations ?? []).map((location) => location.path);
+  return (
+    call.kind === 'read' &&
+    shellCommand(call) === undefined &&
+    !hasDiff(call) &&
+    files.length > 0 &&
+    files.every((file) => {
+      const relative = repositoryRelative(file, root);
+      return relative !== undefined && !SECRET_FILE.test(relative);
+    })
+  );
+}
+
 function hasDiff(call: ToolCall): boolean {
   return (call.content ?? []).some((item) => item.type === 'diff');
 }
@@ -287,6 +310,8 @@ export class GuardedEvents implements SessionEvents {
       );
     } else if (command && allow && isAutoApproved(command, this.options.autoApprove)) {
       return record('auto-approve', allow);
+    } else if (allow && isRepositoryRead(call, this.options.root)) {
+      return record('auto-approve', allow, 'read inside the repository');
     }
     let answer = await this.view.permission(request);
     const chosen = request.options.find((option) => option.optionId === answer);

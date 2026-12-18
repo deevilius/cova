@@ -60,7 +60,7 @@ Every test has at least one tag. Tags decide what runs where.
 
 | Term               | What it means                                                                                                                                     |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **`cova`**         | The COVA command. Without arguments it opens the terminal app; `npx cova --help` lists everything.                                                |
+| **`cova`**         | The COVA command. Without arguments it opens COVA Studio, the web app; `npx cova --help` lists everything.                                        |
 | **Report**         | The Serenity/JS report of a run: every step with screenshots and requests, plus the history of the stage. `npx cova report`.                      |
 | **Flaky test**     | A test that sometimes passes and sometimes fails without a change. The report marks it; the cause is usually a missing wait or shared data.       |
 | **`cova browser`** | Opens the application in a browser so you (or an agent) can look at the real page and its selectors, with the limits of the stage's AI level.     |

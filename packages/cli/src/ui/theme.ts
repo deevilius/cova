@@ -37,27 +37,6 @@ export const style = {
   onGreen: (text: string) => colors.bgGreen(colors.black(text)),
 };
 
-/** A colour name for Ink's props (borders) in the theme: blue for cyan and magenta for yellow on light terminals,
- * `undefined` without colours. */
-export const themedColor = (name: string): string | undefined =>
-  colorful ? (lightTheme ? ({ cyan: 'blue', yellow: 'magenta' }[name] ?? name) : name) : undefined;
-
-/** Colours of Ink's own props (borders, backgrounds), by role – `undefined` without colours. */
-export const inkColor = (
-  role: 'focus' | 'frame' | 'danger' | 'ok' | 'accent' | 'backdrop',
-): string | undefined =>
-  colorful
-    ? {
-        focus: lightTheme ? 'blue' : 'cyan',
-        frame: 'gray',
-        danger: 'red',
-        ok: 'green',
-        accent: lightTheme ? 'magenta' : 'yellow',
-        // behind dialogs: covers the screen under them
-        backdrop: lightTheme ? 'white' : 'black',
-      }[role]
-    : undefined;
-
 export const symbols = {
   ok: '✔',
   fail: '✘',

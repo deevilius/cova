@@ -1,11 +1,12 @@
 ---
 applyTo: 'projects/*/qa/**'
-description: 'Where COVA test artefacts go (plans, exploration reports, evidence, page snapshots) and their front matter'
+description: 'Where COVA test artefacts go (plans, exploration reports, evidence, page snapshots, test library) and their front matter'
 ---
 
 # Test artefacts in `qa/`
 
-The layout and why: `docs/decisions/0002-qa-artifact-layout.md`, the guide: `docs/guide/test-artifacts.md`.
+The layout and why: `docs/decisions/0002-qa-artifact-layout.md` and `docs/decisions/0004-test-library-in-git-octane-as-record.md`,
+the guides: `docs/guide/test-artifacts.md` and `docs/guide/test-library.md`.
 
 ```text
 projects/<p>/qa/
@@ -15,6 +16,8 @@ projects/<p>/qa/
   sessions/<yyyy-mm-dd>-<area-kebab>/report.md   exploration report   (/explore-app, cova-explorer)
   sessions/<yyyy-mm-dd>-<area-kebab>/assets/     the screenshots the report links
   pages/<stage>/<page-kebab>.yml             kept ARIA snapshot (npx cova browser snapshot --keep <page>)
+  library/capabilities.yml                   id prefix, capability → Jira components/labels, Confluence page ids
+  library/<capability>/<PREFIX>-TC-<nnnn>.md one regression test case (manual, automated or both)
 ```
 
 ## Rules
@@ -26,6 +29,15 @@ projects/<p>/qa/
     `sessions: [...]`, `created: yyyy-mm-dd`
   - report: `type: exploration`, `id: <project>/<folder>`, `date` (= the folder's date), `charter`, `environment`,
     `status` (`open` → `triaged`), `plans: [...]`
+- Library case (`library/<capability>/<id>.md`): `type: test-case`, `id` (= file name, `<PREFIX>-TC-<nnnn>`, next
+  free number, never reused), `title`, `capability` (= folder = `src/screenplay/<capability>`, listed in
+  `capabilities.yml`), `kind` (`manual` | `automated` | `both`), `priority` (`low` | `medium` | `high` | `critical`),
+  `regression` (`true` | `false`), `specs: [spec/<kind>/<file>.spec.ts#<exact test title>]`, `status` (`draft` →
+  `reviewed` → `published` → `obsolete`). Body: `## Preconditions`, `## Steps` (numbered), `## Expected results`,
+  optional `## Gherkin`. Never write `octane` or `octaneHash` by hand – the publish to Octane sets them. New cases are
+  `draft`; never set `published` yourself.
+- An automated case and its test point at each other: `specs:` in the case, `annotation: [testCase('<id>')]` (from
+  `@comdirect-qa/cova-core`) on the `it(...)`. Steps in business language, no selectors.
 - Evidence is committed next to the file in `assets/` and linked relatively. Never link `target/` – it is
   git-ignored. At most 500 KB per file: crop screenshots to what matters.
 - Page snapshots only through `cova browser snapshot --keep <page>`, never written by hand, never of production, no

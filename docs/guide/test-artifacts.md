@@ -15,16 +15,20 @@ projects/saucedemo/qa/
     2026-12-14-login/assets/1-whitespace-username.png   the evidence it links
   pages/
     local/login.yml                           kept ARIA snapshot of a page (cova browser snapshot --keep login)
+  library/
+    capabilities.yml                          id prefix, capability → Jira components/labels, Confluence pages
+    checkout/SAUCE-TC-0005.md                 reusable regression test case (manual and/or automated)
 ```
 
 ## What goes where
 
-| Artefact                                       | Place                                 | Why                                    |
-| ---------------------------------------------- | ------------------------------------- | -------------------------------------- |
-| test plan, exploration report, evidence, page  | `projects/<p>/qa/` (committed)        | reviewed in pull requests, shared      |
-| spec or design decision for the framework      | `docs/specs/`, `docs/decisions/`      | belongs to the code of `packages/*`    |
-| draft of a requirement review                  | `target/requirements-review/` (local) | the comment itself lives in Confluence |
-| reports, traces, audit log, everyday snapshots | `target/` (local, archived by CI)     | generated, large, short-lived          |
+| Artefact                                       | Place                                 | Why                                       |
+| ---------------------------------------------- | ------------------------------------- | ----------------------------------------- |
+| test plan, exploration report, evidence, page  | `projects/<p>/qa/` (committed)        | reviewed in pull requests, shared         |
+| regression test case (manual or automated)     | `projects/<p>/qa/library/`            | outlives the ticket; Octane is the record |
+| spec or design decision for the framework      | `docs/specs/`, `docs/decisions/`      | belongs to the code of `packages/*`       |
+| draft of a requirement review                  | `target/requirements-review/` (local) | the comment itself lives in Confluence    |
+| reports, traces, audit log, everyday snapshots | `target/` (local, archived by CI)     | generated, large, short-lived             |
 
 ## Life of a test plan
 
@@ -47,6 +51,10 @@ created: 2026-12-11
 2. You review it; once it is right, set `status: reviewed`.
 3. `cova ai write` implements it, fills `specs:` and sets `status: implemented`.
 4. When the feature goes away, set `status: obsolete` instead of deleting the plan.
+
+A plan belongs to a feature or ticket and is done once the feature is. The cases that have to keep working after
+that – the regression set used in every acceptance – go to the [test library](./test-library.md), one file per case
+by capability.
 
 ## Exploration sessions
 
@@ -92,7 +100,7 @@ to the specs.
 
 ```sh
 npx cova qa index -p saucedemo   # write qa/README.md
-npx cova qa check -p all         # front matter, links, evidence sizes, page age, up-to-date index
+npx cova qa check -p all         # front matter, links, evidence sizes, page age, library, up-to-date index
 ```
 
 `npm run verify` (pre-push, Jenkins, GitHub Actions) runs `cova qa check -p all`, so a broken link or a missing

@@ -21,7 +21,7 @@ export function globalHelp(version: string): string {
   const line = (spec: CommandSpec) => `  ${c(pad(spec.name, width))}${spec.summary}`;
   return [
     banner(version),
-    `${bold('Usage')}  cova ${dim('<command> [options]')}   ${dim('·')}   ${dim('without a command: terminal app')}`,
+    `${bold('Usage')}  cova ${dim('<command> [options]')}   ${dim('·')}   ${dim('without a command: COVA Studio (web app)')}`,
     '',
     bold('Commands'),
     ...commandSpecs.filter((spec) => spec.group === 'core').map(line),

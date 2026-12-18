@@ -87,6 +87,7 @@ pipeline {
     string(name: 'BROWSERS', defaultValue: '', description: 'Browsers, e.g. chromium,firefox (empty: as configured per project)')
     string(name: 'TAGS', defaultValue: '', description: 'Only tests with these tags, e.g. @smoke (comma-separated, empty: all)')
     booleanParam(name: 'RUN_E2E', defaultValue: true, description: 'Run the end-to-end tests')
+    booleanParam(name: 'PUSH_OCTANE', defaultValue: false, description: 'Send the results of tests that name a library case (testCase) to Octane')
     string(name: 'AGENT_LABEL', defaultValue: 'linux', description: 'Jenkins agent label')
   }
 
@@ -266,6 +267,25 @@ pipeline {
           archiveArtifacts allowEmptyArchive: true, artifacts: 'projects/*/target/*/serenity-report/**, projects/*/target/*/playwright-report/**'
           // one overview page with a tile per project × stage, linking to its Serenity/JS report with history
           sh 'npx cova report --collect target/cova-reports -p all --no-interactive || true'
+          script {
+            // results to Octane – the official record (docs/guide/releases.md); only from here, never from a workstation.
+            // "Secret file" credential cova-octane-env: OCTANE_URL, OCTANE_SHARED_SPACE, OCTANE_WORKSPACE,
+            // OCTANE_CLIENT_ID, OCTANE_CLIENT_SECRET of an API key with the role to write test results
+            if (params.PUSH_OCTANE) {
+              withCredentials([file(credentialsId: 'cova-octane-env', variable: 'COVA_OCTANE_ENV')]) {
+                stageList().each { stage ->
+                  projectList().each { project ->
+                    withEnv(["COVA_STAGE=${stage}", "COVA_PROJECT=${project}"]) {
+                      sh '''
+                        set -a; . "$COVA_OCTANE_ENV"; set +a
+                        npx cova octane push -p "$COVA_PROJECT" -s "$COVA_STAGE" --no-interactive || echo "Octane push of $COVA_PROJECT on $COVA_STAGE failed"
+                      '''
+                    }
+                  }
+                }
+              }
+            }
+          }
           publishHTML(target: [
             reportName: 'COVA Reports',
             reportDir: 'target/cova-reports',

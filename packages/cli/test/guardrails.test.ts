@@ -5,7 +5,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { AuditLog, auditLogs, entryHash, runAuditCheck, verifyAuditLog } from '../src/acp/audit.js';
-import { checkToolCall, GuardedEvents, isProtectedPath } from '../src/acp/guardrails.js';
+import { checkToolCall, GuardedEvents, isProtectedPath, isRepositoryRead } from '../src/acp/guardrails.js';
 import { maintenanceBranch, maintenancePrompt } from '../src/acp/maintenance.js';
 import type { PermissionRequest, SessionEvents, ToolCall } from '../src/acp/session.js';
 
@@ -178,6 +178,29 @@ describe('GuardedEvents', () => {
       { decidedBy: 'auto-approve', outcome: 'allowed', command: 'npx cova browser snapshot' },
       { decidedBy: 'tester', outcome: 'allowed', command: 'npm run lint' },
     ]);
+  });
+
+  it('lets reads inside the repository through – .env files and other folders are asked', async () => {
+    const { events, audit } = guarded('once');
+    const read = (file: string): ToolCall => ({
+      toolCallId: 'r1',
+      kind: 'read',
+      title: `Read ${file}`,
+      locations: [{ path: path.isAbsolute(file) ? file : path.join(dir, file) }],
+    });
+    expect(await events.permission(request(read('packages/cli/src/a.ts')))).toBe('once');
+    expect(await events.permission(request(read('projects/shop/.env.example')))).toBe('once');
+    expect(asked).toEqual([]);
+    expect(entries(audit).at(-1)).toMatchObject({
+      decidedBy: 'auto-approve',
+      outcome: 'allowed',
+      reason: 'read inside the repository',
+    });
+    await events.permission(request(read('projects/shop/.env.test')));
+    await events.permission(request(read('.env')));
+    await events.permission(request(read(path.join(os.tmpdir(), 'elsewhere.txt'))));
+    expect(asked).toHaveLength(3);
+    expect(isRepositoryRead({ toolCallId: 'x', kind: 'read' }, root)).toBe(false);
   });
 
   it('turns "always allow" into "allow once"', async () => {

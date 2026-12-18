@@ -18,7 +18,7 @@ import {
   repositoryPath,
 } from '../src/commands/agent.js';
 import { complete, type CompletionContext } from '../src/commands/completion.js';
-import { workstationChecks } from '../src/commands/setup.js';
+import { copilotSdkState, workstationChecks } from '../src/commands/setup.js';
 import { CliError } from '../src/output.js';
 import type { ProjectInfo } from '../src/workspace.js';
 
@@ -204,7 +204,7 @@ describe('cova agent commands', () => {
       tags: () => [],
       specs: () => ['spec/web/cart.spec.ts'],
     };
-    expect(await complete(['a'], context)).toEqual(['ai']);
+    expect(await complete(['a'], context)).toEqual(['app', 'ai']);
     expect(await complete(['ai', 'h'], context)).toEqual(['heal']);
     expect(await complete(['ai', 'e'], context)).toEqual(['explore']);
     expect(await complete(['ai', 'heal', ''], context)).toEqual(['spec/web/cart.spec.ts']);
@@ -217,5 +217,33 @@ describe('cova agent commands', () => {
     );
     expect(missing?.status).toBe('warn');
     expect(workstationChecks(base).some((check) => check.message.includes('Copilot'))).toBe(false);
+  });
+
+  it('show the Copilot SDK in doctor --setup – and the fallback to Copilot CLI without it', () => {
+    const base = { nodeVersion: '24.11.0', env: {}, playwrightBrowsers: ['chromium'] };
+    const sdk = (state: 'ready' | 'no-runtime' | 'missing') =>
+      workstationChecks({ ...base, copilotSdk: state }).find((check) => check.message.includes('SDK'));
+    expect(sdk('ready')?.status).toBe('ok');
+    expect(sdk('missing')).toMatchObject({
+      status: 'warn',
+      message: expect.stringContaining('Copilot CLI (ACP)'),
+    });
+    expect(sdk('no-runtime')?.message).toContain('without its runtime');
+  });
+
+  it('find the Copilot SDK and its runtime', () => {
+    const resolver = (ids: string[]) => (id: string) => {
+      if (!ids.some((known) => id === known || id === `${known}/package.json`)) {
+        throw new Error('not found');
+      }
+      return id;
+    };
+    const platform = `@github/copilot-sdk-${process.platform}-${process.arch}`;
+    expect(copilotSdkState({}, resolver([]))).toBe('missing');
+    expect(copilotSdkState({}, resolver(['@github/copilot-sdk']))).toBe('no-runtime');
+    expect(copilotSdkState({}, resolver(['@github/copilot-sdk', platform]))).toBe('ready');
+    expect(copilotSdkState({ COPILOT_CLI_PATH: process.execPath }, resolver(['@github/copilot-sdk']))).toBe(
+      'ready',
+    );
   });
 });

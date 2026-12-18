@@ -73,6 +73,21 @@ describe('CovaEventReporter', () => {
     });
   });
 
+  it('names the library test cases a test is linked to', () => {
+    const { events, instance } = reporter();
+    const linked = {
+      ...testCase(),
+      annotations: [
+        { type: 'issue', description: 'SHOP-1' },
+        { type: 'test-case', description: 'SHOP-TC-0001' },
+      ],
+    } as unknown as TestCase;
+    instance.onTestBegin(linked, result({}));
+    instance.onTestEnd(linked, result({ status: 'passed' }));
+    expect(events[1]).toMatchObject({ type: 'testBegin', testCases: ['SHOP-TC-0001'] });
+    expect(events[2]).toMatchObject({ type: 'testEnd', testCases: ['SHOP-TC-0001'] });
+  });
+
   it('marks a failed attempt that will be retried, and redacts and shortens its error', () => {
     const { events, instance } = reporter({ values: ['geheim-123'] });
     const message = `\u001b[31mExpected login to work\u001b[39m with password geheim-123\n${'line\n'.repeat(30)}`;

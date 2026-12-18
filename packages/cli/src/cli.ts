@@ -14,10 +14,8 @@ import {
 } from './commandSpec.js';
 import { type CliValues, createContext, dispatch, resolveSubcommand } from './handlers/index.js';
 import { commandHelp, globalHelp, usageLine } from './help.js';
-import { interactiveMenu } from './interactive.js';
 import { CliError, didYouMean, isInteractive, isUserError } from './output.js';
 import { style } from './ui/theme.js';
-import { selectProjects } from './workspace.js';
 import { version } from './version.js';
 
 const { dim } = style;
@@ -125,10 +123,8 @@ export async function main(argv: string[]): Promise<number> {
       console.log(HELP);
       return 0;
     }
-    return interactiveMenu(
-      selectProjects(process.cwd(), { dir: values.dir, project: values.project }),
-      version,
-    );
+    const { app } = await import('./commands/app.js');
+    return app(version);
   }
 
   const spec = commandSpec(command);

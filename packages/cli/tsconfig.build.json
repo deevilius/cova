@@ -4,7 +4,6 @@
     "rootDir": "src",
     "outDir": "dist",
     "types": ["node"],
-    "jsx": "react-jsx",
     "composite": true,
     "tsBuildInfoFile": "dist/.tsbuildinfo"
   },
@@ -15,6 +14,9 @@
     },
     {
       "path": "../confluence/tsconfig.build.json"
+    },
+    {
+      "path": "../integrations/tsconfig.build.json"
     }
   ]
 }

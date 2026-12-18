@@ -1,5 +1,6 @@
 import { execSync } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -23,6 +24,8 @@ export interface WorkstationFacts {
   gitRemote?: string;
   /** GitHub Copilot CLI found (optional: only `cova ai` needs it). */
   copilotCli?: boolean;
+  /** GitHub Copilot SDK and a runtime for it (the platform package or `COPILOT_CLI_PATH`) – what `cova ai` and the Studio chat use first. */
+  copilotSdk?: 'ready' | 'no-runtime' | 'missing';
 }
 
 const PUBLIC_NPM = /registry\.npmjs\.org/;
@@ -113,6 +116,19 @@ export function workstationChecks(facts: WorkstationFacts): Check[] {
     checks.push({ status: 'ok', message: `Git remote ${redactUrlCredentials(facts.gitRemote)}` });
   }
 
+  if (facts.copilotSdk === 'ready') {
+    checks.push({ status: 'ok', message: 'GitHub Copilot SDK (cova ai, COVA Studio chat)' });
+  } else if (facts.copilotSdk !== undefined) {
+    checks.push({
+      status: 'warn',
+      message:
+        facts.copilotSdk === 'missing'
+          ? 'GitHub Copilot SDK not installed – the AI chat uses Copilot CLI (ACP) instead'
+          : `GitHub Copilot SDK without its runtime (@github/copilot-sdk-${process.platform}-${process.arch}) – the AI chat uses Copilot CLI (ACP) instead`,
+      hint: 'npm install in the repository root (Nexus must serve @github/copilot-sdk and its platform package), or set COPILOT_CLI_PATH',
+    });
+  }
+
   if (facts.copilotCli !== undefined) {
     checks.push(
       facts.copilotCli
@@ -141,7 +157,30 @@ export function gatherWorkstationFacts(root: string): WorkstationFacts {
     playwrightBrowsers: installedPlaywrightBrowsers(process.env),
     gitRemote: command('git remote get-url origin', root),
     copilotCli: findCopilot() !== undefined,
+    copilotSdk: copilotSdkState(process.env),
   };
+}
+
+/** Whether the Copilot SDK is installed and has a runtime: its platform package, or `COPILOT_CLI_PATH`. */
+export function copilotSdkState(
+  env: NodeJS.ProcessEnv,
+  resolve: (id: string) => string = createRequire(import.meta.url).resolve,
+): 'ready' | 'no-runtime' | 'missing' {
+  const found = (id: string) => {
+    try {
+      resolve(id);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  if (!found('@github/copilot-sdk')) {
+    return 'missing';
+  }
+  return (env.COPILOT_CLI_PATH && existsSync(env.COPILOT_CLI_PATH)) ||
+    found(`@github/copilot-sdk-${process.platform}-${process.arch}/package.json`)
+    ? 'ready'
+    : 'no-runtime';
 }
 
 export function installedPlaywrightBrowsers(env: NodeJS.ProcessEnv): string[] {

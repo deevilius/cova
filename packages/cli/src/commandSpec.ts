@@ -116,6 +116,26 @@ export const globalOptions: OptionSpec[] = [
 /** All commands of `cova`, in the order of the help. The single source for help, parsing and completion. */
 export const commandSpecs: CommandSpec[] = [
   {
+    name: 'app',
+    group: 'core',
+    summary: 'COVA Studio: the web app in your browser, served on 127.0.0.1 (also: cova without a command)',
+    usage: ['[--no-open] [--port <port>]'],
+    options: [
+      {
+        name: 'open',
+        type: 'boolean',
+        description: 'open the browser (default; --no-open only prints the link)',
+      },
+      {
+        name: 'port',
+        type: 'string',
+        value: '<port>',
+        description: 'port on 127.0.0.1 (default: a free one)',
+      },
+    ],
+    examples: ['cova app', 'cova app --no-open'],
+  },
+  {
     name: 'run',
     group: 'core',
     summary: 'run tests, then a summary of the results',
@@ -135,11 +155,6 @@ export const commandSpecs: CommandSpec[] = [
       },
       { name: 'last-failed', type: 'boolean', description: 'only the tests that failed in the last run' },
       { name: 'dry-run', type: 'boolean', description: 'only show what would run, run nothing' },
-      {
-        name: 'plain',
-        type: 'boolean',
-        description: "Playwright's own output instead of the live dashboard (always so in CI and when piped)",
-      },
       option.allowProduction,
     ],
     examples: [
@@ -153,19 +168,10 @@ export const commandSpecs: CommandSpec[] = [
   {
     name: 'browse',
     group: 'core',
-    summary: 'pick tests by title, file or tag and run them (at a terminal)',
-    usage: ['[-s <stages>] [-b <browsers>] [--plain]'],
-    options: [
-      option.stage,
-      option.browsers,
-      {
-        name: 'plain',
-        type: 'boolean',
-        description: "Playwright's own output instead of the live dashboard",
-      },
-      option.allowProduction,
-    ],
-    examples: ['cova browse', 'cova browse -p saucedemo -s test -b chromium'],
+    summary: 'find tests by file, title and tag – with the location to run each',
+    usage: ['[<words…>] [-t <tags>]'],
+    options: [option.tag],
+    examples: ['cova browse cart', 'cova browse -p saucedemo login -t @smoke'],
   },
   {
     name: 'debug',
@@ -199,9 +205,9 @@ export const commandSpecs: CommandSpec[] = [
   {
     name: 'results',
     group: 'core',
-    summary: 'last runs with failed and flaky tests: re-run, trace, debug, reports (at a terminal)',
-    usage: [''],
-    options: [],
+    summary: 'last runs with their failed and flaky tests, and how to re-run them',
+    usage: ['[--json]'],
+    options: [option.json],
     examples: ['cova results', 'cova results -p saucedemo'],
   },
   {
@@ -319,22 +325,46 @@ export const commandSpecs: CommandSpec[] = [
   {
     name: 'qa',
     group: 'more',
-    summary: 'check the test artefacts in qa/ (plans, sessions, page snapshots) and write their index',
+    summary:
+      'check the test artefacts in qa/ (plans, sessions, page snapshots, test library) and write their index',
     usage: ['check', 'index'],
     options: [],
     subcommands: [
       {
         name: 'check',
         usage: 'check',
-        summary: 'front matter, links, evidence sizes, page age, an up-to-date index',
+        summary:
+          'front matter, links, evidence sizes, page age, library ids and spec links, an up-to-date index',
       },
       {
         name: 'index',
         usage: 'index',
-        summary: 'write qa/README.md from the plans, sessions and page snapshots',
+        summary: 'write qa/README.md from the plans, sessions, page snapshots and library cases',
       },
     ],
     examples: ['cova qa check -p all', 'cova qa index -p saucedemo'],
+  },
+  {
+    name: 'octane',
+    group: 'more',
+    summary: 'results of library cases to Octane – only on Jenkins',
+    usage: ['push [-s <stage>] [--release <name>] [--dry-run]'],
+    subcommands: [
+      {
+        name: 'push',
+        usage: 'push',
+        summary: 'the last run of a stage to the automated Octane tests of its library cases',
+      },
+    ],
+    options: [
+      option.oneStage,
+      { name: 'release', type: 'string', value: '<name>', description: 'the Octane release of the runs' },
+      { name: 'dry-run', type: 'boolean', description: 'show what would be sent, send nothing' },
+    ],
+    examples: [
+      'cova octane push -p saucedemo -s test --dry-run',
+      'cova octane push -p saucedemo -s abn --release 2026.12',
+    ],
   },
   {
     name: 'ui',
@@ -408,11 +438,13 @@ export const renamedCommands: Record<string, string> = {
   heal: 'cova ai heal',
   review: 'cova ai review',
   check: 'cova ai check',
+  tui: 'cova app (COVA Studio, the web app)',
 };
 
 export const renamedOptions: Record<string, string> = {
   '--env': '--stage (-s)',
   '-e': '-s (--stage)',
+  '--plain': 'always so (the live dashboard is gone) – drop it',
 };
 
 export function commandSpec(name: string | undefined): CommandSpec | undefined {

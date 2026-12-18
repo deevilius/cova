@@ -17,7 +17,6 @@ export interface CliValues {
   'exclude-tag'?: string[];
   'last-failed'?: boolean;
   'dry-run'?: boolean;
-  plain?: boolean;
   'allow-production'?: boolean;
   playwright?: boolean;
   collect?: string;
@@ -36,6 +35,9 @@ export interface CliValues {
   maintain?: boolean;
   yes?: boolean;
   file?: string;
+  open?: boolean;
+  port?: string;
+  release?: string;
 }
 
 /** Everything a command handler needs: its arguments plus helpers to find projects and guard production. */

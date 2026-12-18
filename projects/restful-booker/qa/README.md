@@ -4,7 +4,9 @@
 
 ## Test plans
 
-None yet – `cova ai plan` writes one to `qa/features/<feature>/plan.md`.
+| Feature | Status | Specs | Source |
+| --- | --- | --- | --- |
+| [Retrieving a nonexistent booking](features/nonexistent-booking/plan.md) | draft | – | User request: retrieve a booking that does not exist |
 
 ## Exploration sessions
 
@@ -13,3 +15,7 @@ None yet – `cova ai explore` writes one to `qa/sessions/<yyyy-mm-dd>-<area>/re
 ## Page snapshots
 
 None yet – `cova browser snapshot --keep <page>` keeps one in `qa/pages/<stage>/<page>.yml`.
+
+## Test library
+
+None yet – one file per case in `qa/library/<capability>/<ID>.md`, see docs/guide/test-library.md.
