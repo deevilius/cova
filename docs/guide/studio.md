@@ -15,15 +15,16 @@ Stop it with <kbd>Ctrl</kbd>+<kbd>C</kbd> in the terminal.
 
 ## What it shows today
 
-| Screen        | What it does                                                                                                                                                                           |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Home          | the last run of the project and stage, the stage's addresses and roles, flaky tests                                                                                                    |
-| Run tests     | browsers and tags, how many tests will run, the `cova run` command line; then the run live: progress per browser, running tests, failures, Playwright's output, stop and re-run failed |
-| Results       | the last run per project × stage with its trend, failed and flaky tests with their errors; re-run failed, open the Serenity/JS or Playwright report, open a test's trace, debug it     |
-| Test explorer | the spec files and tests of the project, filtered by text and tag; run a file or a test, debug a test, open it in VS Code                                                              |
-| Check setup   | the checks of `cova doctor` for the stage, optionally of this machine                                                                                                                  |
-| Create        | a spec from a template, a stage or a project – like `cova new` and `cova init`, never overwriting a file                                                                               |
-| other screens | announced with the phase that brings them (AI, test library, releases, …)                                                                                                              |
+| Screen        | What it does                                                                                                                                                                                                    |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Home          | the last run of the project and stage, the stage's addresses and roles, flaky tests                                                                                                                             |
+| Run tests     | browsers and tags, how many tests will run, the `cova run` command line; then the run live: progress per browser, running tests, failures, Playwright's output, stop and re-run failed                          |
+| Results       | the last run per project × stage with its trend, failed and flaky tests with their errors; re-run failed, open the Serenity/JS or Playwright report, open a test's trace, debug it                              |
+| Test explorer | the spec files and tests of the project, filtered by text and tag; run a file or a test, debug a test, open it in VS Code                                                                                       |
+| Check setup   | the checks of `cova doctor` for the stage, optionally of this machine                                                                                                                                           |
+| Create        | a spec from a template, a stage or a project – like `cova new` and `cova init`, never overwriting a file                                                                                                        |
+| AI assistant  | the COVA agents as a chat – plan, write, heal, review, check, explore – and **Generate test cases**: draft cases for the [test library](test-library.md) from a Jira ticket, a Confluence page or a description |
+| other screens | announced with the phase that brings them (test library, releases, …)                                                                                                                                           |
 
 One task runs at a time, like in the terminal app: while a run or a debug session goes on, the header shows it and
 the start buttons wait. Reports open in a new browser tab, traces and the Playwright Inspector in their own window.
@@ -39,12 +40,33 @@ your system and can be switched in the header.
 
 ## Roadmap
 
-1. **AI in the browser** – the COVA agents as a chat, with the same guard rails, approvals and audit log
-   ([decision 0005](../decisions/0005-copilot-sdk.md)); test cases generated from Confluence pages and Jira tickets.
-2. **Quality** – a test library of reusable regression cases by capability, published to Octane (the official
+1. **Quality** – a test library of reusable regression cases by capability, published to Octane (the official
    record for acceptance), traceability Confluence → Jira → test case → spec → result, and a go/no-go view per Jira
    fix version with Jenkins and Octane results.
-3. **Manual testing** – status and links of manual runs (they are executed in Octane).
+2. **Manual testing** – status and links of manual runs (they are executed in Octane).
+
+## AI assistant
+
+The chat runs the agents of `.github/agents` on the GitHub Copilot SDK with your own Copilot licence – the same
+session as `cova ai` in the terminal, with the same rules ([decision 0005](../decisions/0005-copilot-sdk.md),
+[security concept](../security/ai-harness.md)):
+
+- every command and every change waits for **Allow once** or **Deny** – with the command or the diff in front of you;
+  "always" is never offered; read-only commands of the auto-approve list run without asking;
+- guard-rail files (rules, environments, hooks, the guard rails themselves, `.env`) are refused before you are asked;
+- everything goes to the audit log `target/ai-audit/` (`cova ai audit` checks it), changed files are marked for the
+  commit hooks;
+- one chat at a time; it survives a reload of the page and ends with **End session** or when `cova app` stops;
+- without the SDK (not installed, or its runtime blocked) the chat says so and uses GitHub Copilot CLI over ACP;
+  `COVA_AI_BACKEND=sdk|acp|auto` chooses, `cova doctor --setup` shows what is there.
+
+When the session ends, the app lists the changed files (open them in VS Code), offers the next step – run the new specs,
+write the tests of a new plan – and the command to continue in the terminal (`copilot --resume=…`). Review every
+change in Git before you commit. Maintenance sessions (`--maintain`) stay in the terminal.
+
+**Generate test cases** asks the planner for draft cases in `qa/library/<capability>/`: COVA gives it the next free
+id and the capabilities of the project, the agent reads the Confluence page (or asks you to paste the ticket), writes
+`status: draft` cases and runs `cova qa check`. Review them in a pull request like code.
 
 ## Security
 

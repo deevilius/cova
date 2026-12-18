@@ -5,6 +5,8 @@ import { Shell } from './components/Shell';
 import { navigate, routeOf, routes, usePath } from './routes';
 import { Home } from './screens/Home';
 import { NotFound, Planned, SignedOut } from './screens/Planned';
+import { ChatProvider } from './chat';
+import { Assistant } from './screens/Assistant';
 import { Create } from './screens/Create';
 import { Results } from './screens/Results';
 import { Run } from './screens/Run';
@@ -80,6 +82,8 @@ function Screen({ path }: { path: string }) {
       return <Setup />;
     case '/create':
       return <Create />;
+    case '/ai':
+      return <Assistant />;
     default:
       return <Home />;
   }
@@ -122,15 +126,17 @@ export function App() {
   return (
     <SessionProvider session={state.session}>
       <TaskProvider>
-        <Shell
-          path={path}
-          theme={theme}
-          onToggleTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-          onOpenPalette={openPalette}
-        >
-          <Screen path={path} />
-        </Shell>
-        <CommandPalette open={palette} onClose={() => setPalette(false)} />
+        <ChatProvider>
+          <Shell
+            path={path}
+            theme={theme}
+            onToggleTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+            onOpenPalette={openPalette}
+          >
+            <Screen path={path} />
+          </Shell>
+          <CommandPalette open={palette} onClose={() => setPalette(false)} />
+        </ChatProvider>
       </TaskProvider>
     </SessionProvider>
   );

@@ -51,7 +51,7 @@ export const sections: Section[] = [
         path: '/ai',
         title: 'AI assistant',
         key: 'a',
-        phase: 'Phase 2',
+
         summary: 'Plan, write, fix, review and explore with the COVA agents',
       },
     ],

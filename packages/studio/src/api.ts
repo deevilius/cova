@@ -3,6 +3,7 @@
 export interface SessionInfo {
   version: string;
   workspace: string;
+  root: string;
   projects: Array<{ name: string; description?: string }>;
   last: { project?: string; stage?: string; browsers?: string; tags?: string[] };
 }
@@ -142,6 +143,71 @@ export interface TaskSnapshot {
   dashboard: { runs: LiveRun[]; log: string[]; partial: string; finished: boolean };
 }
 
+export interface AgentInfo {
+  name: string;
+  shortcut: string;
+  title: string;
+  hint: string;
+  ask?: string;
+  project: boolean;
+}
+
+export interface ChatTool {
+  id: string;
+  title: string;
+  kind?: string;
+  status: 'pending' | 'in_progress' | 'completed' | 'failed';
+  command?: string;
+  files: string[];
+  diffs: Array<{ path: string; oldText?: string; newText: string }>;
+}
+
+export interface FormField {
+  name: string;
+  kind: 'select' | 'confirm' | 'text' | 'number';
+  message: string;
+  hint?: string;
+  options?: string[];
+  initial?: unknown;
+  required: boolean;
+}
+
+export type ChatItem =
+  | { id: number; kind: 'user' | 'agent' | 'warning'; text: string }
+  | { id: number; kind: 'tool'; tool: ChatTool }
+  | {
+      id: number;
+      kind: 'permission';
+      tool: ChatTool;
+      choices: Array<{ value: string; label: string }>;
+      answer?: string;
+    }
+  | { id: number; kind: 'question'; message: string; fields: FormField[]; answer?: 'accepted' | 'declined' };
+
+export type NextStep = { label: string; agent: string; input: string } | { label: string; run: string[] };
+
+export interface ChatState {
+  id: number;
+  agent: string;
+  title: string;
+  project?: string;
+  status: 'starting' | 'working' | 'waiting' | 'idle' | 'ended' | 'failed';
+  items: ChatItem[];
+  changedFiles?: string[];
+  next?: NextStep[];
+  sessionId?: string;
+  error?: string;
+  audit?: string;
+}
+
+/** What starting a chat sends. */
+export interface ChatStart {
+  agent: string;
+  project?: string;
+  input?: string;
+  libraryCases?: boolean;
+}
+
 /** What starting a run or a debug session sends. */
 export interface RunBody {
   stage: string;
@@ -149,6 +215,7 @@ export interface RunBody {
   tags?: string[];
   lastFailed?: boolean;
   target?: string;
+  targets?: string[];
   confirm?: string;
 }
 
@@ -221,6 +288,16 @@ export const api = {
     post<{ stage: string }>(projectPath(project, 'reports'), { stage, kind }),
   openTrace: (project: string, trace: string) =>
     post<{ opened: boolean }>(projectPath(project, 'traces'), { trace }),
+  agents: () => get<AgentInfo[]>('/api/agents'),
+  chat: () => get<{ chat: ChatState | null }>('/api/chat'),
+  startChat: (body: ChatStart) => post<ChatState>('/api/chat', body),
+  sendChat: (text: string) => post<{ sent: boolean }>('/api/chat/messages', { text }),
+  answerChat: (
+    item: number,
+    answer: { value?: string; content?: Record<string, unknown>; decline?: boolean },
+  ) => post<{ answered: boolean }>('/api/chat/answers', { item, ...answer }),
+  cancelChat: () => post<{ cancelled: boolean }>('/api/chat/cancel', {}),
+  endChat: () => post<{ chat: ChatState | null }>('/api/chat/end', {}),
   create: (body: Record<string, unknown>) => post<{ created: string[]; hint?: string }>('/api/create', body),
 };
 

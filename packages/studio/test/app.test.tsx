@@ -80,6 +80,7 @@ function mockApi(overrides: Record<string, () => Response> = {}) {
       return answer(200, {
         version: '0.5.0',
         workspace: 'cova',
+        root: '/cova',
         projects: [{ name: 'saucedemo', description: 'Reference shop' }, { name: 'restful-booker' }],
         last: { project: 'saucedemo' },
       });

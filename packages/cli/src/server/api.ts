@@ -7,17 +7,32 @@ import type { RunSummary } from '../commands/summary.js';
 import { CliError } from '../output.js';
 import type { HistoryEntry } from '../ui/history.js';
 import type { PreviewRow } from '../ui/preview.js';
+import type { ChatState } from './chat.js';
 import type { EventHub } from './events.js';
 import { HttpError, readJson, sendJson } from './http.js';
 import { TaskBusy, type TaskInfo, type TaskSnapshot } from './tasks.js';
 
 export { sendJson } from './http.js';
 
+/** An agent the chat offers, e.g. `write` – Write tests. */
+export interface AgentInfo {
+  name: string;
+  shortcut: string;
+  title: string;
+  hint: string;
+  /** What to type to start it; undefined: nothing to ask. */
+  ask?: string;
+  /** Whether it works on a project (the reviewer works on the whole diff). */
+  project: boolean;
+}
+
 /** What the start of the app needs: version, workspace and its projects, the last session. */
 export interface SessionInfo {
   version: string;
   /** Folder name of the workspace root. */
   workspace: string;
+  /** The workspace root – for "open in VS Code" links. */
+  root: string;
   projects: Array<{ name: string; description?: string }>;
   /** Project and stage of the last session (shared with the terminal app). */
   last: { project?: string; stage?: string; browsers?: string; tags?: string[] };
@@ -71,7 +86,16 @@ export interface StudioServices {
   openReport(project: string, body: Record<string, unknown>): Promise<{ stage: string }>;
   openTrace(project: string, body: Record<string, unknown>): Promise<void>;
   create(body: Record<string, unknown>): Promise<{ created: string[]; hint?: string }>;
-  /** Stops what the services started (runs, report servers) – when the server closes. */
+  /** The agents the chat offers. */
+  agents(): AgentInfo[];
+  /** The open (or last) chat with an agent. */
+  chat(): ChatState | null;
+  startChat(body: Record<string, unknown>): ChatState;
+  chatMessage(body: Record<string, unknown>): void;
+  chatAnswer(body: Record<string, unknown>): void;
+  chatCancel(): void;
+  chatEnd(): ChatState | null;
+  /** Stops what the services started (runs, report servers, a chat) – when the server closes. */
   dispose?(): void;
 }
 
@@ -96,6 +120,11 @@ type Handler = (match: string[], request: IncomingMessage, url: URL) => Promise<
  * | `POST /api/projects/<p>/traces`          | open a trace in the trace viewer                         |
  * | `POST /api/task/stop`                    | stop the running task                                    |
  * | `POST /api/create`                       | new spec, stage or project                               |
+ * | `GET  /api/agents`, `GET /api/chat`       | the agents, the open chat                                |
+ * | `POST /api/chat`                         | start a chat with an agent (or generate library cases)   |
+ * | `POST /api/chat/messages`                | the tester's next message                                |
+ * | `POST /api/chat/answers`                 | allow/deny a step, answer a question                     |
+ * | `POST /api/chat/cancel`, `/api/chat/end` | stop the turn, end the session                           |
  */
 function routes(services: StudioServices): Array<[string, RegExp, Handler]> {
   const project = (match: string[]) => decodeURIComponent(match[1]!);
@@ -103,6 +132,42 @@ function routes(services: StudioServices): Array<[string, RegExp, Handler]> {
     ['GET', /^\/api\/session$/, () => services.session()],
     ['GET', /^\/api\/results$/, () => services.results()],
     ['GET', /^\/api\/task$/, async () => services.task()],
+    ['GET', /^\/api\/agents$/, async () => services.agents()],
+    ['GET', /^\/api\/chat$/, async () => ({ chat: services.chat() })],
+    ['POST', /^\/api\/chat$/, async (_m, r) => services.startChat(await readJson(r))],
+    [
+      'POST',
+      /^\/api\/chat\/messages$/,
+      async (_m, r) => {
+        services.chatMessage(await readJson(r));
+        return { sent: true };
+      },
+    ],
+    [
+      'POST',
+      /^\/api\/chat\/answers$/,
+      async (_m, r) => {
+        services.chatAnswer(await readJson(r));
+        return { answered: true };
+      },
+    ],
+    [
+      'POST',
+      /^\/api\/chat\/cancel$/,
+      async (_m, r) => {
+        await readJson(r);
+        services.chatCancel();
+        return { cancelled: true };
+      },
+    ],
+    [
+      'POST',
+      /^\/api\/chat\/end$/,
+      async (_m, r) => {
+        await readJson(r);
+        return { chat: services.chatEnd() };
+      },
+    ],
     [
       'GET',
       /^\/api\/projects\/([^/]+)\/stages$/,

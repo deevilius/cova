@@ -251,7 +251,7 @@ nav {
 
 .production-band {
   flex: 1;
-  min-width: 0;
+  min-width: 90px;
   padding: 6px 12px;
   border-radius: 7px;
   background: var(--danger-soft);
@@ -261,6 +261,16 @@ nav {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.header .ghost {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.header .task-pill {
+  flex-shrink: 1;
+  min-width: 0;
 }
 
 .ghost {
@@ -1070,4 +1080,165 @@ legend {
 
 .cell.failed {
   background: var(--failed);
+}
+
+/* phase 2: AI assistant */
+
+.agent-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.agent-card {
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.agent-card:hover {
+  border-color: var(--accent);
+}
+
+.agent-card.on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.form textarea,
+.composer textarea {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 8px 10px;
+  resize: vertical;
+}
+
+.chat {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.chat-item.user {
+  justify-self: end;
+  max-width: 80%;
+}
+
+.bubble {
+  padding: 10px 14px;
+  border-radius: 12px 12px 2px 12px;
+  background: var(--accent-soft);
+  white-space: pre-wrap;
+}
+
+.chat-item.agent {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 4px 16px;
+}
+
+.markdown pre,
+.command,
+.diff pre {
+  margin: 6px 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  font-family: var(--mono);
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-x: auto;
+}
+
+.markdown h4 {
+  margin: 12px 0 4px;
+}
+
+.tool {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.tool summary {
+  cursor: pointer;
+}
+
+.tool.failed .tool-icon {
+  color: var(--failed);
+}
+
+.tool.completed .tool-icon {
+  color: var(--passed);
+}
+
+.diff pre.removed {
+  background: color-mix(in srgb, var(--failed) 12%, transparent);
+}
+
+.diff pre.added {
+  background: color-mix(in srgb, var(--passed) 12%, transparent);
+}
+
+.approval {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid var(--flaky);
+  border-left: 4px solid var(--flaky);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.approval.answered {
+  border-color: var(--border);
+  opacity: 0.8;
+}
+
+.warning-line {
+  margin: 0;
+  color: var(--flaky);
+  font-weight: 600;
+}
+
+.composer {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+  margin-top: 16px;
+  padding: 12px 0;
+  background: var(--bg);
+}
+
+.composer textarea {
+  flex: 1;
+}
+
+.status.waiting {
+  color: var(--flaky);
+  font-weight: 600;
+}
+
+.status.idle {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.task-pill.waiting {
+  background: color-mix(in srgb, var(--flaky) 18%, transparent);
+  color: var(--flaky);
 }

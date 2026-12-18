@@ -2,6 +2,7 @@ import type { ChildProcess } from 'node:child_process';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 
+import { agentByName, agentNames, agents } from '../commands/agent.js';
 import { debugInvocation } from '../commands/debug.js';
 import { doctorItems, doctorVerdict } from '../commands/doctor.js';
 import { projectEnvironments } from '../commands/env.js';
@@ -19,7 +20,8 @@ import { readMemory, writeMemory } from '../ui/memory.js';
 import { previewRun } from '../ui/preview.js';
 import { findWorkspace, type ProjectInfo, type Workspace } from '../workspace.js';
 import type { OverviewInfo, StudioServices } from './api.js';
-import { HttpError } from './http.js';
+import { type ChatBackend, ChatManager } from './chat.js';
+import { HttpError, optionalString, requiredString } from './http.js';
 import { parseCreateRequest, parseRunRequest, parseTracePath, type RunRequest } from './requests.js';
 import { TaskRunner } from './tasks.js';
 
@@ -31,7 +33,9 @@ export function runOptionsOf(request: RunRequest): RunOptions {
     ...(request.tags.length ? { tags: request.tags } : {}),
     ...(request.excludeTags.length ? { excludeTags: request.excludeTags } : {}),
     ...(request.lastFailed ? { lastFailed: true } : {}),
-    ...(request.target ? { extraArgs: [request.target] } : {}),
+    ...(request.target || request.targets
+      ? { extraArgs: [...(request.target ? [request.target] : []), ...(request.targets ?? [])] }
+      : {}),
   };
 }
 
@@ -55,6 +59,7 @@ export function workspaceServices(
   initial: Workspace,
   version: string,
   publish: (type: string, data: unknown) => void = () => {},
+  chatBackend?: ChatBackend,
 ): StudioServices {
   const root = initial.root;
   // re-read on every call, so a project created from the app shows up at once
@@ -67,6 +72,7 @@ export function workspaceServices(
     return project;
   };
   const tasks = new TaskRunner(publish);
+  const chat = new ChatManager(root, version, publish, chatBackend);
   const overviews = new Map<string, Promise<ProjectOverview>>();
   const children = new Set<ChildProcess>();
   const track = (child: ChildProcess) => {
@@ -91,6 +97,7 @@ export function workspaceServices(
       return {
         version,
         workspace: path.basename(current.root),
+        root: current.root,
         projects: current.projects.map(({ name, description }) => ({
           name,
           ...(description ? { description } : {}),
@@ -155,7 +162,7 @@ export function workspaceServices(
       return tasks.start(
         {
           kind: 'run',
-          title: `Run ${name} · ${request.stage}${request.target ? ` · ${request.target}` : ''}`,
+          title: `Run ${name} · ${request.stage}${request.target ? ` · ${request.target}` : request.targets ? ` · ${request.targets.length} specs` : ''}`,
           project: name,
           stage: request.stage,
           command: commandLine([name], options),
@@ -254,7 +261,62 @@ export function workspaceServices(
       };
     },
 
+    agents: () =>
+      agentNames.map((name) => ({
+        name,
+        shortcut: agents[name].shortcut,
+        title: agents[name].title,
+        hint: agents[name].hint,
+        ...(agents[name].ask ? { ask: agents[name].ask } : {}),
+        project: name !== 'reviewer',
+      })),
+
+    chat: () => chat.snapshot() ?? null,
+
+    startChat: (body) => {
+      const agent = agentByName(requiredString(body, 'agent'));
+      if (!agent) {
+        throw new HttpError(
+          400,
+          `Unknown agent. Agents: ${agentNames.map((name) => agents[name].shortcut).join(', ')}.`,
+        );
+      }
+      const name = optionalString(body, 'project');
+      const input = optionalString(body, 'input');
+      if (input && input.length > 20_000) {
+        throw new HttpError(413, 'The text is too long – link the page or ticket instead.');
+      }
+      return chat.start({
+        agent,
+        ...(name ? { project: find(name) } : {}),
+        ...(input ? { input } : {}),
+        libraryCases: body.libraryCases === true,
+      });
+    },
+
+    chatMessage: (body) => chat.send(requiredString(body, 'text')),
+
+    chatAnswer: (body) => {
+      const item = body.item;
+      if (typeof item !== 'number') {
+        throw new HttpError(400, '"item" is missing.');
+      }
+      const content = body.content;
+      chat.answer(item, {
+        value: optionalString(body, 'value'),
+        ...(content && typeof content === 'object' && !Array.isArray(content)
+          ? { content: content as Record<string, unknown> }
+          : {}),
+        decline: body.decline === true,
+      });
+    },
+
+    chatCancel: () => chat.cancel(),
+
+    chatEnd: () => chat.end() ?? null,
+
     dispose: () => {
+      chat.dispose();
       tasks.dispose();
       for (const child of children) {
         child.kill();

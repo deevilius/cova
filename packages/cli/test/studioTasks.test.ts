@@ -76,6 +76,37 @@ describe('parseRunRequest', () => {
     }
   });
 
+  it('reads several spec targets', () => {
+    expect(
+      parseRunRequest(
+        { stage: 'local', targets: ['spec/web/a.spec.ts', 'spec\\api\\b.spec.ts'] },
+        'p',
+        environments,
+      ).targets,
+    ).toEqual(['spec/web/a.spec.ts', 'spec/api/b.spec.ts']);
+    expect(() =>
+      parseRunRequest({ stage: 'local', targets: ['spec/../x.spec.ts'] }, 'p', environments),
+    ).toThrow(expect.objectContaining({ status: 400 }));
+    expect(() =>
+      parseRunRequest(
+        { stage: 'local', targets: Array.from({ length: 51 }, (_, i) => `spec/a${i}.spec.ts`) },
+        'p',
+        environments,
+      ),
+    ).toThrow(/At most 50/);
+    expect(
+      runOptionsOf({
+        project: 'p',
+        stage: 'local',
+        browsers: [],
+        tags: [],
+        excludeTags: [],
+        lastFailed: false,
+        targets: ['spec/a.spec.ts', 'spec/b.spec.ts'],
+      }).extraArgs,
+    ).toEqual(['spec/a.spec.ts', 'spec/b.spec.ts']);
+  });
+
   it('normalizes tags', () => {
     expect(normalizeTag('smoke')).toBe('@smoke');
     expect(normalizeTag('@smoke')).toBe('@smoke');

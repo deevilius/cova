@@ -2,6 +2,7 @@ import { type ReactNode } from 'react';
 
 import { navigate, sections } from '../routes';
 import { useSession } from '../session';
+import { useChat } from '../chat';
 import { useTasks } from '../task';
 
 /** Sidebar with the sections, header with project and stage, the screen in between. */
@@ -21,6 +22,7 @@ export function Shell({
   const { info, project, stage, stages, selectProject, selectStage } = useSession();
   const production = stage?.production ?? false;
   const { busy, snapshot } = useTasks();
+  const chat = useChat();
 
   return (
     <div className={`shell${production ? ' production' : ''}`}>
@@ -106,6 +108,19 @@ export function Shell({
         ) : (
           <div className="spacer" />
         )}
+        {chat?.status === 'waiting' ? (
+          <a
+            className="task-pill waiting"
+            href="/ai"
+            onClick={(event) => {
+              event.preventDefault();
+              navigate('/ai');
+            }}
+            title="The agent waits for your answer"
+          >
+            Agent waits
+          </a>
+        ) : null}
         {busy && snapshot?.task ? (
           <a
             className="task-pill"

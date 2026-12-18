@@ -1,11 +1,10 @@
 import path from 'node:path';
 
-import { spawnCopilotAcp } from '../acp/connection.js';
 import {
   AcpUnavailable,
+  type AgentSession,
   type ElicitationRequest,
   type ElicitationResult,
-  openAgentSession,
   type PermissionOption,
   type PermissionRequest,
   type SessionEvents,
@@ -15,6 +14,7 @@ import {
 import { AuditLog, recordAiChanges } from '../acp/audit.js';
 import { type AutoApproveRules, isAutoApproved, loadAutoApproveRules } from '../acp/autoApprove.js';
 import { GuardedEvents } from '../acp/guardrails.js';
+import { type AgentConnection, openAgentConnection } from '../ai/backend.js';
 import { type Prompts, loadPrompts } from './prompts.js';
 import { style, symbols } from './theme.js';
 
@@ -322,7 +322,7 @@ export interface ChatResult {
 }
 
 /**
- * Talks to a COVA agent inside the cova TUI over ACP: the agent's text and steps appear here, its permission
+ * Talks to a COVA agent inside the terminal – on the Copilot SDK, or Copilot CLI over ACP (see `ai/backend.ts`): the agent's text and steps appear here, its permission
  * requests and questions are cova prompts, and the tester answers until they are done. Throws
  * {@link AcpUnavailable} before anything happened when Copilot has no ACP mode.
  */
@@ -344,16 +344,15 @@ export async function runAgentChat(request: ChatRequest): Promise<ChatResult> {
       return { changedFiles: [] };
     }
   }
-  const copilot = spawnCopilotAcp(request.copilot, { agent: request.agent, cwd: request.workspaceRoot });
-
-  let session: Awaited<ReturnType<typeof openAgentSession>> | undefined;
+  let connection: AgentConnection | undefined;
+  let session: AgentSession | undefined;
   let interrupts = 0;
   const interrupt = () => {
     interrupts += 1;
     if (interrupts === 1) {
       session?.cancel();
     } else {
-      copilot.child.kill();
+      connection?.close();
     }
   };
   const autoApprove = loadAutoApproveRules(request.workspaceRoot);
@@ -376,13 +375,15 @@ export async function runAgentChat(request: ChatRequest): Promise<ChatResult> {
 
   p.intro(`${style.accent(symbols.section)} ${style.bold(request.title)} ${style.dim(`– ${request.agent}`)}`);
   try {
-    session = await openAgentSession(copilot.connection, {
+    connection = await openAgentConnection({
       agent: request.agent,
       cwd: request.workspaceRoot,
       version: request.version,
       events,
+      maintain: Boolean(maintain),
     });
-    audit.write('session-open', { sessionId: session.sessionId });
+    session = connection.session;
+    audit.write('session-open', { sessionId: session.sessionId, backend: connection.backend });
     let message: string | undefined = request.firstPrompt;
     p.log.message(style.dim(message), { symbol: style.dim(symbols.info) });
     while (message) {
@@ -413,8 +414,7 @@ export async function runAgentChat(request: ChatRequest): Promise<ChatResult> {
       throw error;
     }
   } finally {
-    copilot.connection.close();
-    copilot.child.kill();
+    connection?.close();
   }
 
   const files = changedFiles(view.calls.values(), request.workspaceRoot);

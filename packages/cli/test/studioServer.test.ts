@@ -178,6 +178,7 @@ const services: StudioServices = {
   session: async () => ({
     version: '9.9.9',
     workspace: 'cova',
+    root: '/cova',
     projects: [{ name: 'saucedemo' }],
     last: {},
   }),
@@ -193,6 +194,15 @@ const services: StudioServices = {
   openReport: async () => ({ stage: 'local' }),
   openTrace: async () => {},
   create: async () => ({ created: [] }),
+  agents: () => [],
+  chat: () => null,
+  startChat: () => {
+    throw new Error('not here');
+  },
+  chatMessage: () => {},
+  chatAnswer: () => {},
+  chatCancel: () => {},
+  chatEnd: () => null,
 };
 
 describe('startStudioServer', () => {
@@ -434,6 +444,18 @@ describe('the API of the cockpit', () => {
     expect((await post('/api/task/stop', '[1]')).status).toBe(400);
     expect((await post('/api/task/stop', 'x'.repeat(70 * 1024))).status).toBe(413);
     expect((await request(studio, '/api/task/stop', signedIn)).status).toBe(405);
+  });
+
+  it('routes the chat', async () => {
+    expect(JSON.parse((await request(studio, '/api/agents', signedIn)).body)).toEqual([]);
+    expect(JSON.parse((await request(studio, '/api/chat', signedIn)).body)).toEqual({ chat: null });
+    expect((await post('/api/chat', { agent: 'review' })).status).toBe(500);
+    expect(JSON.parse((await post('/api/chat/messages', { text: 'hi' })).body)).toEqual({ sent: true });
+    expect(JSON.parse((await post('/api/chat/answers', { item: 1, value: 'yes' })).body)).toEqual({
+      answered: true,
+    });
+    expect(JSON.parse((await post('/api/chat/cancel', {})).body)).toEqual({ cancelled: true });
+    expect(JSON.parse((await post('/api/chat/end', {})).body)).toEqual({ chat: null });
   });
 
   it('refuses posts from another origin', async () => {

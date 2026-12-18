@@ -163,6 +163,7 @@ function mockApi(routes: Record<string, (call: Call) => Response> = {}) {
           return answer(200, {
             version: '0.5.0',
             workspace: 'cova',
+            root: '/cova',
             projects: [{ name: 'saucedemo' }, { name: 'other' }],
             last: { project: 'saucedemo', stage: 'local', browsers: 'chromium', tags: ['@smoke', '@gone'] },
           });
@@ -199,20 +200,22 @@ function mockApi(routes: Record<string, (call: Call) => Response> = {}) {
 /** A fake event stream the test pushes `task` events into. */
 class FakeEventSource {
   static last: FakeEventSource | undefined;
-  private listeners: Array<(event: MessageEvent<string>) => void> = [];
+  private listeners: Array<[string, (event: MessageEvent<string>) => void]> = [];
   closed = false;
   constructor(readonly url: string) {
     FakeEventSource.last = this;
   }
-  addEventListener(_type: string, listener: (event: MessageEvent<string>) => void) {
-    this.listeners.push(listener);
+  addEventListener(type: string, listener: (event: MessageEvent<string>) => void) {
+    this.listeners.push([type, listener]);
   }
   close() {
     this.closed = true;
   }
-  push(data: unknown) {
-    for (const listener of this.listeners) {
-      listener(new MessageEvent('task', { data: JSON.stringify(data) }));
+  push(data: unknown, type = 'task') {
+    for (const [forType, listener] of this.listeners) {
+      if (forType === type) {
+        listener(new MessageEvent(type, { data: JSON.stringify(data) }));
+      }
     }
   }
 }

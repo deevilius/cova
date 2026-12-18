@@ -16,6 +16,8 @@ export interface RunRequest {
   lastFailed: boolean;
   /** One spec file or `file:line`, relative to the project (`spec/web/cart.spec.ts:12`). */
   target?: string;
+  /** Several spec files (the specs an agent wrote) – instead of `target`. */
+  targets?: string[];
 }
 
 const BROWSER = /^[a-z][a-z0-9-]*$/;
@@ -58,9 +60,18 @@ export function parseRunRequest(
   if (badTag) {
     throw new HttpError(400, `"${badTag}" is not a tag.`);
   }
-  const target = optionalString(body, 'target')?.replaceAll('\\', '/');
-  if (target && (!TARGET.test(target) || target.split('/').includes('..'))) {
-    throw new HttpError(400, `"${target}" is not a spec of the project (spec/…/name.spec.ts[:line]).`);
+  const checkTarget = (value: string) => {
+    const target = value.replaceAll('\\', '/');
+    if (!TARGET.test(target) || target.split('/').includes('..')) {
+      throw new HttpError(400, `"${target}" is not a spec of the project (spec/…/name.spec.ts[:line]).`);
+    }
+    return target;
+  };
+  const single = optionalString(body, 'target');
+  const target = single ? checkTarget(single) : undefined;
+  const targets = stringList(body, 'targets').map(checkTarget);
+  if (targets.length > 50) {
+    throw new HttpError(400, 'At most 50 specs at once.');
   }
   return {
     project,
@@ -70,6 +81,7 @@ export function parseRunRequest(
     excludeTags: excludeTags.map(normalizeTag),
     lastFailed: body.lastFailed === true,
     ...(target ? { target } : {}),
+    ...(targets.length ? { targets } : {}),
   };
 }
 

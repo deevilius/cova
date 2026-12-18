@@ -57,5 +57,8 @@
       "default": "./dist/index.js"
     },
     "./package.json": "./package.json"
+  },
+  "optionalDependencies": {
+    "@github/copilot-sdk": "^1.0.34"
   }
 }

@@ -1,6 +1,7 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
 
 import { api, ApiError, type RunBody, type TaskInfo, type TaskSnapshot } from './api';
+import { useServerEvent } from './events';
 import { navigate } from './routes';
 
 /** The running (or last) task, and how to start and stop one – shared by every screen. */
@@ -17,30 +18,21 @@ export interface Tasks {
 
 const TaskContext = createContext<Tasks | undefined>(undefined);
 
-/** Follows the server's live events (`/api/events`), falling back to the last state the API knows. */
-function useTaskSnapshot(): [TaskSnapshot | undefined, (snapshot: TaskSnapshot) => void] {
+/** Follows the server's live events (`/api/events`), starting from the last state the API knows. */
+function useTaskSnapshot(): TaskSnapshot | undefined {
   const [snapshot, setSnapshot] = useState<TaskSnapshot>();
+  useServerEvent<TaskSnapshot>('task', setSnapshot);
   useEffect(() => {
     let open = true;
     api.task().then(
       (loaded) => open && setSnapshot((current) => current ?? loaded),
       () => {},
     );
-    if (typeof EventSource === 'undefined') {
-      return () => {
-        open = false;
-      };
-    }
-    const source = new EventSource('/api/events');
-    source.addEventListener('task', (event) => {
-      setSnapshot(JSON.parse((event as MessageEvent<string>).data) as TaskSnapshot);
-    });
     return () => {
       open = false;
-      source.close();
     };
   }, []);
-  return [snapshot, setSnapshot];
+  return snapshot;
 }
 
 interface Pending {
@@ -52,7 +44,7 @@ interface Pending {
 }
 
 export function TaskProvider({ children }: { children: ReactNode }) {
-  const [snapshot] = useTaskSnapshot();
+  const snapshot = useTaskSnapshot();
   const [error, setError] = useState<string>();
   const [pending, setPending] = useState<Pending>();
 
