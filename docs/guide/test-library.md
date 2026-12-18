@@ -64,7 +64,8 @@ not which button has which selector.
 
 ### Life of a case
 
-1. **draft** – written by hand, by `cova ai` or from a Jira ticket / Confluence page in COVA Studio.
+1. **draft** – written by hand, by `cova ai` or from a Jira ticket / Confluence page in COVA Studio (optionally
+   with a Gherkin scenario per case).
 2. **reviewed** – the pull request is approved; an automated case links its spec.
 3. **published** – the case is in Octane (`octane` and `octaneHash` are set); only now can it be part of an
    acceptance.

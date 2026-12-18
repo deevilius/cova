@@ -1084,6 +1084,18 @@ legend {
 
 /* phase 2: AI assistant */
 
+.agent-group {
+  margin-top: 24px;
+}
+
+.agent-group h2 {
+  margin-bottom: 4px;
+}
+
+.agent-group > .muted {
+  margin: 0;
+}
+
 .agent-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));

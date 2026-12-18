@@ -2,7 +2,7 @@ import type { ChildProcess } from 'node:child_process';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 
-import { agentByName, agentNames, agents } from '../commands/agent.js';
+import { agentByName, agentNames, agents, agentsByGroup } from '../commands/agent.js';
 import { debugInvocation } from '../commands/debug.js';
 import { doctorItems, doctorVerdict } from '../commands/doctor.js';
 import { projectEnvironments } from '../commands/env.js';
@@ -264,11 +264,12 @@ export function workspaceServices(
     },
 
     agents: () =>
-      agentNames.map((name) => ({
+      agentsByGroup.map((name) => ({
         name,
         shortcut: agents[name].shortcut,
         title: agents[name].title,
         hint: agents[name].hint,
+        group: agents[name].group,
         ...(agents[name].ask ? { ask: agents[name].ask } : {}),
         project: name !== 'reviewer',
       })),
@@ -293,6 +294,7 @@ export function workspaceServices(
         ...(name ? { project: find(name) } : {}),
         ...(input ? { input } : {}),
         libraryCases: body.libraryCases === true,
+        gherkin: body.gherkin === true,
       });
     },
 

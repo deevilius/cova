@@ -3,7 +3,8 @@ import path from 'node:path';
 import { runCheck } from './commands/check.js';
 import {
   type AgentName,
-  agentNames,
+  agentGroups,
+  agentsByGroup,
   agents,
   findCopilot,
   listPlans,
@@ -36,10 +37,11 @@ export const actions: Record<WizardAction, (selection: ProjectSelection) => Prom
     const agent = await answer(
       await p.select<AgentName>({
         message: 'Which agent?',
-        options: agentNames.map((name) => ({
+        // test analysis first, then automation – the group in front of the hint
+        options: agentsByGroup.map((name) => ({
           value: name,
           label: `${agents[name].title} ${style.dim(`(cova ai ${agents[name].shortcut})`)}`,
-          hint: agents[name].hint,
+          hint: `${agentGroups[agents[name].group].title} · ${agents[name].hint}`,
         })),
       }),
     );

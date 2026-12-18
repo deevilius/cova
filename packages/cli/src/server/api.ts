@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
+import type { AgentGroup } from '../commands/agent.js';
 import type { EnvironmentSummary } from '../commands/env.js';
 import type { DoctorItem } from '../commands/doctor.js';
 import type { TestCase } from '../commands/list.js';
@@ -21,6 +22,8 @@ export interface AgentInfo {
   shortcut: string;
   title: string;
   hint: string;
+  /** Test analysis (requirements, cases, Gherkin, exploration) or test automation (plans, specs, Screenplay). */
+  group: AgentGroup;
   /** What to type to start it; undefined: nothing to ask. */
   ask?: string;
   /** Whether it works on a project (the reviewer works on the whole diff). */

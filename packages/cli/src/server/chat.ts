@@ -147,9 +147,13 @@ export function chatTool(call: ToolCall, root: string): ChatTool {
 /**
  * The prompt that asks the planner for draft cases of the test library (decision 0004), from a Jira ticket, a
  * Confluence page or a description: with the next free id and the capabilities of the project, so the agent
- * neither guesses ids nor invents capabilities.
+ * neither guesses ids nor invents capabilities. With `gherkin`, every case also gets a `## Gherkin` section.
  */
-export function libraryCasesPrompt(project: ProjectInfo, source: string): string {
+export function libraryCasesPrompt(
+  project: ProjectInfo,
+  source: string,
+  { gherkin = false }: { gherkin?: boolean } = {},
+): string {
   const library = scanLibrary(project.root, project.name);
   const firstId = nextTestCaseId(
     library.prefix,
@@ -167,6 +171,12 @@ export function libraryCasesPrompt(project: ProjectInfo, source: string): string
     'Reusable regression cases by business capability – not a copy of the ticket. Business language, numbered steps,',
     'expected results. Read the source first: a Confluence page with "npx cova confluence page <url|id>"; for a Jira',
     'ticket you cannot read, ask me to paste its description and acceptance criteria.',
+    ...(gherkin
+      ? [
+          'Also write a "## Gherkin" section in every case: one fenced ```gherkin block with one Scenario that follows',
+          'the steps and expected results – Given/When/Then in business language, no selectors or technical details.',
+        ]
+      : []),
     `When done, run "npx cova qa check -p ${project.name}" and list the cases you wrote.`,
   ].join('\n');
 }
@@ -181,6 +191,8 @@ export interface ChatStart {
   input?: string;
   /** Draft test cases for the library (the planner, with {@link libraryCasesPrompt}). */
   libraryCases?: boolean;
+  /** With {@link libraryCases}: also a `## Gherkin` scenario per case. */
+  gherkin?: boolean;
 }
 
 type Pending =
@@ -241,7 +253,9 @@ export class ChatManager {
     }
     const prompt =
       request.libraryCases && request.project
-        ? libraryCasesPrompt(request.project, request.input?.trim() || 'a source I name – ask me first')
+        ? libraryCasesPrompt(request.project, request.input?.trim() || 'a source I name – ask me first', {
+            gherkin: request.gherkin === true,
+          })
         : agentPrompt(
             request.agent,
             { project: request.project, input: request.input },

@@ -18,6 +18,18 @@ import { useTasks } from '../task';
 /** The library cases preset: the planner writes draft cases for `qa/library/` (decision 0004). */
 const LIBRARY_CASES = 'library-cases';
 
+/** The two groups of the picker – the same as `agentGroups` of the CLI. */
+const groups: Record<AgentInfo['group'], { title: string; hint: string }> = {
+  analysis: {
+    title: 'Test analysis & manual testing',
+    hint: 'Requirements, test cases and Gherkin for Octane, exploration.',
+  },
+  automation: {
+    title: 'Test automation',
+    hint: 'Playwright + Serenity/JS: test plans, Screenplay code and specs, fixing and reviewing them.',
+  },
+};
+
 const statusText: Record<ChatState['status'], string> = {
   starting: 'Starting GitHub Copilot …',
   working: 'The agent is working …',
@@ -66,6 +78,7 @@ function AgentPicker({ preset }: { preset?: { agent: string; input: string } }) 
   const [agents, setAgents] = useState<AgentInfo[]>();
   const [chosen, setChosen] = useState<string | undefined>(preset?.agent);
   const [input, setInput] = useState(preset?.input ?? '');
+  const [gherkin, setGherkin] = useState(false);
   const action = useAction();
 
   useEffect(() => {
@@ -83,34 +96,56 @@ function AgentPicker({ preset }: { preset?: { agent: string; input: string } }) 
         ...((library || agent?.project) && project ? { project } : {}),
         ...(input.trim() ? { input: input.trim() } : {}),
         ...(library ? { libraryCases: true } : {}),
+        ...(library && gherkin ? { gherkin: true } : {}),
       }),
     );
   };
+
+  const card = (candidate: AgentInfo) => (
+    <AgentCard
+      key={candidate.shortcut}
+      title={candidate.title}
+      hint={candidate.hint}
+      selected={chosen === candidate.shortcut}
+      onSelect={() => setChosen(candidate.shortcut)}
+    />
+  );
+
+  const analysis = agents?.filter((candidate) => candidate.group === 'analysis') ?? [];
+  const analysisFirst = analysis.filter((candidate) => candidate.shortcut === 'check');
+  const analysisRest = analysis.filter((candidate) => candidate.shortcut !== 'check');
 
   return (
     <div className="screen">
       <h1>AI assistant</h1>
       <p className="lead">
-        The COVA agents of <code>.github/agents</code>, through GitHub Copilot. Every command and every change
-        asks you first – the guard rails and the audit log of <code>cova ai</code> apply.
+        The COVA agents of <code>.github/agents</code>, through GitHub Copilot – for test analysis and for
+        test automation. Every command and every change asks you first – the guard rails and the audit log of{' '}
+        <code>cova ai</code> apply.
       </p>
-      <div className="agent-grid" role="radiogroup" aria-label="Agent">
-        <AgentCard
-          title="Generate test cases"
-          hint="Jira ticket or Confluence page → draft cases in the test library"
-          selected={library}
-          onSelect={() => setChosen(LIBRARY_CASES)}
-        />
-        {agents?.map((candidate) => (
-          <AgentCard
-            key={candidate.shortcut}
-            title={candidate.title}
-            hint={candidate.hint}
-            selected={chosen === candidate.shortcut}
-            onSelect={() => setChosen(candidate.shortcut)}
-          />
-        ))}
-      </div>
+      {(Object.keys(groups) as Array<AgentInfo['group']>).map((group) => (
+        <section key={group} className="agent-group" aria-labelledby={`agent-group-${group}`}>
+          <h2 id={`agent-group-${group}`}>{groups[group].title}</h2>
+          <p className="muted">{groups[group].hint}</p>
+          <div className="agent-grid" role="radiogroup" aria-label={groups[group].title}>
+            {group === 'analysis' ? (
+              // requirement analysis, then the test cases from it, then exploration
+              <>
+                {analysisFirst.map(card)}
+                <AgentCard
+                  title="Generate test cases"
+                  hint="Jira ticket or Confluence page → draft manual and automated cases for the library, published to Octane"
+                  selected={library}
+                  onSelect={() => setChosen(LIBRARY_CASES)}
+                />
+                {analysisRest.map(card)}
+              </>
+            ) : (
+              agents?.filter((candidate) => candidate.group === group).map(card)
+            )}
+          </div>
+        </section>
+      ))}
       {chosen ? (
         <form className="panel form" onSubmit={start}>
           <label className="field">
@@ -126,6 +161,16 @@ function AgentPicker({ preset }: { preset?: { agent: string; input: string } }) 
               placeholder={library ? 'SHOP-1234 or https://confluence…/pages/123456' : ''}
             />
           </label>
+          {library ? (
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={gherkin}
+                onChange={(event) => setGherkin(event.target.checked)}
+              />
+              Also write Gherkin scenarios (Given/When/Then) for each case
+            </label>
+          ) : null}
           <p className="muted">
             {library || agent?.project ? (
               <>

@@ -148,6 +148,7 @@ export interface AgentInfo {
   shortcut: string;
   title: string;
   hint: string;
+  group: 'analysis' | 'automation';
   ask?: string;
   project: boolean;
 }
@@ -206,6 +207,7 @@ export interface ChatStart {
   project?: string;
   input?: string;
   libraryCases?: boolean;
+  gherkin?: boolean;
 }
 
 /** What starting a run or a debug session sends. */

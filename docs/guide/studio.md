@@ -67,9 +67,18 @@ When the session ends, the app lists the changed files (open them in VS Code), o
 write the tests of a new plan – and the command to continue in the terminal (`copilot --resume=…`). Review every
 change in Git before you commit. Maintenance sessions (`--maintain`) stay in the terminal.
 
+The picker shows the agents in two groups:
+
+| Group                              | Agents                                                                  | Result                                                                                        |
+| ---------------------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| **Test analysis & manual testing** | Check a requirement in Confluence, Generate test cases, Explore the app | review comments, library cases (manual or automated) for Octane with Gherkin, session reports |
+| **Test automation**                | Plan tests, Write tests, Fix a failing test, Review test changes        | test plans, Screenplay code and specs (Playwright + Serenity/JS), fixes, a review report      |
+
 **Generate test cases** asks the planner for draft cases in `qa/library/<capability>/`: COVA gives it the next free
 id and the capabilities of the project, the agent reads the Confluence page (or asks you to paste the ticket), writes
-`status: draft` cases and runs `cova qa check`. Review them in a pull request like code.
+`status: draft` cases and runs `cova qa check`. Tick **Also write Gherkin scenarios** and every case gets a
+`## Gherkin` section with one Given/When/Then scenario in business language. Review the cases in a pull request like
+code; "Publish to Octane" in the [test library](./test-library.md) takes them to Octane.
 
 ## Security
 

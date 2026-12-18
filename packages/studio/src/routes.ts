@@ -54,7 +54,8 @@ export const sections: Section[] = [
         title: 'AI assistant',
         key: 'a',
 
-        summary: 'Plan, write, fix, review and explore with the COVA agents',
+        summary:
+          'Test analysis (requirements, test cases, Gherkin) and automation (plan, write, fix, review) with the COVA agents',
       },
     ],
   },
