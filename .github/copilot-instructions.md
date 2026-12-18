@@ -14,6 +14,7 @@ identifiers, test titles, comments, documentation, QA artefacts and generated te
 | `packages/core`                         | `@comdirect-qa/cova-core` – fixtures, config, environments, Screenplay blocks        |
 | `packages/comdirect`                    | `@comdirect-qa/cova-comdirect` – `Tags`, roles, stages, comdirect helpers            |
 | `packages/confluence`                   | `@comdirect-qa/cova-confluence` – Confluence client (pages, comments, Markdown)      |
+| `packages/integrations`                 | `@comdirect-qa/cova-integrations` – Jira, Octane, Jenkins clients, credential store  |
 | `packages/cli`                          | `cova` CLI                                                                           |
 | `projects/<name>`                       | one test project per application                                                     |
 | `projects/<name>/environments/`         | `defineEnvironment(...)` per environment, `index.ts` lists them (first = default)    |
