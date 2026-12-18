@@ -1,0 +1,42 @@
+{
+  "name": "@comdirect-qa/cova-integrations",
+  "version": "0.5.0",
+  "description": "Jira, Octane and Jenkins clients for COVA, plus a credential store on the Windows Credential Manager",
+  "keywords": [
+    "jira",
+    "octane",
+    "jenkins",
+    "testing"
+  ],
+  "license": "UNLICENSED",
+  "engines": {
+    "node": "^22.12.0 || ^24.0.0"
+  },
+  "type": "commonjs",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/.tsbuildinfo",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -b tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "vitest": "^5.1.2"
+  },
+  "optionalDependencies": {
+    "@napi-rs/keyring": "^2.1.3"
+  }
+}
