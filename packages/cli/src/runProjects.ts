@@ -1,11 +1,12 @@
 import path from 'node:path';
 
+import type { CovaRunEvent } from '@comdirect-qa/cova-core/reporting';
+
 import { run, type RunMonitor, type RunOptions } from './commands/run.js';
 import { formatSummary, type RunSummary } from './commands/summary.js';
 import { loadEnvironments, ownStages } from './project.js';
-import type { Dashboard } from './tui/dashboard/index.js';
 import { printRunBanner } from './ui/runContext.js';
-import { heading, style, symbols, voice } from './ui/theme.js';
+import { heading, style, voice } from './ui/theme.js';
 import type { ProjectInfo } from './workspace.js';
 
 export interface ProjectRun {
@@ -15,42 +16,17 @@ export interface ProjectRun {
   summary?: RunSummary;
 }
 
-export interface RunView {
-  /** Live dashboard (Ink) instead of Playwright's own output – only at a terminal. */
-  dashboard?: boolean;
-}
-
-/** Playwright arguments that need the terminal themselves, so the dashboard steps aside. */
-const TERMINAL_ARGS = ['--ui', '--debug'];
-
-/** Whether a run can be shown in the dashboard: at a terminal, not asked for plain output, no `--ui` / `--debug`. */
-export function canUseDashboard(
-  options: RunOptions,
-  { interactive, plain }: { interactive: boolean; plain?: boolean },
-): boolean {
-  return (
-    interactive &&
-    !plain &&
-    Boolean(process.stdout.isTTY) &&
-    !(options.extraArgs ?? []).some((arg) => TERMINAL_ARGS.includes(arg))
-  );
-}
-
 /**
  * Runs the tests of one or more projects one after another, each stage as its own run (own reports and
  * history in `target/<stage>/`), each followed by its result box.
  */
-export async function runProjects(
-  projects: ProjectInfo[],
-  options: RunOptions,
-  view: RunView = {},
-): Promise<ProjectRun[]> {
+export async function runProjects(projects: ProjectInfo[], options: RunOptions): Promise<ProjectRun[]> {
   await printRunBanner(
     projects.map((project) => project.root),
     options.env,
     { extraArgs: options.extraArgs },
   );
-  return view.dashboard ? runWithDashboard(projects, options) : runPlain(projects, options);
+  return runPlain(projects, options);
 }
 
 function summaryTitle(
@@ -86,8 +62,13 @@ async function runPlain(projects: ProjectInfo[], options: RunOptions): Promise<P
   return runs;
 }
 
-/** What follows a run live: the dashboard of `cova run`, or the live screen of the app. */
-export type RunBoard = Pick<Dashboard, 'beginRun' | 'event' | 'output' | 'endRun'>;
+/** What follows a run live: the live run of COVA Studio (server/tasks.ts). */
+export interface RunBoard {
+  beginRun(project: string, stage: string): void;
+  event(event: CovaRunEvent): void;
+  output(chunk: string): void;
+  endRun(exitCode: number): void;
+}
 
 /**
  * Runs the projects one after another, each stage as its own run, reported to a {@link RunBoard}. Returns the runs
@@ -159,29 +140,6 @@ export async function fitStages(
     skipped: fitted.filter((fit) => fit.none).map((fit) => fit.project),
     ...(differs ? { stages: Object.fromEntries(running.map((fit) => [fit.project.name, fit.env])) } : {}),
   };
-}
-
-/** The same runs, followed live in the dashboard; the result boxes follow once all runs are done. */
-async function runWithDashboard(projects: ProjectInfo[], options: RunOptions): Promise<ProjectRun[]> {
-  const { startDashboard } = await import('./tui/dashboard/index.js');
-  const board = startDashboard();
-  const stop = new AbortController();
-  board.onInterrupt(() => stop.abort());
-
-  let result: { runs: ProjectRun[]; summaries: string[] };
-  try {
-    result = await runProjectsMonitored(projects, options, board, stop.signal);
-  } finally {
-    await board.finish();
-  }
-  const { runs, summaries } = result;
-  for (const summary of summaries) {
-    console.log(`\n${summary}\n`);
-  }
-  if (stop.signal.aborted) {
-    console.log(style.yellow(`${symbols.skip} Stopped – remaining runs were not started.`));
-  }
-  return runs;
 }
 
 export function exitCodeOf(runs: ProjectRun[]): number {

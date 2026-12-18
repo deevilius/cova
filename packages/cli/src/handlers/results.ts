@@ -1,14 +1,10 @@
-import { resultsWizard } from '../interactive.js';
-import { CliError } from '../output.js';
+import { printResults } from '../commands/results.js';
 import type { CommandHandler } from './context.js';
 
-/** `cova results`: the results of the last runs, with failures, traces and reports. Needs a terminal. */
-export const resultsCommand: CommandHandler = async ({ interactive, selection }) => {
-  if (!interactive) {
-    throw new CliError(
-      '"cova results" needs a terminal. Open a report with "cova report", collect them with "cova report --collect <dir>".',
-      2,
-    );
-  }
-  return resultsWizard(selection());
+/** `cova results`: the results of the last runs with their failed and flaky tests. */
+export const resultsCommand: CommandHandler = async ({ values, selection }) => {
+  const chosen = selection();
+  return printResults(chosen.projects.length > 0 ? chosen.projects : chosen.candidates, {
+    json: values.json,
+  });
 };

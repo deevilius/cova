@@ -35,7 +35,7 @@ export interface SessionInfo {
   /** The workspace root – for "open in VS Code" links. */
   root: string;
   projects: Array<{ name: string; description?: string }>;
-  /** Project and stage of the last session (shared with the terminal app). */
+  /** Project and stage of the last session (shared with the CLI wizards). */
   last: { project?: string; stage?: string; browsers?: string; tags?: string[] };
 }
 

@@ -155,11 +155,6 @@ export const commandSpecs: CommandSpec[] = [
       },
       { name: 'last-failed', type: 'boolean', description: 'only the tests that failed in the last run' },
       { name: 'dry-run', type: 'boolean', description: 'only show what would run, run nothing' },
-      {
-        name: 'plain',
-        type: 'boolean',
-        description: "Playwright's own output instead of the live dashboard (always so in CI and when piped)",
-      },
       option.allowProduction,
     ],
     examples: [
@@ -173,19 +168,10 @@ export const commandSpecs: CommandSpec[] = [
   {
     name: 'browse',
     group: 'core',
-    summary: 'pick tests by title, file or tag and run them (at a terminal)',
-    usage: ['[-s <stages>] [-b <browsers>] [--plain]'],
-    options: [
-      option.stage,
-      option.browsers,
-      {
-        name: 'plain',
-        type: 'boolean',
-        description: "Playwright's own output instead of the live dashboard",
-      },
-      option.allowProduction,
-    ],
-    examples: ['cova browse', 'cova browse -p saucedemo -s test -b chromium'],
+    summary: 'find tests by file, title and tag – with the location to run each',
+    usage: ['[<words…>] [-t <tags>]'],
+    options: [option.tag],
+    examples: ['cova browse cart', 'cova browse -p saucedemo login -t @smoke'],
   },
   {
     name: 'debug',
@@ -219,9 +205,9 @@ export const commandSpecs: CommandSpec[] = [
   {
     name: 'results',
     group: 'core',
-    summary: 'last runs with failed and flaky tests: re-run, trace, debug, reports (at a terminal)',
-    usage: [''],
-    options: [],
+    summary: 'last runs with their failed and flaky tests, and how to re-run them',
+    usage: ['[--json]'],
+    options: [option.json],
     examples: ['cova results', 'cova results -p saucedemo'],
   },
   {
@@ -431,14 +417,6 @@ export const commandSpecs: CommandSpec[] = [
     ],
   },
   {
-    name: 'tui',
-    group: 'more',
-    summary: 'the terminal app (until COVA Studio covers everything)',
-    usage: [''],
-    options: [],
-    examples: ['cova tui'],
-  },
-  {
     name: 'completion',
     group: 'more',
     summary: 'tab completion for commands, projects, stages, tags',
@@ -460,11 +438,13 @@ export const renamedCommands: Record<string, string> = {
   heal: 'cova ai heal',
   review: 'cova ai review',
   check: 'cova ai check',
+  tui: 'cova app (COVA Studio, the web app)',
 };
 
 export const renamedOptions: Record<string, string> = {
   '--env': '--stage (-s)',
   '-e': '-s (--stage)',
+  '--plain': 'always so (the live dashboard is gone) – drop it',
 };
 
 export function commandSpec(name: string | undefined): CommandSpec | undefined {

@@ -40,8 +40,7 @@ Never paste the token into a chat. Company CA not trusted? Set `NODE_EXTRA_CA_CE
    _COVA Anforderungsprüfung_, are recognised too). On the next check of the same page COVA reads them and their
    replies and only asks what is still open or new.
 
-Ways to start it: `cova ai check <page>`, or the terminal app (`cova` → AI · Manual → _Check requirements_, key
-`e`). The page is a URL (`…?pageId=…`, `/display/SPACE/Title`,
+Ways to start it: `cova ai check <page>`, or COVA Studio (`cova` → AI assistant, agent **check**). The page is a URL (`…?pageId=…`, `/display/SPACE/Title`,
 `/wiki/spaces/KEY/pages/…`) or the page id. Short links (`/x/…`) do not work.
 
 **Without Copilot CLI** (Copilot Chat in the IDE): `npx cova ai check <page> --print | clip` and paste the prompt into

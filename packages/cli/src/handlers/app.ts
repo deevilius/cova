@@ -1,5 +1,4 @@
 import { app } from '../commands/app.js';
-import { interactiveMenu } from '../interactive.js';
 import { CliError } from '../output.js';
 import { version } from '../version.js';
 import type { CommandHandler } from './context.js';
@@ -12,6 +11,3 @@ export const appCommand: CommandHandler = async ({ values }) => {
   }
   return app(version, { open: values.open ?? !process.env.CI, port });
 };
-
-/** `cova tui`: the terminal app, until COVA Studio covers everything it does. */
-export const tuiCommand: CommandHandler = async ({ selection }) => interactiveMenu(selection(), version);

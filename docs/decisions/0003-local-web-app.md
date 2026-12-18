@@ -43,5 +43,7 @@ The server protects itself like a desktop app would have to:
   Jenkins and power users; one code base for the logic.
 - Bad: a second front end to build and test (React in the browser instead of Ink in the terminal); while both exist
   the terminal app stays available as `cova tui` and is removed once the web app covers it.
+- Update: the terminal app is removed – `cova tui`, the run dashboard and the full-screen views of `cova browse` and
+  `cova results` are gone, Ink and React left the CLI; the wizards ask with numbered readline prompts.
 - Follow-up: `packages/studio`, `cova app`, `packages/cli/src/server`, guide page `docs/guide/studio.md`, update of
   `docs/cli.md`, E2E tests of the app written with COVA itself.

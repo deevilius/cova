@@ -1,7 +1,7 @@
 import type { CommandSpec } from '../commandSpec.js';
 import { CliError } from '../output.js';
 import { aiCommand } from './ai.js';
-import { appCommand, tuiCommand } from './app.js';
+import { appCommand } from './app.js';
 import { browseCommand } from './browse.js';
 import { browserCommand } from './browser.js';
 import { completionCommand } from './completion.js';
@@ -40,7 +40,6 @@ export interface CommandDefinition {
  */
 export const commands: Record<string, CommandDefinition> = {
   app: { handler: appCommand },
-  tui: { handler: tuiCommand },
   run: { handler: runCommand },
   browse: { handler: browseCommand },
   browser: { handler: browserCommand },

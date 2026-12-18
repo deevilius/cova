@@ -8,7 +8,6 @@ have. Why: [decision 0003](../decisions/0003-local-web-app.md).
 ```sh
 npx cova                 # opens COVA Studio (same as: npx cova app)
 npx cova app --no-open   # only prints the sign-in link
-npx cova tui             # the terminal app, until Studio covers everything
 ```
 
 Stop it with <kbd>Ctrl</kbd>+<kbd>C</kbd> in the terminal.
@@ -30,22 +29,20 @@ Stop it with <kbd>Ctrl</kbd>+<kbd>C</kbd> in the terminal.
 | Manual testing | the manual cases of a release or the library on a stage – not in Octane, not run, open, failed, blocked, passed – with their steps and links to the Octane test and run ([releases](releases.md#manual-testing))  |
 | Connections    | Jira, Octane, Jenkins and Confluence: addresses per user, tokens in the Windows Credential Manager                                                                                                                |
 
-One task runs at a time, like in the terminal app: while a run or a debug session goes on, the header shows it and
+One task runs at a time: while a run or a debug session goes on, the header shows it and
 the start buttons wait. Reports open in a new browser tab, traces and the Playwright Inspector in their own window.
 **Open in VS Code** uses VS Code's `vscode://` links – the browser asks once whether to allow them.
 
 On a **production stage** every start asks you to type the stage's name – checked again by the server, so no page
 and no script can skip it.
 
-The header holds the **project and stage** of the session – shared with the terminal app, remembered across reloads.
+The header holds the **project and stage** of the session – shared with the wizards of the CLI, remembered across reloads.
 A production stage turns the header red. <kbd>Ctrl</kbd>+<kbd>K</kbd> finds every screen; <kbd>g</kbd> followed by
 a screen's letter goes there (<kbd>g</kbd> <kbd>o</kbd> results, <kbd>g</kbd> <kbd>h</kbd> home). The theme follows
 your system and can be switched in the header.
 
-## Roadmap
-
-1. **Terminal app retired** – once Studio covers everything, `cova` without a command only opens Studio and the
-   Ink terminal app (`cova tui`) is removed.
+Studio replaced the full-screen terminal app (`cova tui`), which is gone. The commands for Jenkins and the terminal
+stay, see [CLI](../cli.md#changed-in-the-next-release).
 
 ## AI assistant
 

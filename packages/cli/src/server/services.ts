@@ -14,7 +14,7 @@ import { startReport } from '../commands/report.js';
 import { resolvePlaywrightCli, type RunOptions, spawnPlaywright } from '../commands/run.js';
 import { loadEnvironments } from '../project.js';
 import { commandLine, runProjectsMonitored } from '../runProjects.js';
-import { collectRuns } from '../tui/results/model.js';
+import { collectRuns } from '../model/results.js';
 import { historyOf, readHistory } from '../ui/history.js';
 import { readMemory, writeMemory } from '../ui/memory.js';
 import { previewRun } from '../ui/preview.js';

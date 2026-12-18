@@ -114,7 +114,7 @@ What you see in the chat:
   **Ctrl+C** stops the agent's current step; a second Ctrl+C ends the session.
 
 At the end cova lists the files the agent changed and how to continue the same session in Copilot
-(`copilot --resume=<id>`). From the menu, cova then offers the next step: a findings report → plan tests, a test plan
+(`copilot --resume=<id>`). Started from `cova ai` without an agent, cova then offers the next step: a findings report → plan tests, a test plan
 → write the tests, new or changed specs → run them.
 
 ::: tip Saved permissions skip the question
@@ -141,9 +141,9 @@ The prompt starts with _"Act as the COVA agent cova-healer: read .github/agents/
 assistant follows the same agent and rulebook. One difference: only Copilot enforces the agent's tool list (e.g. the
 reviewer cannot edit files) – in a plain chat that is a rule the assistant is asked to follow, not a lock.
 
-In the terminal app (`npx cova`) every agent has its own entry in the menu – **AI · Automation** for automated tests, **AI · Manual** for manual
-testing (e.g. **Plan tests**, key `l`; **Fix tests**, key `f`): its form lists the specs and test plans of the project to pick from, and the chat with the agent runs right in the app – it asks before each change, shows the files it changed
-and offers the next step.
+In [COVA Studio](studio.md#ai-assistant) (`npx cova`) the agents run as a chat in the browser: pick the agent, the
+specs and test plans of the project are offered to pick from, and the agent asks before each change, shows the files
+it changed and offers the next step. `npx cova ai` without an agent asks the same in the terminal.
 
 Set-up once: install GitHub Copilot CLI (`npm install -g @github/copilot`, or let VS Code install it) and sign in by
 running `copilot`. `npx cova doctor --setup` checks that it is there. The rules above apply unchanged – Copilot asks before it runs

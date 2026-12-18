@@ -3,9 +3,9 @@ import path from 'node:path';
 
 import { OUTPUT_DIR } from '@comdirect-qa/cova-core/config';
 
-import { listStageReports } from '../../commands/run.js';
-import { type FailedTest, readSummary, type RunSummary } from '../../commands/summary.js';
-import type { ProjectInfo } from '../../workspace.js';
+import { listStageReports } from '../commands/run.js';
+import { readSummary, type RunSummary } from '../commands/summary.js';
+import type { ProjectInfo } from '../workspace.js';
 
 /** The last run of a project in a stage, read from `target/<stage>/results.json`. */
 export interface RunRecord {
@@ -49,54 +49,6 @@ export function collectRuns(projects: ProjectInfo[]): RunRecord[] {
         });
     })
     .sort((a, b) => b.finished - a.finished);
-}
-
-export type ResultRow =
-  | { kind: 'run'; run: RunRecord }
-  | { kind: 'test'; run: RunRecord; test: FailedTest; status: 'failed' | 'flaky' };
-
-/** Rows of the view: every run, followed by its failed and then its flaky tests. */
-export function buildRows(runs: RunRecord[]): ResultRow[] {
-  return runs.flatMap((run) => [
-    { kind: 'run' as const, run },
-    ...run.summary.failures.map((test) => ({ kind: 'test' as const, run, test, status: 'failed' as const })),
-    ...run.summary.flakes.map((test) => ({ kind: 'test' as const, run, test, status: 'flaky' as const })),
-  ]);
-}
-
-/** What the view was left with; the caller carries it out. */
-export type ResultAction =
-  | { kind: 'rerun'; run: RunRecord }
-  | { kind: 'serenity'; run: RunRecord }
-  | { kind: 'playwright'; run: RunRecord }
-  | { kind: 'trace'; run: RunRecord; trace: string }
-  | { kind: 'debug'; run: RunRecord; test: FailedTest };
-
-/** Key → action available on a row, in the order the key hints show them. */
-export function actionsFor(
-  row: ResultRow | undefined,
-): Array<{ key: string; label: string; action: ResultAction }> {
-  if (!row) {
-    return [];
-  }
-  const { run } = row;
-  return [
-    ...(run.summary.failures.length > 0
-      ? [{ key: 'r', label: 're-run failed', action: { kind: 'rerun' as const, run } }]
-      : []),
-    ...(row.kind === 'test' && row.test.trace
-      ? [{ key: 't', label: 'trace', action: { kind: 'trace' as const, run, trace: row.test.trace } }]
-      : []),
-    ...(row.kind === 'test'
-      ? [{ key: 'd', label: 'debug', action: { kind: 'debug' as const, run, test: row.test } }]
-      : []),
-    ...(run.reports.serenity
-      ? [{ key: 's', label: 'Serenity', action: { kind: 'serenity' as const, run } }]
-      : []),
-    ...(run.reports.playwright
-      ? [{ key: 'p', label: 'Playwright report', action: { kind: 'playwright' as const, run } }]
-      : []),
-  ];
 }
 
 /** `just now`, `5 min ago`, `3 h ago`, `2 days ago` */

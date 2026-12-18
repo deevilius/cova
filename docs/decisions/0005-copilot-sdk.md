@@ -51,7 +51,7 @@ ACP stays until the SDK path is proven, then `acp/connection.ts` is removed.
   Copilot CLI 1.0.128 (protocol 4) does not work with SDK 1.0.34 (protocol 3). Where neither is possible, the ACP
   fallback keeps the chat working with the Copilot CLI that VS Code installs.
 - **Open:** Nexus and security approval of `@github/copilot-sdk` and its platform package; then remove the ACP path
-  (`acp/connection.ts`, `tui/app/chat/controller.ts` with the Ink TUI in Phase 5).
+  (`acp/connection.ts`; the chat of the Ink terminal app went with it in Phase 5).
 
 ## Consequences
 

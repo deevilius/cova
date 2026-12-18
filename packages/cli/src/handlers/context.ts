@@ -17,7 +17,6 @@ export interface CliValues {
   'exclude-tag'?: string[];
   'last-failed'?: boolean;
   'dry-run'?: boolean;
-  plain?: boolean;
   'allow-production'?: boolean;
   playwright?: boolean;
   collect?: string;

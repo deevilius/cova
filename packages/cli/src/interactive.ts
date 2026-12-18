@@ -1,7 +1,5 @@
 import path from 'node:path';
 
-import { type EnvironmentDefinition } from '@comdirect-qa/cova-core';
-
 import { runCheck } from './commands/check.js';
 import {
   type AgentName,
@@ -13,88 +11,26 @@ import {
   runAgent,
   runAgentSession,
 } from './commands/agent.js';
-import { codegen, debug, ui } from './commands/debug.js';
-import { doctor } from './commands/doctor.js';
 import { init } from './commands/init.js';
-import { listSpecs, writeTagsCache } from './commands/completion.js';
-import { printOverview, projectOverview, type ProjectOverview, tagCounts } from './commands/list.js';
+import { listSpecs } from './commands/completion.js';
 import { newEnvironment } from './commands/newEnvironment.js';
 import { newSpec } from './commands/newSpec.js';
-import { docs, docTopics } from './commands/docs.js';
-import { report, showTrace } from './commands/report.js';
+import { report } from './commands/report.js';
 import type { RunOptions, StageReport } from './commands/run.js';
-import { loadEnvironments } from './project.js';
-import { canUseDashboard, commandLine, exitCodeOf, type ProjectRun, runProjects } from './runProjects.js';
+import { exitCodeOf, type ProjectRun, runProjects } from './runProjects.js';
 import { specKinds } from './templates.js';
 import { confirmProduction, productionStages } from './ui/guard.js';
-import { type Memory, readMemory, writeMemory } from './ui/memory.js';
-import { formatPreview, previewRun } from './ui/preview.js';
-import { answer, Cancelled, loadPrompts } from './ui/prompts.js';
+import { writeMemory } from './ui/memory.js';
+import { answer, loadPrompts } from './ui/prompts.js';
 import { style, symbols } from './ui/theme.js';
 import { optional, required, url } from './ui/validators.js';
 import { findWorkspace, type ProjectInfo, type ProjectSelection } from './workspace.js';
 
-/** `cova` without arguments at a terminal: the full-screen app with a menu and a screen for everything. */
-export async function interactiveMenu(selection: ProjectSelection, version: string): Promise<number> {
-  const { startApp } = await import('./tui/app/index.js');
-  return startApp(selection, version);
-}
-
-/** The guided wizards of commands called at a terminal without their required arguments. */
-type WizardAction =
-  'run' | 'browse' | 'debug' | 'ui' | 'record' | 'report' | 'agent' | 'docs' | 'list' | 'doctor' | 'new';
+/** The guided wizards of `cova ai` and `cova new` called at a terminal without their arguments. */
+type WizardAction = 'agent' | 'new';
 
 /** The wizards, used by commands called without their required arguments. */
 export const actions: Record<WizardAction, (selection: ProjectSelection) => Promise<number>> = {
-  run: runWizard,
-
-  browse: (selection) => browseWizard(selection),
-
-  async debug(selection) {
-    const p = await loadPrompts();
-    const [project] = await chooseProjects(selection, { multiple: false, message: 'Which project?' });
-    const stage = await chooseStage(project!);
-    const specs = listSpecs(project!.root);
-    const target = await answer(
-      await p.select({
-        message: 'Which spec?',
-        options: [{ value: '', label: 'All specs' }, ...specs.map((spec) => ({ value: spec, label: spec }))],
-      }),
-    );
-    if (!(await guardProduction([project!], stage))) {
-      return 0;
-    }
-    return debug(project!.root, { env: stage, target: target || undefined });
-  },
-
-  async ui(selection) {
-    const [project] = await chooseProjects(selection, { multiple: false, message: 'Which project?' });
-    const stage = await chooseStage(project!);
-    if (!(await guardProduction([project!], stage))) {
-      return 0;
-    }
-    return ui(project!.root, { env: stage });
-  },
-
-  async record(selection) {
-    const p = await loadPrompts();
-    const [project] = await chooseProjects(selection, { multiple: false, message: 'Which project?' });
-    const stage = await chooseStage(project!);
-    const page = await answer(
-      await p.text({
-        message: 'Page to start on (relative to the base URL)',
-        placeholder: '/',
-        defaultValue: '',
-      }),
-    );
-    if (!(await guardProduction([project!], stage))) {
-      return 0;
-    }
-    return codegen(project!.root, { env: stage, path: page });
-  },
-
-  report: (selection) => resultsWizard(selection),
-
   async agent(selection) {
     const p = await loadPrompts();
     const agent = await answer(
@@ -158,43 +94,6 @@ export const actions: Record<WizardAction, (selection: ProjectSelection) => Prom
       return runAgent(agent, { project, input }, { print });
     }
     return agentWithNextSteps(agent, project, input);
-  },
-
-  async docs() {
-    const p = await loadPrompts();
-    const topic = await answer(
-      await p.select({
-        message: 'Which topic?',
-        options: Object.entries(docTopics).map(([value, { title }]) => ({
-          value,
-          label: title,
-          hint: `cova docs ${value}`,
-        })),
-      }),
-    );
-    return docs(topic);
-  },
-
-  async list(selection) {
-    const projects = await chooseProjects(selection, {
-      multiple: true,
-      message: 'Which projects?',
-      all: true,
-    });
-    const overviews = await withSpinner('Reading tests', () => Promise.all(projects.map(projectOverview)));
-    console.log('');
-    for (const overview of overviews) {
-      cacheTags(overview);
-      printOverview(overview);
-    }
-    return 0;
-  },
-
-  async doctor(selection) {
-    const [project] = await chooseProjects(selection, { multiple: false, message: 'Check which project?' });
-    console.log('');
-    const result = await doctor(project!.root, undefined, { setup: true });
-    return result.problems > 0 ? 1 : 0;
   },
 
   async new(selection) {
@@ -295,216 +194,6 @@ const specHints: Record<string, string> = {
   a11y: 'accessibility check',
 };
 
-/** Project(s) → stage(s) → preview (browsers and tags only on request) → production check → run. */
-async function runWizard(selection: ProjectSelection): Promise<number> {
-  const p = await loadPrompts();
-  const memory = readMemory();
-  const projects = await chooseProjects(selection, {
-    multiple: true,
-    message: 'Which projects?',
-    initial: memory.projects,
-  });
-
-  const overviews = await withSpinner(
-    `Reading ${projects.length > 1 ? `${projects.length} projects` : projects[0]!.name}`,
-    () => Promise.all(projects.map(projectOverview)),
-  );
-  overviews.forEach(cacheTags);
-
-  const environments = uniqueBy(
-    overviews.flatMap((overview) => overview.environments),
-    (environment) => environment.name,
-  );
-  const stages = await chooseStages(environments, memory);
-  const browsers = [...new Set(overviews.flatMap((overview) => overview.browsers))];
-  const tags = tagCounts(overviews.flatMap((overview) => overview.catalog.tests));
-  let chosenBrowsers = browsers.slice(0, 1);
-  let chosenTags: string[] = [];
-
-  while (true) {
-    const options: RunOptions = {
-      env: stages.join(','),
-      browsers:
-        chosenBrowsers.length > 0 && chosenBrowsers.length < browsers.length
-          ? chosenBrowsers.join(',')
-          : undefined,
-      tags: chosenTags.length > 0 ? [chosenTags.join(',')] : undefined,
-    };
-    const rows = previewRun(overviews, options);
-    const total = rows.reduce((sum, row) => sum + row.tests, 0);
-    p.note(
-      [
-        ...formatPreview(rows, options),
-        '',
-        style.secondary(
-          commandLine(
-            projects.map((project) => project.name),
-            options,
-          ),
-        ),
-      ].join('\n'),
-      'This run',
-    );
-    if (total === 0) {
-      p.log.warn('No test matches – choose other stages, browsers or tags.');
-    }
-    const next = await answer(
-      await p.select({
-        message: total > 0 ? 'Start?' : 'What now?',
-        options: [
-          ...(total > 0 ? [{ value: 'start', label: `Start ${total} test${total === 1 ? '' : 's'}` }] : []),
-          ...(browsers.length > 1 || tags.length > 0
-            ? [{ value: 'filter', label: 'Choose browsers and tags first' }]
-            : []),
-          { value: 'cancel', label: 'Back to the menu' },
-        ],
-      }),
-    );
-    if (next === 'cancel') {
-      return 0;
-    }
-    if (next === 'filter') {
-      if (browsers.length > 1) {
-        chosenBrowsers = await chooseBrowsers(browsers, chosenBrowsers);
-      }
-      if (tags.length > 0) {
-        chosenTags = await answer(
-          await p.multiselect({
-            message: `Only tests with these tags? ${style.dim('(none selected = all tests)')}`,
-            options: tags.map(([tag, count]) => ({ value: tag, label: tag, hint: `${count} tests` })),
-            initialValues:
-              chosenTags.length > 0
-                ? chosenTags
-                : (memory.tags ?? [])
-                    .flatMap((tag) => tag.split(','))
-                    .filter((tag) => tags.some(([known]) => known === tag)),
-            required: false,
-          }),
-        );
-      }
-      continue;
-    }
-    return startRun(projects, options, projects);
-  }
-}
-
-/**
- * Results of the last runs of the projects (all of the workspace when none is chosen): failed and flaky tests with
- * their error, and from there re-run the failures, open a trace, debug a test or open a report.
- */
-export async function resultsWizard(selection: ProjectSelection): Promise<number> {
-  const p = await loadPrompts();
-  const projects = selection.projects.length > 0 ? selection.projects : selection.candidates;
-  const { collectRuns, showResults } = await import('./tui/results/index.js');
-  const runs = collectRuns(projects);
-  if (runs.length === 0) {
-    p.log.warn(`No results yet – run tests first (${style.secondary('cova run')}).`);
-    return 0;
-  }
-  const action = await showResults(runs);
-  if (!action) {
-    throw new Cancelled();
-  }
-  const { project, stage } = action.run;
-  switch (action.kind) {
-    case 'rerun':
-      return startRun([project], { env: stage, lastFailed: true }, [project]);
-    case 'serenity':
-      return report(project.root, { env: stage });
-    case 'playwright':
-      return report(project.root, { env: stage, playwright: true });
-    case 'trace':
-      p.log.info(style.dim('Opening the trace viewer – close it to return.'));
-      return showTrace(project.root, action.trace);
-    case 'debug':
-      if (!(await guardProduction([project], stage))) {
-        return 0;
-      }
-      return debug(project.root, { env: stage, target: action.test.location });
-  }
-}
-
-/** Presets of the test browser from the command line (`cova browse -s test -b chromium --plain`). */
-export interface BrowsePreset {
-  stage?: string;
-  browsers?: string;
-  plain?: boolean;
-}
-
-/** Test browser: pick tests of one project by title, file or tag, then stage and browsers, then run them. */
-export async function browseWizard(selection: ProjectSelection, preset: BrowsePreset = {}): Promise<number> {
-  const p = await loadPrompts();
-  const [project] = await chooseProjects(selection, { multiple: false, message: 'Tests of which project?' });
-  const overview = await withSpinner(`Reading ${project!.name}`, () => projectOverview(project!));
-  cacheTags(overview);
-  const tests = overview.catalog.tests;
-  if (tests.length === 0) {
-    p.log.warn(`No tests found in ${project!.name}.`);
-    return 0;
-  }
-  const { browseTests, locationArgs } = await import('./tui/browser/index.js');
-  const chosen = await browseTests({ message: 'Which tests?', tests, tags: tagCounts(tests) });
-  if (!chosen) {
-    throw new Cancelled();
-  }
-  const stages = preset.stage
-    ? preset.stage.split(',')
-    : await chooseStages(overview.environments, readMemory());
-  const browsers = preset.browsers
-    ? preset.browsers.split(',')
-    : overview.browsers.length > 1
-      ? await chooseBrowsers(overview.browsers, overview.browsers.slice(0, 1))
-      : overview.browsers;
-  const options: RunOptions = {
-    env: stages.join(','),
-    browsers:
-      browsers.length > 0 && browsers.length < overview.browsers.length ? browsers.join(',') : undefined,
-    extraArgs: locationArgs(chosen, tests),
-  };
-  return startRun([project!], options, [project!], { plain: preset.plain });
-}
-
-async function chooseBrowsers(browsers: string[], initial: string[]): Promise<string[]> {
-  const p = await loadPrompts();
-  return answer(
-    await p.multiselect({
-      message: 'Which browsers?',
-      options: browsers.map((browser) => ({ value: browser, label: browser })),
-      initialValues: initial,
-      required: true,
-    }),
-  );
-}
-
-/** The stages to run in: asked only if there is more than one, the ones of the last run first. */
-async function chooseStages(environments: EnvironmentDefinition[], memory: Memory): Promise<string[]> {
-  const p = await loadPrompts();
-  const remembered = [memory.stage]
-    .flatMap((stage) => stage?.split(',') ?? [])
-    .filter((stage) => environments.some((environment) => environment.name === stage));
-  return environments.length === 1
-    ? [environments[0]!.name]
-    : await answer(
-        await p.multiselect({
-          message: 'Which stages?',
-          options: environments.map((environment) => ({
-            value: environment.name,
-            label: environment.production
-              ? `${environment.name} ${style.red('production')}`
-              : environment.name,
-            hint: [
-              environment.description,
-              environment.onlyTags?.length ? `only ${environment.onlyTags.join(', ')}` : '',
-            ]
-              .filter(Boolean)
-              .join(' · '),
-          })),
-          initialValues: remembered.length > 0 ? [...new Set(remembered)] : [environments[0]!.name],
-          required: true,
-        }),
-      );
-}
-
 /**
  * Runs an agent inside cova, then offers what fits the files it changed (report → plan, plan → write, specs → run)
  * – so the tester stays in the flow instead of finding the next command.
@@ -556,7 +245,6 @@ async function startRun(
   projects: ProjectInfo[],
   options: RunOptions,
   reportProjects: ProjectInfo[],
-  { plain = false }: { plain?: boolean } = {},
 ): Promise<number> {
   const p = await loadPrompts();
   if (
@@ -577,8 +265,7 @@ async function startRun(
     tags: options.tags,
   });
 
-  const view = { dashboard: canUseDashboard(options, { interactive: true, plain }) };
-  let runs: ProjectRun[] = await runProjects(projects, options, view);
+  let runs: ProjectRun[] = await runProjects(projects, options);
   while (true) {
     const failed = runs.some((projectRun) => projectRun.exitCode !== 0);
     const next = await answer(
@@ -599,7 +286,7 @@ async function startRun(
       return exitCodeOf(runs);
     }
     if (next === 'rerun') {
-      runs = await runProjects(projects, { ...options, lastFailed: true }, view);
+      runs = await runProjects(projects, { ...options, lastFailed: true });
       continue;
     }
     const [project] =
@@ -619,19 +306,6 @@ async function startRun(
     }
     await report(project!.root, { playwright: next === 'playwright', chooseStage: chooseStageReport });
   }
-}
-
-/** In the menu: asks before production. */
-async function guardProduction(projects: ProjectInfo[], stage: string | undefined): Promise<boolean> {
-  return confirmProduction(
-    await productionStages(
-      projects.map((project) => project.root),
-      stage,
-    ),
-    {
-      interactive: true,
-    },
-  );
 }
 
 async function confirmCreate(what: string): Promise<boolean> {
@@ -698,55 +372,4 @@ export async function chooseStageReport(reports: StageReport[]): Promise<StageRe
     }),
   );
   return reports.find((candidate) => candidate.stage === stage)!;
-}
-
-/** One stage of a project: the only one, or asked. */
-async function chooseStage(project: ProjectInfo): Promise<string> {
-  const p = await loadPrompts();
-  const environments: EnvironmentDefinition[] = await loadEnvironments(project.root);
-  if (environments.length === 1) {
-    return environments[0]!.name;
-  }
-  const stage = await answer(
-    await p.select({
-      message: 'Which stage?',
-      options: environments.map((environment) => ({
-        value: environment.name,
-        label: environment.production ? `${environment.name} ${style.red('production')}` : environment.name,
-        hint: environment.description,
-      })),
-    }),
-  );
-  return stage;
-}
-
-async function withSpinner<T>(message: string, work: () => Promise<T>): Promise<T> {
-  const p = await loadPrompts();
-  const spinner = p.spinner();
-  spinner.start(`${message} …`);
-  try {
-    const result = await work();
-    spinner.stop(message);
-    return result;
-  } catch (error) {
-    spinner.error(`${message} failed`);
-    throw error;
-  }
-}
-
-function cacheTags(overview: ProjectOverview): void {
-  writeTagsCache(
-    overview.project.root,
-    tagCounts(overview.catalog.tests).map(([tag]) => tag),
-  );
-}
-
-function uniqueBy<T>(items: T[], key: (item: T) => string): T[] {
-  const seen = new Map<string, T>();
-  for (const item of items) {
-    if (!seen.has(key(item))) {
-      seen.set(key(item), item);
-    }
-  }
-  return [...seen.values()];
 }

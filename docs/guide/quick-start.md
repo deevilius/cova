@@ -30,9 +30,9 @@ rebuilds them on its next start.
 npx cova
 ```
 
-`cova` without a command opens the COVA terminal app. Choose **Run tests** (key `r`), then a project, a stage and – if
-you like – browsers and tags. The preview next to the form shows the same run as a command line, so you can repeat it
-next time without the app:
+`cova` without a command opens [COVA Studio](studio.md) in your browser. Choose **Run tests**, then a project, a stage
+and – if you like – browsers and tags. The form shows the same run as a command line, so you can repeat it next time
+without the app:
 
 ```sh
 npx cova run -p saucedemo --stage test --tag @smoke

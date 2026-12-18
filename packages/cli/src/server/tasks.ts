@@ -7,7 +7,7 @@ import {
   endRun,
   finish,
   initialState,
-} from '../tui/dashboard/model.js';
+} from '../model/dashboard.js';
 import { stripAnsi } from '../ui/theme.js';
 
 /** What the app shows of the task that runs (or ran last): a test run, a debug session, a trace … */
@@ -28,7 +28,7 @@ export interface TaskInfo {
   error?: string;
 }
 
-/** The live state the browser receives: the task and the run dashboard (the same model as the terminal app). */
+/** The live state the browser receives: the task and its live run (model/dashboard.ts). */
 export interface TaskSnapshot {
   task?: TaskInfo;
   dashboard: DashboardState;
@@ -45,7 +45,7 @@ export class TaskBusy extends Error {
 const STOPPED = 130;
 
 /**
- * Runs one task at a time – like the terminal app, which locks its menu while a run is going – and publishes its
+ * Runs one task at a time – a second run would fight over the same `target/` folder – and publishes its
  * live state: at most every `throttleMs` while it runs, at once when it starts and ends.
  */
 export class TaskRunner {

@@ -1,18 +1,12 @@
 import { projectOverview } from '../commands/list.js';
 import type { RunOptions } from '../commands/run.js';
-import { canUseDashboard, exitCodeOf, runProjects } from '../runProjects.js';
+import { exitCodeOf, runProjects } from '../runProjects.js';
 import { formatPreview, previewRun } from '../ui/preview.js';
 import { style } from '../ui/theme.js';
 import type { CommandHandler } from './context.js';
 
 /** `cova run`: runs the tests of the selected projects (or only shows them with `--dry-run`). */
-export const runCommand: CommandHandler = async ({
-  values,
-  extraArgs,
-  interactive,
-  projects,
-  productionOk,
-}) => {
+export const runCommand: CommandHandler = async ({ values, extraArgs, projects, productionOk }) => {
   const selected = await projects(true);
   const options: RunOptions = {
     env: values.stage,
@@ -36,6 +30,5 @@ export const runCommand: CommandHandler = async ({
   ) {
     return 0;
   }
-  const dashboard = canUseDashboard(options, { interactive, plain: values.plain });
-  return exitCodeOf(await runProjects(selected, options, { dashboard }));
+  return exitCodeOf(await runProjects(selected, options));
 };

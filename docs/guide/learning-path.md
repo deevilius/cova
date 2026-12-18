@@ -24,7 +24,7 @@ explained in the [glossary](./glossary).
    npm run build
    ```
 
-2. Open the COVA terminal app with `npx cova`, choose **Run tests** and run `saucedemo`. Then run the same from the
+2. Open COVA Studio with `npx cova`, choose **Run tests** and run `saucedemo`. Then run the same from the
    command line:
 
    ```sh
