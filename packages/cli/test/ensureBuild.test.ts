@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ensureBuild, stalePackages } from '../bin/ensure-build.js';
+import { ensureBuild, isStudioStale, stalePackages } from '../bin/ensure-build.js';
 
 const OLD = new Date('2026-01-01T10:00:00Z');
 const NEW = new Date('2026-01-01T12:00:00Z');
@@ -92,5 +92,40 @@ describe('ensureBuild', () => {
     rmSync(join(repo, 'packages/cli/src'), { recursive: true });
     expect(ensureBuild(cliRoot(), { env: {}, build })).toBe('skipped');
     expect(build).not.toHaveBeenCalled();
+  });
+});
+
+describe('the web app (packages/studio)', () => {
+  function builtStudio() {
+    file('packages/studio/package.json', OLD, '{}');
+    file('packages/studio/index.html', OLD);
+    file('packages/studio/src/App.tsx', OLD);
+    file('packages/studio/dist/index.html', NEW);
+  }
+
+  it('is not stale without a studio package or when dist is newer than its sources', () => {
+    expect(isStudioStale(repo)).toBe(false);
+    builtStudio();
+    expect(isStudioStale(repo)).toBe(false);
+  });
+
+  it('is stale when never built or a source changed', () => {
+    builtStudio();
+    file('packages/studio/src/screens/Home.tsx', new Date('2026-01-01T13:00:00Z'));
+    expect(isStudioStale(repo)).toBe(true);
+    rmSync(join(repo, 'packages/studio/dist'), { recursive: true });
+    expect(isStudioStale(repo)).toBe(true);
+  });
+
+  it('builds only the web app when only it changed, and goes on when that fails', () => {
+    builtStudio();
+    file('packages/studio/index.html', new Date('2026-01-01T13:00:00Z'));
+    const build = vi.fn(() => 0);
+    const buildStudio = vi.fn(() => 1);
+    const log = vi.fn();
+    expect(ensureBuild(cliRoot(), { env: {}, build, buildStudio, log })).toBe('built');
+    expect(build).not.toHaveBeenCalled();
+    expect(buildStudio).toHaveBeenCalledWith(join(cliRoot(), '..', '..'));
+    expect(log).toHaveBeenLastCalledWith(expect.stringContaining('previous build'));
   });
 });

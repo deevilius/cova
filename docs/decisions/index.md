@@ -8,6 +8,8 @@ supersedes it and both stay.
 | ----------------------------------------------- | --------------------------------------------- | -------- |
 | [0001](./0001-record-architecture-decisions.md) | Record architecture decisions                 | accepted |
 | [0002](./0002-qa-artifact-layout.md)            | Layout of test artefacts (`projects/<p>/qa/`) | accepted |
+| [0003](./0003-local-web-app.md)                 | COVA Studio: a local web app                  | proposed |
+| [0005](./0005-copilot-sdk.md)                   | AI sessions through the GitHub Copilot SDK    | proposed |
 
 ## New decision
 

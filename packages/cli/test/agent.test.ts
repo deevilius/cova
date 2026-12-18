@@ -204,7 +204,7 @@ describe('cova agent commands', () => {
       tags: () => [],
       specs: () => ['spec/web/cart.spec.ts'],
     };
-    expect(await complete(['a'], context)).toEqual(['ai']);
+    expect(await complete(['a'], context)).toEqual(['app', 'ai']);
     expect(await complete(['ai', 'h'], context)).toEqual(['heal']);
     expect(await complete(['ai', 'e'], context)).toEqual(['explore']);
     expect(await complete(['ai', 'heal', ''], context)).toEqual(['spec/web/cart.spec.ts']);

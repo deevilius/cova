@@ -8,5 +8,6 @@ docs/api
 docs/.vitepress/dist
 docs/.vitepress/cache
 packages/cli/docs
+packages/cli/studio
 .claude/worktrees
 projects/*/qa/README.md

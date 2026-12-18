@@ -4,7 +4,9 @@
 with `npx cova` – or set up [tab completion](#completion), which also makes `cova` available without `npx`.
 
 ```
-cova                     terminal app (interactive mode)
+cova                     COVA Studio, the web app on 127.0.0.1 (same as cova app)
+cova app      [--no-open] [--port <port>]
+cova tui                 terminal app (interactive mode)
 cova run      [-s <stages>] [-b <browsers>] [-t <tags>] [--exclude-tag <tags>] [--last-failed] [--dry-run] [--plain] [-- <playwright args>]
 cova browse   [-s <stages>] [-b <browsers>] [--plain]
 cova debug    [<spec>[:line]] [-s <stage>] [-b <browser>]
@@ -48,9 +50,15 @@ The commands were regrouped; the old names are gone and say what to type instead
 
 Test plans and exploration reports moved to `qa/`, see [Test artefacts](./guide/test-artifacts.md#moving-an-existing-project).
 
+## COVA Studio
+
+`cova` without a command (or `cova app`) starts COVA Studio: a web app served on `127.0.0.1` and opened in your
+browser, signed in with a one-time link. `--no-open` only prints the link, `--port` picks the port. In CI and when
+output is piped `cova` prints the help instead. See [COVA Studio](./guide/studio.md).
+
 ## Interactive mode
 
-`cova` without a command opens a full-screen terminal app – the easiest start for everyone who doesn't know the
+`cova tui` opens a full-screen terminal app – the easiest start for everyone who doesn't know the
 options by heart. It first asks **which project** you test and **on which stage** (pre-selected: the last session;
 started inside a project folder it only asks for the stage, a project with one stage needs no question). The whole
 session then works in this project and stage – no screen asks for them again. The menu stays on the left, the open screen fills the rest – each in a frame with its title, the

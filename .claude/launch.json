@@ -6,6 +6,12 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "preview", "-w", "@comdirect-qa/cova-docs", "--", "--port", "4173"],
       "port": 4173
+    },
+    {
+      "name": "cova-studio",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["packages/cli/bin/cova.js", "app", "--no-open", "--port", "4310"],
+      "port": 4310
     }
   ]
 }

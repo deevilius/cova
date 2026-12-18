@@ -116,6 +116,26 @@ export const globalOptions: OptionSpec[] = [
 /** All commands of `cova`, in the order of the help. The single source for help, parsing and completion. */
 export const commandSpecs: CommandSpec[] = [
   {
+    name: 'app',
+    group: 'core',
+    summary: 'COVA Studio: the web app in your browser, served on 127.0.0.1 (also: cova without a command)',
+    usage: ['[--no-open] [--port <port>]'],
+    options: [
+      {
+        name: 'open',
+        type: 'boolean',
+        description: 'open the browser (default; --no-open only prints the link)',
+      },
+      {
+        name: 'port',
+        type: 'string',
+        value: '<port>',
+        description: 'port on 127.0.0.1 (default: a free one)',
+      },
+    ],
+    examples: ['cova app', 'cova app --no-open'],
+  },
+  {
     name: 'run',
     group: 'core',
     summary: 'run tests, then a summary of the results',
@@ -385,6 +405,14 @@ export const commandSpecs: CommandSpec[] = [
       'cova confluence test',
       'cova confluence comment 123456 --file target/requirements-review/123456.md',
     ],
+  },
+  {
+    name: 'tui',
+    group: 'more',
+    summary: 'the terminal app (until COVA Studio covers everything)',
+    usage: [''],
+    options: [],
+    examples: ['cova tui'],
   },
   {
     name: 'completion',
