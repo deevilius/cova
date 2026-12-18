@@ -374,7 +374,10 @@ Playwright browsers and the Git remote.
 Checks the test artefacts in `projects/<p>/qa/` and writes their index `qa/README.md` – see
 [Test artefacts](./guide/test-artifacts.md). `check` exits with code 1 on an error (missing front matter, a spec that
 does not exist, a link into `target/`, evidence over 500 KB, a page snapshot of an unknown stage, an index that is out
-of date); snapshots older than 90 days are only a warning.
+of date); snapshots older than 90 days are only a warning. For the [test library](./guide/test-library.md) it also
+checks `capabilities.yml`, unique case ids, the fields of every case, that linked specs and test titles exist and that
+every `testCase('<ID>')` in a spec names a case; a published case without Octane id, a case changed since its last
+publish to Octane and a spec that does not name its case are warnings.
 
 ```sh
 npx cova qa check -p all

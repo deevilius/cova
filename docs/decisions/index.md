@@ -4,10 +4,11 @@ Architecture decision records (ADRs) of COVA: one file per decision that shapes 
 repository, written in the [MADR](https://adr.github.io/madr/) format. A decision is never edited away – a later one
 supersedes it and both stay.
 
-| #                                               | Decision                                      | Status   |
-| ----------------------------------------------- | --------------------------------------------- | -------- |
-| [0001](./0001-record-architecture-decisions.md) | Record architecture decisions                 | accepted |
-| [0002](./0002-qa-artifact-layout.md)            | Layout of test artefacts (`projects/<p>/qa/`) | accepted |
+| #                                                      | Decision                                           | Status   |
+| ------------------------------------------------------ | -------------------------------------------------- | -------- |
+| [0001](./0001-record-architecture-decisions.md)        | Record architecture decisions                      | accepted |
+| [0002](./0002-qa-artifact-layout.md)                   | Layout of test artefacts (`projects/<p>/qa/`)      | accepted |
+| [0004](./0004-test-library-in-git-octane-as-record.md) | Test library in Git, Octane as the official record | accepted |
 
 ## New decision
 

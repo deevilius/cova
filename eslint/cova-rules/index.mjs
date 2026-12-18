@@ -10,6 +10,7 @@ import noPlaywrightTestImport from './rules/no-playwright-test-import.mjs';
 import noWaitForTimeout from './rules/no-wait-for-timeout.mjs';
 import noXPath from './rules/no-xpath.mjs';
 import requireTestTag from './rules/require-test-tag.mjs';
+import testCaseExists from './rules/test-case-exists.mjs';
 
 const plugin = {
   meta: { name: 'cova', version: '0.0.0' },
@@ -22,6 +23,7 @@ const plugin = {
     'no-hardcoded-credentials': noHardcodedCredentials,
     'no-only': noOnly,
     'no-define-environment': noDefineEnvironment,
+    'test-case-exists': testCaseExists,
   },
   configs: {},
 };

@@ -38,6 +38,7 @@ const guide: DefaultTheme.SidebarItem[] = [
       { text: 'AI assistant (Copilot)', link: '/guide/ai-assistant' },
       { text: 'Checking requirements', link: '/guide/requirements-review' },
       { text: 'Test artefacts', link: '/guide/test-artifacts' },
+      { text: 'Test library', link: '/guide/test-library' },
     ],
   },
   {

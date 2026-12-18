@@ -15,3 +15,7 @@ None yet – `cova ai plan` writes one to `qa/features/<feature>/plan.md`.
 ## Page snapshots
 
 None yet – `cova browser snapshot --keep <page>` keeps one in `qa/pages/<stage>/<page>.yml`.
+
+## Test library
+
+None yet – one file per case in `qa/library/<capability>/<ID>.md`, see docs/guide/test-library.md.
