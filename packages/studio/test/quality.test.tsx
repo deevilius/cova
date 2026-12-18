@@ -1,9 +1,10 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { GateResult, LibraryCase, LibraryInfo, ServiceState } from '../src/api';
+import type { GateResult, LibraryCase, LibraryInfo, ManualCase, ManualInfo, ServiceState } from '../src/api';
 import { App } from '../src/App';
 import { emptyFilter, filterCases } from '../src/screens/Library';
+import { sortManual } from '../src/screens/Manual';
 
 function answer(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -115,6 +116,57 @@ const gate: GateResult = {
   tickets: [],
 };
 
+const manualCase = (
+  id: string,
+  state: ManualCase['state'],
+  fields: Partial<ManualCase> = {},
+): ManualCase => ({
+  id,
+  project: 'saucedemo',
+  title: `Manual case ${id}`,
+  capability: 'checkout',
+  priority: 'high',
+  status: 'published',
+  drift: false,
+  preconditions: ['logged in'],
+  steps: ['Pay by invoice', 'Check the mail'],
+  expectedResults: ['the invoice arrives'],
+  file: `projects/saucedemo/qa/library/checkout/${id}.md`,
+  state,
+  runs: [],
+  ...fields,
+});
+
+const manualInfo: ManualInfo = {
+  scope: 'library',
+  octane: 'connected',
+  cases: [
+    manualCase('SHOP-TC-0010', 'passed', {
+      octane: '110',
+      testUrl: 'https://octane.example.test/test/110',
+      run: {
+        id: '900',
+        status: 'Passed',
+        environment: ['Stage: ABN'],
+        onStage: true,
+        url: 'https://octane.example.test/run/900',
+      },
+      runs: [
+        {
+          id: '900',
+          status: 'Passed',
+          environment: ['Stage: ABN'],
+          onStage: true,
+          url: 'https://octane.example.test/run/900',
+        },
+      ],
+    }),
+    manualCase('SHOP-TC-0011', 'failed', { octane: '111', drift: true }),
+    manualCase('SHOP-TC-0012', 'not-in-octane'),
+  ],
+  counts: { 'not-in-octane': 1, 'not-run': 0, open: 0, failed: 1, blocked: 0, passed: 1 },
+};
+
 function mockApi(routes: Record<string, (call: Call) => Response> = {}) {
   const calls: Call[] = [];
   vi.stubGlobal(
@@ -154,6 +206,8 @@ function mockApi(routes: Record<string, (call: Call) => Response> = {}) {
           });
         case 'GET /api/releases/gate':
           return answer(200, { ...gate, release: {}, markdown: '# Release 2026.12 – NO-GO' });
+        case 'GET /api/manual':
+          return answer(200, manualInfo);
         case 'GET /api/trace':
           return answer(200, { ...gate, verdict: 'incomplete' });
         default:
@@ -348,5 +402,45 @@ describe('releases and traceability', () => {
     expect(within(table).getByText('page 12345')).toBeTruthy();
     expect(within(table).getByText('not in Octane')).toBeTruthy();
     expect(screen.getByText(/1 not in Octane/)).toBeTruthy();
+  });
+});
+
+describe('manual testing', () => {
+  it('sorts the worklist: what needs a tester first', () => {
+    expect(sortManual(manualInfo.cases, '', '').map((entry) => entry.id)).toEqual([
+      'SHOP-TC-0011',
+      'SHOP-TC-0012',
+      'SHOP-TC-0010',
+    ]);
+    expect(sortManual(manualInfo.cases, 'passed', '').map((entry) => entry.id)).toEqual(['SHOP-TC-0010']);
+    expect(sortManual(manualInfo.cases, '', '0012').map((entry) => entry.id)).toEqual(['SHOP-TC-0012']);
+  });
+
+  it('shows the manual cases with their Octane state, steps and links', async () => {
+    const calls = mockApi();
+    open('/manual');
+    const table = await screen.findByRole('table', { name: 'Manual cases' });
+    const rows = within(table).getAllByRole('row');
+    expect(rows[1]!.textContent).toContain('SHOP-TC-0011');
+    expect(within(table).getByText('changed')).toBeTruthy();
+    expect(within(table).getByText('publish it in the test library')).toBeTruthy();
+    expect(within(table).getByRole('link', { name: 'Run 900' }).getAttribute('href')).toBe(
+      'https://octane.example.test/run/900',
+    );
+
+    fireEvent.click(within(table).getByRole('button', { name: /SHOP-TC-0010/ }));
+    expect(within(table).getByText('Pay by invoice')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'failed 1' }));
+    expect(within(table).queryByText(/SHOP-TC-0010/)).toBeNull();
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Scope' }), { target: { value: '2026.12' } });
+    await waitFor(() => expect(calls.some((call) => call.url === '/api/manual?version=2026.12')).toBe(true));
+  });
+
+  it('says when Octane is not connected', async () => {
+    mockApi({ 'GET /api/manual': () => answer(200, { ...manualInfo, octane: 'not connected' }) });
+    open('/manual');
+    expect(await screen.findByText(/Octane is not connected/)).toBeTruthy();
   });
 });

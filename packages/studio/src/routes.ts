@@ -77,6 +77,12 @@ export const sections: Section[] = [
         key: 'm',
         summary: 'Requirement → ticket → test case → spec → result',
       },
+      {
+        path: '/manual',
+        title: 'Manual testing',
+        key: 'u',
+        summary: 'Manual cases of a release and their runs in Octane',
+      },
     ],
   },
   {

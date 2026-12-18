@@ -143,6 +143,20 @@ describe('qualityServices', () => {
     await expect(quality.suggestScope({ jira: 'shop', version: '1' })).rejects.toMatchObject({ status: 400 });
   });
 
+  it('lists the manual cases of the library or a release without Octane', async () => {
+    await quality.saveCase('shop', caseBody);
+    await quality.saveCase('shop', { ...caseBody, kind: 'manual', title: 'Pay by invoice' });
+    await quality.saveRelease({ version: '2026.12', stage: 'abn', cases: ['SHOP-TC-0002'] });
+    const library = await quality.manual({});
+    expect(library).toMatchObject({ scope: 'library', octane: 'not connected' });
+    expect(library.cases.map((entry) => [entry.id, entry.state])).toEqual([
+      ['SHOP-TC-0002', 'not-in-octane'],
+    ]);
+    expect(await quality.manual({ version: '2026.12' })).toMatchObject({ scope: '2026.12', stage: 'abn' });
+    await expect(quality.manual({ version: '2027.1' })).rejects.toMatchObject({ status: 404 });
+    await expect(quality.manual({ stage: 'A B' })).rejects.toMatchObject({ status: 400 });
+  });
+
   it('saves connections and never answers with a token', async () => {
     const info = await quality.saveConnection({
       service: 'jenkins',
@@ -211,6 +225,7 @@ describe('the quality API', () => {
     await call('/api/jira/versions?project=SHOP');
     await call('/api/trace');
     await call('/api/jenkins');
+    await call('/api/manual?version=2026.12&stage=abn');
     expect(calls).toEqual([
       'connections []',
       'saveConnection [{"service":"jira"}]',
@@ -225,6 +240,7 @@ describe('the quality API', () => {
       'fixVersions ["SHOP"]',
       'trace []',
       'jenkins []',
+      'manual [{"version":"2026.12","stage":"abn"}]',
     ]);
   });
 

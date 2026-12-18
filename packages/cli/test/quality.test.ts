@@ -625,3 +625,76 @@ describe('cova qa check of releases', () => {
     ]);
   });
 });
+
+describe('manual testing', () => {
+  const run = (id: string, status: string, environment: string[] = []) => ({
+    id,
+    name: `run ${id}`,
+    status,
+    environment,
+    kind: 'manual' as const,
+  });
+
+  it('tells the stage of a run and the state of a status', async () => {
+    const { runOnStage, stateOfStatus } = await import('../src/quality/manual.js');
+    expect(runOnStage(run('1', 'Passed', ['Stage: ABN']), 'abn')).toBe(true);
+    expect(runOnStage(run('1', 'Passed', ['ABN']), 'abn')).toBe(true);
+    expect(runOnStage(run('1', 'Passed', ['Stage: ABN2']), 'abn')).toBe(false);
+    expect(runOnStage(run('1', 'Passed'), undefined)).toBe(true);
+    expect(['Passed', 'failed', 'Blocked', 'Not Completed', 'Planned'].map(stateOfStatus)).toEqual([
+      'passed',
+      'failed',
+      'blocked',
+      'open',
+      'open',
+    ]);
+  });
+
+  it('builds the worklist of the manual cases on a stage', async () => {
+    const { manualCounts, manualWorklist } = await import('../src/quality/manual.js');
+    const manual = (id: string, fields: Partial<LibraryCase> = {}) => ({
+      ...libraryCase({ id, kind: 'manual', ...fields }),
+      project: 'shop',
+    });
+    const cases = [
+      manual('SHOP-TC-0001', { octane: '11' }),
+      manual('SHOP-TC-0002', { octane: '12' }),
+      manual('SHOP-TC-0003'),
+      manual('SHOP-TC-0004', { octane: '14', status: 'obsolete' }),
+      { ...libraryCase({ id: 'SHOP-TC-0005', octane: '15' }), project: 'shop' },
+      manual('SHOP-TC-0006', { octane: '16', octaneHash: 'old' }),
+    ];
+    const runs = new Map([
+      ['11', [run('101', 'Failed', ['Stage: INT']), run('100', 'Passed', ['Stage: ABN'])]],
+      ['12', [run('102', 'Passed', ['Stage: INT'])]],
+    ]);
+    const list = manualWorklist(cases, runs, {
+      stage: 'abn',
+      url: (type, id) => `https://octane.example.test/${type}/${id}`,
+    });
+    expect(list.map((entry) => [entry.id, entry.state, entry.run?.id])).toEqual([
+      ['SHOP-TC-0001', 'passed', '100'],
+      ['SHOP-TC-0002', 'not-run', undefined],
+      ['SHOP-TC-0003', 'not-in-octane', undefined],
+      ['SHOP-TC-0006', 'not-run', undefined],
+    ]);
+    expect(list[0]).toMatchObject({
+      testUrl: 'https://octane.example.test/test/11',
+      file: 'projects/shop/qa/library/cart/SHOP-TC-0001.md',
+      runs: [
+        { id: '101', onStage: false, url: 'https://octane.example.test/run/101' },
+        { id: '100', onStage: true },
+      ],
+    });
+    expect(list[3]!.drift).toBe(true);
+    expect(manualCounts(list)).toEqual({
+      'not-in-octane': 1,
+      'not-run': 2,
+      open: 0,
+      failed: 0,
+      blocked: 0,
+      passed: 1,
+    });
+    expect(manualWorklist(cases, undefined)[0]).toMatchObject({ state: 'not-run', runs: [] });
+  });
+});

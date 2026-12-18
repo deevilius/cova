@@ -237,7 +237,11 @@ describe('COVA Studio', () => {
 
 describe('helpers', () => {
   it('searches routes by every word', () => {
-    expect(searchRoutes('octane').map((route) => route.path)).toEqual(['/library', '/connections']);
+    expect(searchRoutes('octane').map((route) => route.path)).toEqual([
+      '/library',
+      '/manual',
+      '/connections',
+    ]);
     expect(searchRoutes('').length).toBe(routes.length);
     expect(routeOf('/results')?.title).toBe('Results');
   });

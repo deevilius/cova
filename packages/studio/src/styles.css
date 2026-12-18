@@ -1367,3 +1367,35 @@ fieldset.touched {
 .scope-editor .check .mono {
   white-space: nowrap;
 }
+
+/* manual testing */
+
+.case-toggle {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.case-toggle:hover {
+  color: var(--accent);
+}
+
+.table.manual td {
+  vertical-align: top;
+}
+
+.manual-detail td {
+  background: var(--surface-2);
+}
+
+.manual-steps h4 {
+  margin: 10px 0 4px;
+}
+
+.manual-steps h4:first-child {
+  margin-top: 0;
+}

@@ -108,6 +108,26 @@ Studio → **Traceability** shows, for the whole library or one release: require
 capability) → Jira tickets → test case → spec → last local result → last Octane run → open defects – with the counts
 of cases outside Octane, automated cases without spec and cases without ticket.
 
+## Manual testing
+
+Manual cases are **run in Octane** – the record with the evidence; COVA writes nothing there. Studio → **Manual
+testing** (<kbd>g</kbd> <kbd>u</kbd>) is the worklist for a release (on its acceptance stage) or the whole library (on
+any stage you pick): every `manual` case with its state from the newest Octane run on that stage.
+
+| State         | Means                                                                      |
+| ------------- | -------------------------------------------------------------------------- |
+| not in Octane | the case has no Octane id – publish it in the test library first           |
+| not run       | no run of its Octane test on the stage yet                                 |
+| open          | the newest run on the stage is not finished (`Planned`, `Not Completed` …) |
+| failed        | the newest run on the stage failed                                         |
+| blocked       | the newest run on the stage is blocked                                     |
+| passed        | the newest run on the stage passed                                         |
+
+A run is on a stage when one of its environment values in Octane is the stage name (`Stage: ABN` for `abn`) – set
+it when you plan the run. Each row links the Octane test and its run, and opens the steps to read along; **changed**
+says the case was edited since its publish, so Octane may show older steps. Cases of kind `both` are automated
+tests in Octane: their results come from Jenkins and count in the gate, not here.
+
 ## Checking
 
 `cova qa check` also checks `qa/releases/`: every file is readable, named after its version and lists only cases that

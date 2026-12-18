@@ -387,7 +387,7 @@ export class OctaneClient {
   }
 
   /** Browser URL of an entity. */
-  entityUrl(type: 'test' | 'defect', id: string): string {
+  entityUrl(type: 'test' | 'run' | 'defect', id: string): string {
     return `${this.settings.baseUrl}/ui/?p=${this.settings.sharedSpaceId}/${this.settings.workspaceId}#/entity-navigation?entityType=${type}&id=${id}`;
   }
 

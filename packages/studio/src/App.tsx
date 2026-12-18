@@ -10,6 +10,7 @@ import { Assistant } from './screens/Assistant';
 import { Connections } from './screens/Connections';
 import { Create } from './screens/Create';
 import { Library } from './screens/Library';
+import { Manual } from './screens/Manual';
 import { Releases } from './screens/Releases';
 import { Results } from './screens/Results';
 import { Run } from './screens/Run';
@@ -94,6 +95,8 @@ function Screen({ path }: { path: string }) {
       return <Releases />;
     case '/traceability':
       return <Traceability />;
+    case '/manual':
+      return <Manual />;
     case '/connections':
       return <Connections />;
     default:

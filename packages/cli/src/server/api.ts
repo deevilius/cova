@@ -138,6 +138,7 @@ type Handler = (match: string[], request: IncomingMessage, url: URL) => Promise<
  * | `POST /api/releases/suggest`            | tickets of a fix version → capabilities → cases          |
  * | `GET /api/releases/gate`                | go/no-go of a release (`?version=`), with Markdown       |
  * | `GET /api/trace`, `GET /api/jenkins`    | traceability of the library, builds of the regression job |
+ * | `GET /api/manual`                       | manual cases with their Octane runs (`?version=&stage=`) |
  */
 function routes(services: StudioServices): Array<[string, RegExp, Handler]> {
   const project = (match: string[]) => decodeURIComponent(match[1]!);
@@ -292,6 +293,15 @@ function qualityRoutes(quality: QualityServices): Array<[string, RegExp, Handler
     ],
     ['GET', /^\/api\/trace$/, () => quality.trace()],
     ['GET', /^\/api\/jenkins$/, () => quality.jenkins()],
+    [
+      'GET',
+      /^\/api\/manual$/,
+      (_m, _r, url) => {
+        const version = url.searchParams.get('version');
+        const stage = url.searchParams.get('stage');
+        return quality.manual({ ...(version ? { version } : {}), ...(stage ? { stage } : {}) });
+      },
+    ],
   ];
 }
 

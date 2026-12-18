@@ -427,6 +427,46 @@ export interface JenkinsInfo {
   error?: string;
 }
 
+export type ManualState = 'not-in-octane' | 'not-run' | 'open' | 'passed' | 'failed' | 'blocked';
+
+export interface ManualRun {
+  id: string;
+  status: string;
+  started?: string;
+  release?: string;
+  environment: string[];
+  onStage: boolean;
+  url?: string;
+}
+
+export interface ManualCase {
+  id: string;
+  project: string;
+  title: string;
+  capability: string;
+  priority: string;
+  status: string;
+  octane?: string;
+  drift: boolean;
+  testUrl?: string;
+  preconditions: string[];
+  steps: string[];
+  expectedResults: string[];
+  file: string;
+  state: ManualState;
+  run?: ManualRun;
+  runs: ManualRun[];
+}
+
+export interface ManualInfo {
+  scope: string;
+  stage?: string;
+  octane: 'connected' | 'not connected';
+  error?: string;
+  cases: ManualCase[];
+  counts: Record<ManualState, number>;
+}
+
 /** An error answer of the API; `status` 401 means the browser is not signed in, 409 a confirmation is missing. */
 export class ApiError extends Error {
   constructor(
@@ -534,6 +574,17 @@ export const api = {
     ),
   trace: () => get<GateResult>('/api/trace'),
   jenkins: () => get<JenkinsInfo>('/api/jenkins'),
+  manual: (query: { version?: string; stage?: string }) => {
+    const params = new URLSearchParams();
+    if (query.version) {
+      params.set('version', query.version);
+    }
+    if (query.stage) {
+      params.set('stage', query.stage);
+    }
+    const search = params.toString();
+    return get<ManualInfo>(`/api/manual${search ? `?${search}` : ''}`);
+  },
 };
 
 /** A link that opens a file at a line in VS Code (handled by VS Code's URL protocol, nothing runs on the server). */

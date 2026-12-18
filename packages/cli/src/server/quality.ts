@@ -26,6 +26,7 @@ import {
 import type { QaProblem } from '../commands/frontMatter.js';
 import { CliError } from '../output.js';
 import { Connections, type ConnectionsInfo, SERVICES, type Service } from '../quality/connections.js';
+import { type ManualCase, manualCounts, type ManualState, manualWorklist } from '../quality/manual.js';
 import { publishCase, type PublishResult } from '../quality/octane.js';
 import {
   evaluateGate,
@@ -68,6 +69,17 @@ export interface JenkinsInfo {
   error?: string;
 }
 
+/** The manual cases of a release or of the whole library with their Octane state on a stage. */
+export interface ManualInfo {
+  /** The release, or `library` for every manual case. */
+  scope: string;
+  stage?: string;
+  octane: 'connected' | 'not connected';
+  error?: string;
+  cases: ManualCase[];
+  counts: Record<ManualState, number>;
+}
+
 /** The services behind the quality screens: connections, test library, releases and their gate, Jenkins. */
 export interface QualityServices {
   connections(): Promise<ConnectionsInfo>;
@@ -84,6 +96,7 @@ export interface QualityServices {
   gate(version: string): Promise<GateResult & { release: ReleaseFile; markdown: string }>;
   trace(): Promise<GateResult>;
   jenkins(): Promise<JenkinsInfo>;
+  manual(query: { version?: string; stage?: string }): Promise<ManualInfo>;
 }
 
 function serviceOf(body: Record<string, unknown>): Service {
@@ -405,6 +418,65 @@ export function qualityServices(options: {
         .filter((testCase) => testCase.status !== 'obsolete')
         .map((testCase) => testCase.id);
       return evaluate({ version: 'library', tickets: [], cases });
+    },
+
+    async manual(query) {
+      let release: Release | undefined;
+      if (query.version) {
+        release = scanReleases(root).releases.find((entry) => entry.version === query.version);
+        if (!release) {
+          throw new HttpError(404, `No release ${query.version} in qa/releases/.`);
+        }
+      }
+      const stage = query.stage?.trim() || release?.stage;
+      if (stage && !/^[a-z0-9][a-z0-9-]*$/.test(stage)) {
+        throw new HttpError(400, 'stage must be the name of a stage, e.g. abn.');
+      }
+      const scope = release ? new Set(release.cases) : undefined;
+      const cases = libraries().flatMap(({ project, library }) =>
+        library.cases
+          .filter((testCase) => !scope || scope.has(testCase.id))
+          .map((testCase) => ({ ...testCase, project })),
+      );
+      const manualIds = [
+        ...new Set(
+          cases
+            .filter((testCase) => testCase.kind === 'manual' && testCase.status !== 'obsolete')
+            .map((testCase) => testCase.octane)
+            .filter((id): id is string => Boolean(id)),
+        ),
+      ];
+      const info = {
+        scope: release?.version ?? 'library',
+        ...(stage ? { stage } : {}),
+      };
+      if (!(await configured(connections, 'octane'))) {
+        const list = manualWorklist(cases, undefined, stage ? { stage } : {});
+        return { ...info, octane: 'not connected', cases: list, counts: manualCounts(list) };
+      }
+      const client = await connections.octane();
+      const runs = new Map<string, OctaneRun[]>();
+      let error: string | undefined;
+      try {
+        await each(manualIds, 4, async (id) => {
+          runs.set(id, await client.latestRuns(id, 10));
+        });
+      } catch (failure) {
+        error = `Octane: ${(failure as Error).message}`;
+      } finally {
+        await client.signOut().catch(() => undefined);
+      }
+      const list = manualWorklist(cases, error ? undefined : runs, {
+        ...(stage ? { stage } : {}),
+        url: (type, id) => client.entityUrl(type, id),
+      });
+      return {
+        ...info,
+        octane: 'connected',
+        ...(error ? { error } : {}),
+        cases: list,
+        counts: manualCounts(list),
+      };
     },
 
     async jenkins() {
