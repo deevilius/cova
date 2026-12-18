@@ -109,6 +109,14 @@ A release scope starts from the Jira fix version: every ticket's components and 
 cases of those capabilities are the suggested regression set. Without `prefix` the project name is used (upper case,
 at most 8 characters).
 
+## In COVA Studio and Octane
+
+Studio → **Test library** (<kbd>g</kbd> <kbd>l</kbd>) lists the cases by capability with their status, Octane id,
+drift and last local result; **New case** and **Edit** write the file (review it in a pull request), **Publish to
+Octane** creates or updates the Octane test of a reviewed case and writes `octane`, `octaneHash` and
+`status: published` back. How `manual`, `automated` and `both` map to Octane tests, and how results of automated
+cases reach Octane from Jenkins: [Releases and Octane](releases.md).
+
 ## New cases and ids
 
 Take the next free number of the project – one above the highest id in the library, even if a lower one is free.

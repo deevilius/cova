@@ -15,7 +15,10 @@ export const info = (text: string, indent = 0) => line(cyan(symbols.info), text,
  * `ConfluenceError` – rather than a bug that needs its stack trace.
  */
 export function isUserError(error: unknown): error is Error & { exitCode?: number } {
-  return error instanceof CliError || (error instanceof Error && error.name === 'ConfluenceError');
+  return (
+    error instanceof CliError ||
+    (error instanceof Error && (error.name === 'ConfluenceError' || error.name === 'IntegrationError'))
+  );
 }
 
 export class CliError extends Error {

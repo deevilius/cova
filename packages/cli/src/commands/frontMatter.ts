@@ -19,9 +19,12 @@ function stripComment(raw: string): string {
   return /^\s*(?:-\s+|[\w.-]+:\s*)['"]/.test(raw) ? raw.trimEnd() : raw.replace(/\s+#.*$/, '').trimEnd();
 }
 
-/** A value without its surrounding quotes. */
+/** A value without its surrounding quotes; `''` inside single quotes is one `'`, as in YAML. */
 export function unquote(value: string): string {
-  return /^(['"]).*\1$/.test(value) ? value.slice(1, -1) : value;
+  if (/^'.*'$/.test(value)) {
+    return value.slice(1, -1).replace(/''/g, "'");
+  }
+  return /^".*"$/.test(value) ? value.slice(1, -1) : value;
 }
 
 function inlineList(value: string): string[] {

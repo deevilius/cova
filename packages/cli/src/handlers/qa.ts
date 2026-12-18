@@ -1,12 +1,55 @@
+import type { QaProblem } from '../commands/frontMatter.js';
+import { scanLibrary } from '../commands/library.js';
 import { checkQa, writeIndex } from '../commands/qa.js';
 import { fail, ok, warn } from '../output.js';
 import { loadEnvironments } from '../project.js';
+import { scanReleases } from '../quality/release.js';
+import { findWorkspace, type ProjectInfo } from '../workspace.js';
 import type { CommandHandler } from './context.js';
+
+/**
+ * The release files of the workspace (`qa/releases/*.yml`, docs/guide/releases.md): readable, named after their
+ * version, and every case of a scope in the library of a project.
+ */
+export function checkReleases(root: string, projects: ProjectInfo[]): QaProblem[] {
+  const { releases, problems } = scanReleases(root);
+  if (releases.length === 0) {
+    return problems;
+  }
+  const known = new Set(
+    projects.flatMap((project) =>
+      scanLibrary(project.root, project.name).cases.map((testCase) => testCase.id),
+    ),
+  );
+  for (const release of releases) {
+    const missing = release.cases.filter((id) => !known.has(id));
+    if (missing.length) {
+      problems.push({
+        level: 'error',
+        file: release.file,
+        message: `cases not in any test library: ${missing.join(', ')}`,
+      });
+    }
+  }
+  return problems;
+}
 
 /** `cova qa check|index`: the test artefacts in `qa/` of the selected projects (docs/decisions/0002). */
 export const qaCommand: CommandHandler = async ({ subcommand: what, projects }) => {
   let errors = 0;
-  for (const project of await projects(true, { all: true })) {
+  const selected = await projects(true, { all: true });
+  const report = (prefix: string, problems: QaProblem[]) => {
+    for (const problem of problems) {
+      const text = `${prefix}${problem.file}: ${problem.message}`;
+      if (problem.level === 'error') {
+        errors++;
+        fail(text);
+      } else {
+        warn(text);
+      }
+    }
+  };
+  for (const project of selected) {
     const stages = (await loadEnvironments(project.root)).map((environment) => environment.name);
     if (what === 'index') {
       const changed = writeIndex(project.root, project.name, { stages });
@@ -17,15 +60,15 @@ export const qaCommand: CommandHandler = async ({ subcommand: what, projects }) 
     if (problems.length === 0) {
       ok(`${project.name}: qa/ ok`);
     }
-    for (const problem of problems) {
-      const text = `${project.name}/${problem.file}: ${problem.message}`;
-      if (problem.level === 'error') {
-        errors++;
-        fail(text);
-      } else {
-        warn(text);
-      }
+    report(`${project.name}/`, problems);
+  }
+  const workspace = what === 'index' ? undefined : findWorkspace(selected[0]?.root ?? process.cwd());
+  if (workspace) {
+    const problems = checkReleases(workspace.root, workspace.projects);
+    if (problems.length === 0 && scanReleases(workspace.root).releases.length) {
+      ok('qa/releases ok');
     }
+    report('', problems);
   }
   return errors > 0 ? 1 : 0;
 };

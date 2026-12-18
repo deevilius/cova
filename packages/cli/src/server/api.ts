@@ -4,7 +4,8 @@ import type { EnvironmentSummary } from '../commands/env.js';
 import type { DoctorItem } from '../commands/doctor.js';
 import type { TestCase } from '../commands/list.js';
 import type { RunSummary } from '../commands/summary.js';
-import { CliError } from '../output.js';
+import { isUserError } from '../output.js';
+import type { QualityServices } from './quality.js';
 import type { HistoryEntry } from '../ui/history.js';
 import type { PreviewRow } from '../ui/preview.js';
 import type { ChatState } from './chat.js';
@@ -95,6 +96,8 @@ export interface StudioServices {
   chatAnswer(body: Record<string, unknown>): void;
   chatCancel(): void;
   chatEnd(): ChatState | null;
+  /** Connections, test library, releases and their gate (phase 3); missing in tests that do not need them. */
+  quality?: QualityServices;
   /** Stops what the services started (runs, report servers, a chat) – when the server closes. */
   dispose?(): void;
 }
@@ -125,6 +128,16 @@ type Handler = (match: string[], request: IncomingMessage, url: URL) => Promise<
  * | `POST /api/chat/messages`                | the tester's next message                                |
  * | `POST /api/chat/answers`                 | allow/deny a step, answer a question                     |
  * | `POST /api/chat/cancel`, `/api/chat/end` | stop the turn, end the session                           |
+ * | `GET /api/connections`                  | Jira, Octane, Jenkins, Confluence: settings, token set?  |
+ * | `POST /api/connections[/test|/forget]`  | save settings and token, sign in, remove the token       |
+ * | `GET /api/projects/<p>/library`         | the test library with drift and last local results       |
+ * | `POST /api/projects/<p>/library/cases`  | new or changed case                                      |
+ * | `POST /api/projects/<p>/library/publish`| publish a reviewed case to Octane                        |
+ * | `GET /api/releases`, `POST /api/releases`| release scopes in qa/releases/, save one                |
+ * | `GET /api/jira/versions`                | fix versions of a Jira project (`?project=`)            |
+ * | `POST /api/releases/suggest`            | tickets of a fix version → capabilities → cases          |
+ * | `GET /api/releases/gate`                | go/no-go of a release (`?version=`), with Markdown       |
+ * | `GET /api/trace`, `GET /api/jenkins`    | traceability of the library, builds of the regression job |
  */
 function routes(services: StudioServices): Array<[string, RegExp, Handler]> {
   const project = (match: string[]) => decodeURIComponent(match[1]!);
@@ -236,6 +249,49 @@ function routes(services: StudioServices): Array<[string, RegExp, Handler]> {
       },
     ],
     ['POST', /^\/api\/create$/, async (_m, r) => services.create(await readJson(r))],
+    ...(services.quality ? qualityRoutes(services.quality) : []),
+  ];
+}
+
+function qualityRoutes(quality: QualityServices): Array<[string, RegExp, Handler]> {
+  const project = (match: string[]) => decodeURIComponent(match[1]!);
+  return [
+    ['GET', /^\/api\/connections$/, () => quality.connections()],
+    ['POST', /^\/api\/connections$/, async (_m, r) => quality.saveConnection(await readJson(r))],
+    ['POST', /^\/api\/connections\/test$/, async (_m, r) => quality.testConnection(await readJson(r))],
+    ['POST', /^\/api\/connections\/forget$/, async (_m, r) => quality.forgetConnection(await readJson(r))],
+    ['GET', /^\/api\/projects\/([^/]+)\/library$/, (m) => quality.library(project(m))],
+    [
+      'POST',
+      /^\/api\/projects\/([^/]+)\/library\/cases$/,
+      async (m, r) => quality.saveCase(project(m), await readJson(r)),
+    ],
+    [
+      'POST',
+      /^\/api\/projects\/([^/]+)\/library\/publish$/,
+      async (m, r) => quality.publishCase(project(m), await readJson(r)),
+    ],
+    ['GET', /^\/api\/releases$/, () => quality.releases()],
+    ['POST', /^\/api\/releases$/, async (_m, r) => quality.saveRelease(await readJson(r))],
+    ['POST', /^\/api\/releases\/suggest$/, async (_m, r) => quality.suggestScope(await readJson(r))],
+    [
+      'GET',
+      /^\/api\/releases\/gate$/,
+      (_m, _r, url) => {
+        const version = url.searchParams.get('version');
+        if (!version) {
+          throw new HttpError(400, 'Name the release: ?version=<fix version>.');
+        }
+        return quality.gate(version);
+      },
+    ],
+    [
+      'GET',
+      /^\/api\/jira\/versions$/,
+      (_m, _r, url) => quality.fixVersions(url.searchParams.get('project') ?? undefined),
+    ],
+    ['GET', /^\/api\/trace$/, () => quality.trace()],
+    ['GET', /^\/api\/jenkins$/, () => quality.jenkins()],
   ];
 }
 
@@ -273,8 +329,10 @@ export async function handleApi(
       sendJson(response, error.status, { error: error.message, ...error.extra }, headers);
     } else if (error instanceof TaskBusy) {
       sendJson(response, 409, { error: error.message, running: error.running }, headers);
-    } else if (error instanceof CliError) {
-      sendJson(response, 400, { error: error.message }, headers);
+    } else if (isUserError(error)) {
+      // a remote tool (Jira, Octane, Jenkins, Confluence) that failed is a bad gateway, not a bad request
+      const remote = error.name === 'IntegrationError' || error.name === 'ConfluenceError';
+      sendJson(response, remote ? 502 : 400, { error: error.message }, headers);
     } else {
       throw error;
     }

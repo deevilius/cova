@@ -15,16 +15,19 @@ Stop it with <kbd>Ctrl</kbd>+<kbd>C</kbd> in the terminal.
 
 ## What it shows today
 
-| Screen        | What it does                                                                                                                                                                                                    |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Home          | the last run of the project and stage, the stage's addresses and roles, flaky tests                                                                                                                             |
-| Run tests     | browsers and tags, how many tests will run, the `cova run` command line; then the run live: progress per browser, running tests, failures, Playwright's output, stop and re-run failed                          |
-| Results       | the last run per project × stage with its trend, failed and flaky tests with their errors; re-run failed, open the Serenity/JS or Playwright report, open a test's trace, debug it                              |
-| Test explorer | the spec files and tests of the project, filtered by text and tag; run a file or a test, debug a test, open it in VS Code                                                                                       |
-| Check setup   | the checks of `cova doctor` for the stage, optionally of this machine                                                                                                                                           |
-| Create        | a spec from a template, a stage or a project – like `cova new` and `cova init`, never overwriting a file                                                                                                        |
-| AI assistant  | the COVA agents as a chat – plan, write, heal, review, check, explore – and **Generate test cases**: draft cases for the [test library](test-library.md) from a Jira ticket, a Confluence page or a description |
-| other screens | announced with the phase that brings them (test library, releases, …)                                                                                                                                           |
+| Screen        | What it does                                                                                                                                                                                                      |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Home          | the last run of the project and stage, the stage's addresses and roles, flaky tests                                                                                                                               |
+| Run tests     | browsers and tags, how many tests will run, the `cova run` command line; then the run live: progress per browser, running tests, failures, Playwright's output, stop and re-run failed                            |
+| Results       | the last run per project × stage with its trend, failed and flaky tests with their errors; re-run failed, open the Serenity/JS or Playwright report, open a test's trace, debug it; the builds of the Jenkins job |
+| Test explorer | the spec files and tests of the project, filtered by text and tag; run a file or a test, debug a test, open it in VS Code                                                                                         |
+| Check setup   | the checks of `cova doctor` for the stage, optionally of this machine                                                                                                                                             |
+| Create        | a spec from a template, a stage or a project – like `cova new` and `cova init`, never overwriting a file                                                                                                          |
+| AI assistant  | the COVA agents as a chat – plan, write, heal, review, check, explore – and **Generate test cases**: draft cases for the [test library](test-library.md) from a Jira ticket, a Confluence page or a description   |
+| Test library  | the reusable regression cases of the project by capability – filter, read, edit, create; **Publish to Octane**; drift and last local result per case ([test library](test-library.md))                            |
+| Releases      | the scope of a Jira fix version – suggested from its tickets – and its live **go/no-go** with Markdown export ([releases](releases.md))                                                                           |
+| Traceability  | requirement → ticket → test case → spec → local and Octane result → defects, for the library or a release                                                                                                         |
+| Connections   | Jira, Octane, Jenkins and Confluence: addresses per user, tokens in the Windows Credential Manager                                                                                                                |
 
 One task runs at a time, like in the terminal app: while a run or a debug session goes on, the header shows it and
 the start buttons wait. Reports open in a new browser tab, traces and the Playwright Inspector in their own window.
@@ -40,10 +43,7 @@ your system and can be switched in the header.
 
 ## Roadmap
 
-1. **Quality** – a test library of reusable regression cases by capability, published to Octane (the official
-   record for acceptance), traceability Confluence → Jira → test case → spec → result, and a go/no-go view per Jira
-   fix version with Jenkins and Octane results.
-2. **Manual testing** – status and links of manual runs (they are executed in Octane).
+1. **Manual testing** – status and links of manual runs (they are executed in Octane).
 
 ## AI assistant
 

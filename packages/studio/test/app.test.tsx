@@ -174,12 +174,23 @@ describe('COVA Studio', () => {
     expect(await screen.findByText(/No results yet/)).toBeTruthy();
   });
 
-  it('announces screens of later phases and finds unknown paths', async () => {
-    mockApi();
+  it('opens the quality screens and finds unknown paths', async () => {
+    mockApi({
+      '/api/projects/saucedemo/library': () =>
+        answer(200, {
+          project: 'saucedemo',
+          exists: false,
+          prefix: 'SAUCE',
+          nextId: 'SAUCE-TC-0001',
+          capabilities: [],
+          cases: [],
+          problems: [],
+        }),
+    });
     window.history.replaceState(null, '', '/library');
     render(<App />);
     expect(await screen.findByRole('heading', { name: /Test library/ })).toBeTruthy();
-    expect(screen.getByText(/comes with Phase 3/)).toBeTruthy();
+    expect(await screen.findByText(/has no test library yet/)).toBeTruthy();
     act(() => navigate('/nowhere'));
     expect(await screen.findByRole('heading', { name: 'Not found' })).toBeTruthy();
   });
@@ -226,7 +237,7 @@ describe('COVA Studio', () => {
 
 describe('helpers', () => {
   it('searches routes by every word', () => {
-    expect(searchRoutes('octane').map((route) => route.path)).toEqual(['/library']);
+    expect(searchRoutes('octane').map((route) => route.path)).toEqual(['/library', '/connections']);
     expect(searchRoutes('').length).toBe(routes.length);
     expect(routeOf('/results')?.title).toBe('Results');
   });

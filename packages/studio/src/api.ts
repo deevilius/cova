@@ -219,6 +219,214 @@ export interface RunBody {
   confirm?: string;
 }
 
+// ---------------------------------------------------------------------------------------------------------------
+// quality: connections, test library, releases (packages/cli/src/server/quality.ts)
+
+export type Service = 'jira' | 'octane' | 'jenkins' | 'confluence';
+
+export interface ServiceState {
+  service: Service;
+  title: string;
+  purpose: string;
+  fields: Array<{
+    variable: string;
+    label: string;
+    placeholder: string;
+    kind: 'url' | 'id' | 'text';
+    optional?: boolean;
+    value?: string;
+    source?: 'environment' | '.env' | 'settings';
+  }>;
+  secret: { variable: string; label: string; help: string; set: boolean; source?: string };
+  configured: boolean;
+}
+
+export interface ConnectionsInfo {
+  services: ServiceState[];
+  store: { kind: 'credential manager' | 'file'; location?: string; warning?: string };
+  settingsFile: string;
+}
+
+export type CaseStatus = 'draft' | 'reviewed' | 'published' | 'obsolete';
+export type CaseKind = 'manual' | 'automated' | 'both';
+export type CasePriority = 'low' | 'medium' | 'high' | 'critical';
+export type ResultStatus = 'passed' | 'failed' | 'flaky' | 'skipped';
+
+export interface CaseResult {
+  status: ResultStatus;
+  stage: string;
+  finished: number;
+  test: string;
+}
+
+export interface LibraryCase {
+  id: string;
+  title: string;
+  capability: string;
+  kind: CaseKind;
+  priority: CasePriority;
+  regression: boolean;
+  status: CaseStatus;
+  specs: Array<{ file: string; test?: string }>;
+  octane?: string;
+  octaneHash?: string;
+  tags: string[];
+  jira: string[];
+  preconditions: string[];
+  steps: string[];
+  expectedResults: string[];
+  gherkin?: string;
+  file: string;
+  hash: string;
+  drift: boolean;
+  local?: CaseResult;
+}
+
+export interface Capability {
+  name: string;
+  title: string;
+  jira: { components: string[]; labels: string[] };
+  confluence: string[];
+}
+
+export interface QaProblem {
+  file: string;
+  level: 'error' | 'warning';
+  message: string;
+}
+
+export interface LibraryInfo {
+  project: string;
+  exists: boolean;
+  prefix: string;
+  nextId: string;
+  capabilities: Capability[];
+  cases: LibraryCase[];
+  problems: QaProblem[];
+  octaneLink?: string;
+}
+
+/** What saving a case sends; without `id` a new case is created with the next free id. */
+export interface CaseBody {
+  id?: string;
+  title: string;
+  capability: string;
+  kind: CaseKind;
+  priority: CasePriority;
+  regression: boolean;
+  status: CaseStatus;
+  specs: string[];
+  tags: string[];
+  jira: string[];
+  preconditions: string[];
+  steps: string[];
+  expectedResults: string[];
+  gherkin?: string;
+}
+
+export interface Release {
+  version: string;
+  jira?: string;
+  stage?: string;
+  created?: string;
+  notes?: string;
+  tickets: string[];
+  cases: string[];
+  file: string;
+}
+
+export interface FixVersion {
+  id: string;
+  name: string;
+  description?: string;
+  released: boolean;
+  archived: boolean;
+  releaseDate?: string;
+}
+
+export interface ScopeTicket {
+  key: string;
+  summary: string;
+  status: string;
+  done: boolean;
+  components: string[];
+  labels: string[];
+  url: string;
+  capabilities: string[];
+}
+
+export interface ScopeSuggestion {
+  jira: string;
+  version: string;
+  tickets: ScopeTicket[];
+  capabilities: Array<{
+    project: string;
+    capability: string;
+    title: string;
+    tickets: string[];
+    cases: string[];
+    confluence: string[];
+  }>;
+  suggested: string[];
+  unmapped: string[];
+}
+
+export type GateStatus = 'pass' | 'warn' | 'fail' | 'skip';
+
+export interface GateCheck {
+  id: string;
+  title: string;
+  status: GateStatus;
+  detail: string;
+  items: string[];
+}
+
+export interface TraceRow {
+  id: string;
+  project: string;
+  title: string;
+  capability: string;
+  kind: string;
+  priority: string;
+  status: string;
+  octane?: string;
+  drift: boolean;
+  specs: string[];
+  tickets: string[];
+  requirements: string[];
+  local?: CaseResult;
+  octaneRun?: { status: string; started?: string; environment: string[] };
+  defects: Array<{
+    id: string;
+    name: string;
+    phase: string;
+    severity?: string;
+    url: string;
+    blocking: boolean;
+  }>;
+}
+
+export interface GateResult {
+  verdict: 'go' | 'no-go' | 'incomplete';
+  checks: GateCheck[];
+  rows: TraceRow[];
+  tickets: ScopeTicket[];
+}
+
+export interface JenkinsInfo {
+  job?: string;
+  builds: Array<{
+    number: number;
+    status: string;
+    started: string;
+    durationMs: number;
+    url: string;
+    displayName?: string;
+  }>;
+  summary?: { passed: number; failed: number; skipped: number };
+  error?: string;
+}
+
 /** An error answer of the API; `status` 401 means the browser is not signed in, 409 a confirmation is missing. */
 export class ApiError extends Error {
   constructor(
@@ -299,6 +507,33 @@ export const api = {
   cancelChat: () => post<{ cancelled: boolean }>('/api/chat/cancel', {}),
   endChat: () => post<{ chat: ChatState | null }>('/api/chat/end', {}),
   create: (body: Record<string, unknown>) => post<{ created: string[]; hint?: string }>('/api/create', body),
+  connections: () => get<ConnectionsInfo>('/api/connections'),
+  saveConnection: (service: Service, values: Record<string, string>, secret?: string) =>
+    post<ConnectionsInfo>('/api/connections', { service, values, ...(secret ? { secret } : {}) }),
+  testConnection: (service: Service) => post<{ message: string }>('/api/connections/test', { service }),
+  forgetConnection: (service: Service) => post<ConnectionsInfo>('/api/connections/forget', { service }),
+  library: (project: string) => get<LibraryInfo>(projectPath(project, 'library')),
+  saveCase: (project: string, body: CaseBody) =>
+    post<{ id: string; file: string }>(projectPath(project, 'library/cases'), body),
+  publishCase: (project: string, id: string) =>
+    post<{ id: string; created: boolean; url: string; file: string }>(
+      projectPath(project, 'library/publish'),
+      { id },
+    ),
+  releases: () => get<{ releases: Release[]; problems: QaProblem[] }>('/api/releases'),
+  fixVersions: (project?: string) =>
+    get<{ project: string; versions: FixVersion[] }>(
+      `/api/jira/versions${project ? `?${new URLSearchParams({ project })}` : ''}`,
+    ),
+  suggestScope: (jira: string, version: string) =>
+    post<ScopeSuggestion>('/api/releases/suggest', { jira, version }),
+  saveRelease: (release: Omit<Release, 'file'>) => post<{ file: string }>('/api/releases', release),
+  gate: (version: string) =>
+    get<GateResult & { release: Release; markdown: string }>(
+      `/api/releases/gate?${new URLSearchParams({ version })}`,
+    ),
+  trace: () => get<GateResult>('/api/trace'),
+  jenkins: () => get<JenkinsInfo>('/api/jenkins'),
 };
 
 /** A link that opens a file at a line in VS Code (handled by VS Code's URL protocol, nothing runs on the server). */

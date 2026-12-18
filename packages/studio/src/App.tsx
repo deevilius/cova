@@ -7,11 +7,15 @@ import { Home } from './screens/Home';
 import { NotFound, Planned, SignedOut } from './screens/Planned';
 import { ChatProvider } from './chat';
 import { Assistant } from './screens/Assistant';
+import { Connections } from './screens/Connections';
 import { Create } from './screens/Create';
+import { Library } from './screens/Library';
+import { Releases } from './screens/Releases';
 import { Results } from './screens/Results';
 import { Run } from './screens/Run';
 import { Setup } from './screens/Setup';
 import { Tests } from './screens/Tests';
+import { Traceability } from './screens/Traceability';
 import { SessionProvider, useSessionState } from './session';
 import { TaskProvider } from './task';
 
@@ -84,6 +88,14 @@ function Screen({ path }: { path: string }) {
       return <Create />;
     case '/ai':
       return <Assistant />;
+    case '/library':
+      return <Library />;
+    case '/releases':
+      return <Releases />;
+    case '/traceability':
+      return <Traceability />;
+    case '/connections':
+      return <Connections />;
     default:
       return <Home />;
   }

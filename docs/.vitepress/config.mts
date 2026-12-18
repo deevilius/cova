@@ -40,6 +40,7 @@ const guide: DefaultTheme.SidebarItem[] = [
       { text: 'Checking requirements', link: '/guide/requirements-review' },
       { text: 'Test artefacts', link: '/guide/test-artifacts' },
       { text: 'Test library', link: '/guide/test-library' },
+      { text: 'Releases and Octane', link: '/guide/releases' },
     ],
   },
   {

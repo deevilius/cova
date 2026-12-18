@@ -38,6 +38,7 @@ export interface CliValues {
   file?: string;
   open?: boolean;
   port?: string;
+  release?: string;
 }
 
 /** Everything a command handler needs: its arguments plus helpers to find projects and guard production. */

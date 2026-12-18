@@ -23,6 +23,7 @@ import type { OverviewInfo, StudioServices } from './api.js';
 import { type ChatBackend, ChatManager } from './chat.js';
 import { HttpError, optionalString, requiredString } from './http.js';
 import { parseCreateRequest, parseRunRequest, parseTracePath, type RunRequest } from './requests.js';
+import { qualityServices } from './quality.js';
 import { TaskRunner } from './tasks.js';
 
 /** The options of `cova run` for a run request. */
@@ -91,6 +92,7 @@ export function workspaceServices(
   };
 
   return {
+    quality: qualityServices({ root, workspace, find }),
     session: async () => {
       const current = workspace();
       const memory = readMemory(root);

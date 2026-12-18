@@ -359,6 +359,28 @@ export const commandSpecs: CommandSpec[] = [
     examples: ['cova qa check -p all', 'cova qa index -p saucedemo'],
   },
   {
+    name: 'octane',
+    group: 'more',
+    summary: 'results of library cases to Octane – only on Jenkins',
+    usage: ['push [-s <stage>] [--release <name>] [--dry-run]'],
+    subcommands: [
+      {
+        name: 'push',
+        usage: 'push',
+        summary: 'the last run of a stage to the automated Octane tests of its library cases',
+      },
+    ],
+    options: [
+      option.oneStage,
+      { name: 'release', type: 'string', value: '<name>', description: 'the Octane release of the runs' },
+      { name: 'dry-run', type: 'boolean', description: 'show what would be sent, send nothing' },
+    ],
+    examples: [
+      'cova octane push -p saucedemo -s test --dry-run',
+      'cova octane push -p saucedemo -s abn --release 2026.12',
+    ],
+  },
+  {
     name: 'ui',
     group: 'more',
     summary: 'Playwright UI mode: watch, filter, time-travel',

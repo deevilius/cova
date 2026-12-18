@@ -385,11 +385,24 @@ does not exist, a link into `target/`, evidence over 500 KB, a page snapshot of 
 of date); snapshots older than 90 days are only a warning. For the [test library](./guide/test-library.md) it also
 checks `capabilities.yml`, unique case ids, the fields of every case, that linked specs and test titles exist and that
 every `testCase('<ID>')` in a spec names a case; a published case without Octane id, a case changed since its last
-publish to Octane and a spec that does not name its case are warnings.
+publish to Octane and a spec that does not name its case are warnings. It also checks the release scopes in
+`qa/releases/` ([Releases and Octane](./guide/releases.md)).
 
 ```sh
 npx cova qa check -p all
 npx cova qa index -p saucedemo
+```
+
+## octane
+
+Sends the results of the last run of a stage to Octane: one run per library case, on the automated Octane test of the
+case, for the tests that name it with `testCase('<ID>')` – see [Releases and Octane](./guide/releases.md). Runs only
+with `CI` set (Jenkins); `--dry-run` shows what would be sent, also on a workstation. Needs the `OCTANE_*`
+variables in the environment or the root `.env`.
+
+```sh
+npx cova octane push -p saucedemo -s abn --release 2026.12
+npx cova octane push -p saucedemo -s test --dry-run
 ```
 
 ## results

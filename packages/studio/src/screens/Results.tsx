@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
-import { ago, api, duration, type FailedTest, type RunInfo, total } from '../api';
+import { ago, api, duration, type FailedTest, type JenkinsInfo, type RunInfo, total } from '../api';
 import { OutcomeBar, OutcomeCounts } from '../components/Outcome';
 import { useSession } from '../session';
 import { useTasks } from '../task';
@@ -227,7 +227,58 @@ export function Results() {
           ) : null}
         </div>
       )}
+      <JenkinsPanel />
     </div>
+  );
+}
+
+/** The second result source: the builds of the regression job on Jenkins (Connections → Jenkins). */
+export function JenkinsPanel() {
+  const [jenkins, setJenkins] = useState<JenkinsInfo>();
+  useEffect(() => {
+    api.jenkins().then(setJenkins, (failure: Error) => setJenkins({ builds: [], error: failure.message }));
+  }, []);
+  if (!jenkins || (!jenkins.job && !jenkins.error)) {
+    return null;
+  }
+  return (
+    <section className="panel" aria-label="Jenkins">
+      <h2>Jenkins{jenkins.job ? <span className="muted"> · {jenkins.job}</span> : null}</h2>
+      {jenkins.error ? <p className="error">{jenkins.error}</p> : null}
+      {jenkins.summary ? (
+        <p>
+          Last finished build: <span className="passed">{jenkins.summary.passed} passed</span>,{' '}
+          <span className={jenkins.summary.failed ? 'failed' : 'muted'}>{jenkins.summary.failed} failed</span>
+          , <span className="muted">{jenkins.summary.skipped} skipped</span>
+        </p>
+      ) : null}
+      {jenkins.builds.length ? (
+        <table className="table" aria-label="Jenkins builds">
+          <tbody>
+            {jenkins.builds.map((build) => (
+              <tr key={build.number}>
+                <td>
+                  <a className="link" href={build.url} target="_blank" rel="noreferrer">
+                    #{build.number}
+                  </a>
+                </td>
+                <td
+                  className={
+                    build.status === 'success' ? 'passed' : build.status === 'running' ? 'muted' : 'failed'
+                  }
+                >
+                  {build.status}
+                </td>
+                <td className="muted">{ago(Date.parse(build.started))}</td>
+                <td className="muted">{duration(build.durationMs)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : !jenkins.error ? (
+        <p className="muted">No build yet.</p>
+      ) : null}
+    </section>
   );
 }
 
