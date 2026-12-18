@@ -83,7 +83,8 @@ identifiers, test titles, comments, documentation, QA artefacts and generated te
   (`npx cova list --stages -p <project> --json`).
 - Never type passwords or other secrets from `.env` files into `cova browser` or the chat. For pages behind a
   login, ask the user to log in themselves in the opened browser (public demo logins are fine).
-- Never commit real customer data, internal hostnames or credentials. Never commit or push unless asked.
+- Never commit real customer data, internal hostnames or credentials. Never commit or push unless asked
+  (COVA Studio may sync a tester's `projects/` to their `tester/<name>` branch – that is the app, not you).
 - Never change `packages/*` (the framework) – unless you are the `cova-framework` agent. When a request needs a
   framework change, do not make it: explain why a project-level change is not enough and tell the user to switch to
   the **cova-framework** agent in the agent drop-down. Framework changes need unit tests and a conventional commit

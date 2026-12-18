@@ -63,9 +63,10 @@ session as `cova ai` in the terminal, with the same rules ([decision 0005](../de
 - without the SDK (not installed, or its runtime blocked) the chat says so and uses GitHub Copilot CLI over ACP;
   `COVA_AI_BACKEND=sdk|acp|auto` chooses, `cova doctor --setup` shows what is there.
 
-When the session ends, the app lists the changed files (open them in VS Code), offers the next step – run the new specs,
-write the tests of a new plan – and the command to continue in the terminal (`copilot --resume=…`). Review every
-change in Git before you commit. Maintenance sessions (`--maintain`) stay in the terminal.
+When the session ends, the app lists the changed files, offers the next step – run the new specs, write the tests of
+a new plan – and the command to continue in the terminal (`copilot --resume=…`). Review every change before it is
+shared (see [Reading and editing files](#reading-and-editing-files) and [Sync](#sync-for-testers)). Maintenance
+sessions (`--maintain`) stay in the terminal.
 
 The picker shows the agents in two groups:
 
@@ -79,6 +80,37 @@ id and the capabilities of the project, the agent reads the Confluence page (or 
 `status: draft` cases and runs `cova qa check`. Tick **Also write Gherkin scenarios** and every case gets a
 `## Gherkin` section with one Given/When/Then scenario in business language. Review the cases in a pull request like
 code; "Publish to Octane" in the [test library](./test-library.md) takes them to Octane.
+
+## Reading and editing files
+
+A path of the repository in the chat – `projects/saucedemo/qa/sessions/2026-12-18-menu/report.md`, also in
+backticks or as a link – opens the file in a **side panel**, next to the chat. Markdown is rendered with its front
+matter, tables and screenshots; links to other files open in the panel too. ⤢ opens the file as its own page
+(`/files?path=…`), **VS Code** opens it there.
+
+**Edit** turns a test artefact – Markdown in `projects/<p>/qa/` – into a text editor; **Save** (or
+<kbd>Ctrl</kbd>+<kbd>S</kbd>) writes it, refreshes `qa/README.md` like `cova qa index` and shows what
+`cova qa check` finds in the file. If an agent changed the file while you edited it, Studio asks whether to load
+its version or keep yours. Other files are read-only in Studio.
+
+## Sync for testers
+
+If you don't use Git yourself, let Studio do it: the badge in the header, **Keep my work synced**. From then on Studio
+– on start, every 5 minutes, after an agent's turn and 30 seconds after you saved a file:
+
+1. moves you from `main` to your own branch `tester/<your name>` (the first time – everything you have comes along);
+2. saves your changes in `projects/` in Git (changes elsewhere it leaves to a developer and lists them);
+3. brings in what your colleagues merged into `main`;
+4. uploads your branch to Bitbucket.
+
+The badge says **Synced**, **Not synced yet**, **Offline** (your work is safe, it tries again later) or **Sync
+paused**. Paused means you and a colleague changed the same file: Studio stops, changes nothing and keeps your work.
+**Copy report for a developer** puts what they need on the clipboard.
+
+When your work is ready, **Share for review** opens Bitbucket with a pull request of your branch into `main` –
+click Create there. After it is merged, keep working: the next sync brings `main` back into your branch.
+
+Developers turn it off (or never on) and use Git as usual. Why and how: [decision 0006](../decisions/0006-tester-sync.md).
 
 ## Security
 

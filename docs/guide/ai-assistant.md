@@ -236,7 +236,8 @@ AI-Assisted: cova-healer
 
 After the commit the files are no longer pending. The hooks (`.husky/prepare-commit-msg`, `.husky/post-commit`)
 work with any git host and never block a commit. Changes you make with Copilot in VS Code are not marked – say so
-in the pull request.
+in the pull request. When COVA Studio [syncs your work](studio.md#sync-for-testers), its commits go through the same
+hooks, so the trailer is added there too.
 
 For the review, `cova ai commits` lists the AI-assisted commits of the branch with their files and flags changes
 to guard-rail files (rules, environments, hooks …):

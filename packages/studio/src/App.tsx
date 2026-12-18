@@ -2,10 +2,13 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { CommandPalette } from './components/CommandPalette';
 import { Shell } from './components/Shell';
-import { navigate, routeOf, routes, usePath } from './routes';
+import { navigate, routeOf, routes, usePath, useSearch } from './routes';
 import { Home } from './screens/Home';
 import { NotFound, Planned, SignedOut } from './screens/Planned';
 import { ChatProvider } from './chat';
+import { FileView } from './components/FileView';
+import { FilesProvider } from './files';
+import { SyncProvider } from './sync';
 import { Assistant } from './screens/Assistant';
 import { Connections } from './screens/Connections';
 import { Create } from './screens/Create';
@@ -69,7 +72,22 @@ function useShortcuts(openPalette: () => void): void {
   }, [openPalette]);
 }
 
+/** A file of the repository as a page: /files?path=projects/… */
+function FilePage() {
+  const file = useSearch().get('path');
+  return file ? (
+    <div className="screen">
+      <FileView path={file} page />
+    </div>
+  ) : (
+    <NotFound path="/files" />
+  );
+}
+
 function Screen({ path }: { path: string }) {
+  if (path === '/files') {
+    return <FilePage />;
+  }
   const route = routeOf(path);
   if (!route) {
     return <NotFound path={path} />;
@@ -148,15 +166,19 @@ export function App() {
     <SessionProvider session={state.session}>
       <TaskProvider>
         <ChatProvider>
-          <Shell
-            path={path}
-            theme={theme}
-            onToggleTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-            onOpenPalette={openPalette}
-          >
-            <Screen path={path} />
-          </Shell>
-          <CommandPalette open={palette} onClose={() => setPalette(false)} />
+          <SyncProvider>
+            <FilesProvider>
+              <Shell
+                path={path}
+                theme={theme}
+                onToggleTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+                onOpenPalette={openPalette}
+              >
+                <Screen path={path} />
+              </Shell>
+              <CommandPalette open={palette} onClose={() => setPalette(false)} />
+            </FilesProvider>
+          </SyncProvider>
         </ChatProvider>
       </TaskProvider>
     </SessionProvider>

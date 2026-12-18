@@ -11,6 +11,7 @@ supersedes it and both stay.
 | [0003](./0003-local-web-app.md)                        | COVA Studio: a local web app                       | proposed |
 | [0004](./0004-test-library-in-git-octane-as-record.md) | Test library in Git, Octane as the official record | accepted |
 | [0005](./0005-copilot-sdk.md)                          | AI sessions through the GitHub Copilot SDK         | proposed |
+| [0006](./0006-tester-sync.md)                          | Studio syncs a tester's work to a personal branch  | proposed |
 
 ## New decision
 

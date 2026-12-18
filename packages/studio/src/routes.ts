@@ -140,7 +140,7 @@ const NAVIGATE = 'cova:navigate';
 
 /** Goes to a screen without reloading the page. */
 export function navigate(path: string): void {
-  if (window.location.pathname !== path) {
+  if (window.location.pathname + window.location.search !== path) {
     window.history.pushState(null, '', path);
     window.dispatchEvent(new Event(NAVIGATE));
   }
@@ -148,9 +148,18 @@ export function navigate(path: string): void {
 
 /** The path of the current screen; follows `navigate` and the browser's back and forward buttons. */
 export function usePath(): string {
-  const [path, setPath] = useState(window.location.pathname);
+  return useLocation(() => window.location.pathname);
+}
+
+/** The query of the current screen, e.g. `?path=projects/…` of the file page. */
+export function useSearch(): URLSearchParams {
+  return new URLSearchParams(useLocation(() => window.location.search));
+}
+
+function useLocation(read: () => string): string {
+  const [path, setPath] = useState(read);
   useEffect(() => {
-    const update = () => setPath(window.location.pathname);
+    const update = () => setPath(read());
     window.addEventListener('popstate', update);
     window.addEventListener(NAVIGATE, update);
     return () => {

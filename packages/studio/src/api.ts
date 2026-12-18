@@ -589,6 +589,57 @@ export const api = {
   },
 };
 
+/** A Markdown or YAML file of the repository (`GET /api/files`). */
+export interface RepoFile {
+  path: string;
+  content: string;
+  /** Version of the content – a save names it, so it never overwrites a newer one. */
+  hash: string;
+  /** Markdown in qa/ of a project: Studio lets the tester edit it. */
+  editable: boolean;
+}
+
+export interface SavedFile {
+  path: string;
+  hash: string;
+  /** What `cova qa check` says about the saved file. */
+  problems: QaProblem[];
+}
+
+export type SyncState = 'off' | 'synced' | 'pending' | 'syncing' | 'paused' | 'offline' | 'error';
+
+/** Where the sync of the tester's work stands (`GET /api/sync`, `sync` events). */
+export interface SyncStatus {
+  enabled: boolean;
+  state: SyncState;
+  branch?: string;
+  base: string;
+  ahead: number;
+  pending: number;
+  outside: string[];
+  conflicts: string[];
+  message?: string;
+  lastSync?: number;
+  prUrl?: string;
+}
+
+export const fileApi = {
+  read: (path: string) => get<RepoFile>(`/api/files?${new URLSearchParams({ path })}`),
+  save: (path: string, content: string, hash: string) =>
+    post<SavedFile>('/api/files', { path, content, hash }),
+};
+
+export const syncApi = {
+  status: () => get<SyncStatus>('/api/sync'),
+  act: (action: 'sync' | 'enable' | 'disable') => post<SyncStatus>('/api/sync', { action }),
+  report: () => get<{ report: string }>('/api/sync/report'),
+};
+
+/** URL of a picture of the repository, e.g. a screenshot in an exploration report. */
+export function rawFileUrl(path: string): string {
+  return `/api/files/raw?${new URLSearchParams({ path })}`;
+}
+
 /** A link that opens a file at a line in VS Code (handled by VS Code's URL protocol, nothing runs on the server). */
 export function editorLink(root: string, file: string, line?: number): string {
   const absolute = `${root.replaceAll('\\', '/').replace(/^\/+|\/+$/g, '')}/${file}`;
