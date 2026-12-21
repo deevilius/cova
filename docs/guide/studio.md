@@ -2,15 +2,23 @@
 
 COVA Studio is the web app of COVA: it follows the quality lifecycle of a ticket – analyse the requirement, design
 test cases with AI, publish them to Octane, automate a selection – and runs the tests and shows their results. It runs **on your machine**: `cova` starts a small server on `127.0.0.1`
-and opens the app in your browser. Nothing is hosted and nothing is installed besides the npm packages you already
-have. Why: [decision 0003](../decisions/0003-local-web-app.md).
+and opens the app in its own window of Edge or Chrome – no tabs, no address bar, like a desktop app. Nothing is hosted
+and nothing is installed besides the npm packages you already have. Why: [decision 0003](../decisions/0003-local-web-app.md).
+
+**Double-click** `start-studio.cmd` in the repository folder (Windows; `start-studio.sh` on Linux and macOS). It
+installs the npm packages on the first start, puts a **COVA Studio** shortcut on your desktop – from then on start
+Studio from there – and opens the app window. The terminal of the shortcut starts minimized.
 
 ```sh
-npx cova                 # opens COVA Studio (same as: npx cova app)
-npx cova app --no-open   # only prints the sign-in link
+npx cova                   # opens COVA Studio in its own window (same as: npx cova app)
+npx cova app --no-window   # opens it in a tab of your normal browser instead
+npx cova app --no-open     # only prints the sign-in link
 ```
 
-Stop it with <kbd>Ctrl</kbd>+<kbd>C</kbd> in the terminal.
+**Close the window** to stop COVA Studio, or press <kbd>Ctrl</kbd>+<kbd>C</kbd> in the terminal. The window has a
+browser profile of its own (`%USERPROFILE%\.cova\studio-window`), so your normal browser, its tabs and extensions are
+not touched. Without Edge or Chrome – and with `--no-window` – the app opens in a tab and stops only with
+<kbd>Ctrl</kbd>+<kbd>C</kbd>.
 
 ## What it shows today
 

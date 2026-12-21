@@ -118,13 +118,20 @@ export const commandSpecs: CommandSpec[] = [
   {
     name: 'app',
     group: 'core',
-    summary: 'COVA Studio: the web app in your browser, served on 127.0.0.1 (also: cova without a command)',
-    usage: ['[--no-open] [--port <port>]'],
+    summary:
+      'COVA Studio: the web app in its own browser window, served on 127.0.0.1 (also: cova without a command)',
+    usage: ['[--no-window] [--no-open] [--port <port>]'],
     options: [
       {
         name: 'open',
         type: 'boolean',
         description: 'open the browser (default; --no-open only prints the link)',
+      },
+      {
+        name: 'window',
+        type: 'boolean',
+        description:
+          'open its own app window of Edge or Chrome that stops the server when closed (default; --no-window: a tab)',
       },
       {
         name: 'port',
@@ -133,7 +140,7 @@ export const commandSpecs: CommandSpec[] = [
         description: 'port on 127.0.0.1 (default: a free one)',
       },
     ],
-    examples: ['cova app', 'cova app --no-open'],
+    examples: ['cova app', 'cova app --no-window', 'cova app --no-open'],
   },
   {
     name: 'run',

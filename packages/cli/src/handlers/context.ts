@@ -40,6 +40,7 @@ export interface CliValues {
   yes?: boolean;
   file?: string;
   open?: boolean;
+  window?: boolean;
   port?: string;
   release?: string;
 }

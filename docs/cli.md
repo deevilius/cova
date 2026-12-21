@@ -5,7 +5,7 @@ with `npx cova` – or set up [tab completion](#completion), which also makes `c
 
 ```
 cova                     COVA Studio, the web app on 127.0.0.1 (same as cova app)
-cova app      [--no-open] [--port <port>]
+cova app      [--no-window] [--no-open] [--port <port>]
 cova run      [-s <stages>] [-b <browsers>] [-t <tags>] [--exclude-tag <tags>] [--last-failed] [--dry-run] [-- <playwright args>]
 cova browse   [<words…>] [-t <tags>]
 cova debug    [<spec>[:line]] [-s <stage>] [-b <browser>]
@@ -65,8 +65,10 @@ Test plans and exploration reports moved to `qa/`, see [Test artefacts](./guide/
 
 ## COVA Studio
 
-`cova` without a command (or `cova app`) starts COVA Studio: a web app served on `127.0.0.1` and opened in your
-browser, signed in with a one-time link. `--no-open` only prints the link, `--port` picks the port. In CI and when
+`cova` without a command (or `cova app`) starts COVA Studio: a web app served on `127.0.0.1` and opened in its own
+app window of Edge or Chrome, signed in with a one-time link. Closing the window stops the server. `--no-window` opens
+a tab of your normal browser instead, `--no-open` only prints the link, `--port` picks the port. `start-studio.cmd`
+(Windows) and `start-studio.sh` in the repository root start it by double-click and put a shortcut on the desktop. In CI and when
 output is piped `cova` prints the help instead. See [COVA Studio](./guide/studio.md).
 
 ## Questions in the terminal
