@@ -42,6 +42,14 @@ import {
   writeRelease,
 } from '../quality/release.js';
 import { type CaseResult, caseResults } from '../quality/results.js';
+import {
+  type AutomationSuggestion,
+  loadAutomationCriteria,
+  pageIdOf,
+  reviewClarified,
+  screenplayCapabilities,
+  suggestAutomation,
+} from '../quality/automation.js';
 import { type MyTicket, myTicket } from '../quality/tickets.js';
 import type { ProjectInfo, Workspace } from '../workspace.js';
 import { HttpError, optionalString, requiredString, stringList } from './http.js';
@@ -98,7 +106,9 @@ export interface TicketDetail {
   ticket: MyTicket;
   /** The description in Jira wiki markup. */
   description: string;
-  cases: Array<LibraryCase & { project: string; drift: boolean }>;
+  cases: Array<LibraryCase & { project: string; drift: boolean; local?: CaseResult }>;
+  /** Which cases to automate – scored by requirements/automation-criteria.md; the tester decides. */
+  automation: AutomationSuggestion[];
   /** Link to an Octane test: replace `{id}`; undefined while Octane is not set up. */
   octaneLink?: string;
   warning?: string;
@@ -498,19 +508,45 @@ export function qualityServices(options: {
           warning = `Could not read the Confluence links of ${issue.epic}: ${(failure as Error).message}`;
         }
       }
-      const all = libraries().flatMap(({ project, library }) =>
+      const projects = libraries();
+      const all = projects.flatMap(({ project, library }) =>
         library.cases.map((testCase) => ({ ...testCase, project })),
+      );
+      const mine = all.filter((testCase) => testCase.jira.includes(key) && testCase.status !== 'obsolete');
+      const criteria = loadAutomationCriteria(root);
+      const clarified = reviewClarified(root, [
+        key,
+        ...requirements.map((page) => pageIdOf(page.url)).filter((id): id is string => Boolean(id)),
+      ]);
+      const perProject = new Map(
+        projects.map(({ project, info }) => [
+          project,
+          { screenplay: screenplayCapabilities(info.root), results: caseResults(info.root) },
+        ]),
       );
       const link = await octaneLink();
       return {
         ticket: myTicket(issue, requirements, all),
         description: issue.description,
-        cases: all
-          .filter((testCase) => testCase.jira.includes(key) && testCase.status !== 'obsolete')
-          .map((testCase) => ({
+        cases: mine.map((testCase) => {
+          const local = perProject.get(testCase.project)?.results.get(testCase.id);
+          return {
             ...testCase,
             drift: Boolean(testCase.octane && testCase.octaneHash && testCase.octaneHash !== testCase.hash),
-          })),
+            ...(local ? { local } : {}),
+          };
+        }),
+        automation: mine.map((testCase) =>
+          suggestAutomation(
+            testCase,
+            {
+              ...(issue.type ? { ticketType: issue.type } : {}),
+              screenplay: perProject.get(testCase.project)?.screenplay ?? new Set(),
+              clarified,
+            },
+            criteria,
+          ),
+        ),
         ...(link ? { octaneLink: link } : {}),
         ...(warning ? { warning } : {}),
       };

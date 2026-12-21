@@ -57,6 +57,17 @@ const detail: TicketDetail = {
       specs: [{ file: 'spec/web/checkout.spec.ts' }],
     },
   ],
+  automation: [
+    { id: 'SAUCE-TC-0001', score: 5, reasons: ['regression +3', 'priority high +2'], suggested: true },
+    {
+      id: 'SAUCE-TC-0002',
+      score: 5,
+      reasons: ['regression +3', 'priority high +2'],
+      excluded: 'needs something outside the browser ("TAN")',
+      suggested: false,
+    },
+    { id: 'SAUCE-TC-0003', score: 5, reasons: [], excluded: 'already automated', suggested: false },
+  ],
   octaneLink: 'https://octane.placeholder.invalid/test?id={id}',
 };
 
@@ -74,7 +85,30 @@ function mockApi(ticket: () => Response = () => answer(200, detail)) {
       });
     }
     if (url === '/api/projects/saucedemo/stages') {
-      return answer(200, []);
+      return answer(200, [
+        {
+          project: 'saucedemo',
+          name: 'test02',
+          default: true,
+          baseUrl: 'https://test02.placeholder.invalid/',
+          apiUrl: 'https://test02.placeholder.invalid/',
+          roles: [],
+          onlyTags: [],
+          excludeTags: [],
+          production: false,
+          ai: 'auto',
+          placeholder: false,
+        },
+      ]);
+    }
+    if (url === '/api/projects/saucedemo/runs' && method === 'POST') {
+      return answer(200, {
+        id: 1,
+        kind: 'run',
+        project: 'saucedemo',
+        title: 'Run saucedemo · test02',
+        startedAt: 1,
+      });
     }
     if (url === '/api/tickets/SHOP-101') {
       return ticket();
@@ -196,6 +230,45 @@ describe('ticket workspace', () => {
     expect(
       screen.getAllByRole('link', { name: 'SAUCE-TC-0003' }).map((link) => link.getAttribute('href')),
     ).toContain('https://octane.placeholder.invalid/test?id=4711');
+  });
+
+  it('suggests cases to automate, lets the tester choose and plans them', async () => {
+    const fetchMock = mockApi();
+    render(<App />);
+    const table = await screen.findByRole('table', { name: 'Automation suggestions' });
+    const first = within(table).getByRole('checkbox', { name: 'Automate SAUCE-TC-0001' }) as HTMLInputElement;
+    const second = within(table).getByRole('checkbox', {
+      name: 'Automate SAUCE-TC-0002',
+    }) as HTMLInputElement;
+    const third = within(table).getByRole('checkbox', { name: 'Automate SAUCE-TC-0003' }) as HTMLInputElement;
+    expect([first.checked, second.checked, third.checked]).toEqual([true, false, false]);
+    expect(third.disabled).toBe(true);
+    expect(within(table).getByText('needs something outside the browser ("TAN")')).toBeTruthy();
+    expect(within(table).getAllByText('regression +3 · priority high +2')).toHaveLength(1);
+    fireEvent.click(second); // the tester decides
+    fireEvent.click(screen.getByRole('button', { name: 'Plan the automation of 2 cases' }));
+    await waitFor(() => expect(window.location.pathname).toBe('/ai'));
+    const [body] = posted(fetchMock, '/api/chat');
+    expect(body).toMatchObject({ agent: 'plan', project: 'saucedemo' });
+    expect(body!.input).toContain(
+      '- SAUCE-TC-0001 A customer can pay by invoice – projects/saucedemo/qa/library/checkout/SAUCE-TC-0001.md',
+    );
+    expect(body!.input).toContain('SAUCE-TC-0002');
+    expect(body!.input).not.toContain('SAUCE-TC-0003');
+    expect(body!.input).toContain("testCase('<id>')");
+  });
+
+  it('runs the specs of the ticket on the stage of the session', async () => {
+    const fetchMock = mockApi();
+    render(<App />);
+    const run = await screen.findByRole('button', { name: 'Run 1 spec on test02' });
+    expect(screen.getByText(/not run here yet/)).toBeTruthy();
+    fireEvent.click(run);
+    await waitFor(() => expect(posted(fetchMock, '/api/projects/saucedemo/runs')).toHaveLength(1));
+    expect(posted(fetchMock, '/api/projects/saucedemo/runs')[0]).toMatchObject({
+      stage: 'test02',
+      targets: ['spec/web/checkout.spec.ts'],
+    });
   });
 
   it('checks a ticket without FA in Jira and explains a missing Octane', async () => {

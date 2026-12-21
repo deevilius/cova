@@ -268,6 +268,15 @@ describe('my tickets', () => {
     expect(detail.cases.map((testCase) => [testCase.id, testCase.project, testCase.drift])).toEqual([
       ['SHOP-TC-0001', 'shop', false],
     ]);
+    // regression + high, no Screenplay folder, no review yet: 5 points, but it already has a spec
+    expect(detail.automation).toEqual([
+      expect.objectContaining({
+        id: 'SHOP-TC-0001',
+        score: 5,
+        excluded: 'already automated',
+        suggested: false,
+      }),
+    ]);
     await expect(services.ticket('shop-1')).rejects.toMatchObject({ status: 400 });
   });
 
