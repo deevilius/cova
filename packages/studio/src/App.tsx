@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 
 import { CommandPalette } from './components/CommandPalette';
 import { Shell } from './components/Shell';
@@ -6,21 +6,25 @@ import { navigate, routeOf, routes, usePath, useSearch } from './routes';
 import { Home } from './screens/Home';
 import { NotFound, Planned, SignedOut } from './screens/Planned';
 import { ChatProvider } from './chat';
-import { FileView } from './components/FileView';
+import { FileView } from './components/FilePanel';
 import { FilesProvider } from './files';
 import { SyncProvider } from './sync';
-import { Assistant } from './screens/Assistant';
-import { Connections } from './screens/Connections';
-import { Create } from './screens/Create';
-import { Docs } from './screens/Docs';
-import { Library } from './screens/Library';
-import { Results } from './screens/Results';
-import { Run } from './screens/Run';
-import { Setup } from './screens/Setup';
-import { Tests } from './screens/Tests';
-import { Ticket } from './screens/Ticket';
 import { SessionProvider, useSessionState } from './session';
 import { TaskProvider } from './task';
+
+// The start page loads with the app; every other screen is its own chunk, loaded when it is first opened.
+const Assistant = lazy(() => import('./screens/Assistant').then((module) => ({ default: module.Assistant })));
+const Connections = lazy(() =>
+  import('./screens/Connections').then((module) => ({ default: module.Connections })),
+);
+const Create = lazy(() => import('./screens/Create').then((module) => ({ default: module.Create })));
+const Docs = lazy(() => import('./screens/Docs').then((module) => ({ default: module.Docs })));
+const Library = lazy(() => import('./screens/Library').then((module) => ({ default: module.Library })));
+const Results = lazy(() => import('./screens/Results').then((module) => ({ default: module.Results })));
+const Run = lazy(() => import('./screens/Run').then((module) => ({ default: module.Run })));
+const Setup = lazy(() => import('./screens/Setup').then((module) => ({ default: module.Setup })));
+const Tests = lazy(() => import('./screens/Tests').then((module) => ({ default: module.Tests })));
+const Ticket = lazy(() => import('./screens/Ticket').then((module) => ({ default: module.Ticket })));
 
 type Theme = 'light' | 'dark';
 
@@ -83,6 +87,14 @@ function FilePage() {
 }
 
 function Screen({ path }: { path: string }) {
+  return (
+    <Suspense fallback={<div className="screen muted">Loading…</div>}>
+      <ScreenOf path={path} />
+    </Suspense>
+  );
+}
+
+function ScreenOf({ path }: { path: string }) {
   if (path === '/files') {
     return <FilePage />;
   }

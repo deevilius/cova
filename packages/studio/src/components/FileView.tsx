@@ -124,6 +124,8 @@ export function FileView({ path, page = false }: { path: string; page?: boolean 
       const saved = await fileApi.save(path, draft, hash);
       setFile({ ...file!, content: draft, hash: saved.hash });
       setDraft(undefined);
+      // right away, not only in the effect after the next render: a click on "Close file" may come first
+      setDirty(false);
       setConflict(false);
       setNotice({ text: 'Saved.', problems: saved.problems });
     } catch (failed) {
@@ -287,14 +289,4 @@ export function FileView({ path, page = false }: { path: string; page?: boolean 
       ) : null}
     </section>
   );
-}
-
-/** The side panel with the file opened from a chat, a report or a list. */
-export function FilePanel() {
-  const { path } = useOpenFile();
-  return path ? (
-    <aside className="file-panel" aria-label="File">
-      <FileView path={path} />
-    </aside>
-  ) : null;
 }
