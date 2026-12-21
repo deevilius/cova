@@ -44,7 +44,7 @@ A click on a ticket in **My tickets** opens its **workspace** (`/tickets/<key>`)
    priority, Screenplay blocks of the capability, runs in every acceptance, requirement without open questions);
    exclusions such as a TAN, a letter or a layout judgement keep a case manual. From the threshold on a case is
    suggested and preselected – you decide, then _Plan the automation_ starts the planner with the chosen cases.
-5. **Verify** – the automated cases with their last local result, _Run … on <stage>_ for the ticket's specs, and a
+5. **Verify** – the automated cases with their last local result, _Run … on `<stage>`_ for the ticket's specs, and a
    link to the nightly Jenkins job on test00 under Results.
 
 **Settings & help** is folded at the foot of the sidebar; it opens with a click and stays open while it holds the
