@@ -18,13 +18,12 @@ export class TodoList {
 
 ## Building blocks
 
-| Building block                                            | Description                                        |
-| --------------------------------------------------------- | -------------------------------------------------- |
-| `NavigateTo.homePage()`                                   | opens the `baseUrl` of the environment             |
-| `NavigateTo.path('/orders')`                              | opens a path relative to `baseUrl`                 |
-| `LogIn.as('admin').using({ username, password, submit })` | form login with the credentials of a role          |
-| `DismissIfPresent.the(cookieBanner)`                      | clicks an element only if it is visible            |
-| `WaitForNetworkIdle.now()`                                | waits until there is no network traffic for 500 ms |
+| Building block                                            | Description                               |
+| --------------------------------------------------------- | ----------------------------------------- |
+| `NavigateTo.homePage()`                                   | opens the `baseUrl` of the environment    |
+| `NavigateTo.path('/orders')`                              | opens a path relative to `baseUrl`        |
+| `LogIn.as('admin').using({ username, password, submit })` | form login with the credentials of a role |
+| `DismissIfPresent.the(cookieBanner)`                      | clicks an element only if it is visible   |
 
 ```ts
 await actor.attemptsTo(
@@ -37,6 +36,10 @@ await actor.attemptsTo(
   }),
 );
 ```
+
+To wait for the page, wait for what the user sees: `Wait.until(CartPage.checkoutButton(), isVisible())`.
+`WaitForNetworkIdle.now()` is deprecated – Playwright discourages waiting for an idle network, because pages with
+polling or analytics never become idle and an idle network does not mean the page is ready.
 
 ## Browsers
 
