@@ -164,6 +164,7 @@ type Handler = (match: string[], request: IncomingMessage, url: URL) => Promise<
  * | `GET /api/releases/gate`                | go/no-go of a release (`?version=`), with Markdown       |
  * | `GET /api/trace`, `GET /api/jenkins`    | traceability of the library, builds of the regression job |
  * | `GET /api/manual`                       | manual cases with their Octane runs (`?version=&stage=`) |
+ * | `GET /api/tickets`                      | my Jira tickets with FA and progress (`?fixVersion=`)    |
  * | `GET /api/files`, `POST /api/files`      | a Markdown/YAML file (`?path=`), save an edited qa/ file |
  * | `GET /api/files/raw`                     | a picture of a report (`?path=`)                         |
  * | `GET /api/sync`, `POST /api/sync`        | sync state; sync now, turn it on or off                  |
@@ -360,6 +361,22 @@ function qualityRoutes(quality: QualityServices): Array<[string, RegExp, Handler
       'GET',
       /^\/api\/jira\/versions$/,
       (_m, _r, url) => quality.fixVersions(url.searchParams.get('project') ?? undefined),
+    ],
+    [
+      'GET',
+      /^\/api\/tickets$/,
+      (_m, _r, url) => {
+        const fixVersion = url.searchParams.get('fixVersion');
+        return quality.myTickets(fixVersion ? { fixVersion } : {});
+      },
+    ],
+    [
+      'GET',
+      /^\/api\/tickets$/,
+      (_m, _r, url) => {
+        const fixVersion = url.searchParams.get('fixVersion');
+        return quality.myTickets(fixVersion ? { fixVersion } : {});
+      },
     ],
     ['GET', /^\/api\/trace$/, () => quality.trace()],
     ['GET', /^\/api\/jenkins$/, () => quality.jenkins()],

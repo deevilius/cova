@@ -2,8 +2,13 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { IntegrationError, MemoryCredentialStore } from '@comdirect-qa/cova-integrations';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import {
+  IntegrationError,
+  type JiraClient,
+  type JiraIssue,
+  MemoryCredentialStore,
+} from '@comdirect-qa/cova-integrations';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Connections } from '../src/quality/connections.js';
 import type { StudioServices } from '../src/server/api.js';
@@ -178,6 +183,84 @@ describe('qualityServices', () => {
   });
 });
 
+describe('my tickets', () => {
+  const issue = (key: string, epic?: string): JiraIssue => ({
+    key,
+    id: key,
+    summary: `Summary of ${key}`,
+    type: 'Story',
+    status: 'In Progress',
+    statusCategory: 'indeterminate',
+    components: [],
+    labels: [],
+    fixVersions: ['2026.12'],
+    url: `https://jira.placeholder.invalid/browse/${key}`,
+    ...(epic ? { epic } : {}),
+  });
+
+  const withJira = (values: Record<string, string>, jira: Partial<JiraClient>) => {
+    const connections = new Connections({
+      root: dir,
+      env: values,
+      settingsFile: path.join(dir, 'home', 'settings.json'),
+      store: new MemoryCredentialStore(),
+    });
+    vi.spyOn(connections, 'jira').mockResolvedValue(jira as JiraClient);
+    const workspace: Workspace = {
+      root: dir,
+      projects: [{ name: 'shop', root: path.join(dir, 'projects', 'shop') }],
+    };
+    return qualityServices({
+      root: dir,
+      workspace: () => workspace,
+      find: () => workspace.projects[0]!,
+      connections,
+    });
+  };
+
+  it('lists my tickets with the FA of their epic and their progress', async () => {
+    await quality.saveCase('shop', caseBody);
+    await quality.saveCase('shop', { ...caseBody, kind: 'manual', specs: [] });
+    await quality.saveCase('shop', { ...caseBody, jira: ['SHOP-102'], status: 'obsolete' });
+    const myTickets = vi
+      .fn()
+      .mockResolvedValue([issue('SHOP-101', 'SHOP-90'), issue('SHOP-102'), issue('SHOP-103', 'SHOP-91')]);
+    const requirementPages = vi.fn(async (epic: string) => {
+      if (epic === 'SHOP-91') {
+        throw new Error('403');
+      }
+      return [{ title: 'FA Cart', url: 'https://wiki.placeholder.invalid/pages/viewpage.action?pageId=1' }];
+    });
+    const services = withJira({ JIRA_PROJECT: 'SHOP' }, { myTickets, requirementPages });
+
+    const info = await services.myTickets({ fixVersion: ' 2026.12 ' });
+    expect(myTickets).toHaveBeenCalledWith({
+      testLeadField: 'Test-Verantwortlicher',
+      projectKey: 'SHOP',
+      fixVersion: '2026.12',
+    });
+    expect(info).toMatchObject({
+      field: 'Test-Verantwortlicher',
+      project: 'SHOP',
+      fixVersion: '2026.12',
+      warning: 'Could not read the Confluence links of SHOP-91.',
+    });
+    expect(info.tickets.map((ticket) => [ticket.key, ticket.requirements.length, ticket.progress])).toEqual([
+      ['SHOP-101', 1, { cases: 2, inOctane: 0, automated: 1 }],
+      ['SHOP-102', 0, { cases: 0, inOctane: 0, automated: 0 }],
+      ['SHOP-103', 0, { cases: 0, inOctane: 0, automated: 0 }],
+    ]);
+    expect(info.tickets[0]).toMatchObject({ epic: 'SHOP-90', done: false, type: 'Story' });
+  });
+
+  it('takes the test lead field from the connection', async () => {
+    const myTickets = vi.fn().mockResolvedValue([]);
+    const services = withJira({ JIRA_TEST_LEAD_FIELD: 'QA owner' }, { myTickets });
+    expect(await services.myTickets({})).toEqual({ field: 'QA owner', tickets: [] });
+    expect(myTickets).toHaveBeenCalledWith({ testLeadField: 'QA owner' });
+  });
+});
+
 describe('the quality API', () => {
   let studio: StudioServer;
   const calls: string[] = [];
@@ -226,6 +309,8 @@ describe('the quality API', () => {
     await call('/api/trace');
     await call('/api/jenkins');
     await call('/api/manual?version=2026.12&stage=abn');
+    await call('/api/tickets');
+    await call('/api/tickets?fixVersion=2026.12');
     expect(calls).toEqual([
       'connections []',
       'saveConnection [{"service":"jira"}]',
@@ -241,6 +326,8 @@ describe('the quality API', () => {
       'trace []',
       'jenkins []',
       'manual [{"version":"2026.12","stage":"abn"}]',
+      'myTickets [{}]',
+      'myTickets [{"fixVersion":"2026.12"}]',
     ]);
   });
 

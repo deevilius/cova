@@ -6,6 +6,7 @@ import type {
   FixVersion,
   JiraIssue,
   OctaneDefect,
+  RequirementPage,
   OctaneRun,
   TestSummary,
 } from '@comdirect-qa/cova-integrations';
@@ -41,6 +42,7 @@ import {
   writeRelease,
 } from '../quality/release.js';
 import { type CaseResult, caseResults } from '../quality/results.js';
+import { type MyTicket, myTicket } from '../quality/tickets.js';
 import type { ProjectInfo, Workspace } from '../workspace.js';
 import { HttpError, optionalString, requiredString, stringList } from './http.js';
 
@@ -80,6 +82,20 @@ export interface ManualInfo {
   counts: Record<ManualState, number>;
 }
 
+/** The tickets of the signed-in tester, as the start page of Studio shows them. */
+export interface MyTicketsInfo {
+  /** The user field that names the test lead. */
+  field: string;
+  project?: string;
+  fixVersion?: string;
+  tickets: MyTicket[];
+  /** The tickets were found, but the Confluence pages of some epics could not be read. */
+  warning?: string;
+}
+
+/** Name of the Jira user field of the test lead when the connection names none. */
+export const DEFAULT_TEST_LEAD_FIELD = 'Test-Verantwortlicher';
+
 /** The services behind the quality screens: connections, test library, releases and their gate, Jenkins. */
 export interface QualityServices {
   connections(): Promise<ConnectionsInfo>;
@@ -97,6 +113,7 @@ export interface QualityServices {
   trace(): Promise<GateResult>;
   jenkins(): Promise<JenkinsInfo>;
   manual(query: { version?: string; stage?: string }): Promise<ManualInfo>;
+  myTickets(query: { fixVersion?: string }): Promise<MyTicketsInfo>;
 }
 
 function serviceOf(body: Record<string, unknown>): Service {
@@ -418,6 +435,40 @@ export function qualityServices(options: {
         .filter((testCase) => testCase.status !== 'obsolete')
         .map((testCase) => testCase.id);
       return evaluate({ version: 'library', tickets: [], cases });
+    },
+
+    async myTickets(query) {
+      const field = connections.value('JIRA_TEST_LEAD_FIELD')?.trim() || DEFAULT_TEST_LEAD_FIELD;
+      const project = connections.value('JIRA_PROJECT')?.trim() || undefined;
+      const fixVersion = query.fixVersion?.trim() || undefined;
+      const jira = await connections.jira();
+      const issues = await jira.myTickets({
+        testLeadField: field,
+        ...(project ? { projectKey: project } : {}),
+        ...(fixVersion ? { fixVersion } : {}),
+      });
+      const pages = new Map<string, RequirementPage[]>();
+      const failed: string[] = [];
+      const epics = [
+        ...new Set(issues.map((issue) => issue.epic).filter((epic): epic is string => Boolean(epic))),
+      ];
+      await each(epics, 4, async (epic) => {
+        try {
+          pages.set(epic, await jira.requirementPages(epic));
+        } catch {
+          failed.push(epic);
+        }
+      });
+      const cases = libraries().flatMap(({ library }) => library.cases);
+      return {
+        field,
+        ...(project ? { project } : {}),
+        ...(fixVersion ? { fixVersion } : {}),
+        tickets: issues.map((issue) => myTicket(issue, (issue.epic && pages.get(issue.epic)) || [], cases)),
+        ...(failed.length
+          ? { warning: `Could not read the Confluence links of ${failed.sort().join(', ')}.` }
+          : {}),
+      };
     },
 
     async manual(query) {

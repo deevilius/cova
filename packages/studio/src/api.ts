@@ -574,6 +574,8 @@ export const api = {
     get<GateResult & { release: Release; markdown: string }>(
       `/api/releases/gate?${new URLSearchParams({ version })}`,
     ),
+  myTickets: (fixVersion?: string) =>
+    get<MyTicketsInfo>(`/api/tickets${fixVersion ? `?${new URLSearchParams({ fixVersion })}` : ''}`),
   trace: () => get<GateResult>('/api/trace'),
   jenkins: () => get<JenkinsInfo>('/api/jenkins'),
   manual: (query: { version?: string; stage?: string }) => {
@@ -588,6 +590,45 @@ export const api = {
     return get<ManualInfo>(`/api/manual${search ? `?${search}` : ''}`);
   },
 };
+
+/** A Confluence page linked to an epic – the business requirement (FA) of a ticket. */
+export interface RequirementPage {
+  title: string;
+  url: string;
+}
+
+/** A Jira ticket of the tester – assigned or as test lead – with its FA and its progress along the lifecycle. */
+export interface MyTicket {
+  key: string;
+  summary: string;
+  type?: string;
+  status: string;
+  done: boolean;
+  url: string;
+  fixVersions: string[];
+  epic?: string;
+  requirements: RequirementPage[];
+  progress: { cases: number; inOctane: number; automated: number };
+}
+
+export interface MyTicketsInfo {
+  field: string;
+  project?: string;
+  fixVersion?: string;
+  tickets: MyTicket[];
+  warning?: string;
+}
+
+/** The next lifecycle step of a ticket: design cases, publish them to Octane, automate a selection – or done. */
+export function nextStep(progress: MyTicket['progress']): 'Design' | 'Publish' | 'Automate' | 'Verify' {
+  if (progress.cases === 0) {
+    return 'Design';
+  }
+  if (progress.inOctane < progress.cases) {
+    return 'Publish';
+  }
+  return progress.automated === 0 ? 'Automate' : 'Verify';
+}
 
 /** A Markdown or YAML file of the repository (`GET /api/files`). */
 export interface RepoFile {

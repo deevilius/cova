@@ -1,5 +1,6 @@
 import { ago, duration, total } from '../api';
 import { Hero } from '../components/Hero';
+import { MyTickets } from '../components/MyTickets';
 import { OutcomeBar, OutcomeCounts } from '../components/Outcome';
 import { Welcome } from '../components/Welcome';
 import { navigate } from '../routes';
@@ -7,7 +8,7 @@ import { useSession } from '../session';
 import { useTasks } from '../task';
 import { useResults } from '../useResults';
 
-/** Start screen: the project and stage of the session, its last run and what to do next. */
+/** Start screen: my Jira tickets along the lifecycle, the project and stage of the session and its last run. */
 export function Home() {
   const { info, project, stage } = useSession();
   const tasks = useTasks();
@@ -20,6 +21,8 @@ export function Home() {
   return (
     <div className="screen">
       <Hero project={project} description={description} stage={stage} last={last} />
+
+      <MyTickets />
 
       <Welcome project={project} stage={stage?.name} />
 

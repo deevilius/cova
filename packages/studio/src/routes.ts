@@ -30,7 +30,13 @@ export const sections: Section[] = [
   {
     title: 'Work',
     routes: [
-      { path: '/', title: 'Home', key: 'h', summary: 'Last runs, trends and the state of the project' },
+      {
+        path: '/',
+        title: 'My tickets',
+        key: 'h',
+        summary:
+          'Your Jira tickets with their business requirement and next step, the last run of the project',
+      },
     ],
   },
   {

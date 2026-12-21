@@ -44,6 +44,9 @@ export {
   type JiraSettings,
   jiraSettings,
   jqlString,
+  type MyTicketsQuery,
+  myTicketsJql,
+  type RequirementPage,
 } from './jira.js';
 export {
   formatScript,
