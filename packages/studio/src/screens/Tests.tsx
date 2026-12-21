@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 
 import { editorLink, plural, type TestCase } from '../api';
+import { RunViews } from '../components/RunViews';
 import { useSession } from '../session';
 import { useTasks } from '../task';
 import { useOverview } from '../useOverview';
@@ -35,7 +36,7 @@ export function Tests() {
   return (
     <div className="screen">
       <div className="title-row">
-        <h1>Test explorer</h1>
+        <h1>Run tests</h1>
         <button type="button" className="ghost" onClick={refresh} disabled={loading}>
           {loading ? 'Listing…' : 'List again'}
         </button>
@@ -43,6 +44,7 @@ export function Tests() {
       <p className="lead">
         {project} · run and debug on stage <strong>{stage?.name}</strong>
       </p>
+      <RunViews current="/tests" />
 
       <div className="toolbar">
         <input

@@ -65,7 +65,7 @@ function useAction() {
   return { error, busy, run };
 }
 
-/** AI assistant: the COVA agents as a chat, with the guard rails, approvals and audit log of `cova ai`. */
+/** Agents: the COVA agents as a chat, with the guard rails, approvals and audit log of `cova ai`. */
 export function Assistant() {
   const chat = useChat();
   return isOpen(chat) || chat?.status === 'ended' || chat?.status === 'failed' ? (
@@ -119,7 +119,7 @@ function AgentPicker({ preset }: { preset?: { agent: string; input: string } }) 
 
   return (
     <div className="screen">
-      <h1>AI assistant</h1>
+      <h1>Agents</h1>
       <p className="lead">
         The COVA agents of <code>.github/agents</code>, through GitHub Copilot – for test analysis and for
         test automation. Every command and every change asks you first – the guard rails and the audit log of{' '}

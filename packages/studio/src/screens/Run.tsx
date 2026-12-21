@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 
 import { api, plural, type PreviewRow } from '../api';
 import { Live } from '../components/Live';
+import { RunViews } from '../components/RunViews';
 import { useSession } from '../session';
 import { useTasks } from '../task';
 import { useOverview } from '../useOverview';
@@ -97,6 +98,7 @@ export function Run() {
         {project} on stage <strong>{stage.name}</strong>
         {stage.production ? <span className="badge danger">production</span> : null}
       </p>
+      <RunViews current="/run" />
 
       <form
         className="panel run-form"

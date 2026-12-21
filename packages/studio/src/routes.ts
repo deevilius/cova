@@ -11,111 +11,85 @@ export interface Route {
   summary: string;
   /** The screen also shows the paths below its own, e.g. /docs/guide/ci. */
   nested?: boolean;
+  /** A screen that is not in the sidebar: the sidebar marks this entry instead, e.g. /run for /tests. */
+  parent?: string;
 }
 
 export interface Section {
   title: string;
   routes: Route[];
+  /** Folded at the foot of the sidebar until it is opened or holds the current screen. */
+  collapsible?: boolean;
 }
 
-/** The navigation: the same sections as the terminal app's menu, plus quality management. */
+/**
+ * The navigation, along the quality lifecycle: what I work on (Work), what we have (Library), what runs automated
+ * (Automation). Set-up and help are folded away at the foot.
+ */
 export const sections: Section[] = [
   {
-    title: 'Test',
+    title: 'Work',
     routes: [
       { path: '/', title: 'Home', key: 'h', summary: 'Last runs, trends and the state of the project' },
+    ],
+  },
+  {
+    title: 'Library',
+    routes: [
+      {
+        path: '/library',
+        title: 'Regression library',
+        key: 'l',
+        summary:
+          'Reusable regression cases by capability, test cases and Gherkin with AI, published to Octane',
+      },
+    ],
+  },
+  {
+    title: 'Automation',
+    routes: [
       {
         path: '/run',
         title: 'Run tests',
         key: 'r',
-
-        summary: 'Pick browsers and tags, start a run and follow it live',
+        summary: 'Pick tests by tag or in the test tree, choose the stage and follow the run live',
       },
       {
         path: '/results',
         title: 'Results',
         key: 'o',
-        summary: 'The last run per stage, failed and flaky tests with their errors',
+        summary: 'The last run per stage, the nightly Jenkins job, failed and flaky tests with their errors',
       },
-      {
-        path: '/tests',
-        title: 'Test explorer',
-        key: 't',
-
-        summary: 'Projects, stages, files and tests as a tree – run, debug, open',
-      },
-    ],
-  },
-  {
-    title: 'AI',
-    routes: [
       {
         path: '/ai',
-        title: 'AI assistant',
+        title: 'Agents',
         key: 'a',
-
-        summary:
-          'Test analysis (requirements, test cases, Gherkin) and automation (plan, write, fix, review) with the COVA agents',
+        summary: 'The COVA agents: check a requirement, explore the app, plan, write, fix and review tests',
       },
     ],
   },
   {
-    title: 'Quality',
+    title: 'Settings & help',
+    collapsible: true,
     routes: [
-      {
-        path: '/library',
-        title: 'Test library',
-        key: 'l',
-        summary: 'Reusable regression cases by capability, published to Octane',
-      },
-      {
-        path: '/releases',
-        title: 'Releases',
-        key: 'e',
-        summary: 'Scope and go/no-go per Jira fix version',
-      },
-      {
-        path: '/traceability',
-        title: 'Traceability',
-        key: 'm',
-        summary: 'Requirement → ticket → test case → spec → result',
-      },
-      {
-        path: '/manual',
-        title: 'Manual testing',
-        key: 'u',
-        summary: 'Manual cases of a release and their runs in Octane',
-      },
-    ],
-  },
-  {
-    title: 'Tools',
-    routes: [
-      {
-        path: '/setup',
-        title: 'Check setup',
-        key: 'k',
-
-        summary: 'The checks of cova doctor --setup, with fixes',
-      },
-      {
-        path: '/create',
-        title: 'Create',
-        key: 'n',
-
-        summary: 'New project, stage or spec from a template',
-      },
       {
         path: '/connections',
         title: 'Connections',
         key: 'c',
         summary: 'Jira, Octane, Jenkins and Confluence: addresses and your tokens',
       },
-    ],
-  },
-  {
-    title: 'Help',
-    routes: [
+      {
+        path: '/setup',
+        title: 'Check setup',
+        key: 'k',
+        summary: 'The checks of cova doctor --setup, with fixes',
+      },
+      {
+        path: '/create',
+        title: 'Create',
+        key: 'n',
+        summary: 'New project, stage or spec from a template',
+      },
       {
         path: '/docs',
         title: 'Docs',
@@ -127,7 +101,39 @@ export const sections: Section[] = [
   },
 ];
 
-export const routes: Route[] = sections.flatMap((section) => section.routes);
+/**
+ * Screens outside the sidebar, still found with Ctrl K and `g` + key. Releases, manual testing and traceability are
+ * what Octane, the official record, already does – Studio links there instead.
+ */
+export const unlisted: Route[] = [
+  {
+    path: '/tests',
+    title: 'Test explorer',
+    key: 't',
+    parent: '/run',
+    summary: 'Projects, stages, files and tests as a tree – run, debug, open',
+  },
+  {
+    path: '/releases',
+    title: 'Releases',
+    key: 'e',
+    summary: 'Scope and go/no-go per Jira fix version',
+  },
+  {
+    path: '/traceability',
+    title: 'Traceability',
+    key: 'm',
+    summary: 'Requirement → ticket → test case → spec → result',
+  },
+  {
+    path: '/manual',
+    title: 'Manual testing',
+    key: 'u',
+    summary: 'Manual cases of a release and their runs in Octane',
+  },
+];
+
+export const routes: Route[] = [...sections.flatMap((section) => section.routes), ...unlisted];
 
 /** The screen of a path; a `nested` screen also owns the paths below it, e.g. /docs/guide/ci. */
 export function routeOf(path: string): Route | undefined {
