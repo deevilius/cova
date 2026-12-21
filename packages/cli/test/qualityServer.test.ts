@@ -253,6 +253,24 @@ describe('my tickets', () => {
     expect(info.tickets[0]).toMatchObject({ epic: 'SHOP-90', done: false, type: 'Story' });
   });
 
+  it('opens one ticket with its description, FA and cases', async () => {
+    await quality.saveCase('shop', caseBody);
+    await quality.saveCase('shop', { ...caseBody, jira: ['SHOP-999'] });
+    const ticket = vi.fn().mockResolvedValue({ ...issue('SHOP-101', 'SHOP-90'), description: 'h2. Goal' });
+    const requirementPages = vi.fn().mockRejectedValue(new Error('403'));
+    const services = withJira({}, { ticket, requirementPages });
+    const detail = await services.ticket('SHOP-101');
+    expect(detail).toMatchObject({
+      description: 'h2. Goal',
+      ticket: { key: 'SHOP-101', epic: 'SHOP-90', requirements: [], progress: { cases: 1 } },
+      warning: 'Could not read the Confluence links of SHOP-90: 403',
+    });
+    expect(detail.cases.map((testCase) => [testCase.id, testCase.project, testCase.drift])).toEqual([
+      ['SHOP-TC-0001', 'shop', false],
+    ]);
+    await expect(services.ticket('shop-1')).rejects.toMatchObject({ status: 400 });
+  });
+
   it('takes the test lead field from the connection', async () => {
     const myTickets = vi.fn().mockResolvedValue([]);
     const services = withJira({ JIRA_TEST_LEAD_FIELD: 'QA owner' }, { myTickets });
@@ -311,6 +329,7 @@ describe('the quality API', () => {
     await call('/api/manual?version=2026.12&stage=abn');
     await call('/api/tickets');
     await call('/api/tickets?fixVersion=2026.12');
+    await call('/api/tickets/SHOP-101');
     expect(calls).toEqual([
       'connections []',
       'saveConnection [{"service":"jira"}]',
@@ -328,6 +347,7 @@ describe('the quality API', () => {
       'manual [{"version":"2026.12","stage":"abn"}]',
       'myTickets [{}]',
       'myTickets [{"fixVersion":"2026.12"}]',
+      'ticket ["SHOP-101"]',
     ]);
   });
 

@@ -208,6 +208,8 @@ export interface ChatStart {
   input?: string;
   libraryCases?: boolean;
   gherkin?: boolean;
+  /** With `libraryCases`: the Jira ticket every case names. */
+  ticket?: string;
 }
 
 /** What starting a run or a debug session sends. */
@@ -576,6 +578,7 @@ export const api = {
     ),
   myTickets: (fixVersion?: string) =>
     get<MyTicketsInfo>(`/api/tickets${fixVersion ? `?${new URLSearchParams({ fixVersion })}` : ''}`),
+  ticket: (key: string) => get<TicketDetail>(`/api/tickets/${encodeURIComponent(key)}`),
   trace: () => get<GateResult>('/api/trace'),
   jenkins: () => get<JenkinsInfo>('/api/jenkins'),
   manual: (query: { version?: string; stage?: string }) => {
@@ -616,6 +619,15 @@ export interface MyTicketsInfo {
   project?: string;
   fixVersion?: string;
   tickets: MyTicket[];
+  warning?: string;
+}
+
+/** One ticket in its workspace (`GET /api/tickets/<key>`). */
+export interface TicketDetail {
+  ticket: MyTicket;
+  description: string;
+  cases: Array<LibraryCase & { project: string }>;
+  octaneLink?: string;
   warning?: string;
 }
 

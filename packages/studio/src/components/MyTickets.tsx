@@ -102,7 +102,13 @@ export function MyTickets() {
             {info.tickets.map((ticket) => (
               <tr key={ticket.key}>
                 <td>
-                  <a href={ticket.url} target="_blank" rel="noopener noreferrer">
+                  <a
+                    href={`/tickets/${ticket.key}`}
+                    onClick={(event) => {
+                      event.preventDefault();
+                      navigate(`/tickets/${ticket.key}`);
+                    }}
+                  >
                     {ticket.key}
                   </a>{' '}
                   {ticket.summary}

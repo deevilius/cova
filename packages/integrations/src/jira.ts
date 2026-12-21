@@ -238,6 +238,28 @@ export class JiraClient {
     );
   }
 
+  /** One ticket like {@link myTickets} finds it – with its epic – plus its description (Jira wiki markup). */
+  async ticket(key: string): Promise<JiraIssue & { description: string }> {
+    const epicField = await this.epicLinkField();
+    const fields = [
+      ...ISSUE_FIELDS.split(','),
+      'parent',
+      'issuelinks',
+      'description',
+      ...(epicField ? [epicField] : []),
+    ];
+    const raw = await this.http.json<RawIssue>(
+      'GET',
+      `/rest/api/2/issue/${encodeURIComponent(key)}?fields=${fields.join(',')}`,
+      { what: `Jira issue ${key}` },
+    );
+    const description = raw.fields?.description;
+    return {
+      ...this.toIssue(raw, epicField),
+      description: typeof description === 'string' ? description : '',
+    };
+  }
+
   /** The Confluence pages linked to an issue – for an epic, its business requirement (FA). */
   async requirementPages(key: string): Promise<RequirementPage[]> {
     const links = await this.http.json<RawRemoteLink[]>(

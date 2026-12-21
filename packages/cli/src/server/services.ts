@@ -343,6 +343,10 @@ export function workspaceServices(
       }
       const name = optionalString(body, 'project');
       const input = optionalString(body, 'input');
+      const ticket = optionalString(body, 'ticket');
+      if (ticket && !/^[A-Z][A-Z0-9_]*-\d+$/.test(ticket)) {
+        throw new HttpError(400, 'ticket must be a Jira key, e.g. SHOP-123.');
+      }
       if (input && input.length > 20_000) {
         throw new HttpError(413, 'The text is too long – link the page or ticket instead.');
       }
@@ -352,6 +356,7 @@ export function workspaceServices(
         ...(input ? { input } : {}),
         libraryCases: body.libraryCases === true,
         gherkin: body.gherkin === true,
+        ...(ticket ? { ticket } : {}),
       });
     },
 

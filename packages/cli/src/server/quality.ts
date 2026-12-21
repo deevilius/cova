@@ -93,6 +93,17 @@ export interface MyTicketsInfo {
   warning?: string;
 }
 
+/** One ticket in its workspace: the ticket, its description and its library cases. */
+export interface TicketDetail {
+  ticket: MyTicket;
+  /** The description in Jira wiki markup. */
+  description: string;
+  cases: Array<LibraryCase & { project: string; drift: boolean }>;
+  /** Link to an Octane test: replace `{id}`; undefined while Octane is not set up. */
+  octaneLink?: string;
+  warning?: string;
+}
+
 /** Name of the Jira user field of the test lead when the connection names none. */
 export const DEFAULT_TEST_LEAD_FIELD = 'Test-Verantwortlicher';
 
@@ -114,6 +125,7 @@ export interface QualityServices {
   jenkins(): Promise<JenkinsInfo>;
   manual(query: { version?: string; stage?: string }): Promise<ManualInfo>;
   myTickets(query: { fixVersion?: string }): Promise<MyTicketsInfo>;
+  ticket(key: string): Promise<TicketDetail>;
 }
 
 function serviceOf(body: Record<string, unknown>): Service {
@@ -468,6 +480,39 @@ export function qualityServices(options: {
         ...(failed.length
           ? { warning: `Could not read the Confluence links of ${failed.sort().join(', ')}.` }
           : {}),
+      };
+    },
+
+    async ticket(key) {
+      if (!/^[A-Z][A-Z0-9_]*-\d+$/.test(key)) {
+        throw new HttpError(400, 'Name the ticket by its Jira key, e.g. SHOP-123.');
+      }
+      const jira = await connections.jira();
+      const issue = await jira.ticket(key);
+      let requirements: RequirementPage[] = [];
+      let warning: string | undefined;
+      if (issue.epic) {
+        try {
+          requirements = await jira.requirementPages(issue.epic);
+        } catch (failure) {
+          warning = `Could not read the Confluence links of ${issue.epic}: ${(failure as Error).message}`;
+        }
+      }
+      const all = libraries().flatMap(({ project, library }) =>
+        library.cases.map((testCase) => ({ ...testCase, project })),
+      );
+      const link = await octaneLink();
+      return {
+        ticket: myTicket(issue, requirements, all),
+        description: issue.description,
+        cases: all
+          .filter((testCase) => testCase.jira.includes(key) && testCase.status !== 'obsolete')
+          .map((testCase) => ({
+            ...testCase,
+            drift: Boolean(testCase.octane && testCase.octaneHash && testCase.octaneHash !== testCase.hash),
+          })),
+        ...(link ? { octaneLink: link } : {}),
+        ...(warning ? { warning } : {}),
       };
     },
 

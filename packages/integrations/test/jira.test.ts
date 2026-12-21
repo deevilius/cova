@@ -239,6 +239,30 @@ describe('my tickets', () => {
     expect(JSON.parse(calls.at(-1)!.body!).fields).not.toContain(undefined);
   });
 
+  it('reads one ticket with its epic and description', async () => {
+    const raw = rawIssue('SHOP-1', [], []);
+    const { jira, calls } = client({
+      [`GET ${BASE}/rest/api/2/field`]: { body: [] },
+      [`GET ${BASE}/rest/api/2/issue/SHOP-1?fields=summary,issuetype,status,components,labels,fixVersions,parent,issuelinks,description`]:
+        {
+          body: {
+            ...raw,
+            fields: {
+              ...raw.fields,
+              description: 'h2. Goal',
+              parent: { key: 'SHOP-90', fields: { issuetype: { name: 'Epic' } } },
+            },
+          },
+        },
+    });
+    expect(await jira.ticket('SHOP-1')).toMatchObject({
+      key: 'SHOP-1',
+      epic: 'SHOP-90',
+      description: 'h2. Goal',
+    });
+    expect(calls).toHaveLength(2);
+  });
+
   it('reads the Confluence pages linked to an epic', async () => {
     const { jira } = client({
       [`GET ${BASE}/rest/api/2/issue/SHOP-90/remotelink`]: {

@@ -79,7 +79,7 @@ function emptyCase(capability: string): CaseBody {
   };
 }
 
-function bodyOf(testCase: LibraryCase): CaseBody {
+export function bodyOf(testCase: LibraryCase): CaseBody {
   return {
     id: testCase.id,
     title: testCase.title,

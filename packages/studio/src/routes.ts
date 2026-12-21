@@ -113,6 +113,15 @@ export const sections: Section[] = [
  */
 export const unlisted: Route[] = [
   {
+    path: '/tickets',
+    title: 'Ticket',
+    key: 'i',
+    parent: '/',
+    nested: true,
+    summary:
+      'One ticket along the lifecycle: analyze the requirement, design test cases, publish them to Octane',
+  },
+  {
     path: '/tests',
     title: 'Test explorer',
     key: 't',

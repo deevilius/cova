@@ -20,6 +20,7 @@ import { Results } from './screens/Results';
 import { Run } from './screens/Run';
 import { Setup } from './screens/Setup';
 import { Tests } from './screens/Tests';
+import { Ticket } from './screens/Ticket';
 import { Traceability } from './screens/Traceability';
 import { SessionProvider, useSessionState } from './session';
 import { TaskProvider } from './task';
@@ -120,6 +121,8 @@ function Screen({ path }: { path: string }) {
       return <Manual />;
     case '/connections':
       return <Connections />;
+    case '/tickets':
+      return <Ticket path={path} />;
     default:
       return <Home />;
   }
