@@ -86,8 +86,8 @@ export function Hero({
             <stop offset="100%" className="hero-stop-fade" />
           </radialGradient>
           <linearGradient id={`${id}-grid`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#2dd4bf" stopOpacity="0" />
-            <stop offset="100%" stopColor="#2dd4bf" stopOpacity="0.22" />
+            <stop offset="0%" className="hero-grid-stop" stopOpacity="0" />
+            <stop offset="100%" className="hero-grid-stop" stopOpacity="0.22" />
           </linearGradient>
           <filter id={`${id}-glow`} x="-50%" y="-50%" width="200%" height="200%">
             <feGaussianBlur stdDeviation="3" result="blur" />

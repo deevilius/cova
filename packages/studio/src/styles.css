@@ -1,14 +1,24 @@
-/* COVA Studio – one stylesheet, CSS variables for light and dark. No external fonts or resources (offline, CSP). */
+/*
+ * COVA Studio – one stylesheet, CSS variables for light and dark. No external fonts or resources (offline, CSP).
+ * Look and feel follow the comdirect web design: lemon yellow (--brand) for primary actions and the active place,
+ * dark petrol (--ink) for text and the navigation, pill-shaped buttons and the yellow-to-green "Impuls" gradient.
+ */
 :root {
-  --bg: #f6f7f9;
+  --brand: #fff500;
+  --brand-hover: #ebe200;
+  --on-brand: #0b1e25;
+  --ink: #0b1e25;
+  --ink-2: #133039;
+  --impuls: linear-gradient(90deg, #fff500 0%, #b4dc19 55%, #147823 100%);
+  --bg: #f3f4f4;
   --surface: #ffffff;
-  --surface-2: #f0f2f5;
-  --border: #e2e5ea;
-  --text: #1b1f24;
-  --muted: #5f6b7a;
-  --accent: #0f766e;
-  --accent-soft: #ccfbf1;
-  --passed: #15803d;
+  --surface-2: #e7e9e9;
+  --border: #dadddf;
+  --text: #0b1e25;
+  --muted: #606d71;
+  --accent: #0b1e25;
+  --accent-soft: #fffcb3;
+  --passed: #147823;
   --failed: #c2410c;
   --flaky: #a16207;
   --skipped: #64748b;
@@ -16,22 +26,22 @@
   --danger-soft: #fee2e2;
   --warn-soft: #fef3c7;
   --shadow: 0 1px 2px rgb(16 24 40 / 6%), 0 1px 3px rgb(16 24 40 / 8%);
-  --radius: 10px;
-  --font: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  --radius: 8px;
+  --font: 'Mark Pro', Mark, 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
   --mono: 'Cascadia Code', Consolas, 'SFMono-Regular', monospace;
   color-scheme: light;
 }
 
 :root[data-theme='dark'] {
-  --bg: #0f1216;
-  --surface: #171b21;
-  --surface-2: #1f242c;
-  --border: #2a313b;
-  --text: #e6e9ee;
-  --muted: #95a1b2;
-  --accent: #2dd4bf;
-  --accent-soft: #134e4a;
-  --passed: #4ade80;
+  --bg: #061318;
+  --surface: #0b1e25;
+  --surface-2: #133039;
+  --border: #21414c;
+  --text: #ffffff;
+  --muted: #aab0b3;
+  --accent: #fff500;
+  --accent-soft: rgb(255 245 0 / 14%);
+  --passed: #5cc46a;
   --failed: #fb923c;
   --flaky: #facc15;
   --skipped: #94a3b8;
@@ -137,9 +147,18 @@ button {
   grid-area: sidebar;
   display: flex;
   flex-direction: column;
-  background: var(--surface);
+  background: var(--ink);
+  color: #ffffff;
   border-right: 1px solid var(--border);
   overflow-y: auto;
+  --muted: rgb(255 255 255 / 65%);
+  --border: rgb(255 255 255 / 12%);
+  --surface-2: rgb(255 255 255 / 8%);
+  --text: #ffffff;
+}
+
+.sidebar kbd {
+  background: transparent;
 }
 
 .brand {
@@ -150,7 +169,7 @@ button {
   padding: 0 16px;
   color: inherit;
   text-decoration: none;
-  font-size: 16px;
+  font-size: 17px;
   border-bottom: 1px solid var(--border);
 }
 
@@ -198,8 +217,8 @@ nav {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 7px 10px;
-  border-radius: 7px;
+  padding: 8px 14px;
+  border-radius: 999px;
   color: var(--text);
   text-decoration: none;
 }
@@ -217,9 +236,14 @@ nav {
 }
 
 .nav-item.active {
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: var(--brand);
+  color: var(--on-brand);
   font-weight: 600;
+}
+
+.nav-item.active kbd {
+  color: var(--on-brand);
+  border-color: rgb(11 30 37 / 30%);
 }
 
 .nav-item.planned span {
@@ -263,8 +287,8 @@ nav {
   color: var(--text);
   background: var(--surface-2);
   border: 1px solid var(--border);
-  border-radius: 7px;
-  padding: 5px 8px;
+  border-radius: 999px;
+  padding: 5px 12px;
 }
 
 .spacer {
@@ -301,9 +325,9 @@ nav {
   gap: 8px;
   background: transparent;
   border: 1px solid var(--border);
-  border-radius: 7px;
-  padding: 5px 10px;
-  color: var(--muted);
+  border-radius: 999px;
+  padding: 5px 14px;
+  color: var(--text);
 }
 
 .ghost:hover {
@@ -312,6 +336,7 @@ nav {
 
 .ghost.icon {
   width: 34px;
+  height: 34px;
   justify-content: center;
   padding: 5px 0;
 }
@@ -711,16 +736,23 @@ legend {
 }
 
 .primary {
-  background: var(--accent);
-  color: #fff;
+  background: var(--brand);
+  color: var(--on-brand);
   border: 0;
-  border-radius: 8px;
-  padding: 9px 18px;
+  border-radius: 999px;
+  padding: 9px 20px;
   font-weight: 600;
+  transition: background-color 0.15s ease;
 }
 
-:root[data-theme='dark'] .primary {
-  color: #04201d;
+.primary:not(.danger)::after {
+  content: '›';
+  margin-left: 8px;
+  font-weight: 700;
+}
+
+.primary:not(:disabled):hover {
+  background: var(--brand-hover);
 }
 
 .primary.danger {
@@ -750,8 +782,8 @@ legend {
 .mini {
   display: inline-block;
   font-size: 12px;
-  padding: 3px 10px;
-  border-radius: 6px;
+  padding: 3px 12px;
+  border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
@@ -858,8 +890,8 @@ legend {
   margin: 0;
   padding: 12px;
   border-radius: 8px;
-  background: #0b0e12;
-  color: #d7dde5;
+  background: #061318;
+  color: #e3e8ea;
   font-family: var(--mono);
   font-size: 12px;
   white-space: pre-wrap;
@@ -1450,7 +1482,7 @@ fieldset.touched {
   border-top: 2px solid transparent;
   background:
     linear-gradient(var(--surface), var(--surface)) padding-box,
-    linear-gradient(90deg, var(--accent), var(--border) 60%) border-box;
+    linear-gradient(90deg, var(--brand), #b4dc19 30%, var(--border) 60%) border-box;
   border-radius: var(--radius);
   box-shadow: var(--shadow);
 }
@@ -1676,7 +1708,7 @@ fieldset.touched {
   margin: 0 0 16px;
   padding: 10px 16px 2px;
   border-radius: 8px;
-  border-left: 4px solid var(--accent);
+  border-left: 4px solid var(--brand);
   background: var(--accent-soft);
 }
 
@@ -1744,12 +1776,17 @@ fieldset.touched {
   right: 0;
   bottom: -1px;
   height: 1px;
-  background: linear-gradient(90deg, transparent, var(--accent), transparent);
-  opacity: 0.6;
+  background: var(--impuls);
+  opacity: 0.9;
+}
+
+.brand-text {
+  text-transform: lowercase;
 }
 
 .brand strong {
-  letter-spacing: 0.18em;
+  color: var(--brand);
+  font-weight: 700;
 }
 
 .brand-sub {
@@ -1760,7 +1797,6 @@ fieldset.touched {
 .logo {
   flex: none;
   border-radius: 8px;
-  filter: drop-shadow(0 0 6px rgb(45 212 191 / 35%));
 }
 
 .logo-orbit {
@@ -1776,31 +1812,44 @@ fieldset.touched {
 }
 
 .hero {
-  --glow: #2dd4bf;
-  --glow-soft: rgb(45 212 191 / 35%);
+  --glow: #fff500;
+  --glow-soft: rgb(255 245 0 / 30%);
   position: relative;
   min-height: 220px;
   margin-bottom: 20px;
-  border-radius: 14px;
+  border-radius: var(--radius);
   overflow: hidden;
-  color: #e6f6f4;
+  color: #ffffff;
   background:
-    radial-gradient(ellipse at 85% 50%, rgb(20 60 80 / 90%), transparent 60%),
-    linear-gradient(120deg, #06121d 0%, #0a1a2a 55%, #050c14 100%);
-  border: 1px solid rgb(45 212 191 / 18%);
-  box-shadow:
-    0 10px 30px rgb(2 8 16 / 25%),
-    inset 0 0 0 1px rgb(255 255 255 / 3%);
+    radial-gradient(ellipse at 85% 50%, rgb(180 220 25 / 16%), transparent 60%),
+    linear-gradient(120deg, #0b1e25 0%, #133039 55%, #0b1e25 100%);
+  border: 0;
+  box-shadow: 0 10px 30px rgb(11 30 37 / 18%);
+}
+
+.hero::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: var(--impuls);
 }
 
 .hero-idle {
-  --glow: #67e8f9;
-  --glow-soft: rgb(103 232 249 / 30%);
+  --glow: #d7ec12;
+  --glow-soft: rgb(215 236 18 / 28%);
+}
+
+.hero-passed {
+  --glow: #b4dc19;
+  --glow-soft: rgb(180 220 25 / 30%);
 }
 
 .hero-flaky {
-  --glow: #facc15;
-  --glow-soft: rgb(250 204 21 / 30%);
+  --glow: #ffc800;
+  --glow-soft: rgb(255 200 0 / 30%);
 }
 
 .hero-failed {
@@ -1822,7 +1871,7 @@ fieldset.touched {
 }
 
 .hero-stars circle {
-  fill: #cfe9ff;
+  fill: #ffffff;
   opacity: 0.55;
 }
 
@@ -1941,16 +1990,15 @@ fieldset.touched {
 
 .hero h1 {
   font-size: 32px;
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.01em;
   margin: 0 0 6px;
   color: #ffffff;
-  text-shadow: 0 0 24px var(--glow-soft);
 }
 
 .hero-lead {
   margin: 0 0 18px;
-  color: #a9bfcc;
+  color: rgb(255 255 255 / 70%);
   font-size: 15px;
 }
 
@@ -1985,7 +2033,7 @@ fieldset.touched {
 }
 
 .hero-meta {
-  color: #a9bfcc;
+  color: rgb(255 255 255 / 65%);
 }
 
 .hero-dot {
@@ -2407,4 +2455,22 @@ fieldset.touched {
 
 .ticket td .badge + .link {
   margin-left: 8px;
+}
+
+.hero-grid-stop {
+  stop-color: var(--glow);
+}
+
+/* comdirect-style links: petrol text with an underline in light, yellow in dark */
+.doc a,
+.welcome p a,
+.file-link {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-thickness: 1px;
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: var(--accent);
 }
