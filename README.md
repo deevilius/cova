@@ -31,12 +31,12 @@ npm run docs             # the same with live reload while you write documentati
 
 ## Repository
 
-| Path                                                    | Content                                                 |
-| ------------------------------------------------------- | ------------------------------------------------------- |
-| [`packages/`](packages)                                 | the framework: `core`, `comdirect`, `confluence`, `cli` |
-| [`projects/saucedemo`](projects/saucedemo)              | reference: web, hybrid and accessibility tests          |
-| [`projects/restful-booker`](projects/restful-booker)    | reference: API tests                                    |
-| `projects/comdirect-*`, `projects/protrader`            | the bank's applications (skeletons until the work PC)   |
-| [`docs/`](docs)                                         | source of the documentation website                     |
-| [`.github/`](.github/copilot-instructions.md)           | rulebook, skills and agents for GitHub Copilot          |
-| `Jenkinsfile`, [`.github/workflows`](.github/workflows) | Jenkins pipeline, GitHub Actions CI                     |
+| Path                                                    | Content                                                                                               |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| [`packages/`](packages)                                 | the framework: `core`, `comdirect`, `confluence`, `integrations`, `engine`, `server`, `cli`, `studio` |
+| [`projects/saucedemo`](projects/saucedemo)              | reference: web, hybrid and accessibility tests                                                        |
+| [`projects/restful-booker`](projects/restful-booker)    | reference: API tests                                                                                  |
+| `projects/comdirect-*`, `projects/protrader`            | the bank's applications (skeletons until the work PC)                                                 |
+| [`docs/`](docs)                                         | source of the documentation website                                                                   |
+| [`.github/`](.github/copilot-instructions.md)           | rulebook, skills and agents for GitHub Copilot                                                        |
+| `Jenkinsfile`, [`.github/workflows`](.github/workflows) | Jenkins pipeline, GitHub Actions CI                                                                   |

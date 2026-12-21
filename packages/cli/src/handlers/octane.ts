@@ -1,12 +1,12 @@
 import type { OctaneTest } from '@comdirect-qa/cova-integrations';
 
-import { scanLibrary } from '../commands/library.js';
-import { bold, CliError, dim, fail, info, ok, warn } from '../output.js';
-import { loadEnvironments } from '../project.js';
-import { Connections } from '../quality/connections.js';
-import { pushPlan, pushResults } from '../quality/octane.js';
-import { readReport, reportTests } from '../quality/results.js';
-import { findWorkspace } from '../workspace.js';
+import { scanLibrary } from '@comdirect-qa/cova-engine/commands/library.js';
+import { bold, CliError, dim, fail, info, ok, warn } from '@comdirect-qa/cova-engine/output.js';
+import { loadEnvironments } from '@comdirect-qa/cova-engine/project.js';
+import { Connections } from '@comdirect-qa/cova-engine/quality/connections.js';
+import { pushPlan, pushResults } from '@comdirect-qa/cova-engine/quality/octane.js';
+import { readReport, reportTests } from '@comdirect-qa/cova-engine/quality/results.js';
+import { findWorkspace } from '@comdirect-qa/cova-engine/workspace.js';
 import type { CommandHandler } from './context.js';
 
 /**

@@ -1,6 +1,6 @@
-import { type CommandSpec } from '../commandSpec.js';
+import { type CommandSpec } from '@comdirect-qa/cova-engine/commandSpec.js';
 import { usageLine } from '../help.js';
-import { CliError, didYouMean } from '../output.js';
+import { CliError, didYouMean } from '@comdirect-qa/cova-engine/output.js';
 
 /** The subcommand of `new`, `ai` and `confluence`, or an error with what exists. */
 export function subcommand(

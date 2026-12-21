@@ -283,7 +283,7 @@ export function splitContainers(markdown: string): DocSegment[] {
   return segments;
 }
 
-/** The topics of `cova docs <topic>` whose page is not simply guide/<topic> (packages/cli/src/commands/docs.ts). */
+/** The topics of `cova docs <topic>` whose page is not simply guide/<topic> (packages/engine/src/commands/docs.ts). */
 const topicPages: Record<string, string> = {
   start: 'guide/quick-start',
   secrets: 'guide/environments#secrets',

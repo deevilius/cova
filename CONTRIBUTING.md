@@ -3,7 +3,7 @@
 ```sh
 npm install
 npx playwright install chromium
-npm run build && npm run test:unit   # unit tests of core, comdirect, confluence and CLI
+npm run build && npm run test:unit   # unit tests of every package
 npm run test:coverage                # the same with coverage (packages/*/coverage/index.html)
 npm test                             # end-to-end tests of the saucedemo project
 npm run docs                         # documentation with live reload

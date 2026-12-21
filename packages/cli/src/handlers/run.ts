@@ -1,8 +1,8 @@
-import { projectOverview } from '../commands/list.js';
-import type { RunOptions } from '../commands/run.js';
-import { exitCodeOf, runProjects } from '../runProjects.js';
-import { formatPreview, previewRun } from '../ui/preview.js';
-import { style } from '../ui/theme.js';
+import { projectOverview } from '@comdirect-qa/cova-engine/commands/list.js';
+import type { RunOptions } from '@comdirect-qa/cova-engine/commands/run.js';
+import { exitCodeOf, runProjects } from '@comdirect-qa/cova-engine/runProjects.js';
+import { formatPreview, previewRun } from '@comdirect-qa/cova-engine/ui/preview.js';
+import { style } from '@comdirect-qa/cova-engine/ui/theme.js';
 import type { CommandHandler } from './context.js';
 
 /** `cova run`: runs the tests of the selected projects (or only shows them with `--dry-run`). */

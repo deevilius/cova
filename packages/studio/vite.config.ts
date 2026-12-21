@@ -3,7 +3,7 @@ import { defineConfig } from 'vitest/config';
 
 import { coverage } from '../../vitest.coverage.mjs';
 
-// The app is served by "cova app" from 127.0.0.1 (packages/cli/src/server), which also guards the API with a
+// The app is served by "cova app" from 127.0.0.1 (packages/server/src), which also guards the API with a
 // session cookie – so there is no separate dev server: "npm run dev" rebuilds dist/ on every change, reload the page
 // that "cova app" opened.
 export default defineConfig({

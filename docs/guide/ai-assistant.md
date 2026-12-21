@@ -202,7 +202,7 @@ request. They apply before auto-approve and before you are asked, and a refusal 
 
 - **Guard-rail files are off-limits** for the agent: its own rules (`.github/**`), the auto-approve list
   (`.vscode/**`), the environments with their `ai` level (`projects/*/environments/**`), the git hooks
-  (`.husky/**`), the guard rails themselves (`packages/cli/src/acp/**`, `packages/cli/src/browser/**`, …), `.env`
+  (`.husky/**`), the guard rails themselves (`packages/engine/src/acp/**`, `packages/engine/src/browser/**`, …), `.env`
   files and the audit log. Edits and shell commands that write them are refused; reading them is fine. Files
   outside the repository are refused too.
 - **No way around the hooks or the browser guard rails**: `--no-verify`, `HUSKY=0`, `core.hooksPath`, direct

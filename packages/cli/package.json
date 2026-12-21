@@ -23,25 +23,20 @@
     "bin",
     "dist",
     "!dist/.tsbuildinfo",
-    "docs",
-    "studio",
     "README.md"
   ],
   "scripts": {
     "build": "tsc -b tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
-    "copy-docs": "node scripts/copy-docs.mjs",
-    "test:coverage": "vitest run --coverage",
-    "copy-studio": "node scripts/copy-studio.mjs"
+    "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
     "@comdirect-qa/cova-confluence": "^0.6.0",
     "@comdirect-qa/cova-core": "^0.6.0",
+    "@comdirect-qa/cova-engine": "^0.6.0",
     "@comdirect-qa/cova-integrations": "^0.6.0",
-    "dotenv": "^18.0.10",
-    "jiti": "^2.7.0",
-    "picocolors": "^1.1.1"
+    "@comdirect-qa/cova-server": "^0.6.0"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
@@ -53,8 +48,5 @@
       "default": "./dist/index.js"
     },
     "./package.json": "./package.json"
-  },
-  "optionalDependencies": {
-    "@github/copilot-sdk": "^1.0.34"
   }
 }

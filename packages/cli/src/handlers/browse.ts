@@ -1,4 +1,4 @@
-import { browseTests } from '../commands/browse.js';
+import { browseTests } from '@comdirect-qa/cova-engine/commands/browse.js';
 import type { CommandHandler } from './context.js';
 
 /** `cova browse [words…]`: find tests by file, title and tag, with the location to run each. */

@@ -23,7 +23,7 @@ apply to you; everything else in it does.
 6. **Document**: update `docs/guide/` when behaviour changes, and propose a conventional commit message
    (`feat(core): …`, `fix(cli): …`, `!` or `BREAKING CHANGE:` for breaking changes).
 
-The guard rails of `cova ai` (`packages/cli/src/acp/guardrails.ts`) protect security controls: the guard-rail list,
+The guard rails of `cova ai` (`packages/engine/src/acp/guardrails.ts`) protect security controls: the guard-rail list,
 the `cova browser` checks, the config schema, AI access levels and report redaction. Change those files only when the
 user asks for exactly that, and name the control you weaken or strengthen.
 

@@ -1,4 +1,4 @@
-/** The JSON shapes of the local API (`packages/cli/src/server/api.ts`). */
+/** The JSON shapes of the local API (`packages/server/src/api.ts`). */
 
 export interface SessionInfo {
   version: string;
@@ -224,7 +224,7 @@ export interface RunBody {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// quality: connections, test library, releases (packages/cli/src/server/quality.ts)
+// quality: connections, test library, releases (packages/server/src/quality.ts)
 
 export type Service = 'jira' | 'octane' | 'jenkins' | 'confluence';
 

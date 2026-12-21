@@ -1,6 +1,6 @@
-import { app } from '../server/app.js';
-import { CliError } from '../output.js';
-import { version } from '../version.js';
+import { app } from '@comdirect-qa/cova-server/app.js';
+import { CliError } from '@comdirect-qa/cova-engine/output.js';
+import { version } from '@comdirect-qa/cova-engine/version.js';
 import type { CommandHandler } from './context.js';
 
 /** `cova app`: COVA Studio, the web app, on 127.0.0.1. */

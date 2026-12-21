@@ -1,4 +1,4 @@
-import { codegen } from '../commands/debug.js';
+import { codegen } from '@comdirect-qa/cova-engine/commands/debug.js';
 import type { CommandHandler } from './context.js';
 
 /** `cova record`: Playwright codegen on a page of one stage. */

@@ -1,4 +1,4 @@
-import { debug } from '../commands/debug.js';
+import { debug } from '@comdirect-qa/cova-engine/commands/debug.js';
 import type { CommandHandler } from './context.js';
 
 /** `cova debug`: one project, one stage, headed browser and Playwright Inspector. */

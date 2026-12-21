@@ -160,7 +160,7 @@ runs.
 
 ## For framework developers
 
-The app lives in `packages/studio` (React + Vite), the server in `packages/cli/src/server`. `cova` rebuilds the app
+The app lives in `packages/studio` (React + Vite), the server in `packages/server/src`. `cova` rebuilds the app
 when its sources changed, like the CLI itself. While working on the app:
 
 ```sh
@@ -169,5 +169,5 @@ npx cova app                               # in a second terminal; reload the pa
 npm test -w @comdirect-qa/cova-studio      # component tests
 ```
 
-For a release, `npm run studio:bundle` copies the built app into the CLI package (`packages/cli/studio`), so
-`cova app` also works where the CLI is installed from Nexus.
+For a release, `npm run studio:bundle` copies the built app into the server package (`packages/server/studio`),
+so `cova app` also works where the CLI is installed from Nexus.

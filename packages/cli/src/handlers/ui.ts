@@ -1,4 +1,4 @@
-import { ui } from '../commands/debug.js';
+import { ui } from '@comdirect-qa/cova-engine/commands/debug.js';
 import type { CommandHandler } from './context.js';
 
 /** `cova ui`: Playwright UI mode for one project. */

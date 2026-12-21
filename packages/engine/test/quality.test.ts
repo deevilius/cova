@@ -1,0 +1,379 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+import {
+  MemoryCredentialStore,
+  type OctaneClient,
+  type OctaneTest,
+  type OctaneTestInput,
+  type OctaneTestKind,
+} from '@comdirect-qa/cova-integrations';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+import { type LibraryCase, parseTestCase, testCaseHash } from '../src/commands/library.js';
+import { checkFieldValue, Connections, SERVICE_SPECS } from '../src/quality/connections.js';
+import { octaneInputOf, octaneName, publishCase, pushPlan, pushResults } from '../src/quality/octane.js';
+import { parseRelease, releaseFileName, scanReleases, validateRelease } from '../src/quality/release.js';
+import { caseResults, type Report, reportTests } from '../src/quality/results.js';
+
+let dir: string;
+beforeEach(() => {
+  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cova-quality-'));
+});
+afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+function libraryCase(fields: Partial<LibraryCase> = {}): LibraryCase {
+  const content = {
+    title: 'A customer can add a product to the cart',
+    priority: 'high' as const,
+    preconditions: ['logged in'],
+    steps: ['Add the backpack', 'Open the cart'],
+    expectedResults: ['the cart shows the backpack'],
+  };
+  const testCase: LibraryCase = {
+    id: 'SHOP-TC-0001',
+    capability: 'cart',
+    kind: 'automated',
+    regression: true,
+    status: 'reviewed',
+    specs: [{ file: 'spec/web/cart.spec.ts', test: 'adds a product' }],
+    tags: [],
+    jira: [],
+    file: 'qa/library/cart/SHOP-TC-0001.md',
+    hash: testCaseHash(content),
+    ...content,
+    ...fields,
+  };
+  return { ...testCase, hash: testCaseHash(testCase) };
+}
+
+/** Writes a release file as older versions of COVA Studio saved it. */
+function writeReleaseFile(root: string, name: string, text: string): void {
+  fs.mkdirSync(path.join(root, 'qa', 'releases'), { recursive: true });
+  fs.writeFileSync(path.join(root, 'qa', 'releases', name), text);
+}
+
+describe('release files', () => {
+  it('parses a release file', () => {
+    const { release, errors } = parseRelease(
+      [
+        'type: release',
+        "version: '2026.12'",
+        'jira: SHOP',
+        'stage: abn',
+        "created: '2026-12-01'",
+        "notes: 'the customer''s christmas release'",
+        'tickets: [SHOP-101]',
+        'cases: [SHOP-TC-0001, SHOP-TC-0002]',
+        '',
+      ].join('\n'),
+    );
+    expect(errors).toEqual([]);
+    expect(release).toEqual({
+      version: '2026.12',
+      jira: 'SHOP',
+      stage: 'abn',
+      created: '2026-12-01',
+      notes: "the customer's christmas release",
+      tickets: ['SHOP-101'],
+      cases: ['SHOP-TC-0001', 'SHOP-TC-0002'],
+    });
+  });
+
+  it('names the file after the version', () => {
+    expect(releaseFileName('2026.12')).toBe('2026.12.yml');
+    expect(releaseFileName(' Sprint 7/8 ')).toBe('Sprint-7-8.yml');
+  });
+
+  it('says what is wrong with a release', () => {
+    expect(
+      validateRelease({
+        version: '',
+        jira: 'shop',
+        stage: 'ABN',
+        tickets: ['nope'],
+        cases: ['SHOP-TC-0001', 'SHOP-TC-0001', 'x'],
+      }),
+    ).toEqual([
+      expect.stringMatching(/^version/),
+      'jira: a Jira project key, e.g. SHOP',
+      'stage: the name of a stage, e.g. abn',
+      'tickets: not Jira keys: nope',
+      'cases: not test case ids: x',
+      'cases: an id is listed twice',
+    ]);
+    expect(parseRelease('version: 1\nfoo: bar\ntickets: x\n').errors).toEqual(
+      expect.arrayContaining(['unknown key "foo"', 'type: release is missing', 'tickets must be a list']),
+    );
+  });
+
+  it('scans and checks release files, newest first', () => {
+    expect(scanReleases(dir)).toEqual({ releases: [], problems: [] });
+    writeReleaseFile(dir, '2026.12.yml', "type: release\nversion: '2026.12'\n");
+    writeReleaseFile(dir, '2026.9.yml', "type: release\nversion: '2026.9'\n");
+    writeReleaseFile(dir, 'wrong.yml', 'type: release\nversion: "2027.1"\n');
+    const { releases, problems } = scanReleases(dir);
+    expect(releases.map((entry) => entry.version)).toEqual(['2027.1', '2026.12', '2026.9']);
+    expect(problems).toEqual([
+      { file: 'qa/releases/wrong.yml', level: 'error', message: 'file name must be 2027.1.yml' },
+    ]);
+  });
+});
+
+const report = (status: 'expected' | 'unexpected' | 'flaky', caseId = 'SHOP-TC-0001'): Report => ({
+  suites: [
+    {
+      specs: [
+        {
+          title: 'adds a product',
+          file: 'web/cart.spec.ts',
+          tests: [
+            {
+              status,
+              annotations: [{ type: 'test-case', description: caseId }, { type: 'issue' }],
+              results: [
+                {
+                  duration: 1200,
+                  startTime: '2026-12-01T10:00:00Z',
+                  ...(status === 'unexpected' ? { error: { message: 'Expected backpack\nat line 3' } } : {}),
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  ],
+});
+
+describe('local results', () => {
+  it('reads the case ids of a report', () => {
+    expect(reportTests(report('unexpected'))).toEqual([
+      {
+        caseIds: ['SHOP-TC-0001'],
+        file: 'spec/web/cart.spec.ts',
+        title: 'adds a product',
+        status: 'failed',
+        durationMs: 1200,
+        started: new Date('2026-12-01T10:00:00Z'),
+        error: 'Expected backpack\nat line 3',
+      },
+    ]);
+  });
+
+  it('keeps the newest result of a case over all stages', () => {
+    expect(caseResults(dir).size).toBe(0);
+    const write = (stage: string, content: Report, time: number) => {
+      const file = path.join(dir, 'target', stage, 'results.json');
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, JSON.stringify(content));
+      fs.utimesSync(file, time, time);
+    };
+    write('local', report('unexpected'), 1000);
+    write('abn', report('flaky'), 2000);
+    fs.mkdirSync(path.join(dir, 'target', 'broken'));
+    fs.writeFileSync(path.join(dir, 'target', 'broken', 'results.json'), '{');
+    expect(caseResults(dir).get('SHOP-TC-0001')).toMatchObject({ status: 'flaky', stage: 'abn' });
+  });
+});
+
+function fakeOctane(existing?: OctaneTest) {
+  const calls: Array<[string, unknown]> = [];
+  const test = (id: string, kind: OctaneTestKind, input: OctaneTestInput): OctaneTest => ({
+    id,
+    kind,
+    name: input.name,
+    description: '',
+    descriptionHtml: input.description ?? '',
+    applicationModules: [],
+    steps: [],
+    url: `https://octane.example.test/tests/${id}`,
+  });
+  const client = {
+    getTest: async (id: string) => {
+      calls.push(['get', id]);
+      return existing!;
+    },
+    createTest: async (kind: OctaneTestKind, input: OctaneTestInput) => {
+      calls.push(['create', { kind, input }]);
+      return test('2002', kind, input);
+    },
+    updateTest: async (id: string, input: OctaneTestInput) => {
+      calls.push(['update', { id, input }]);
+      return test(id, existing!.kind, input);
+    },
+  } as unknown as OctaneClient;
+  return { client, calls };
+}
+
+describe('Octane', () => {
+  it('maps a case to an Octane test', () => {
+    expect(octaneName({ id: 'SHOP-TC-0001', title: 'x'.repeat(300) })).toHaveLength(255);
+    const automated = octaneInputOf('shop', libraryCase());
+    expect(automated.kind).toBe('automated');
+    expect(automated.input).toMatchObject({ component: 'shop', package: 'cart', className: 'SHOP-TC-0001' });
+    expect(automated.input.description).toContain('Add the backpack');
+    const manual = octaneInputOf('shop', libraryCase({ kind: 'manual' }));
+    expect(manual.kind).toBe('manual');
+    expect(manual.input.steps).toEqual([
+      { kind: 'step', text: 'Add the backpack' },
+      { kind: 'step', text: 'Open the cart' },
+      { kind: 'validation', text: 'the cart shows the backpack' },
+    ]);
+  });
+
+  it('publishes a reviewed case and writes the Octane id back', async () => {
+    const testCase = libraryCase();
+    fs.mkdirSync(path.join(dir, 'qa/library/cart'), { recursive: true });
+    const { client, calls } = fakeOctane();
+    const result = await publishCase(client, dir, 'shop', testCase);
+    expect(result).toEqual({
+      id: '2002',
+      created: true,
+      url: 'https://octane.example.test/tests/2002',
+      file: testCase.file,
+    });
+    expect(calls[0]![0]).toBe('create');
+    const { testCase: written, problems } = parseTestCase(
+      fs.readFileSync(path.join(dir, testCase.file), 'utf8'),
+    );
+    expect(problems.filter((problem) => problem.level === 'error')).toEqual([]);
+    expect(written).toMatchObject({ octane: '2002', octaneHash: testCase.hash, status: 'published' });
+  });
+
+  it('updates an existing test and refuses drafts and a kind mismatch', async () => {
+    fs.mkdirSync(path.join(dir, 'qa/library/cart'), { recursive: true });
+    const existing = { id: '1001', kind: 'automated' } as OctaneTest;
+    const update = fakeOctane(existing);
+    expect((await publishCase(update.client, dir, 'shop', libraryCase({ octane: '1001' }))).created).toBe(
+      false,
+    );
+    expect(update.calls.map(([name]) => name)).toEqual(['get', 'update']);
+    await expect(publishCase(update.client, dir, 'shop', libraryCase({ status: 'draft' }))).rejects.toThrow(
+      /only a reviewed case/,
+    );
+    await expect(
+      publishCase(update.client, dir, 'shop', libraryCase({ octane: '1001', kind: 'manual' })),
+    ).rejects.toThrow(/is automated, the case is manual/);
+  });
+
+  it('plans one run per case and skips what cannot be sent', () => {
+    const automated = {
+      id: '1001',
+      kind: 'automated',
+      component: 'shop',
+      package: 'cart',
+      className: 'SHOP-TC-0001',
+      name: 'SHOP-TC-0001 x',
+    } as OctaneTest;
+    const manual = { id: '1003', kind: 'manual' } as OctaneTest;
+    const tests = [
+      ...reportTests(report('expected')),
+      ...reportTests(report('unexpected')),
+      ...reportTests(report('expected', 'SHOP-TC-0002')),
+      ...reportTests(report('expected', 'SHOP-TC-0003')),
+      ...reportTests(report('expected', 'SHOP-TC-0004')),
+      ...reportTests(report('expected', 'SHOP-TC-0005')),
+    ];
+    const cases = new Map([
+      ['SHOP-TC-0001', libraryCase({ octane: '1001' })],
+      ['SHOP-TC-0002', libraryCase({ id: 'SHOP-TC-0002' })],
+      ['SHOP-TC-0003', libraryCase({ id: 'SHOP-TC-0003', octane: '1003' })],
+      ['SHOP-TC-0004', libraryCase({ id: 'SHOP-TC-0004', octane: '1004' })],
+    ]);
+    const plan = pushPlan(
+      tests,
+      cases,
+      new Map([
+        ['1001', automated],
+        ['1003', manual],
+      ]),
+      { reportUrl: 'https://jenkins.example.test/job/cova/7/' },
+    );
+    expect(plan.cases).toEqual([{ id: 'SHOP-TC-0001', octane: '1001', status: 'Failed' }]);
+    expect(plan.runs[0]).toMatchObject({
+      status: 'Failed',
+      durationMs: 2400,
+      error: { message: 'Expected backpack' },
+      externalReportUrl: 'https://jenkins.example.test/job/cova/7/',
+    });
+    expect(plan.skipped).toEqual([
+      'SHOP-TC-0002: not published to Octane',
+      'SHOP-TC-0003: Octane test 1003 is a manual test',
+      'SHOP-TC-0004: Octane test 1004 not found',
+      'SHOP-TC-0005: not in the test library',
+    ]);
+    expect(pushResults(plan, { stage: 'abn', project: 'shop', release: '2026.12' })).toMatchObject({
+      release: '2026.12',
+      environment: { Stage: 'abn' },
+    });
+  });
+});
+
+describe('Connections', () => {
+  const connections = (env: NodeJS.ProcessEnv = {}) => {
+    const store = new MemoryCredentialStore();
+    return {
+      store,
+      connections: new Connections({
+        root: dir,
+        env,
+        settingsFile: path.join(dir, 'home/settings.json'),
+        store,
+      }),
+    };
+  };
+
+  it('checks field values', () => {
+    const [url] = SERVICE_SPECS.jira.fields;
+    expect(checkFieldValue(url!, 'https://jira.example.test')).toBeUndefined();
+    expect(checkFieldValue(url!, 'jira.example.test')).toMatch(/http/);
+    expect(checkFieldValue({ ...url!, kind: 'id' }, '12a')).toMatch(/digits/);
+    expect(checkFieldValue({ ...url!, kind: 'text' }, 'two words')).toMatch(/one word/);
+  });
+
+  it('saves settings and tokens, and never returns a token', async () => {
+    const { connections: subject, store } = connections();
+    expect((await subject.info()).services.every((service) => !service.configured)).toBe(true);
+    await subject.save(
+      'jira',
+      { JIRA_URL: 'https://jira.example.test', JIRA_PROJECT: 'SHOP' },
+      ' secret-token ',
+    );
+    expect(await store.get('jira')).toBe('secret-token');
+    const info = await subject.info();
+    const jira = info.services.find((service) => service.service === 'jira')!;
+    expect(jira).toMatchObject({ configured: true, secret: { set: true, source: 'credential store' } });
+    expect(JSON.stringify(info)).not.toContain('secret-token');
+    expect(JSON.parse(fs.readFileSync(path.join(dir, 'home/settings.json'), 'utf8'))).toEqual({
+      variables: { JIRA_URL: 'https://jira.example.test', JIRA_PROJECT: 'SHOP' },
+    });
+    expect(await subject.variables('jira')).toEqual({
+      JIRA_URL: 'https://jira.example.test',
+      JIRA_PROJECT: 'SHOP',
+      JIRA_TOKEN: 'secret-token',
+    });
+    await subject.save('jira', { JIRA_PROJECT: '' });
+    expect(subject.value('JIRA_PROJECT')).toBeUndefined();
+    expect(await subject.forget('jira')).toBe(true);
+    await expect(subject.save('jira', { JIRA_URL: 'nope' })).rejects.toThrow(/http/);
+    await expect(subject.save('jira', { OCTANE_URL: 'https://x.test' })).rejects.toThrow(/not a setting/);
+  });
+
+  it('prefers the environment over .env over the settings file', async () => {
+    fs.writeFileSync(
+      path.join(dir, '.env'),
+      'JENKINS_URL=https://dotenv.example.test\nJENKINS_JOB=from-dotenv\n',
+    );
+    const { connections: subject } = connections({ JENKINS_JOB: 'from-env', JENKINS_TOKEN: 't' });
+    await subject.save('jenkins', { JENKINS_USER: 'tester' });
+    const jenkins = (await subject.info()).services.find((service) => service.service === 'jenkins')!;
+    expect(jenkins.fields.map((field) => [field.variable, field.value, field.source])).toEqual([
+      ['JENKINS_URL', 'https://dotenv.example.test', '.env'],
+      ['JENKINS_USER', 'tester', 'settings'],
+      ['JENKINS_JOB', 'from-env', 'environment'],
+    ]);
+    expect(jenkins.secret).toMatchObject({ set: true, source: 'environment' });
+  });
+});

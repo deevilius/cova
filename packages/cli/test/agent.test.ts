@@ -5,7 +5,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { main, HELP } from '../src/cli.js';
-import { commandSpec } from '../src/commandSpec.js';
+import { commandSpec } from '@comdirect-qa/cova-engine/commandSpec.js';
 import { commandHelp } from '../src/help.js';
 import {
   agentByName,
@@ -16,11 +16,11 @@ import {
   portablePrompt,
   runAgent,
   repositoryPath,
-} from '../src/commands/agent.js';
-import { complete, type CompletionContext } from '../src/commands/completion.js';
-import { copilotSdkState, workstationChecks } from '../src/commands/setup.js';
-import { CliError } from '../src/output.js';
-import type { ProjectInfo } from '../src/workspace.js';
+} from '@comdirect-qa/cova-engine/commands/agent.js';
+import { complete, type CompletionContext } from '@comdirect-qa/cova-engine/commands/completion.js';
+import { copilotSdkState, workstationChecks } from '@comdirect-qa/cova-engine/commands/setup.js';
+import { CliError } from '@comdirect-qa/cova-engine/output.js';
+import type { ProjectInfo } from '@comdirect-qa/cova-engine/workspace.js';
 
 let dir: string;
 let project: ProjectInfo;

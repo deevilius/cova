@@ -1,4 +1,4 @@
-import { runBrowser } from '../commands/browser.js';
+import { runBrowser } from '@comdirect-qa/cova-engine/commands/browser.js';
 import type { CommandHandler } from './context.js';
 
 /**

@@ -1,5 +1,5 @@
-import { completionScript } from '../commands/completion.js';
-import { CliError } from '../output.js';
+import { completionScript } from '@comdirect-qa/cova-engine/commands/completion.js';
+import { CliError } from '@comdirect-qa/cova-engine/output.js';
 import type { CommandHandler } from './context.js';
 
 /** `cova completion`: prints the tab completion script for a shell. */

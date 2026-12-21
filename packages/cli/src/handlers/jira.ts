@@ -1,4 +1,4 @@
-import { postJiraComment } from '../commands/jiraCheck.js';
+import { postJiraComment } from '@comdirect-qa/cova-engine/commands/jiraCheck.js';
 import type { CommandHandler } from './context.js';
 
 /** `cova jira comment <ticket> --file <md>`: posts a review comment on a ticket after you confirmed it. */

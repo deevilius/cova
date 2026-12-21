@@ -17,6 +17,12 @@
     },
     {
       "path": "../integrations/tsconfig.build.json"
+    },
+    {
+      "path": "../engine/tsconfig.build.json"
+    },
+    {
+      "path": "../server/tsconfig.build.json"
     }
   ]
 }

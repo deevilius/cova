@@ -1,5 +1,5 @@
-import { doctor } from '../commands/doctor.js';
-import { style } from '../ui/theme.js';
+import { doctor } from '@comdirect-qa/cova-engine/commands/doctor.js';
+import { style } from '@comdirect-qa/cova-engine/ui/theme.js';
 import type { CommandHandler } from './context.js';
 
 /** `cova doctor`: checks the stages of the selected projects (and this machine with `--setup`). */

@@ -4,15 +4,15 @@ import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { init } from '../src/commands/init.js';
-import { newEnvironment, registerEnvironment } from '../src/commands/newEnvironment.js';
-import { newSpec } from '../src/commands/newSpec.js';
-import { findPlaceholders } from '../src/commands/doctor.js';
-import { playwrightInvocation } from '../src/commands/run.js';
-import { workstationChecks } from '../src/commands/setup.js';
+import { init } from '@comdirect-qa/cova-engine/commands/init.js';
+import { newEnvironment, registerEnvironment } from '@comdirect-qa/cova-engine/commands/newEnvironment.js';
+import { newSpec } from '@comdirect-qa/cova-engine/commands/newSpec.js';
+import { findPlaceholders } from '@comdirect-qa/cova-engine/commands/doctor.js';
+import { playwrightInvocation } from '@comdirect-qa/cova-engine/commands/run.js';
+import { workstationChecks } from '@comdirect-qa/cova-engine/commands/setup.js';
 import { main } from '../src/cli.js';
-import { CliError, suggest } from '../src/output.js';
-import { identifier, secretPrefix } from '../src/project.js';
+import { CliError, suggest } from '@comdirect-qa/cova-engine/output.js';
+import { identifier, secretPrefix } from '@comdirect-qa/cova-engine/project.js';
 
 let dir: string;
 
