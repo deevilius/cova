@@ -18,6 +18,7 @@ async function copyReport(): Promise<string> {
 export function SyncBadge() {
   const status = useSync();
   const [open, setOpen] = useState(false);
+  const asking = status?.decided === false && !status.enabled;
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string>();
   const box = useRef<HTMLDivElement>(null);
@@ -38,6 +39,7 @@ export function SyncBadge() {
   if (!status) {
     return null;
   }
+  const shown = open || asking;
   const act = async (action: 'sync' | 'enable' | 'disable') => {
     setBusy(true);
     setNote(undefined);
@@ -55,14 +57,14 @@ export function SyncBadge() {
       <button
         type="button"
         className={`sync-badge ${status.state}`}
-        aria-expanded={open}
+        aria-expanded={shown}
         aria-label={`Sync: ${syncLabel(status)}`}
         onClick={() => setOpen(!open)}
       >
         <span className="sync-dot" aria-hidden="true" />
         {syncLabel(status)}
       </button>
-      {open ? (
+      {shown ? (
         <div className="sync-popover" role="dialog" aria-label="Sync">
           <SyncDetails status={status} />
           <div className="actions start">
@@ -81,6 +83,15 @@ export function SyncBadge() {
                     Share for review
                   </a>
                 ) : null}
+              </>
+            ) : asking ? (
+              <>
+                <button type="button" className="primary" disabled={busy} onClick={() => void act('enable')}>
+                  No – keep my work synced
+                </button>
+                <button type="button" className="ghost" disabled={busy} onClick={() => void act('disable')}>
+                  Yes, I use Git myself
+                </button>
               </>
             ) : (
               <button type="button" className="primary" disabled={busy} onClick={() => void act('enable')}>
@@ -106,11 +117,25 @@ export function SyncBadge() {
 }
 
 function SyncDetails({ status }: { status: SyncStatus }) {
+  if (!status.enabled && !status.decided) {
+    return (
+      <>
+        <p>
+          <strong>Do you use Git yourself?</strong>
+        </p>
+        <p>
+          If not, Studio does it for you: it keeps your copy of COVA up to date, saves your work on a ticket
+          to its own branch and uploads it to Bitbucket – without Git commands.
+        </p>
+      </>
+    );
+  }
   if (!status.enabled) {
     return (
       <p>
-        Studio can keep your work safe on Bitbucket: it saves your changes in <code>projects/</code> to your
-        own branch, brings in the changes of your colleagues and uploads everything – without Git commands.
+        Studio can keep your copy up to date and your work safe on Bitbucket: it saves your changes in{' '}
+        <code>projects/</code> to a branch per ticket, brings in the changes of your colleagues and uploads
+        everything – without Git commands.
       </p>
     );
   }
@@ -122,7 +147,7 @@ function SyncDetails({ status }: { status: SyncStatus }) {
       <dl className="facts">
         {status.branch ? (
           <div className="fact">
-            <dt>Your branch</dt>
+            <dt>{status.ticket ? 'Ticket branch' : 'Your branch'}</dt>
             <dd className="mono">{status.branch}</dd>
           </div>
         ) : null}

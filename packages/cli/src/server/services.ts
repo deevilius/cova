@@ -141,8 +141,19 @@ export function workspaceServices(
               if (action === 'enable' || action === 'disable') {
                 return sync.setEnabled(action === 'enable');
               }
+              if (action === 'ticket') {
+                const key = typeof body.key === 'string' ? body.key.trim().toUpperCase() : '';
+                if (!/^[A-Z][A-Z0-9_]{0,19}-\d{1,9}$/.test(key)) {
+                  throw new HttpError(400, '"key" is a Jira key like QA-123.');
+                }
+                try {
+                  return await sync.startTicket(key);
+                } catch (error) {
+                  throw new HttpError(409, (error as Error).message);
+                }
+              }
               if (action !== undefined && action !== 'sync') {
-                throw new HttpError(400, '"action" is sync, enable or disable.');
+                throw new HttpError(400, '"action" is sync, enable, disable or ticket.');
               }
               return sync.sync('on request');
             },

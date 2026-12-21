@@ -29,6 +29,13 @@ npm run docs                         # documentation with live reload
 - **No real customer data, no credentials, no internal addresses in the repository** – credentials only via
   `secret()` and `.env.<stage>` (git-ignored) or Jenkins credentials.
 
+## Branches
+
+One shared `main`, changed only through pull requests, and a short-lived branch per piece of work, deleted after the
+merge – see [docs/contributing/branching.md](docs/contributing/branching.md) and decision 0008. `cova` fast-forwards a
+clean `main` on start (`packages/cli/bin/self-update.js`; `git config cova.autoUpdate false` or `COVA_SKIP_UPDATE=1`
+turns it off).
+
 ## Git hooks
 
 `npm install` activates the Git hooks in `.husky/` (Husky + lint-staged):

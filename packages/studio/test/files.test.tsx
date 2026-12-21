@@ -20,6 +20,7 @@ See the [plan](../../features/menu/plan.md) and ![shot](assets/menu.png).
 
 const synced: SyncStatus = {
   enabled: true,
+  decided: true,
   state: 'synced',
   branch: 'tester/jane-doe',
   base: 'main',

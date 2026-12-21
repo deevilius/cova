@@ -1,6 +1,6 @@
 # 0006 – Studio syncs a tester's work to a personal branch
 
-- Status: proposed
+- Status: proposed, amended by [0008](./0008-branching.md) (a branch per ticket, `main` kept up to date)
 - Date: 2026-12-18
 - Deciders: COVA QA
 

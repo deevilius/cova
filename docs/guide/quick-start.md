@@ -21,8 +21,8 @@ npm run build
 website, not in COVA or your tests – `npm audit --omit=dev` shows that the framework itself has none. Don't run
 `npm audit fix --force`: it downgrades the documentation tools to old versions that no longer fit together.
 
-After a `git pull` or a branch switch you don't need to build again: `cova` notices changed framework sources and
-rebuilds them on its next start.
+You don't need to pull or build by hand: on start `cova` brings your `main` up to date (at most once an hour) and
+rebuilds the framework when its sources changed – see [Branching](../contributing/branching.md).
 
 ## 2. Run the tests of a project
 

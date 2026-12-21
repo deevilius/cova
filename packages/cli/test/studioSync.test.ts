@@ -12,6 +12,7 @@ import {
   commitMessage,
   pullRequestUrl,
   SyncManager,
+  ticketOf,
   type SyncStatus,
 } from '../src/server/sync.js';
 
@@ -117,10 +118,94 @@ describe('SyncManager against a real repository', () => {
   });
   afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
 
-  it('stays off until the tester turns it on', async () => {
+  it('stays off until the tester turns it on, and asks only until they answered', async () => {
     const { manager } = sync(tester);
-    expect((await manager.sync()).state).toBe('off');
+    expect(await manager.sync()).toMatchObject({ state: 'off', decided: false });
     expect(git(tester, 'branch', '--show-current')).toBe('main');
+    expect(await manager.setEnabled(false)).toMatchObject({ state: 'off', decided: true });
+    expect(await manager.sync()).toMatchObject({ state: 'off', decided: true });
+  });
+
+  it('keeps main up to date when the tester has nothing of their own', async () => {
+    write(colleague, 'packages/core/index.ts', 'export const x = 1;\n');
+    git(colleague, 'commit', '-q', '-am', 'feat(core): x');
+    git(colleague, 'push', '-q', 'origin', 'main');
+
+    const status = await sync(tester).manager.setEnabled(true);
+
+    expect(status).toMatchObject({ state: 'synced', branch: 'main', ahead: 0 });
+    expect(git(tester, 'branch', '--show-current')).toBe('main');
+    expect(git(tester, 'rev-parse', 'HEAD')).toBe(git(tester, 'rev-parse', 'origin/main'));
+  });
+
+  it('works on a ticket branch and goes back to main once it is merged on Bitbucket', async () => {
+    const { manager } = sync(tester);
+    await manager.setEnabled(true);
+    write(tester, 'projects/demo/qa/features/f/plan.md', '# Plan\n');
+
+    const started = await manager.startTicket('QA-123');
+
+    expect(started).toMatchObject({ state: 'synced', branch: 'ticket/QA-123', ticket: 'QA-123', ahead: 1 });
+    expect(git(tester, 'show', 'origin/ticket/QA-123:projects/demo/qa/features/f/plan.md')).toBe('# Plan');
+    expect(started.prUrl).toBeUndefined(); // a local bare origin has no pull request page
+
+    // the reviewer squash-merges the pull request and Bitbucket deletes the branch
+    git(colleague, 'fetch', '-q', 'origin');
+    git(colleague, 'merge', '-q', '--squash', 'origin/ticket/QA-123');
+    git(colleague, 'commit', '-q', '-m', 'docs(qa): plan of QA-123');
+    git(colleague, 'push', '-q', 'origin', 'main', ':ticket/QA-123');
+
+    const merged = await manager.sync();
+
+    expect(merged).toMatchObject({ state: 'synced', branch: 'main', ahead: 0 });
+    expect(merged.ticket).toBeUndefined();
+    expect(merged.message).toMatch(/QA-123 is merged/);
+    expect(git(tester, 'branch', '--show-current')).toBe('main');
+    expect(git(tester, 'branch', '--list', 'ticket/*')).toBe('');
+    expect(git(tester, 'rev-parse', 'HEAD')).toBe(git(tester, 'rev-parse', 'origin/main'));
+  });
+
+  it('saves the work of one ticket before switching to the next, and resumes a ticket from Bitbucket', async () => {
+    const { manager } = sync(tester);
+    await manager.setEnabled(true);
+    await manager.startTicket('QA-1');
+    write(tester, 'projects/demo/qa/features/one/plan.md', '# One\n');
+
+    const second = await manager.startTicket('QA-2');
+
+    expect(second).toMatchObject({ state: 'synced', branch: 'ticket/QA-2' });
+    expect(git(tester, 'show', 'origin/ticket/QA-1:projects/demo/qa/features/one/plan.md')).toBe('# One');
+    expect(fs.existsSync(path.join(tester, 'projects/demo/qa/features/one/plan.md'))).toBe(false);
+
+    // the same ticket on a second laptop
+    const laptop = sync(colleague).manager;
+    await laptop.setEnabled(true);
+    expect(await laptop.startTicket('QA-1')).toMatchObject({ state: 'synced', branch: 'ticket/QA-1' });
+    expect(fs.readFileSync(path.join(colleague, 'projects/demo/qa/features/one/plan.md'), 'utf8')).toBe(
+      '# One\n',
+    );
+  });
+
+  it('pauses when a ticket branch was deleted on Bitbucket without being merged', async () => {
+    const { manager } = sync(tester);
+    await manager.setEnabled(true);
+    write(tester, 'projects/demo/qa/features/f/plan.md', '# Plan\n');
+    await manager.startTicket('QA-7');
+    git(colleague, 'push', '-q', 'origin', ':ticket/QA-7');
+
+    const status = await manager.sync();
+
+    expect(status.state).toBe('paused');
+    expect(status.message).toMatch(/without being merged/);
+    expect(git(tester, 'branch', '--show-current')).toBe('ticket/QA-7');
+  });
+
+  it('refuses a ticket switch with sync off or a key that is not a Jira key', async () => {
+    const { manager } = sync(tester);
+    await expect(manager.startTicket('QA-1')).rejects.toThrow(/Keep my work synced/);
+    await expect(manager.startTicket('not a key')).rejects.toThrow(/Jira key/);
+    expect(ticketOf('ticket/QA-1')).toBe('QA-1');
+    expect(ticketOf('tester/jane')).toBeUndefined();
   });
 
   it('moves the tester to their branch, commits projects/ only, brings in main and pushes', async () => {

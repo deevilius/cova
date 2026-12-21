@@ -104,7 +104,7 @@ export interface StudioServices {
   chatEnd(): ChatState | null;
   /** Markdown and YAML of the repository, and the pictures in reports; missing in tests that do not need them. */
   files?: FileServices;
-  /** Sync of a tester's work to a personal branch; missing in tests that do not need it. */
+  /** Sync of a tester's work to a ticket branch; missing in tests that do not need it. */
   sync?: SyncServices;
   /** Connections, test library, releases and their gate (phase 3); missing in tests that do not need them. */
   quality?: QualityServices;
@@ -122,7 +122,7 @@ export interface FileServices {
 
 export interface SyncServices {
   status(): SyncStatus;
-  /** `action`: `sync` (now), `enable` or `disable`. */
+  /** `action`: `sync` (now), `enable`, `disable`, or `ticket` with `key` (switch to the branch `ticket/<key>`). */
   act(body: Record<string, unknown>): Promise<SyncStatus>;
   report(): Promise<{ report: string }>;
 }
@@ -168,7 +168,7 @@ type Handler = (match: string[], request: IncomingMessage, url: URL) => Promise<
  * | `GET /api/tickets/<key>`                | one ticket with its description and library cases        |
  * | `GET /api/files`, `POST /api/files`      | a Markdown/YAML file (`?path=`), save an edited qa/ file |
  * | `GET /api/files/raw`                     | a picture of a report (`?path=`)                         |
- * | `GET /api/sync`, `POST /api/sync`        | sync state; sync now, turn it on or off                  |
+ * | `GET /api/sync`, `POST /api/sync`        | sync state; sync now, on/off, start work on a ticket     |
  * | `GET /api/sync/report`                   | what a developer needs to help with a paused sync        |
  */
 function routes(services: StudioServices): Array<[string, RegExp, Handler]> {
