@@ -328,95 +328,6 @@ export interface CaseBody {
   gherkin?: string;
 }
 
-export interface Release {
-  version: string;
-  jira?: string;
-  stage?: string;
-  created?: string;
-  notes?: string;
-  tickets: string[];
-  cases: string[];
-  file: string;
-}
-
-export interface FixVersion {
-  id: string;
-  name: string;
-  description?: string;
-  released: boolean;
-  archived: boolean;
-  releaseDate?: string;
-}
-
-export interface ScopeTicket {
-  key: string;
-  summary: string;
-  status: string;
-  done: boolean;
-  components: string[];
-  labels: string[];
-  url: string;
-  capabilities: string[];
-}
-
-export interface ScopeSuggestion {
-  jira: string;
-  version: string;
-  tickets: ScopeTicket[];
-  capabilities: Array<{
-    project: string;
-    capability: string;
-    title: string;
-    tickets: string[];
-    cases: string[];
-    confluence: string[];
-  }>;
-  suggested: string[];
-  unmapped: string[];
-}
-
-export type GateStatus = 'pass' | 'warn' | 'fail' | 'skip';
-
-export interface GateCheck {
-  id: string;
-  title: string;
-  status: GateStatus;
-  detail: string;
-  items: string[];
-}
-
-export interface TraceRow {
-  id: string;
-  project: string;
-  title: string;
-  capability: string;
-  kind: string;
-  priority: string;
-  status: string;
-  octane?: string;
-  drift: boolean;
-  specs: string[];
-  tickets: string[];
-  requirements: string[];
-  local?: CaseResult;
-  octaneRun?: { status: string; started?: string; environment: string[] };
-  defects: Array<{
-    id: string;
-    name: string;
-    phase: string;
-    severity?: string;
-    url: string;
-    blocking: boolean;
-  }>;
-}
-
-export interface GateResult {
-  verdict: 'go' | 'no-go' | 'incomplete';
-  checks: GateCheck[];
-  rows: TraceRow[];
-  tickets: ScopeTicket[];
-}
-
 export interface JenkinsInfo {
   job?: string;
   builds: Array<{
@@ -431,44 +342,13 @@ export interface JenkinsInfo {
   error?: string;
 }
 
-export type ManualState = 'not-in-octane' | 'not-run' | 'open' | 'passed' | 'failed' | 'blocked';
-
-export interface ManualRun {
+export interface FixVersion {
   id: string;
-  status: string;
-  started?: string;
-  release?: string;
-  environment: string[];
-  onStage: boolean;
-  url?: string;
-}
-
-export interface ManualCase {
-  id: string;
-  project: string;
-  title: string;
-  capability: string;
-  priority: string;
-  status: string;
-  octane?: string;
-  drift: boolean;
-  testUrl?: string;
-  preconditions: string[];
-  steps: string[];
-  expectedResults: string[];
-  file: string;
-  state: ManualState;
-  run?: ManualRun;
-  runs: ManualRun[];
-}
-
-export interface ManualInfo {
-  scope: string;
-  stage?: string;
-  octane: 'connected' | 'not connected';
-  error?: string;
-  cases: ManualCase[];
-  counts: Record<ManualState, number>;
+  name: string;
+  description?: string;
+  released: boolean;
+  archived: boolean;
+  releaseDate?: string;
 }
 
 /** An error answer of the API; `status` 401 means the browser is not signed in, 409 a confirmation is missing. */
@@ -564,34 +444,14 @@ export const api = {
       projectPath(project, 'library/publish'),
       { id },
     ),
-  releases: () => get<{ releases: Release[]; problems: QaProblem[] }>('/api/releases'),
   fixVersions: (project?: string) =>
     get<{ project: string; versions: FixVersion[] }>(
       `/api/jira/versions${project ? `?${new URLSearchParams({ project })}` : ''}`,
     ),
-  suggestScope: (jira: string, version: string) =>
-    post<ScopeSuggestion>('/api/releases/suggest', { jira, version }),
-  saveRelease: (release: Omit<Release, 'file'>) => post<{ file: string }>('/api/releases', release),
-  gate: (version: string) =>
-    get<GateResult & { release: Release; markdown: string }>(
-      `/api/releases/gate?${new URLSearchParams({ version })}`,
-    ),
   myTickets: (fixVersion?: string) =>
     get<MyTicketsInfo>(`/api/tickets${fixVersion ? `?${new URLSearchParams({ fixVersion })}` : ''}`),
   ticket: (key: string) => get<TicketDetail>(`/api/tickets/${encodeURIComponent(key)}`),
-  trace: () => get<GateResult>('/api/trace'),
   jenkins: () => get<JenkinsInfo>('/api/jenkins'),
-  manual: (query: { version?: string; stage?: string }) => {
-    const params = new URLSearchParams();
-    if (query.version) {
-      params.set('version', query.version);
-    }
-    if (query.stage) {
-      params.set('stage', query.stage);
-    }
-    const search = params.toString();
-    return get<ManualInfo>(`/api/manual${search ? `?${search}` : ''}`);
-  },
 };
 
 /** A Confluence page linked to an epic – the business requirement (FA) of a ticket. */

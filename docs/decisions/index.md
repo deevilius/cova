@@ -4,14 +4,15 @@ Architecture decision records (ADRs) of COVA: one file per decision that shapes 
 repository, written in the [MADR](https://adr.github.io/madr/) format. A decision is never edited away – a later one
 supersedes it and both stay.
 
-| #                                                      | Decision                                           | Status   |
-| ------------------------------------------------------ | -------------------------------------------------- | -------- |
-| [0001](./0001-record-architecture-decisions.md)        | Record architecture decisions                      | accepted |
-| [0002](./0002-qa-artifact-layout.md)                   | Layout of test artefacts (`projects/<p>/qa/`)      | accepted |
-| [0003](./0003-local-web-app.md)                        | COVA Studio: a local web app                       | proposed |
-| [0004](./0004-test-library-in-git-octane-as-record.md) | Test library in Git, Octane as the official record | accepted |
-| [0005](./0005-copilot-sdk.md)                          | AI sessions through the GitHub Copilot SDK         | proposed |
-| [0006](./0006-tester-sync.md)                          | Studio syncs a tester's work to a personal branch  | proposed |
+| #                                                      | Decision                                              | Status   |
+| ------------------------------------------------------ | ----------------------------------------------------- | -------- |
+| [0001](./0001-record-architecture-decisions.md)        | Record architecture decisions                         | accepted |
+| [0002](./0002-qa-artifact-layout.md)                   | Layout of test artefacts (`projects/<p>/qa/`)         | accepted |
+| [0003](./0003-local-web-app.md)                        | COVA Studio: a local web app                          | proposed |
+| [0004](./0004-test-library-in-git-octane-as-record.md) | Test library in Git, Octane as the official record    | accepted |
+| [0005](./0005-copilot-sdk.md)                          | AI sessions through the GitHub Copilot SDK            | proposed |
+| [0006](./0006-tester-sync.md)                          | Studio syncs a tester's work to a personal branch     | proposed |
+| [0007](./0007-studio-along-the-quality-lifecycle.md)   | COVA Studio follows the quality lifecycle of a ticket | proposed |
 
 ## New decision
 

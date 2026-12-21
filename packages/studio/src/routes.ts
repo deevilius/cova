@@ -107,10 +107,7 @@ export const sections: Section[] = [
   },
 ];
 
-/**
- * Screens outside the sidebar, still found with Ctrl K and `g` + key. Releases, manual testing and traceability are
- * what Octane, the official record, already does – Studio links there instead.
- */
+/** Screens outside the sidebar, still found with Ctrl K and `g` + key: they belong to a screen of the sidebar. */
 export const unlisted: Route[] = [
   {
     path: '/tickets',
@@ -127,24 +124,6 @@ export const unlisted: Route[] = [
     key: 't',
     parent: '/run',
     summary: 'Projects, stages, files and tests as a tree – run, debug, open',
-  },
-  {
-    path: '/releases',
-    title: 'Releases',
-    key: 'e',
-    summary: 'Scope and go/no-go per Jira fix version',
-  },
-  {
-    path: '/traceability',
-    title: 'Traceability',
-    key: 'm',
-    summary: 'Requirement → ticket → test case → spec → result',
-  },
-  {
-    path: '/manual',
-    title: 'Manual testing',
-    key: 'u',
-    summary: 'Manual cases of a release and their runs in Octane',
   },
 ];
 

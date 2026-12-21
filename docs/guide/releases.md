@@ -1,15 +1,9 @@
 # Releases and Octane
 
-A release of the bank is a **Jira fix version**. COVA Studio turns it into a test scope and a go/no-go for the
-acceptance:
-
-1. the tickets of the fix version (Jira) touch **capabilities** – through their components and labels in
-   [`capabilities.yml`](test-library.md#capabilities-yml);
-2. the regression cases of those capabilities, and the cases born from the tickets, are the **suggested scope**;
-3. you confirm, add or remove cases and save the scope as `qa/releases/<version>.yml` – reviewed in a pull request
-   like code;
-4. the **gate** checks the scope live against the test library, Octane, Jenkins and Jira and says **GO**, **NO-GO**
-   or **INCOMPLETE**.
+A release of the bank is a **Jira fix version**. **Octane is the official record** for it: the test cases of an
+acceptance, their runs, the go/no-go, review and audit live there. COVA Studio is the workbench in front of Octane: it
+works **per ticket** – analyse the requirement, design cases with AI, publish them to Octane, automate a selection
+(see [COVA Studio](studio.md)) – and filters _My tickets_ by fix version.
 
 Octane stays the official record (decision [0004](../decisions/0004-test-library-in-git-octane-as-record.md)): every
 case of an acceptance must be in Octane, and its results come from Jenkins.
@@ -64,12 +58,11 @@ Tests that name no case, cases not yet published and cases whose Octane test is 
 `Jenkinsfile` the step runs when the build parameter `PUSH_OCTANE` is on; it reads the `OCTANE_*` variables from the
 "Secret file" credential `cova-octane-env`.
 
-## The release screen
+## Release files
 
-**New release** → Jira project → **Load fix versions** → pick one → acceptance stage → **Suggest scope from Jira**.
-The screen lists the tickets with the capabilities they touch (tickets without one are named: give them a component
-or label, or pick cases by hand) and every library case by capability, the suggested ones ticked. **Save scope**
-writes:
+Older versions of Studio had a release screen with a go/no-go gate, a traceability table and a manual-testing
+worklist. They are gone (decision [0007](../decisions/0007-studio-along-the-quality-lifecycle.md)): Octane does
+all three. Release scopes saved back then stay valid files:
 
 ```yaml
 # qa/releases/2026.12.yml
@@ -81,52 +74,6 @@ created: '2026-12-01'
 tickets: [SHOP-101, SHOP-102]
 cases: [SAUCE-TC-0003, SAUCE-TC-0005]
 ```
-
-The file holds only the scope. The gate is evaluated each time you open the release:
-
-| Check                  | Fails (NO-GO) / warns when                                                   | Needs   |
-| ---------------------- | ---------------------------------------------------------------------------- | ------- |
-| Scope                  | no case, or a case that is not in a library                                  | –       |
-| Reviewed               | a case is `draft` or `obsolete`                                              | –       |
-| In Octane              | a case has no Octane id                                                      | –       |
-| Octane up to date      | warns: a case changed since its publish                                      | –       |
-| Automation linked      | warns: an automated case without spec                                        | –       |
-| Requirements covered   | a capability touched by a ticket has no case in scope                        | Jira    |
-| Tickets mapped / done  | warns: a ticket touches no capability / is not done                          | Jira    |
-| Last Octane run passed | the last run of a published case did not pass                                | Octane  |
-| No blocking defects    | an open defect with severity high or above is linked to a case (others warn) | Octane  |
-| Jenkins regression     | the last finished build of `JENKINS_JOB` is not green                        | Jenkins |
-| Last local run         | warns: a case failed in its last local run                                   | –       |
-
-A check whose tool is not connected is **skipped**: then the verdict is at best INCOMPLETE, never GO. **Copy as
-Markdown** / **Download Markdown** give the gate with all checks and the traceability table for the acceptance
-meeting, a Confluence page or a Jira comment.
-
-## Traceability
-
-Studio → **Traceability** shows, for the whole library or one release: requirement (the Confluence pages of the
-capability) → Jira tickets → test case → spec → last local result → last Octane run → open defects – with the counts
-of cases outside Octane, automated cases without spec and cases without ticket.
-
-## Manual testing
-
-Manual cases are **run in Octane** – the record with the evidence; COVA writes nothing there. Studio → **Manual
-testing** (<kbd>g</kbd> <kbd>u</kbd>) is the worklist for a release (on its acceptance stage) or the whole library (on
-any stage you pick): every `manual` case with its state from the newest Octane run on that stage.
-
-| State         | Means                                                                      |
-| ------------- | -------------------------------------------------------------------------- |
-| not in Octane | the case has no Octane id – publish it in the test library first           |
-| not run       | no run of its Octane test on the stage yet                                 |
-| open          | the newest run on the stage is not finished (`Planned`, `Not Completed` …) |
-| failed        | the newest run on the stage failed                                         |
-| blocked       | the newest run on the stage is blocked                                     |
-| passed        | the newest run on the stage passed                                         |
-
-A run is on a stage when one of its environment values in Octane is the stage name (`Stage: ABN` for `abn`) – set
-it when you plan the run. Each row links the Octane test and its run, and opens the steps to read along; **changed**
-says the case was edited since its publish, so Octane may show older steps. Cases of kind `both` are automated
-tests in Octane: their results come from Jenkins and count in the gate, not here.
 
 ## Checking
 

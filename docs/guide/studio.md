@@ -1,7 +1,7 @@
 # COVA Studio (web app)
 
-COVA Studio is the web app of COVA: run tests and follow them, read results, and – step by step – plan and release
-with a test library, traceability and AI. It runs **on your machine**: `cova` starts a small server on `127.0.0.1`
+COVA Studio is the web app of COVA: it follows the quality lifecycle of a ticket – analyse the requirement, design
+test cases with AI, publish them to Octane, automate a selection – and runs the tests and shows their results. It runs **on your machine**: `cova` starts a small server on `127.0.0.1`
 and opens the app in your browser. Nothing is hosted and nothing is installed besides the npm packages you already
 have. Why: [decision 0003](../decisions/0003-local-web-app.md).
 
@@ -50,14 +50,8 @@ A click on a ticket in **My tickets** opens its **workspace** (`/tickets/<key>`)
 **Settings & help** is folded at the foot of the sidebar; it opens with a click and stays open while it holds the
 current screen.
 
-Not in the sidebar, because Octane already covers them, but still found with <kbd>Ctrl</kbd>+<kbd>K</kbd> and
-<kbd>g</kbd> + letter:
-
-| Screen         | What it does                                                                                                                                                                                                     |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Releases       | the scope of a Jira fix version – suggested from its tickets – and its live **go/no-go** with Markdown export ([releases](releases.md))                                                                          |
-| Traceability   | requirement → ticket → test case → spec → local and Octane result → defects, for the library or a release                                                                                                        |
-| Manual testing | the manual cases of a release or the library on a stage – not in Octane, not run, open, failed, blocked, passed – with their steps and links to the Octane test and run ([releases](releases.md#manual-testing)) |
+Release scope, go/no-go, traceability and the manual worklist are done in Octane, the official record; Studio links
+there from each ticket and case.
 
 One task runs at a time: while a run or a debug session goes on, the header shows it and
 the start buttons wait. Reports open in a new browser tab, traces and the Playwright Inspector in their own window.
