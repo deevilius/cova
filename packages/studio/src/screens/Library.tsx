@@ -487,7 +487,7 @@ function CaseEditor({
   );
 }
 
-/** Test library: the reusable regression cases of the project by capability – edit, publish to Octane. */
+/** Regression library: the reusable regression cases of the project by capability – edit, publish to Octane. */
 export function Library() {
   const { project, info } = useSession();
   const [library, setLibrary] = useState<LibraryInfo>();
@@ -532,7 +532,7 @@ export function Library() {
   return (
     <div className="screen">
       <div className="title-row">
-        <h1>Test library</h1>
+        <h1>Regression library</h1>
         {library?.exists ? (
           <button
             type="button"

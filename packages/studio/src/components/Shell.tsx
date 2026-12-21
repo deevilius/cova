@@ -1,6 +1,6 @@
-import { type ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 
-import { navigate, routeOf, sections } from '../routes';
+import { navigate, routeOf, type Section, sections } from '../routes';
 import { useSession } from '../session';
 import { useChat } from '../chat';
 import { useTasks } from '../task';
@@ -26,7 +26,8 @@ export function Shell({
   const production = stage?.production ?? false;
   const { busy, snapshot } = useTasks();
   const chat = useChat();
-  const current = routeOf(path)?.path;
+  const route = routeOf(path);
+  const current = route?.parent ?? route?.path;
 
   return (
     <div className={`shell${production ? ' production' : ''}`}>
@@ -46,25 +47,7 @@ export function Shell({
         </a>
         <nav>
           {sections.map((section) => (
-            <div className="nav-section" key={section.title}>
-              <div className="nav-heading">{section.title}</div>
-              {section.routes.map((route) => (
-                <a
-                  key={route.path}
-                  href={route.path}
-                  className={`nav-item${current === route.path ? ' active' : ''}${route.phase ? ' planned' : ''}`}
-                  aria-current={current === route.path ? 'page' : undefined}
-                  title={route.summary}
-                  onClick={(event) => {
-                    event.preventDefault();
-                    navigate(route.path);
-                  }}
-                >
-                  <span>{route.title}</span>
-                  <kbd>g {route.key}</kbd>
-                </a>
-              ))}
-            </div>
+            <NavSection key={section.title} section={section} current={current} />
           ))}
         </nav>
         <div className="sidebar-footer">v{info.version}</div>
@@ -156,6 +139,65 @@ export function Shell({
         {children}
       </main>
       <FilePanel />
+    </div>
+  );
+}
+
+const FOLDED = 'cova-studio:nav-open';
+
+/** One group of the sidebar; a collapsible one stays folded until opened or while it holds the current screen. */
+function NavSection({ section, current }: { section: Section; current: string | undefined }) {
+  const [opened, setOpened] = useState(() =>
+    window.localStorage.getItem(FOLDED)?.split(',').includes(section.title),
+  );
+  const holdsCurrent = section.routes.some((route) => route.path === current);
+  const open = !section.collapsible || opened === true || holdsCurrent;
+  const toggle = () => {
+    const titles = (window.localStorage.getItem(FOLDED) ?? '')
+      .split(',')
+      .filter((title) => title && title !== section.title);
+    window.localStorage.setItem(FOLDED, (opened ? titles : [...titles, section.title]).join(','));
+    setOpened(!opened);
+  };
+  const id = `nav-${section.title.toLowerCase().replace(/[^a-z]+/g, '-')}`;
+
+  return (
+    <div className={`nav-section${section.collapsible ? ' collapsible' : ''}`}>
+      {section.collapsible ? (
+        <button
+          type="button"
+          className="nav-heading nav-toggle"
+          aria-expanded={open}
+          aria-controls={id}
+          disabled={holdsCurrent}
+          onClick={toggle}
+        >
+          <span>{section.title}</span>
+          <span aria-hidden="true">{open ? '▾' : '▸'}</span>
+        </button>
+      ) : (
+        <div className="nav-heading">{section.title}</div>
+      )}
+      {open ? (
+        <div id={id}>
+          {section.routes.map((route) => (
+            <a
+              key={route.path}
+              href={route.path}
+              className={`nav-item${current === route.path ? ' active' : ''}${route.phase ? ' planned' : ''}`}
+              aria-current={current === route.path ? 'page' : undefined}
+              title={route.summary}
+              onClick={(event) => {
+                event.preventDefault();
+                navigate(route.path);
+              }}
+            >
+              <span>{route.title}</span>
+              <kbd>g {route.key}</kbd>
+            </a>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }

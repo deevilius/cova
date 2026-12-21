@@ -209,7 +209,7 @@ describe('COVA Studio', () => {
     });
     window.history.replaceState(null, '', '/library');
     render(<App />);
-    expect(await screen.findByRole('heading', { name: /Test library/ })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: /Regression library/ })).toBeTruthy();
     expect(await screen.findByText(/has no test library yet/)).toBeTruthy();
     act(() => navigate('/nowhere'));
     expect(await screen.findByRole('heading', { name: 'Not found' })).toBeTruthy();
@@ -244,6 +244,40 @@ describe('COVA Studio', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  it('orders the sidebar along the lifecycle and folds settings and help', async () => {
+    mockApi();
+    render(<App />);
+    await screen.findByRole('heading', { name: 'saucedemo', level: 1 });
+    const sidebar = screen.getByRole('complementary', { name: 'Navigation' });
+    expect(within(sidebar).getByText('Work')).toBeTruthy();
+    expect(within(sidebar).getByText('Library')).toBeTruthy();
+    expect(within(sidebar).getByText('Automation')).toBeTruthy();
+    expect(within(sidebar).queryByRole('link', { name: /Releases/ })).toBeNull();
+    expect(within(sidebar).queryByRole('link', { name: /Test explorer/ })).toBeNull();
+    expect(within(sidebar).queryByRole('link', { name: /Connections/ })).toBeNull();
+
+    const settings = within(sidebar).getByRole('button', { name: /Settings & help/ });
+    expect(settings.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(settings);
+    expect(settings.getAttribute('aria-expanded')).toBe('true');
+    expect(window.localStorage.getItem('cova-studio:nav-open')).toBe('Settings & help');
+    fireEvent.click(within(sidebar).getByRole('link', { name: /Connections/ }));
+    expect(window.location.pathname).toBe('/connections');
+    fireEvent.click(settings);
+    expect(settings.getAttribute('aria-expanded')).toBe('true'); // holds the current screen
+    expect(window.localStorage.getItem('cova-studio:nav-open')).toBe('Settings & help');
+
+    act(() => navigate('/tests'));
+    expect(await screen.findByRole('tab', { name: 'Test tree', selected: true })).toBeTruthy();
+    expect(
+      within(sidebar)
+        .getByRole('link', { name: /Run tests/ })
+        .getAttribute('aria-current'),
+    ).toBe('page');
+    fireEvent.click(screen.getByRole('tab', { name: 'By tag' }));
+    expect(window.location.pathname).toBe('/run');
+  });
+
   it('toggles and remembers the theme', async () => {
     mockApi();
     render(<App />);
@@ -259,8 +293,8 @@ describe('helpers', () => {
   it('searches routes by every word', () => {
     expect(searchRoutes('octane').map((route) => route.path)).toEqual([
       '/library',
-      '/manual',
       '/connections',
+      '/manual',
     ]);
     expect(searchRoutes('').length).toBe(routes.length);
     expect(routeOf('/results')?.title).toBe('Results');

@@ -256,7 +256,8 @@ describe('docs rendering', () => {
   it('opens the docs screen from the sidebar and follows the table of contents', async () => {
     mockApi({ items: [], problems: 0, warnings: 0 }, allConnections);
     render(<App />);
-    const docsLink = await screen.findByRole('link', { name: /^Docs/ });
+    fireEvent.click(await screen.findByRole('button', { name: /Settings & help/ }));
+    const docsLink = screen.getByRole('link', { name: /^Docs/ });
     fireEvent.click(docsLink);
     expect(window.location.pathname).toBe('/docs');
     expect(await screen.findByRole('heading', { name: 'Quick start', level: 1 })).toBeTruthy();

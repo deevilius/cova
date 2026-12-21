@@ -112,7 +112,7 @@ at most 8 characters).
 
 ## In COVA Studio and Octane
 
-Studio → **Test library** (<kbd>g</kbd> <kbd>l</kbd>) lists the cases by capability with their status, Octane id,
+Studio → **Regression library** (<kbd>g</kbd> <kbd>l</kbd>) lists the cases by capability with their status, Octane id,
 drift and last local result; **New case** and **Edit** write the file (review it in a pull request), **Publish to
 Octane** creates or updates the Octane test of a reviewed case and writes `octane`, `octaneHash` and
 `status: published` back. How `manual`, `automated` and `both` map to Octane tests, and how results of automated

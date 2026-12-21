@@ -412,7 +412,7 @@ describe('AI assistant', () => {
     render(<App />);
     expect(await screen.findByText('Copilot ended')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'New chat' }));
-    expect(await screen.findByRole('heading', { name: 'AI assistant' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Agents' })).toBeTruthy();
   });
 });
 

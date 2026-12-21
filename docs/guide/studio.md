@@ -14,21 +14,33 @@ Stop it with <kbd>Ctrl</kbd>+<kbd>C</kbd> in the terminal.
 
 ## What it shows today
 
-| Screen         | What it does                                                                                                                                                                                                      |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Home           | a welcome with links into the docs and the first steps – setup checks, connections – with their real state; the last run of the project and stage, the stage's addresses and roles, flaky tests                   |
-| Run tests      | browsers and tags, how many tests will run, the `cova run` command line; then the run live: progress per browser, running tests, failures, Playwright's output, stop and re-run failed                            |
-| Results        | the last run per project × stage with its trend, failed and flaky tests with their errors; re-run failed, open the Serenity/JS or Playwright report, open a test's trace, debug it; the builds of the Jenkins job |
-| Test explorer  | the spec files and tests of the project, filtered by text and tag; run a file or a test, debug a test, open it in VS Code                                                                                         |
-| Check setup    | the checks of `cova doctor` for the stage, optionally of this machine                                                                                                                                             |
-| Create         | a spec from a template, a stage or a project – like `cova new` and `cova init`, never overwriting a file                                                                                                          |
-| AI assistant   | the COVA agents as a chat – plan, write, heal, review, check, explore – and **Generate test cases**: draft cases for the [test library](test-library.md) from a Jira ticket, a Confluence page or a description   |
-| Test library   | the reusable regression cases of the project by capability – filter, read, edit, create; **Publish to Octane**; drift and last local result per case ([test library](test-library.md))                            |
-| Releases       | the scope of a Jira fix version – suggested from its tickets – and its live **go/no-go** with Markdown export ([releases](releases.md))                                                                           |
-| Traceability   | requirement → ticket → test case → spec → local and Octane result → defects, for the library or a release                                                                                                         |
-| Manual testing | the manual cases of a release or the library on a stage – not in Octane, not run, open, failed, blocked, passed – with their steps and links to the Octane test and run ([releases](releases.md#manual-testing))  |
-| Connections    | Jira, Octane, Jenkins and Confluence: addresses per user, tokens in the Windows Credential Manager                                                                                                                |
-| Docs           | this documentation inside Studio – guide, CLI reference, decisions, security, contributing; the API reference stays in `cova docs reference`                                                                      |
+The sidebar follows the quality lifecycle at comdirect: requirement analysis with AI → manual test cases or Gherkin
+with AI → on request, publish to Octane → automate a selection. **Octane stays the official record** for storing,
+running and auditing test cases; Studio is the workbench in front of it.
+
+| Group           | Screen             | What it does                                                                                                                                                                                                                                                   |
+| --------------- | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Work            | Home               | a welcome with links into the docs and the first steps – setup checks, connections – with their real state; the last run of the project and stage, the stage's addresses and roles, flaky tests                                                                |
+| Library         | Regression library | the reusable regression cases of the project by capability – filter, read, edit, create; **Generate test cases** (manual or Gherkin) with AI; **Publish to Octane**; drift and last local result per case ([test library](test-library.md))                    |
+| Automation      | Run tests          | **By tag**: browsers and tags, how many tests will run, the `cova run` command line; **Test tree**: the spec files and tests, filtered by text and tag – run a file or a test, debug a test, open it in VS Code. Then the run live: progress, failures, output |
+| Automation      | Results            | the last run per project × stage with its trend, failed and flaky tests with their errors; re-run failed, open the Serenity/JS or Playwright report, open a test's trace, debug it; the builds of the Jenkins job                                              |
+| Automation      | Agents             | the COVA agents as a chat – check a requirement, explore, plan, write, heal, review                                                                                                                                                                            |
+| Settings & help | Connections        | Jira, Octane, Jenkins and Confluence: addresses per user, tokens in the Windows Credential Manager                                                                                                                                                             |
+| Settings & help | Check setup        | the checks of `cova doctor` for the stage, optionally of this machine                                                                                                                                                                                          |
+| Settings & help | Create             | a spec from a template, a stage or a project – like `cova new` and `cova init`, never overwriting a file                                                                                                                                                       |
+| Settings & help | Docs               | this documentation inside Studio – guide, CLI reference, decisions, security, contributing; the API reference stays in `cova docs reference`                                                                                                                   |
+
+**Settings & help** is folded at the foot of the sidebar; it opens with a click and stays open while it holds the
+current screen.
+
+Not in the sidebar, because Octane already covers them, but still found with <kbd>Ctrl</kbd>+<kbd>K</kbd> and
+<kbd>g</kbd> + letter:
+
+| Screen         | What it does                                                                                                                                                                                                     |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Releases       | the scope of a Jira fix version – suggested from its tickets – and its live **go/no-go** with Markdown export ([releases](releases.md))                                                                          |
+| Traceability   | requirement → ticket → test case → spec → local and Octane result → defects, for the library or a release                                                                                                        |
+| Manual testing | the manual cases of a release or the library on a stage – not in Octane, not run, open, failed, blocked, passed – with their steps and links to the Octane test and run ([releases](releases.md#manual-testing)) |
 
 One task runs at a time: while a run or a debug session goes on, the header shows it and
 the start buttons wait. Reports open in a new browser tab, traces and the Playwright Inspector in their own window.

@@ -35,14 +35,14 @@ examples. A mistyped command, project, stage or option ends with a suggestion �
 The terminal app is gone – [COVA Studio](#cova-studio) took its place (decision
 [0003](./decisions/0003-local-web-app.md)). The commands for Jenkins and the terminal stay:
 
-| Before                                           | Now                                                                                       |
-| ------------------------------------------------ | ----------------------------------------------------------------------------------------- |
-| `cova tui` (full-screen terminal app)            | `cova app` – or `cova` without a command                                                  |
-| live dashboard of `cova run` at a terminal       | Playwright's own output, as in Jenkins; live view: Studio → Run                           |
-| `cova run --plain`, `cova browse --plain`        | gone – the output is always plain                                                         |
-| `cova browse`: pick tests in the terminal        | lists the tests that match `[<words…>] [-t <tags>]`; pick and run: Studio → Test explorer |
-| `cova results`: full-screen view (terminal only) | prints the last runs as text, `--json` for scripts; also in CI                            |
-| arrow-key menus in the wizards                   | numbered choices: type `2`, or `1 3` / `2-4` / `a` for several, Enter for the default     |
+| Before                                           | Now                                                                                               |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| `cova tui` (full-screen terminal app)            | `cova app` – or `cova` without a command                                                          |
+| live dashboard of `cova run` at a terminal       | Playwright's own output, as in Jenkins; live view: Studio → Run                                   |
+| `cova run --plain`, `cova browse --plain`        | gone – the output is always plain                                                                 |
+| `cova browse`: pick tests in the terminal        | lists the tests that match `[<words…>] [-t <tags>]`; pick and run: Studio → Run tests → Test tree |
+| `cova results`: full-screen view (terminal only) | prints the last runs as text, `--json` for scripts; also in CI                                    |
+| arrow-key menus in the wizards                   | numbered choices: type `2`, or `1 3` / `2-4` / `a` for several, Enter for the default             |
 
 ## Changed in 0.5
 
