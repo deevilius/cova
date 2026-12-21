@@ -18,12 +18,12 @@ case of an acceptance must be in Octane, and its results come from Jenkins.
 
 Studio → **Connections** (<kbd>g</kbd> <kbd>c</kbd>) holds your access to Jira, Octane, Jenkins and Confluence:
 
-| Service    | Settings                                                                    | Token                             |
-| ---------- | --------------------------------------------------------------------------- | --------------------------------- |
-| Jira       | `JIRA_URL`, `JIRA_PROJECT` (default project key)                            | personal access token             |
-| Octane     | `OCTANE_URL`, `OCTANE_SHARED_SPACE`, `OCTANE_WORKSPACE`, `OCTANE_CLIENT_ID` | client secret of your API key     |
-| Jenkins    | `JENKINS_URL`, `JENKINS_USER`, `JENKINS_JOB` (e.g. `team/cova/main`)        | API token (user → Security)       |
-| Confluence | `CONFLUENCE_URL`, `CONFLUENCE_EMAIL` (Cloud only)                           | personal access token / API token |
+| Service    | Settings                                                                                                                    | Token                             |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| Jira       | `JIRA_URL`, `JIRA_PROJECT` (default project key), `JIRA_TEST_LEAD_FIELD` (test lead field, default `Test-Verantwortlicher`) | personal access token             |
+| Octane     | `OCTANE_URL`, `OCTANE_SHARED_SPACE`, `OCTANE_WORKSPACE`, `OCTANE_CLIENT_ID`                                                 | client secret of your API key     |
+| Jenkins    | `JENKINS_URL`, `JENKINS_USER`, `JENKINS_JOB` (e.g. `team/cova/main`)                                                        | API token (user → Security)       |
+| Confluence | `CONFLUENCE_URL`, `CONFLUENCE_EMAIL` (Cloud only)                                                                           | personal access token / API token |
 
 Settings are saved per user in `%USERPROFILE%\.cova\settings.json`, tokens in the **Windows Credential Manager** –
 never in the repository, and the page never gets a token back. Where the Credential Manager cannot be used, COVA

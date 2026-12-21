@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { JiraClient, jiraSettings, jqlString } from '../src/index.js';
+import { JiraClient, jiraSettings, jqlString, myTicketsJql } from '../src/index.js';
 import { fakeFetch, jsonBody } from './fakeFetch.js';
 
 const BASE = 'https://jira.placeholder.invalid';
@@ -163,5 +163,108 @@ describe('JiraClient', () => {
     expect(await named.currentUser()).toBe('Jane Doe');
     const anonymous = client({ [`GET ${BASE}/rest/api/2/myself`]: { body: {} } }).jira;
     expect(await anonymous.currentUser()).toBe('?');
+  });
+});
+
+describe('my tickets', () => {
+  it('builds the JQL: assignee or test lead, project, fix version, open only', () => {
+    expect(myTicketsJql()).toBe('assignee = currentUser() AND statusCategory != Done ORDER BY updated DESC');
+    expect(
+      myTicketsJql({ testLeadField: 'Test-Verantwortlicher', projectKey: 'SHOP', fixVersion: '2026.12' }),
+    ).toBe(
+      '(assignee = currentUser() OR "Test-Verantwortlicher" = currentUser()) AND project = "SHOP" AND ' +
+        'fixVersion = "2026.12" AND statusCategory != Done ORDER BY updated DESC',
+    );
+    expect(myTicketsJql({ includeDone: true })).toBe('assignee = currentUser() ORDER BY updated DESC');
+  });
+
+  it('finds the epic through the epic link field, the parent or an issue link', async () => {
+    const withEpic = (key: string, fields: Record<string, unknown>) => {
+      const issue = rawIssue(key, [], []);
+      return { ...issue, fields: { ...issue.fields, ...fields } };
+    };
+    const { jira, calls } = client({
+      [`GET ${BASE}/rest/api/2/field`]: {
+        body: [
+          { id: 'summary', name: 'Summary' },
+          {
+            id: 'customfield_10008',
+            name: 'Epic Link',
+            schema: { custom: 'com.pyxis.greenhopper.jira:gh-epic-link' },
+          },
+        ],
+      },
+      [`POST ${BASE}/rest/api/2/search`]: {
+        body: {
+          startAt: 0,
+          maxResults: 100,
+          total: 4,
+          issues: [
+            withEpic('SHOP-1', { customfield_10008: 'SHOP-90' }),
+            withEpic('SHOP-2', { parent: { key: 'SHOP-91', fields: { issuetype: { name: 'Epic' } } } }),
+            withEpic('SHOP-3', {
+              issuelinks: [
+                { outwardIssue: { key: 'SHOP-5', fields: { issuetype: { name: 'Bug' } } } },
+                { inwardIssue: { key: 'SHOP-92', fields: { issuetype: { name: 'Epic' } } } },
+              ],
+            }),
+            withEpic('SHOP-4', { parent: { key: 'SHOP-6', fields: { issuetype: { name: 'Story' } } } }),
+          ],
+        },
+      },
+    });
+    const tickets = await jira.myTickets({ testLeadField: 'Test-Verantwortlicher' });
+    expect(tickets.map((ticket) => [ticket.key, ticket.epic])).toEqual([
+      ['SHOP-1', 'SHOP-90'],
+      ['SHOP-2', 'SHOP-91'],
+      ['SHOP-3', 'SHOP-92'],
+      ['SHOP-4', undefined],
+    ]);
+    const search = JSON.parse(calls.at(-1)!.body!);
+    expect(search.fields).toEqual(expect.arrayContaining(['parent', 'issuelinks', 'customfield_10008']));
+    expect(search.jql).toContain('"Test-Verantwortlicher" = currentUser()');
+
+    await jira.myTickets();
+    expect(calls.filter((call) => call.url.endsWith('/field'))).toHaveLength(1); // asked once per client
+  });
+
+  it('works without Jira Software (no epic link field)', async () => {
+    const { jira, calls } = client({
+      [`GET ${BASE}/rest/api/2/field`]: { body: [{ id: 'summary', name: 'Summary' }] },
+      [`POST ${BASE}/rest/api/2/search`]: {
+        body: { startAt: 0, maxResults: 100, total: 1, issues: [rawIssue('SHOP-1', [], [])] },
+      },
+    });
+    expect((await jira.myTickets())[0]!.epic).toBeUndefined();
+    expect(JSON.parse(calls.at(-1)!.body!).fields).not.toContain(undefined);
+  });
+
+  it('reads the Confluence pages linked to an epic', async () => {
+    const { jira } = client({
+      [`GET ${BASE}/rest/api/2/issue/SHOP-90/remotelink`]: {
+        body: [
+          {
+            application: { type: 'com.atlassian.confluence', name: 'Confluence' },
+            object: {
+              url: 'https://wiki.placeholder.invalid/pages/viewpage.action?pageId=42',
+              title: 'FA Checkout',
+            },
+          },
+          { object: { url: 'https://wiki.placeholder.invalid/display/SHOP/Delivery' } },
+          {
+            application: { type: 'com.example.other' },
+            object: { url: 'https://other.placeholder.invalid/x' },
+          },
+          { object: { title: 'no address' } },
+        ],
+      },
+    });
+    expect(await jira.requirementPages('SHOP-90')).toEqual([
+      { title: 'FA Checkout', url: 'https://wiki.placeholder.invalid/pages/viewpage.action?pageId=42' },
+      {
+        title: 'https://wiki.placeholder.invalid/display/SHOP/Delivery',
+        url: 'https://wiki.placeholder.invalid/display/SHOP/Delivery',
+      },
+    ]);
   });
 });

@@ -54,6 +54,41 @@ export interface JiraIssue {
   fixVersions: string[];
   /** Browser URL of the issue. */
   url: string;
+  /** Key of the epic the issue belongs to – set by {@link JiraClient.myTickets}, which asks for it. */
+  epic?: string;
+}
+
+/** A Confluence page linked to an issue (a remote link) – e.g. the business requirement (FA) of an epic. */
+export interface RequirementPage {
+  title: string;
+  url: string;
+}
+
+/** Which tickets are "mine": assigned to me or naming me in the test lead field. */
+export interface MyTicketsQuery {
+  /** Name of the user field that holds the test lead, e.g. `Test-Verantwortlicher`; without it only the assignee. */
+  testLeadField?: string;
+  /** Only this Jira project, e.g. `SHOP`. */
+  projectKey?: string;
+  /** Only this fix version. */
+  fixVersion?: string;
+  /** Also tickets whose status is done. */
+  includeDone?: boolean;
+}
+
+/** The JQL of {@link JiraClient.myTickets}: newest change first. */
+export function myTicketsJql(query: MyTicketsQuery = {}): string {
+  const mine = query.testLeadField?.trim()
+    ? `(assignee = currentUser() OR ${jqlString(query.testLeadField.trim())} = currentUser())`
+    : 'assignee = currentUser()';
+  return (
+    [
+      mine,
+      ...(query.projectKey ? [`project = ${jqlString(query.projectKey)}`] : []),
+      ...(query.fixVersion ? [`fixVersion = ${jqlString(query.fixVersion)}`] : []),
+      ...(query.includeDone ? [] : ['statusCategory != Done']),
+    ].join(' AND ') + ' ORDER BY updated DESC'
+  );
 }
 
 interface RawVersion {
@@ -75,7 +110,29 @@ interface RawIssue {
     components?: { name: string }[];
     labels?: string[];
     fixVersions?: { name: string }[];
+    parent?: { key: string; fields?: { issuetype?: { name?: string } } };
+    issuelinks?: Array<{
+      inwardIssue?: LinkedIssue;
+      outwardIssue?: LinkedIssue;
+    }>;
+    [field: string]: unknown;
   };
+}
+
+interface LinkedIssue {
+  key: string;
+  fields?: { issuetype?: { name?: string } };
+}
+
+interface RawField {
+  id: string;
+  name: string;
+  schema?: { custom?: string };
+}
+
+interface RawRemoteLink {
+  application?: { type?: string; name?: string };
+  object?: { url?: string; title?: string };
 }
 
 interface SearchResult {
@@ -86,6 +143,19 @@ interface SearchResult {
 }
 
 const ISSUE_FIELDS = 'summary,issuetype,status,components,labels,fixVersions';
+const EPIC_LINK = 'com.pyxis.greenhopper.jira:gh-epic-link';
+
+const isEpic = (issue: LinkedIssue | undefined) => issue?.fields?.issuetype?.name?.toLowerCase() === 'epic';
+
+/** A remote link to a Confluence page: the application says so, or the address looks like one. */
+function isConfluence(link: RawRemoteLink): boolean {
+  const url = link.object?.url ?? '';
+  return (
+    /confluence/i.test(link.application?.type ?? '') ||
+    /confluence/i.test(link.application?.name ?? '') ||
+    /pageId=|\/display\/|\/wiki\/|confluence/i.test(url)
+  );
+}
 const PAGE_SIZE = 100;
 
 /** Quotes a value for JQL. */
@@ -152,14 +222,53 @@ export class JiraClient {
 
   /** Issues found by a JQL query, all pages. */
   async search(jql: string): Promise<JiraIssue[]> {
+    return this.searchWith(jql, ISSUE_FIELDS.split(','));
+  }
+
+  /**
+   * My open tickets ({@link myTicketsJql}) with the key of their epic: the epic link field of Jira Software, the
+   * parent when it is an epic, or a linked epic.
+   */
+  async myTickets(query: MyTicketsQuery = {}): Promise<JiraIssue[]> {
+    const epicField = await this.epicLinkField();
+    return this.searchWith(
+      myTicketsJql(query),
+      [...ISSUE_FIELDS.split(','), 'parent', 'issuelinks', ...(epicField ? [epicField] : [])],
+      epicField,
+    );
+  }
+
+  /** The Confluence pages linked to an issue – for an epic, its business requirement (FA). */
+  async requirementPages(key: string): Promise<RequirementPage[]> {
+    const links = await this.http.json<RawRemoteLink[]>(
+      'GET',
+      `/rest/api/2/issue/${encodeURIComponent(key)}/remotelink`,
+      { what: `remote links of ${key}` },
+    );
+    return links
+      .filter((link) => link.object?.url && isConfluence(link))
+      .map((link) => ({ title: link.object?.title || link.object!.url!, url: link.object!.url! }));
+  }
+
+  private epicField?: Promise<string | undefined>;
+
+  /** Id of the "Epic Link" field (Jira Software), once per client; undefined without Jira Software. */
+  private epicLinkField(): Promise<string | undefined> {
+    this.epicField ??= this.http
+      .json<RawField[]>('GET', '/rest/api/2/field', { what: 'Jira fields' })
+      .then((fields) => fields.find((field) => field.schema?.custom === EPIC_LINK)?.id);
+    return this.epicField;
+  }
+
+  private async searchWith(jql: string, fields: string[], epicField?: string): Promise<JiraIssue[]> {
     const issues: JiraIssue[] = [];
     let startAt = 0;
     for (;;) {
       const page = await this.http.json<SearchResult>('POST', '/rest/api/2/search', {
-        body: { jql, startAt, maxResults: PAGE_SIZE, fields: ISSUE_FIELDS.split(',') },
+        body: { jql, startAt, maxResults: PAGE_SIZE, fields },
         what: 'Jira search',
       });
-      issues.push(...page.issues.map((issue) => this.toIssue(issue)));
+      issues.push(...page.issues.map((issue) => this.toIssue(issue, epicField)));
       startAt += page.issues.length;
       if (page.issues.length === 0 || startAt >= page.total) {
         return issues;
@@ -176,8 +285,16 @@ export class JiraClient {
     return this.toIssue(raw);
   }
 
-  private toIssue(raw: RawIssue): JiraIssue {
+  private toIssue(raw: RawIssue, epicField?: string): JiraIssue {
     const fields = raw.fields ?? {};
+    const linked = (fields.issuelinks ?? [])
+      .map((link) => link.outwardIssue ?? link.inwardIssue)
+      .find((issue) => isEpic(issue));
+    const epicLink = epicField ? fields[epicField] : undefined;
+    const epic =
+      (typeof epicLink === 'string' && epicLink) ||
+      (isEpic(fields.parent) ? fields.parent!.key : undefined) ||
+      linked?.key;
     return {
       key: raw.key,
       id: raw.id,
@@ -189,6 +306,7 @@ export class JiraClient {
       labels: fields.labels ?? [],
       fixVersions: (fields.fixVersions ?? []).map((version) => version.name),
       url: `${this.settings.baseUrl}/browse/${raw.key}`,
+      ...(epic ? { epic } : {}),
     };
   }
 }

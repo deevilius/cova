@@ -278,6 +278,100 @@ describe('COVA Studio', () => {
     expect(window.location.pathname).toBe('/run');
   });
 
+  it('lists my tickets with their FA, progress and next step, filtered by fix version', async () => {
+    const ticket = {
+      key: 'SHOP-101',
+      summary: 'Pay by invoice',
+      type: 'Story',
+      status: 'In Progress',
+      done: false,
+      url: 'https://jira.placeholder.invalid/browse/SHOP-101',
+      fixVersions: ['2026.12'],
+      epic: 'SHOP-90',
+      requirements: [{ title: 'FA Checkout', url: 'https://wiki.placeholder.invalid/pages/1' }],
+      progress: { cases: 3, inOctane: 3, automated: 0 },
+    };
+    const fetchMock = mockApi({
+      '/api/connections': () =>
+        answer(200, {
+          services: [{ service: 'jira', configured: true }],
+          store: { kind: 'file' },
+          settingsFile: 'x',
+        }),
+      '/api/jira/versions': () =>
+        answer(200, {
+          project: 'SHOP',
+          versions: [
+            { id: '1', name: '2026.11', released: true, archived: false },
+            { id: '2', name: '2026.12', released: false, archived: false },
+          ],
+        }),
+      '/api/tickets': () =>
+        answer(200, {
+          field: 'Test-Verantwortlicher',
+          tickets: [
+            ticket,
+            {
+              ...ticket,
+              key: 'SHOP-102',
+              epic: undefined,
+              requirements: [],
+              progress: { cases: 0, inOctane: 0, automated: 0 },
+            },
+          ],
+        }),
+      '/api/tickets?fixVersion=2026.12': () =>
+        answer(200, { field: 'Test-Verantwortlicher', fixVersion: '2026.12', tickets: [] }),
+    });
+    render(<App />);
+    const table = await screen.findByRole('table', { name: 'My tickets' });
+    expect(within(table).getByRole('link', { name: 'SHOP-101' }).getAttribute('href')).toBe(ticket.url);
+    expect(within(table).getByRole('link', { name: 'FA Checkout' })).toBeTruthy();
+    expect(within(table).getByText('3 cases · 3 in Octane · 0 automated')).toBeTruthy();
+    expect(within(table).getByText('Automate')).toBeTruthy();
+    expect(within(table).getByText('Design')).toBeTruthy();
+    expect(within(table).getByText('none')).toBeTruthy();
+
+    const filter = screen.getByRole('combobox', { name: 'Fix version' });
+    expect(within(filter).queryByRole('option', { name: '2026.11' })).toBeNull();
+    fireEvent.change(filter, { target: { value: '2026.12' } });
+    expect(
+      await screen.findByText(
+        /No open ticket assigned to you or with you in “Test-Verantwortlicher” in 2026.12/,
+      ),
+    ).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledWith('/api/tickets?fixVersion=2026.12', expect.anything());
+  });
+
+  it('asks to connect Jira before it lists tickets', async () => {
+    mockApi({
+      '/api/connections': () =>
+        answer(200, {
+          services: [{ service: 'jira', configured: false }],
+          store: { kind: 'file' },
+          settingsFile: 'x',
+        }),
+    });
+    render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Set up Jira →' }));
+    expect(window.location.pathname).toBe('/connections');
+  });
+
+  it('shows what Jira answered', async () => {
+    mockApi({
+      '/api/connections': () =>
+        answer(200, {
+          services: [{ service: 'jira', configured: true }],
+          store: { kind: 'file' },
+          settingsFile: 'x',
+        }),
+      '/api/tickets': () =>
+        answer(502, { error: 'Jira answered 400: Field Test-Verantwortlicher does not exist' }),
+    });
+    render(<App />);
+    expect(await screen.findByText(/Field Test-Verantwortlicher does not exist/)).toBeTruthy();
+  });
+
   it('toggles and remembers the theme', async () => {
     mockApi();
     render(<App />);

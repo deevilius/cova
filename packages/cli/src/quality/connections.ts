@@ -49,10 +49,17 @@ export interface ServiceSpec {
 export const SERVICE_SPECS: Record<Service, ServiceSpec> = {
   jira: {
     title: 'Jira',
-    purpose: 'fix versions and their tickets – the scope of a release',
+    purpose: 'your tickets, fix versions and their tickets – the scope of a release',
     fields: [
       { variable: 'JIRA_URL', label: 'Address', placeholder: 'https://jira.example.com', kind: 'url' },
       { variable: 'JIRA_PROJECT', label: 'Project key', placeholder: 'SHOP', kind: 'text', optional: true },
+      {
+        variable: 'JIRA_TEST_LEAD_FIELD',
+        label: 'Test lead field',
+        placeholder: 'Test-Verantwortlicher',
+        kind: 'text',
+        optional: true,
+      },
     ],
     secret: {
       variable: 'JIRA_TOKEN',
