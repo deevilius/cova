@@ -33,8 +33,8 @@ running and auditing test cases; Studio is the workbench in front of it.
 A click on a ticket in **My tickets** opens its **workspace** (`/tickets/<key>`), the lifecycle step by step:
 
 1. **Analyze** – the FA pages of the ticket's epic, each with _Check with the analyst_ (`cova ai check` in the chat;
-   the comment is posted in Confluence only after your OK). A ticket without FA shows its Jira description; checking
-   it in Jira comes later.
+   the comment is posted in Confluence only after your OK). A ticket without FA is checked itself (_Check the ticket with
+   the analyst_), the comment goes to Jira after your OK.
 2. **Design** – choose _Manual steps_ or _Manual steps + Gherkin_ per ticket, then _Generate test cases with AI_: the
    planner drafts library cases from the ticket, its FA and its description, each naming the ticket in `jira`. The
    table lists the ticket's cases; _Mark reviewed_ sets a draft to `reviewed`.

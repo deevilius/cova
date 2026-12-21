@@ -67,6 +67,21 @@ Reviewed by Erika Muster · 2026-12-14 · page version 7 · catalog requirements
 1. **A1** – “The order is confirmed promptly.” – Within what time must the confirmation appear?
 ```
 
+## A Jira ticket without business requirement
+
+A component requirement (KA) usually comes with a business requirement (FA): the Confluence page linked to the
+ticket's epic – check that page. A ticket without FA, e.g. a bug fix or an improvement, is checked in Jira itself:
+
+```sh
+npx cova ai check SHOP-123          # or the browse link of the ticket
+```
+
+COVA reads the ticket, its description and its comments (earlier COVA reviews included) and drafts the same comment
+in `target/requirements-review/SHOP-123.md`. After your OK it posts it on the ticket, converted to Jira markup. A
+draft from a chat (`--print`) is posted with `npx cova jira comment SHOP-123 --file target/requirements-review/SHOP-123.md`.
+Jira is set up under Studio → Connections (`JIRA_URL`, token). In Studio the ticket workspace offers _Check the
+ticket with the analyst_ for a ticket without FA.
+
 ## Changing the catalog
 
 `requirements/catalog.md` is plain Markdown: one bullet per criterion with an id (`T1`, `A3`, …), the question and

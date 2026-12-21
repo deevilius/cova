@@ -292,3 +292,33 @@ describe('my tickets', () => {
     ]);
   });
 });
+
+describe('comments', () => {
+  it('reads the comments of an issue and posts one', async () => {
+    const { jira, calls } = client({
+      [`GET ${BASE}/rest/api/2/issue/SHOP-1/comment?maxResults=1000`]: {
+        body: {
+          comments: [
+            {
+              id: '1',
+              author: { displayName: 'Dana' },
+              created: '2026-12-01T10:00:00.000+0100',
+              body: 'Hello',
+            },
+            { id: '2', author: { name: 'bot' } },
+          ],
+        },
+      },
+      [`POST ${BASE}/rest/api/2/issue/SHOP-1/comment`]: { status: 201, body: { id: '77' } },
+    });
+    expect(await jira.comments('SHOP-1')).toEqual([
+      { id: '1', author: 'Dana', created: '2026-12-01T10:00:00.000+0100', body: 'Hello' },
+      { id: '2', author: 'bot', created: '', body: '' },
+    ]);
+    expect(await jira.addComment('SHOP-1', 'h2. Review')).toEqual({
+      id: '77',
+      url: `${BASE}/browse/SHOP-1?focusedCommentId=77#comment-77`,
+    });
+    expect(JSON.parse(calls.at(-1)!.body!)).toEqual({ body: 'h2. Review' });
+  });
+});

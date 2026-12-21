@@ -274,7 +274,7 @@ export const commandSpecs: CommandSpec[] = [
       { name: 'review', usage: '[<base branch>]', summary: 'read-only review of the changes' },
       {
         name: 'check',
-        usage: '<confluence page> [--yes]',
+        usage: '<confluence page | jira ticket> [--yes]',
         summary: 'requirement → criteria catalog → comment',
       },
       { name: 'explore', usage: '[<area | charter>]', summary: 'find and reproduce bugs → report' },
@@ -415,6 +415,20 @@ export const commandSpecs: CommandSpec[] = [
       'cova confluence test',
       'cova confluence comment 123456 --file target/requirements-review/123456.md',
     ],
+  },
+  {
+    name: 'jira',
+    group: 'more',
+    summary: 'post review comments on tickets',
+    usage: ['comment <ticket> --file <md> [--yes]'],
+    subcommands: [
+      { name: 'comment', usage: '<ticket> --file <md>', summary: 'post a comment after you confirmed' },
+    ],
+    options: [
+      { name: 'file', type: 'string', value: '<md>', description: 'the comment as a Markdown file' },
+      option.yes,
+    ],
+    examples: ['cova jira comment SHOP-123 --file target/requirements-review/SHOP-123.md'],
   },
   {
     name: 'completion',

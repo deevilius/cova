@@ -222,12 +222,23 @@ function Analyze({ detail }: { detail: TicketDetail }) {
           </ul>
         </>
       ) : (
-        <p className="muted">
-          {ticket.epic
-            ? `No Confluence page is linked to the epic ${ticket.epic}.`
-            : 'This ticket belongs to no epic, so it has no business requirement (FA) – e.g. a bug fix.'}{' '}
-          Checking the ticket itself and posting the questions as a Jira comment comes with the next version.
-        </p>
+        <>
+          <p className="muted">
+            {ticket.epic
+              ? `No Confluence page is linked to the epic ${ticket.epic}.`
+              : 'This ticket belongs to no epic, so it has no business requirement (FA) – e.g. a bug fix.'}{' '}
+            The analyst checks the ticket itself and drafts a comment with questions – it is posted in Jira
+            only after your OK.
+          </p>
+          <button
+            type="button"
+            className="ghost"
+            disabled={chat.busy}
+            onClick={() => void chat.start({ agent: 'check', input: ticket.key })}
+          >
+            Check the ticket with the analyst
+          </button>
+        </>
       )}
       {detail.description.trim() ? (
         <details>

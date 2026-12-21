@@ -102,15 +102,16 @@ export const agents: Record<AgentName, AgentDefinition> = {
   analyst: {
     id: 'cova-analyst',
     shortcut: 'check',
-    title: 'Check a requirement in Confluence',
+    title: 'Check a requirement',
     group: 'analysis',
-    hint: 'criteria catalog → review comment with questions',
-    ask: 'Confluence page (URL or page id)',
+    hint: 'Confluence page or Jira ticket → criteria catalog → review comment with questions',
+    ask: 'Confluence page (URL or page id) or Jira ticket (key)',
     // started through `cova ai check` (one run, no chat); this prompt is only the fallback for a chat
     prompt: ({ input }) =>
       input
-        ? `Check the Confluence page ${input}: run "npx cova ai check ${input} --print" once and follow its instructions.`
-        : 'Ask me for the Confluence page (URL or id) first, then run "npx cova ai check <page> --print" once.',
+        ? `Check the requirement ${input}: run "npx cova ai check ${input} --print" once and follow its instructions.`
+        : 'Ask me for the Confluence page (URL or id) or the Jira ticket (key) first, then run ' +
+          '"npx cova ai check <page|ticket> --print" once.',
   },
   explorer: {
     id: 'cova-explorer',

@@ -58,6 +58,15 @@ export interface JiraIssue {
   epic?: string;
 }
 
+/** A comment on a Jira issue; the body is Jira wiki markup. */
+export interface JiraComment {
+  id: string;
+  author: string;
+  /** ISO time. */
+  created: string;
+  body: string;
+}
+
 /** A Confluence page linked to an issue (a remote link) – e.g. the business requirement (FA) of an epic. */
 export interface RequirementPage {
   title: string;
@@ -257,6 +266,39 @@ export class JiraClient {
     return {
       ...this.toIssue(raw, epicField),
       description: typeof description === 'string' ? description : '',
+    };
+  }
+
+  /** The comments of an issue, oldest first. */
+  async comments(key: string): Promise<JiraComment[]> {
+    const page = await this.http.json<{
+      comments?: Array<{
+        id: string;
+        author?: { displayName?: string; name?: string };
+        created?: string;
+        body?: string;
+      }>;
+    }>('GET', `/rest/api/2/issue/${encodeURIComponent(key)}/comment?maxResults=1000`, {
+      what: `comments of ${key}`,
+    });
+    return (page.comments ?? []).map((comment) => ({
+      id: comment.id,
+      author: comment.author?.displayName ?? comment.author?.name ?? '?',
+      created: comment.created ?? '',
+      body: comment.body ?? '',
+    }));
+  }
+
+  /** Posts a comment (Jira wiki markup) and returns its id and a link to it. */
+  async addComment(key: string, body: string): Promise<{ id: string; url: string }> {
+    const posted = await this.http.json<{ id: string }>(
+      'POST',
+      `/rest/api/2/issue/${encodeURIComponent(key)}/comment`,
+      { body: { body }, what: `comment on ${key}` },
+    );
+    return {
+      id: posted.id,
+      url: `${this.settings.baseUrl}/browse/${key}?focusedCommentId=${posted.id}#comment-${posted.id}`,
     };
   }
 

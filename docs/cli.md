@@ -228,6 +228,15 @@ npx cova confluence comments 123456            # its comments and replies
 npx cova confluence comment 123456 --file target/requirements-review/123456.md
 ```
 
+## jira
+
+Posts a reviewed comment on a Jira ticket – the drafts of `cova ai check <ticket>`, see
+[Checking requirements](./guide/requirements-review#a-jira-ticket-without-business-requirement).
+
+```sh
+npx cova jira comment SHOP-123 --file target/requirements-review/SHOP-123.md
+```
+
 ## completion
 
 Tab completion of commands, options, projects, stages, tags and spec files.
@@ -384,6 +393,7 @@ npx cova ai write -p saucedemo qa/features/cart/plan.md
 npx cova ai heal spec/web/cart.spec.ts:12 -p saucedemo   # without a spec: the failures of the last run
 npx cova ai review                                       # changes against main
 npx cova ai check 123456                                 # Confluence requirement review
+npx cova ai check SHOP-123                               # Jira ticket without FA, comment on the ticket
 npx cova ai explore -p saucedemo "checkout"              # find and reproduce bugs → session report
 npx cova ai heal spec/web/cart.spec.ts:12 --print | clip # only the prompt, e.g. for Copilot Chat
 npx cova ai write "add a rule for date pickers" --maintain # maintenance session: may change guard-rail files
