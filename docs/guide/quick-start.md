@@ -30,7 +30,7 @@ rebuilds the framework when its sources changed – see [Branching](../contribut
 npx cova
 ```
 
-`cova` without a command opens [COVA Studio](studio.md) in your browser. Choose **Run tests**, then a project, a stage
+`cova` without a command opens [COVA Studio](studio.md) in its own browser window (or double-click `start-studio.cmd`). Choose **Run tests**, then a project, a stage
 and – if you like – browsers and tags. The form shows the same run as a command line, so you can repeat it next time
 without the app:
 
