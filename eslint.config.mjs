@@ -6,6 +6,8 @@ import cova from './eslint/cova-rules/index.mjs';
 export default tseslint.config(
   {
     ignores: [
+      // git worktrees of Claude Code sessions: other checkouts with their own config, never part of this one
+      '.claude/worktrees/**',
       '**/node_modules/**',
       '**/dist/**',
       '**/target/**',

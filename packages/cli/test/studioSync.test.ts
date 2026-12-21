@@ -76,7 +76,8 @@ describe('sync helpers', () => {
   });
 });
 
-describe('SyncManager against a real repository', () => {
+// Real git processes: on Windows one test runs dozens of git commands and takes several seconds, so 5 s is too short.
+describe('SyncManager against a real repository', { timeout: 30_000 }, () => {
   let dir: string;
   let origin: string;
   let tester: string;
@@ -90,7 +91,8 @@ describe('SyncManager against a real repository', () => {
   };
   const clone = (name: string, user: string) => {
     const target = path.join(dir, name);
-    git(dir, 'clone', '-q', origin, target);
+    // core.autocrlf=false: a global autocrlf=true (common on Windows) would check files out with CRLF.
+    git(dir, 'clone', '-q', '-c', 'core.autocrlf=false', origin, target);
     git(target, 'config', 'user.name', user);
     git(target, 'config', 'user.email', `${name}@example.invalid`);
     git(target, 'config', 'commit.gpgsign', 'false');

@@ -1,10 +1,10 @@
-import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ensureBuild, isStudioStale, stalePackages } from '../bin/ensure-build.js';
+import { ensureBuild, isStudioStale, resolveViteBin, stalePackages } from '../bin/ensure-build.js';
 
 const OLD = new Date('2026-01-01T10:00:00Z');
 const NEW = new Date('2026-01-01T12:00:00Z');
@@ -127,5 +127,14 @@ describe('the web app (packages/studio)', () => {
     expect(build).not.toHaveBeenCalled();
     expect(buildStudio).toHaveBeenCalledWith(join(cliRoot(), '..', '..'));
     expect(log).toHaveBeenLastCalledWith(expect.stringContaining('previous build'));
+  });
+});
+
+describe('resolveViteBin', () => {
+  it('finds the vite script of the real studio package despite the "exports" of vite', () => {
+    const studio = join(import.meta.dirname, '..', '..', 'studio');
+    const bin = resolveViteBin(studio);
+    expect(basename(bin)).toBe('vite.js');
+    expect(existsSync(bin)).toBe(true);
   });
 });

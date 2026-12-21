@@ -113,12 +113,26 @@ function runTsc(repoRoot) {
   );
 }
 
+/**
+ * Path of vite's command-line script as seen from a package folder. vite's "exports" do not list bin/vite.js, so
+ * `require.resolve('vite/bin/vite.js')` fails; resolve its package.json and follow the "bin" field instead.
+ *
+ * @param {string} packageDir folder whose node_modules lookup finds vite
+ * @returns {string}
+ */
+export function resolveViteBin(packageDir) {
+  const manifest = createRequire(join(packageDir, 'package.json')).resolve('vite/package.json');
+  const { bin } = JSON.parse(readFileSync(manifest, 'utf8'));
+  return join(dirname(manifest), typeof bin === 'string' ? bin : bin.vite);
+}
+
 function runVite(repoRoot) {
   const studio = join(repoRoot, 'packages', 'studio');
   let vite;
   try {
-    vite = createRequire(join(studio, 'package.json')).resolve('vite/bin/vite.js');
-  } catch {
+    vite = resolveViteBin(studio);
+  } catch (error) {
+    process.stderr.write(`cova: vite not found in packages/studio (${error.message}) – run "npm install".\n`);
     return 1;
   }
   return spawnSync(process.execPath, [vite, 'build'], { cwd: studio, stdio: 'inherit' }).status ?? 1;
