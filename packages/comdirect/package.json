@@ -35,7 +35,8 @@
   "dependencies": {
     "@comdirect-qa/cova-core": "^0.6.0",
     "@serenity-js/core": "^3.49.1",
-    "@serenity-js/web": "^3.49.1"
+    "@serenity-js/web": "^3.49.1",
+    "oracledb": "^26.1.0"
   },
   "devDependencies": {
     "@playwright/test": "~1.65.2",
