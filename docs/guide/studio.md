@@ -40,7 +40,12 @@ A click on a ticket in **My tickets** opens its **workspace** (`/tickets/<key>`)
    table lists the ticket's cases; _Mark reviewed_ sets a draft to `reviewed`.
 3. **Publish** – tick the reviewed cases (or published ones that changed) and publish them to Octane; links to the
    cases in Octane.
-4. **Automate** and 5. **Verify** – for now links to the agents and to Run tests.
+4. **Automate** – every case of the ticket gets points by `requirements/automation-criteria.md` (regression,
+   priority, Screenplay blocks of the capability, runs in every acceptance, requirement without open questions);
+   exclusions such as a TAN, a letter or a layout judgement keep a case manual. From the threshold on a case is
+   suggested and preselected – you decide, then _Plan the automation_ starts the planner with the chosen cases.
+5. **Verify** – the automated cases with their last local result, _Run … on `<stage>`_ for the ticket's specs, and a
+   link to the nightly Jenkins job on test00 under Results.
 
 **Settings & help** is folded at the foot of the sidebar; it opens with a click and stays open while it holds the
 current screen.

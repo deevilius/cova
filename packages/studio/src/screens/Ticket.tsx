@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { api, type LibraryCase, nextStep, plural, type TicketDetail } from '../api';
 import { navigate } from '../routes';
 import { useSession } from '../session';
+import { useTasks } from '../task';
 import { bodyOf } from './Library';
 
 type Style = 'manual' | 'gherkin';
@@ -154,20 +155,8 @@ function Workspace({ detail, reload }: { detail: TicketDetail; reload: () => voi
       <Design detail={detail} reload={reload} />
       <Publish detail={detail} reload={reload} />
 
-      <section className="panel" aria-labelledby="step-automate">
-        <h2 id="step-automate">4 Automate · 5 Verify</h2>
-        <p className="muted">
-          Suggestions which cases to automate come with the next version. Until then:{' '}
-          <button type="button" className="link" onClick={() => navigate('/ai')}>
-            plan and write tests with the agents
-          </button>{' '}
-          and{' '}
-          <button type="button" className="link" onClick={() => navigate('/run')}>
-            run them
-          </button>
-          .
-        </p>
-      </section>
+      <Automate detail={detail} />
+      <Verify detail={detail} />
     </div>
   );
 }
@@ -463,6 +452,159 @@ function Publish({ detail, reload }: { detail: TicketDetail; reload: () => void 
           ))}
         </p>
       ) : null}
+    </section>
+  );
+}
+
+/** What the planner gets to automate the chosen cases of a ticket. */
+export function automationRequest(detail: TicketDetail, ids: string[]): string {
+  const chosen = detail.cases.filter((testCase) => ids.includes(testCase.id));
+  return [
+    `Automate these library cases of ticket ${detail.ticket.key} ("${detail.ticket.summary}"):`,
+    ...chosen.map(
+      (testCase) => `- ${testCase.id} ${testCase.title} – projects/${testCase.project}/${testCase.file}`,
+    ),
+    '',
+    "Plan one spec per behaviour, reuse the Screenplay blocks of the capability, link every test to its case with testCase('<id>'),",
+    'and add each spec to "specs" of its case.',
+  ].join('\n');
+}
+
+function Automate({ detail }: { detail: TicketDetail }) {
+  const { project } = useSession();
+  const chat = useStart();
+  const [chosen, setChosen] = useState<Set<string>>(
+    () => new Set(detail.automation.filter((entry) => entry.suggested).map((entry) => entry.id)),
+  );
+  const byId = new Map(detail.cases.map((testCase) => [testCase.id, testCase]));
+  const toggle = (id: string) => {
+    const next = new Set(chosen);
+    if (next.has(id)) {
+      next.delete(id);
+    } else {
+      next.add(id);
+    }
+    setChosen(next);
+  };
+
+  return (
+    <section className="panel" aria-labelledby="step-automate">
+      <h2 id="step-automate">4 Automate a selection</h2>
+      <p className="muted">
+        COVA suggests cases by the{' '}
+        <a
+          href="/files?path=requirements/automation-criteria.md"
+          onClick={(event) => {
+            event.preventDefault();
+            navigate(`/files?path=${encodeURIComponent('requirements/automation-criteria.md')}`);
+          }}
+        >
+          automation criteria
+        </a>{' '}
+        – you decide.
+      </p>
+      {detail.automation.length === 0 ? (
+        <p className="muted">No case to automate yet – design the cases first.</p>
+      ) : (
+        <>
+          <table className="table" aria-label="Automation suggestions">
+            <thead>
+              <tr>
+                <th>Automate</th>
+                <th>Case</th>
+                <th>Points</th>
+                <th>Why</th>
+              </tr>
+            </thead>
+            <tbody>
+              {detail.automation.map((entry) => (
+                <tr key={entry.id}>
+                  <td>
+                    <input
+                      type="checkbox"
+                      aria-label={`Automate ${entry.id}`}
+                      checked={chosen.has(entry.id)}
+                      disabled={entry.excluded === 'already automated'}
+                      onChange={() => toggle(entry.id)}
+                    />
+                  </td>
+                  <td>
+                    {entry.id} {byId.get(entry.id)?.title}
+                    {entry.suggested ? <span className="badge ok">suggested</span> : null}
+                  </td>
+                  <td>{entry.score}</td>
+                  <td className="muted">{entry.excluded ?? (entry.reasons.join(' · ') || '–')}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <button
+            type="button"
+            className="primary"
+            disabled={chat.busy || chosen.size === 0 || !project}
+            onClick={() =>
+              void chat.start({ agent: 'plan', project, input: automationRequest(detail, [...chosen]) })
+            }
+          >
+            {chat.busy ? 'Starting…' : `Plan the automation of ${plural(chosen.size, 'case')}`}
+          </button>
+        </>
+      )}
+      {chat.error ? <p className="error">{chat.error}</p> : null}
+    </section>
+  );
+}
+
+function Verify({ detail }: { detail: TicketDetail }) {
+  const { project, stage } = useSession();
+  const tasks = useTasks();
+  const automated = detail.cases.filter((testCase) => testCase.specs.length > 0);
+  const specs = [...new Set(automated.flatMap((testCase) => testCase.specs.map((spec) => spec.file)))];
+
+  const run = async () => {
+    if (project && stage) {
+      await tasks.start('run', project, { stage: stage.name, targets: specs }); // shows the live run
+    }
+  };
+
+  return (
+    <section className="panel" aria-labelledby="step-verify">
+      <h2 id="step-verify">5 Verify</h2>
+      {automated.length === 0 ? (
+        <p className="muted">No case of {detail.ticket.key} is automated yet.</p>
+      ) : (
+        <>
+          <ul className="plain" aria-label="Automated cases">
+            {automated.map((testCase) => (
+              <li key={testCase.id}>
+                {testCase.id} {testCase.title}{' '}
+                {testCase.local ? (
+                  <span className={`badge result ${testCase.local.status}`}>
+                    {testCase.local.status} on {testCase.local.stage}
+                  </span>
+                ) : (
+                  <span className="muted">· not run here yet</span>
+                )}
+              </li>
+            ))}
+          </ul>
+          <button
+            type="button"
+            className="primary"
+            disabled={tasks.busy || !stage || specs.length === 0}
+            onClick={() => void run()}
+          >
+            Run {plural(specs.length, 'spec')} on {stage?.name ?? '…'}
+          </button>
+        </>
+      )}
+      <p className="muted">
+        The nightly Jenkins job runs everything on test00, the acceptance stage of all team branches –{' '}
+        <button type="button" className="link" onClick={() => navigate('/results')}>
+          see Results
+        </button>
+        .
+      </p>
     </section>
   );
 }

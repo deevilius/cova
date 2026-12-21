@@ -622,11 +622,21 @@ export interface MyTicketsInfo {
   warning?: string;
 }
 
+/** Whether to automate a case: its points by requirements/automation-criteria.md, or why it stays manual. */
+export interface AutomationSuggestion {
+  id: string;
+  score: number;
+  reasons: string[];
+  excluded?: string;
+  suggested: boolean;
+}
+
 /** One ticket in its workspace (`GET /api/tickets/<key>`). */
 export interface TicketDetail {
   ticket: MyTicket;
   description: string;
   cases: Array<LibraryCase & { project: string }>;
+  automation: AutomationSuggestion[];
   octaneLink?: string;
   warning?: string;
 }
