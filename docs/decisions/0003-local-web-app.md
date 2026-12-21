@@ -1,6 +1,6 @@
 # 0003 – COVA Studio: a local web app instead of the terminal app
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-18
 - Deciders: COVA QA
 

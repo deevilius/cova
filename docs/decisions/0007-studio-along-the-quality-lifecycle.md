@@ -1,6 +1,6 @@
 # 0007 – COVA Studio follows the quality lifecycle of a ticket
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-21
 - Extends: [0003](./0003-local-web-app.md), [0004](./0004-test-library-in-git-octane-as-record.md)
 
