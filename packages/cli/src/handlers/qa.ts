@@ -1,10 +1,10 @@
-import type { QaProblem } from '../commands/frontMatter.js';
-import { scanLibrary } from '../commands/library.js';
-import { checkQa, writeIndex } from '../commands/qa.js';
-import { fail, ok, warn } from '../output.js';
-import { loadEnvironments } from '../project.js';
-import { scanReleases } from '../quality/release.js';
-import { findWorkspace, type ProjectInfo } from '../workspace.js';
+import type { QaProblem } from '@comdirect-qa/cova-engine/commands/frontMatter.js';
+import { scanLibrary } from '@comdirect-qa/cova-engine/commands/library.js';
+import { checkQa, writeIndex } from '@comdirect-qa/cova-engine/commands/qa.js';
+import { fail, ok, warn } from '@comdirect-qa/cova-engine/output.js';
+import { loadEnvironments } from '@comdirect-qa/cova-engine/project.js';
+import { scanReleases } from '@comdirect-qa/cova-engine/quality/release.js';
+import { findWorkspace, type ProjectInfo } from '@comdirect-qa/cova-engine/workspace.js';
 import type { CommandHandler } from './context.js';
 
 /**

@@ -1,14 +1,19 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { init } from '../commands/init.js';
-import { newEnvironment } from '../commands/newEnvironment.js';
-import { newSpec } from '../commands/newSpec.js';
+import { init } from '@comdirect-qa/cova-engine/commands/init.js';
+import { newEnvironment } from '@comdirect-qa/cova-engine/commands/newEnvironment.js';
+import { newSpec } from '@comdirect-qa/cova-engine/commands/newSpec.js';
 import { actions } from '../interactive.js';
-import { CliError } from '../output.js';
-import { projectFiles, specDirectory, type SpecKind, specKinds } from '../templates.js';
-import { answer, loadPrompts } from '../ui/prompts.js';
-import { findWorkspace } from '../workspace.js';
+import { CliError } from '@comdirect-qa/cova-engine/output.js';
+import {
+  projectFiles,
+  specDirectory,
+  type SpecKind,
+  specKinds,
+} from '@comdirect-qa/cova-engine/templates.js';
+import { answer, loadPrompts } from '@comdirect-qa/cova-engine/ui/prompts.js';
+import { findWorkspace } from '@comdirect-qa/cova-engine/workspace.js';
 import type { CommandHandler } from './context.js';
 
 /** At a terminal: lists the files `--force` would overwrite and asks. Returns false when the person says no. */

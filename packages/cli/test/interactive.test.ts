@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { ProjectInfo, ProjectSelection } from '../src/workspace.js';
+import type { ProjectInfo, ProjectSelection } from '@comdirect-qa/cova-engine/workspace.js';
 
 /** Prompts that answer from a script: every question takes the next answer (a value or a function of the question). */
 const fake = vi.hoisted(() => {
@@ -43,23 +43,28 @@ const mocks = vi.hoisted(() => ({
   findCopilot: vi.fn((): string | undefined => 'copilot'),
 }));
 
-vi.mock('../src/ui/prompts.js', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../src/ui/prompts.js')>()),
+vi.mock('@comdirect-qa/cova-engine/ui/prompts.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@comdirect-qa/cova-engine/ui/prompts.js')>()),
   loadPrompts: async () => fake.prompts,
 }));
-vi.mock('../src/runProjects.js', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../src/runProjects.js')>()),
+vi.mock('@comdirect-qa/cova-engine/runProjects.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@comdirect-qa/cova-engine/runProjects.js')>()),
   runProjects: mocks.runProjects,
 }));
-vi.mock('../src/ui/guard.js', () => ({
+vi.mock('@comdirect-qa/cova-engine/ui/guard.js', () => ({
   confirmProduction: mocks.confirmProduction,
   productionStages: vi.fn(async () => []),
 }));
-vi.mock('../src/ui/memory.js', () => ({ readMemory: vi.fn(() => ({})), writeMemory: mocks.writeMemory }));
-vi.mock('../src/commands/completion.js', () => ({ listSpecs: vi.fn(() => ['spec/web/cart.spec.ts']) }));
-vi.mock('../src/commands/report.js', () => ({ report: mocks.report }));
-vi.mock('../src/commands/agent.js', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../src/commands/agent.js')>()),
+vi.mock('@comdirect-qa/cova-engine/ui/memory.js', () => ({
+  readMemory: vi.fn(() => ({})),
+  writeMemory: mocks.writeMemory,
+}));
+vi.mock('@comdirect-qa/cova-engine/commands/completion.js', () => ({
+  listSpecs: vi.fn(() => ['spec/web/cart.spec.ts']),
+}));
+vi.mock('@comdirect-qa/cova-engine/commands/report.js', () => ({ report: mocks.report }));
+vi.mock('@comdirect-qa/cova-engine/commands/agent.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@comdirect-qa/cova-engine/commands/agent.js')>()),
   runAgent: mocks.runAgent,
   runAgentSession: mocks.runAgentSession,
   findCopilot: mocks.findCopilot,

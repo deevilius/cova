@@ -1,5 +1,10 @@
-import { type CommandSpec, commandSpecs, globalOptions, type OptionSpec } from './commandSpec.js';
-import { banner, pad, style } from './ui/theme.js';
+import {
+  type CommandSpec,
+  commandSpecs,
+  globalOptions,
+  type OptionSpec,
+} from '@comdirect-qa/cova-engine/commandSpec.js';
+import { banner, pad, style } from '@comdirect-qa/cova-engine/ui/theme.js';
 
 const { bold, dim, secondary: c } = style;
 

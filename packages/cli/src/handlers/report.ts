@@ -1,8 +1,8 @@
 import path from 'node:path';
 
-import { collectReports, report } from '../commands/report.js';
+import { collectReports, report } from '@comdirect-qa/cova-engine/commands/report.js';
 import { chooseStageReport } from '../interactive.js';
-import { style } from '../ui/theme.js';
+import { style } from '@comdirect-qa/cova-engine/ui/theme.js';
 import type { CommandHandler } from './context.js';
 
 /** `cova report`: opens the report of the last run, or collects all reports with `--collect`. */

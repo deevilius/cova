@@ -142,6 +142,6 @@ npx cova qa check -p saucedemo
 
 ## For the Studio server
 
-The parsing and validation are pure functions of `@comdirect-qa/cova-cli` (`packages/cli/src/commands/library.ts`):
+The parsing and validation are pure functions of `@comdirect-qa/cova-cli` (`packages/engine/src/commands/library.ts`):
 `parseTestCase`, `parseCapabilities`, `renderTestCase`, `nextTestCaseId`, `testCaseHash`, `capabilitiesForTicket`
 and `scanLibrary` for the files of a project.

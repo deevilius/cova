@@ -2,7 +2,7 @@
 
 COVA is not published anywhere – **the repository is the release**. A version is a commit
 `chore(release): vX.Y.Z` with a Git tag `vX.Y.Z`. `@comdirect-qa/cova-core`, `@comdirect-qa/cova-comdirect`,
-`@comdirect-qa/cova-confluence`, `@comdirect-qa/cova-integrations` and `@comdirect-qa/cova-cli` always share one version. The projects (`projects/*`) and the docs are not versioned: they use
+`@comdirect-qa/cova-confluence`, `@comdirect-qa/cova-integrations`, `@comdirect-qa/cova-engine`, `@comdirect-qa/cova-server` and `@comdirect-qa/cova-cli` always share one version. The projects (`projects/*`) and the docs are not versioned: they use
 the framework straight from the workspace.
 
 Versions and the [changelog](../changelog) are generated from the commit messages. Nobody writes a version number or
@@ -22,7 +22,7 @@ feat(core)!: passwords must be secret(…)
 docs: explain stage reports
 ```
 
-Scopes are the package names: `core`, `comdirect`, `confluence`, `integrations`, `cli`; for projects their folder name, e.g. `protrader`.
+Scopes are the package names: `core`, `comdirect`, `confluence`, `integrations`, `engine`, `server`, `cli`, `studio`; for projects their folder name, e.g. `protrader`.
 
 | Type                                                        | Changelog section | Bump (only for commits in `packages/*`) |
 | ----------------------------------------------------------- | ----------------- | --------------------------------------- |

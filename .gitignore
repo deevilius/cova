@@ -20,10 +20,10 @@ dist-transfer/
 # playwright-cli (agent exploration): artefacts go to target/playwright-cli, this is the fallback outside the repo root
 .playwright-cli/
 
-# documentation bundled into the CLI package at release time (npm run copy-docs -w @comdirect-qa/cova-cli)
-packages/cli/docs/
-# the web app bundled into the CLI package at release time (npm run copy-studio -w @comdirect-qa/cova-cli)
-packages/cli/studio/
+# documentation bundled into the engine package at release time (npm run copy-docs -w @comdirect-qa/cova-engine)
+packages/engine/docs/
+# the web app bundled into the server package at release time (npm run copy-studio -w @comdirect-qa/cova-server)
+packages/server/studio/
 
 # unit test coverage (npm run test:coverage)
 coverage/

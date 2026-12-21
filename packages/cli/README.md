@@ -5,15 +5,15 @@ The `cova` command of [COVA](../../README.md): COVA Studio (the local web app), 
 
 `npx cova --help` lists every command. Documentation: [CLI](../../docs/cli.md), or `npx cova docs cli`.
 
-## Layers
+## Packages
 
-One command layer, two front ends. ESLint (`eslint.config.mjs`) keeps the direction:
+`cova` is three packages. ESLint (`eslint.config.mjs`) keeps the direction:
 
-| Layer         | Folders in `src/`                                                     | May import        |
-| ------------- | --------------------------------------------------------------------- | ----------------- |
-| Terminal      | `cli.ts`, `commandSpec.ts`, `help.ts`, `interactive.ts`, `handlers/`  | the command layer |
-| COVA Studio   | `server/` (HTTP API, chat, sync, `cova app` in `server/app.ts`)       | the command layer |
-| Command layer | `commands/`, `quality/`, `acp/`, `ai/`, `model/`, `ui/`, other `*.ts` | only itself       |
+| Package                         | Content                                                                               | Imports                     |
+| ------------------------------- | ------------------------------------------------------------------------------------- | --------------------------- |
+| `@comdirect-qa/cova-cli` (here) | terminal front end: `bin/cova.js`, `cli.ts`, `help.ts`, `interactive.ts`, `handlers/` | engine, server (`cova app`) |
+| [`cova-server`](../server)      | COVA Studio's local server                                                            | engine                      |
+| [`cova-engine`](../engine)      | the command layer: `commands/`, `quality/`, `acp/`, `ai/`, …                          | neither front end           |
 
-A command is declared in `commandSpec.ts` (arguments, help), parsed in `handlers/` and does its work in `commands/` –
-the Studio server calls the same `commands/` functions. Only `handlers/app.ts` reaches into `server/`, to start it.
+A command is declared in `commandSpec.ts` of the engine (arguments, help, completion), parsed in `handlers/` and
+does its work in the engine's `commands/` – the Studio server calls the same functions.

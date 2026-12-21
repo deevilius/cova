@@ -1,0 +1,50 @@
+{
+  "name": "@comdirect-qa/cova-server",
+  "version": "0.6.0",
+  "description": "The local server of COVA Studio: HTTP API on 127.0.0.1, session guard, chat, sync and the bundled web app",
+  "keywords": [
+    "testing",
+    "serenity-js",
+    "playwright"
+  ],
+  "license": "UNLICENSED",
+  "engines": {
+    "node": "^22.12.0 || ^24.0.0"
+  },
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./*.js": {
+      "types": "./dist/*.d.ts",
+      "default": "./dist/*.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "studio",
+    "!dist/.tsbuildinfo",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -b tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "copy-studio": "node scripts/copy-studio.mjs"
+  },
+  "dependencies": {
+    "@comdirect-qa/cova-core": "^0.6.0",
+    "@comdirect-qa/cova-engine": "^0.6.0",
+    "@comdirect-qa/cova-integrations": "^0.6.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "vitest": "^5.1.2"
+  }
+}

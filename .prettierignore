@@ -7,7 +7,7 @@ package-lock.json
 docs/api
 docs/.vitepress/dist
 docs/.vitepress/cache
-packages/cli/docs
-packages/cli/studio
+packages/engine/docs
+packages/server/studio
 .claude/worktrees
 projects/*/qa/README.md

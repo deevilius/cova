@@ -1,8 +1,12 @@
-import type { CommandSpec } from '../commandSpec.js';
+import type { CommandSpec } from '@comdirect-qa/cova-engine/commandSpec.js';
 import { chooseProjects } from '../interactive.js';
-import { CliError } from '../output.js';
-import { confirmProduction, productionStages } from '../ui/guard.js';
-import { type ProjectInfo, type ProjectSelection, selectProjects } from '../workspace.js';
+import { CliError } from '@comdirect-qa/cova-engine/output.js';
+import { confirmProduction, productionStages } from '@comdirect-qa/cova-engine/ui/guard.js';
+import {
+  type ProjectInfo,
+  type ProjectSelection,
+  selectProjects,
+} from '@comdirect-qa/cova-engine/workspace.js';
 
 /** The parsed options of a command line, by their long name (see `commandSpec.ts`). */
 export interface CliValues {

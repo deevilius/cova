@@ -1,5 +1,5 @@
-import type { CommandSpec } from '../commandSpec.js';
-import { CliError } from '../output.js';
+import type { CommandSpec } from '@comdirect-qa/cova-engine/commandSpec.js';
+import { CliError } from '@comdirect-qa/cova-engine/output.js';
 import { aiCommand } from './ai.js';
 import { appCommand } from './app.js';
 import { browseCommand } from './browse.js';

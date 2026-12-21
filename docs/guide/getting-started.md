@@ -20,6 +20,8 @@ In a hurry? The [Quick start](./quick-start) gets you to a green test in 5 minut
 
 ```
 packages/core/          @comdirect-qa/cova-core – the framework, independent of any application under test
+packages/engine/        @comdirect-qa/cova-engine – the command layer behind cova and COVA Studio
+packages/server/        @comdirect-qa/cova-server – the local server of COVA Studio
 packages/cli/           @comdirect-qa/cova-cli  – the cova command
 projects/saucedemo/     reference project against a public demo shop (web, accessibility)
 projects/restful-booker/ API reference project against a public demo API

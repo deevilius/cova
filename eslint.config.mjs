@@ -16,8 +16,8 @@ export default tseslint.config(
       'docs/api/**',
       'docs/.vitepress/dist/**',
       'docs/.vitepress/cache/**',
-      'packages/cli/docs/**',
-      'packages/cli/studio/**',
+      'packages/engine/docs/**',
+      'packages/server/studio/**',
     ],
   },
   js.configs.recommended,
@@ -28,22 +28,25 @@ export default tseslint.config(
       'no-empty-pattern': 'off',
     },
   },
-  // Layers of the CLI package: the command layer (commands, quality, acp, ai, model, ui) is shared by two front
-  // ends, the terminal (handlers, cli.ts) and COVA Studio (server). It must not know either of them, and the two
-  // front ends don't import each other – except `cova app`, whose handler starts the server.
+  // The command layer (cova-engine) is shared by two front ends: the terminal (cova-cli) and COVA Studio
+  // (cova-server). It knows neither of them, and the server does not know the terminal. A package that is only
+  // hoisted into node_modules would otherwise be importable without being declared.
   {
-    files: ['packages/cli/src/{commands,quality,acp,ai,model,ui}/**/*.ts', 'packages/cli/src/*.ts'],
-    ignores: ['packages/cli/src/{cli,index,commandSpec,help,interactive}.ts'],
+    files: ['packages/engine/**/*.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
         {
           patterns: [
             {
-              group: ['**/handlers/*', '**/server/*'],
+              group: [
+                '@comdirect-qa/cova-cli',
+                '@comdirect-qa/cova-cli/*',
+                '@comdirect-qa/cova-server',
+                '@comdirect-qa/cova-server/*',
+              ],
               message:
-                'The command layer of the CLI must not import a front end (handlers/, server/). Move the shared ' +
-                'code into the command layer instead.',
+                'cova-engine must not import a front end (cova-cli, cova-server). Move the shared code here.',
             },
           ],
         },
@@ -51,33 +54,16 @@ export default tseslint.config(
     },
   },
   {
-    files: ['packages/cli/src/server/**/*.ts'],
+    files: ['packages/server/**/*.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
         {
           patterns: [
             {
-              group: ['**/handlers/*', '**/cli.js', '**/commandSpec.js', '**/help.js', '**/interactive.js'],
-              message: 'The Studio server must not import the terminal front end. Use the command layer.',
-            },
-          ],
-        },
-      ],
-    },
-  },
-  {
-    files: ['packages/cli/src/handlers/**/*.ts'],
-    ignores: ['packages/cli/src/handlers/app.ts'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              group: ['**/server/*'],
+              group: ['@comdirect-qa/cova-cli', '@comdirect-qa/cova-cli/*'],
               message:
-                'Terminal handlers must not import the Studio server (only handlers/app.ts starts it).',
+                'The Studio server must not import the terminal front end (cova-cli). Use cova-engine.',
             },
           ],
         },

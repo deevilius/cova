@@ -1,4 +1,4 @@
-import { printResults } from '../commands/results.js';
+import { printResults } from '@comdirect-qa/cova-engine/commands/results.js';
 import type { CommandHandler } from './context.js';
 
 /** `cova results`: the results of the last runs with their failed and flaky tests. */

@@ -2,7 +2,7 @@
 import { realpathSync } from 'node:fs';
 import { parseArgs, type ParseArgsOptionsConfig } from 'node:util';
 
-import { complete, fileContext } from './commands/completion.js';
+import { complete, fileContext } from '@comdirect-qa/cova-engine/commands/completion.js';
 import {
   allOptions,
   type CommandSpec,
@@ -11,12 +11,12 @@ import {
   globalOptions,
   renamedCommands,
   renamedOptions,
-} from './commandSpec.js';
+} from '@comdirect-qa/cova-engine/commandSpec.js';
 import { type CliValues, createContext, dispatch, resolveSubcommand } from './handlers/index.js';
 import { commandHelp, globalHelp, usageLine } from './help.js';
-import { CliError, didYouMean, isInteractive, isUserError } from './output.js';
-import { style } from './ui/theme.js';
-import { version } from './version.js';
+import { CliError, didYouMean, isInteractive, isUserError } from '@comdirect-qa/cova-engine/output.js';
+import { style } from '@comdirect-qa/cova-engine/ui/theme.js';
+import { version } from '@comdirect-qa/cova-engine/version.js';
 
 const { dim } = style;
 
@@ -72,7 +72,7 @@ export async function main(argv: string[]): Promise<number> {
 
   if (argv[0] === 'browser') {
     // the arguments belong to playwright-cli (--depth=4, --regex …): passed on as they are, not parsed by cova
-    const { runBrowser } = await import('./commands/browser.js');
+    const { runBrowser } = await import('@comdirect-qa/cova-engine/commands/browser.js');
     return runBrowser(argv.slice(1));
   }
 
@@ -123,7 +123,7 @@ export async function main(argv: string[]): Promise<number> {
       console.log(HELP);
       return 0;
     }
-    const { app } = await import('./server/app.js');
+    const { app } = await import('@comdirect-qa/cova-server/app.js');
     return app(version);
   }
 

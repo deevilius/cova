@@ -1,5 +1,10 @@
-import { postComment, printComments, printPage, testConnection } from '../commands/confluence.js';
-import { CliError } from '../output.js';
+import {
+  postComment,
+  printComments,
+  printPage,
+  testConnection,
+} from '@comdirect-qa/cova-engine/commands/confluence.js';
+import { CliError } from '@comdirect-qa/cova-engine/output.js';
 import type { CommandHandler } from './context.js';
 
 /** `cova confluence`: tests the connection, reads pages and comments, posts a comment. */

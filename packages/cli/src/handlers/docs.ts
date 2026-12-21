@@ -1,4 +1,4 @@
-import { docs } from '../commands/docs.js';
+import { docs } from '@comdirect-qa/cova-engine/commands/docs.js';
 import type { CommandHandler } from './context.js';
 
 /** `cova docs`: the documentation in the browser. */

@@ -1,6 +1,6 @@
 import path from 'node:path';
 
-import { runCheck } from './commands/check.js';
+import { runCheck } from '@comdirect-qa/cova-engine/commands/check.js';
 import {
   type AgentName,
   agentGroups,
@@ -11,21 +11,25 @@ import {
   nextSteps,
   runAgent,
   runAgentSession,
-} from './commands/agent.js';
-import { init } from './commands/init.js';
-import { listSpecs } from './commands/completion.js';
-import { newEnvironment } from './commands/newEnvironment.js';
-import { newSpec } from './commands/newSpec.js';
-import { report } from './commands/report.js';
-import type { RunOptions, StageReport } from './commands/run.js';
-import { exitCodeOf, type ProjectRun, runProjects } from './runProjects.js';
-import { specKinds } from './templates.js';
-import { confirmProduction, productionStages } from './ui/guard.js';
-import { writeMemory } from './ui/memory.js';
-import { answer, loadPrompts } from './ui/prompts.js';
-import { style, symbols } from './ui/theme.js';
-import { optional, required, url } from './ui/validators.js';
-import { findWorkspace, type ProjectInfo, type ProjectSelection } from './workspace.js';
+} from '@comdirect-qa/cova-engine/commands/agent.js';
+import { init } from '@comdirect-qa/cova-engine/commands/init.js';
+import { listSpecs } from '@comdirect-qa/cova-engine/commands/completion.js';
+import { newEnvironment } from '@comdirect-qa/cova-engine/commands/newEnvironment.js';
+import { newSpec } from '@comdirect-qa/cova-engine/commands/newSpec.js';
+import { report } from '@comdirect-qa/cova-engine/commands/report.js';
+import type { RunOptions, StageReport } from '@comdirect-qa/cova-engine/commands/run.js';
+import { exitCodeOf, type ProjectRun, runProjects } from '@comdirect-qa/cova-engine/runProjects.js';
+import { specKinds } from '@comdirect-qa/cova-engine/templates.js';
+import { confirmProduction, productionStages } from '@comdirect-qa/cova-engine/ui/guard.js';
+import { writeMemory } from '@comdirect-qa/cova-engine/ui/memory.js';
+import { answer, loadPrompts } from '@comdirect-qa/cova-engine/ui/prompts.js';
+import { style, symbols } from '@comdirect-qa/cova-engine/ui/theme.js';
+import { optional, required, url } from '@comdirect-qa/cova-engine/ui/validators.js';
+import {
+  findWorkspace,
+  type ProjectInfo,
+  type ProjectSelection,
+} from '@comdirect-qa/cova-engine/workspace.js';
 
 /** The guided wizards of `cova ai` and `cova new` called at a terminal without their arguments. */
 type WizardAction = 'agent' | 'new';

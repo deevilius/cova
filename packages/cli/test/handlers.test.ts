@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { main } from '../src/cli.js';
-import { commandSpec, commandSpecs } from '../src/commandSpec.js';
+import { commandSpec, commandSpecs } from '@comdirect-qa/cova-engine/commandSpec.js';
 import {
   type CommandContext,
   commands,

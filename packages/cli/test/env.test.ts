@@ -5,9 +5,9 @@ import { defineEnvironment, plaintext, secret } from '@comdirect-qa/cova-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { main } from '../src/cli.js';
-import { complete, type CompletionContext } from '../src/commands/completion.js';
-import { summarizeEnvironments } from '../src/commands/env.js';
-import { CliError } from '../src/output.js';
+import { complete, type CompletionContext } from '@comdirect-qa/cova-engine/commands/completion.js';
+import { summarizeEnvironments } from '@comdirect-qa/cova-engine/commands/env.js';
+import { CliError } from '@comdirect-qa/cova-engine/output.js';
 
 const staging = defineEnvironment({
   ai: 'auto',
