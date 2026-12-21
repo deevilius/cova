@@ -5,7 +5,7 @@ import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { findStudio } from '../src/commands/app.js';
+import { findStudio } from '../src/server/app.js';
 import type { StudioServices } from '../src/server/api.js';
 import { EventHub, formatEvent } from '../src/server/events.js';
 import {

@@ -1,4 +1,4 @@
-import { app } from '../commands/app.js';
+import { app } from '../server/app.js';
 import { CliError } from '../output.js';
 import { version } from '../version.js';
 import type { CommandHandler } from './context.js';

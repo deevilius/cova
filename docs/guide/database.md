@@ -3,6 +3,18 @@
 The `QueryOracleDatabase` ability lets actors run SQL against one or more Oracle databases of the environment.
 It uses [node-oracledb](https://node-oracledb.readthedocs.io/) in Thin mode – no Oracle Instant Client needed.
 
+## Installation
+
+`oracledb` is an optional dependency of `@comdirect-qa/cova-core`: projects that never query a database don't need
+it. The comdirect projects get it through `@comdirect-qa/cova-comdirect`; any other project adds it itself:
+
+```sh
+npm install oracledb -w projects/<project>
+```
+
+Without it, the first query fails with a message that says exactly this. The database building blocks can be
+imported from `@comdirect-qa/cova-core` or, to make the dependency visible, from `@comdirect-qa/cova-core/oracle`.
+
 ## Configuration
 
 ```ts

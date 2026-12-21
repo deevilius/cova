@@ -2,11 +2,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { CliError } from '../output.js';
-import { workspaceServices } from '../server/services.js';
-import { startStudioServer, type StudioServer } from '../server/server.js';
+import { workspaceServices } from './services.js';
+import { startStudioServer, type StudioServer } from './server.js';
 import { style } from '../ui/theme.js';
 import { findWorkspace } from '../workspace.js';
-import { openInBrowser } from './docs.js';
+import { openInBrowser } from '../commands/docs.js';
 
 /**
  * Where the built web app is: bundled with the CLI package (`<package>/studio`), or – in the COVA repository –

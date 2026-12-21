@@ -36,12 +36,37 @@ export interface OracleDriver {
   createPool(attributes: OraclePoolAttributes): Promise<OraclePoolLike>;
 }
 
-/** The real driver: `node-oracledb` in Thin mode (no Oracle Instant Client required). */
+/** Thrown when a test uses a database but the project has not installed the Oracle driver. */
+export class OracleDriverMissingError extends Error {
+  constructor() {
+    super(
+      'The Oracle driver "oracledb" is not installed. It is an optional dependency of cova-core: add it to the ' +
+        'project that queries a database, e.g. "npm install oracledb -w projects/<project>" ' +
+        '(comdirect projects get it through @comdirect-qa/cova-comdirect).',
+    );
+    this.name = 'OracleDriverMissingError';
+  }
+}
+
+/** Loads `oracledb`, or says how to install it. `load` is replaceable for unit tests. */
+export function loadOracledb(load: (name: string) => unknown = require): typeof import('oracledb') {
+  try {
+    return load('oracledb') as typeof import('oracledb');
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'MODULE_NOT_FOUND') {
+      throw new OracleDriverMissingError();
+    }
+    throw error;
+  }
+}
+
+/**
+ * The real driver: `node-oracledb` in Thin mode (no Oracle Instant Client required). `oracledb` is an optional peer
+ * dependency, loaded on the first query, so projects that never touch a database neither install nor load it.
+ */
 export const nodeOracleDriver: OracleDriver = {
   async createPool(attributes) {
-    // Loaded lazily, so projects that never touch a database don't pay for it.
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const oracledb = require('oracledb') as typeof import('oracledb');
+    const oracledb = loadOracledb();
     return (await oracledb.createPool({
       ...attributes,
       poolIncrement: attributes.poolIncrement ?? 1,

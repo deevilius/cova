@@ -6,7 +6,9 @@ import {
   ExecuteQuery,
   ExecuteStatement,
   InTransaction,
+  loadOracledb,
   maskBinds,
+  OracleDriverMissingError,
   type OracleConnectionLike,
   type OracleDriver,
   QueryOracleDatabase,
@@ -183,5 +185,30 @@ describe('QueryOracleDatabase', () => {
       p_pin: '***',
       p_pwd: '***',
     });
+  });
+});
+
+describe('the Oracle driver', () => {
+  it('is an optional dependency that says how to install it', () => {
+    const missing = Object.assign(new Error("Cannot find module 'oracledb'"), { code: 'MODULE_NOT_FOUND' });
+    expect(() =>
+      loadOracledb(() => {
+        throw missing;
+      }),
+    ).toThrow(OracleDriverMissingError);
+    expect(() =>
+      loadOracledb(() => {
+        throw missing;
+      }),
+    ).toThrow(/npm install oracledb/);
+  });
+
+  it('passes on other failures and loads the installed driver', () => {
+    expect(() =>
+      loadOracledb(() => {
+        throw new Error('broken binary');
+      }),
+    ).toThrow('broken binary');
+    expect(typeof loadOracledb().createPool).toBe('function');
   });
 });

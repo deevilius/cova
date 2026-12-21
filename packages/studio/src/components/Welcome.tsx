@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useState } from 'react';
 
 import { api, type ConnectionsInfo, type DoctorReport, plural } from '../api';
-import { docPath } from '../docs/content';
+import { docPath } from '../docs/paths';
 import { navigate } from '../routes';
 
 const docLinks = [

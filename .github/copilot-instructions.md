@@ -47,7 +47,7 @@ identifiers, test titles, comments, documentation, QA artefacts and generated te
    younger than 30 days, or a snapshot / codegen output the user gave you. Never guess selectors. If you cannot
    explore, stop and ask.
 7. **Reuse building blocks first**: `NavigateTo.homePage()` / `.path()`, `LogIn.as(role).using({...})`,
-   `DismissIfPresent`, `WaitForNetworkIdle`, `Environment.url/username/password/feature/variable`,
+   `DismissIfPresent`, `Wait.until(element, isVisible())`, `Environment.url/username/password/feature/variable`,
    `Authenticate`, `matchesSchema`, `ExecuteQuery`, `ExecuteStatement`, `InTransaction`, `EnsureAccessible`,
    `Accessibility`, `testData`, `Builder`, `uniqueId`, `ManageCleanup`, `SetLocalStorageItem`.
    Look in `projects/saucedemo` and existing `src/screenplay/` folders before writing something new.
@@ -76,7 +76,7 @@ identifiers, test titles, comments, documentation, QA artefacts and generated te
 
 ## WON'T
 
-- Never import from `@playwright/test` in projects, never use `page.waitForTimeout`, `test.only`/`it.only`, XPath.
+- Never import from `@playwright/test` in projects, never use `page.waitForTimeout`, `networkidle` waits (`WaitForNetworkIdle`, deprecated), `test.only`/`it.only`, XPath.
 - Never weaken an assertion, raise a timeout or add a retry just to make a red test green. If the application is
   wrong, keep the assertion and mark the test `it.fixme(...)` with a comment explaining the suspected bug.
 - Never invent URLs, users, test data or selectors. Base URLs come from the environment

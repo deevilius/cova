@@ -69,9 +69,16 @@ ruleTester.run('no-wait-for-timeout', noWaitForTimeout, {
   valid: [
     'await actor.attemptsTo(Wait.until(LoginPage.submit(), isVisible()));',
     'const waitForTimeoutMs = 3;',
+    "await page.waitForLoadState('domcontentloaded');",
   ],
   invalid: [
     { code: 'await page.waitForTimeout(1000);', errors: [{ messageId: 'noWait' }] },
+    { code: "await page.waitForLoadState('networkidle');", errors: [{ messageId: 'noNetworkIdle' }] },
+    { code: "await page.goto('/', { waitUntil: 'networkidle' });", errors: [{ messageId: 'noNetworkIdle' }] },
+    {
+      code: "import { WaitForNetworkIdle } from '@comdirect-qa/cova-core'; WaitForNetworkIdle.now();",
+      errors: [{ messageId: 'noNetworkIdle' }],
+    },
     { code: "await frame['waitForTimeout'](500);", errors: [{ messageId: 'noWait' }] },
     { code: 'await waitForTimeout(500);', errors: [{ messageId: 'noWait' }] },
   ],

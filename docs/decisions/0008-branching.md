@@ -1,6 +1,6 @@
 # 0008 – One `main`, short ticket branches, and clones that update themselves
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-21
 - Deciders: COVA QA
 - Amends: [0006](./0006-tester-sync.md) (ticket branches instead of one long-lived `tester/<name>` branch)

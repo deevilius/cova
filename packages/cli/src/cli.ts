@@ -123,7 +123,7 @@ export async function main(argv: string[]): Promise<number> {
       console.log(HELP);
       return 0;
     }
-    const { app } = await import('./commands/app.js');
+    const { app } = await import('./server/app.js');
     return app(version);
   }
 

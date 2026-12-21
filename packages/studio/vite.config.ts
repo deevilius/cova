@@ -14,6 +14,6 @@ export default defineConfig({
     environment: 'jsdom',
     include: ['test/**/*.test.{ts,tsx}'],
     setupFiles: ['test/setup.ts'],
-    coverage: coverage({ lines: 70, functions: 70, branches: 60, statements: 70 }),
+    coverage: coverage({ lines: 89, functions: 88, branches: 78, statements: 89 }),
   },
 });

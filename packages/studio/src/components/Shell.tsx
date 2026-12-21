@@ -4,7 +4,7 @@ import { navigate, routeOf, type Section, sections } from '../routes';
 import { useSession } from '../session';
 import { useChat } from '../chat';
 import { useTasks } from '../task';
-import { FilePanel } from './FileView';
+import { FilePanel } from './FilePanel';
 import { Logo } from './Logo';
 import { SyncBadge, SyncBanner } from './SyncBadge';
 
