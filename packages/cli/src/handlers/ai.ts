@@ -2,6 +2,7 @@ import { runAuditCheck } from '../acp/audit.js';
 import { agentByName, runAgent } from '../commands/agent.js';
 import { runAiCommits } from '../commands/aiCommits.js';
 import { runCheck } from '../commands/check.js';
+import { jiraKeyOf, runJiraCheck } from '../commands/jiraCheck.js';
 import { actions } from '../interactive.js';
 import { CliError } from '../output.js';
 import { findWorkspace } from '../workspace.js';
@@ -39,7 +40,10 @@ export const aiCommand: CommandHandler = async ({
     throw new CliError(`Unknown agent "${subcommand}".`, 2);
   }
   if (agent === 'analyst') {
-    return runCheck(input, { print: values.print, yes: values.yes, interactive });
+    const ticket = jiraKeyOf(input);
+    return ticket
+      ? runJiraCheck(ticket, { print: values.print, yes: values.yes, interactive })
+      : runCheck(input, { print: values.print, yes: values.yes, interactive });
   }
   if (values.yes) {
     throw new CliError(`--yes only applies to "cova ai check".`, 2);

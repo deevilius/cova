@@ -198,8 +198,8 @@ describe('ticket workspace', () => {
     ).toContain('https://octane.placeholder.invalid/test?id=4711');
   });
 
-  it('explains a ticket without FA and without Octane', async () => {
-    mockApi(() =>
+  it('checks a ticket without FA in Jira and explains a missing Octane', async () => {
+    const fetchMock = mockApi(() =>
       answer(200, {
         ...detail,
         octaneLink: undefined,
@@ -210,6 +210,9 @@ describe('ticket workspace', () => {
     render(<App />);
     expect(await screen.findByText(/belongs to no epic/)).toBeTruthy();
     expect(screen.getByText(/Octane is not set up/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Check the ticket with the analyst' }));
+    await waitFor(() => expect(window.location.pathname).toBe('/ai'));
+    expect(posted(fetchMock, '/api/chat')).toEqual([{ agent: 'check', input: 'SHOP-101' }]);
   });
 
   it('shows what Jira answered and asks for a ticket on /tickets', async () => {

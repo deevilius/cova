@@ -40,6 +40,7 @@ export {
   JIRA_VARIABLES,
   JiraClient,
   type JiraClientOptions,
+  type JiraComment,
   type JiraIssue,
   type JiraSettings,
   jiraSettings,

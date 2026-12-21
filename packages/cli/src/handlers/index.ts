@@ -6,6 +6,7 @@ import { browseCommand } from './browse.js';
 import { browserCommand } from './browser.js';
 import { completionCommand } from './completion.js';
 import { confluenceCommand } from './confluence.js';
+import { jiraCommand } from './jira.js';
 import type { CommandContext, CommandHandler } from './context.js';
 import { debugCommand } from './debug.js';
 import { docsCommand } from './docs.js';
@@ -60,6 +61,7 @@ export const commands: Record<string, CommandDefinition> = {
   qa: { handler: qaCommand },
   octane: { handler: octaneCommand },
   confluence: { handler: confluenceCommand },
+  jira: { handler: jiraCommand },
   completion: { handler: completionCommand },
 };
 

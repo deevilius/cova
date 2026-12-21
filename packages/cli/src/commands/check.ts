@@ -133,18 +133,34 @@ export function copilotPrompt(
   root: string,
   limit = INLINE_PROMPT_LIMIT,
 ): CopilotPrompt {
-  const instructions = reviewInstructions(context);
-  const material = reviewMaterial(context);
+  return promptWithMaterial(
+    reviewInstructions(context),
+    reviewMaterial(context),
+    contextFile(root, context.page.id),
+    'The catalog, the page and its comments',
+    root,
+    limit,
+  );
+}
+
+/** Instructions and material in one prompt – or, above `limit`, the material in `file` that the agent reads. */
+export function promptWithMaterial(
+  instructions: string,
+  material: string,
+  file: string,
+  what: string,
+  root: string,
+  limit = INLINE_PROMPT_LIMIT,
+): CopilotPrompt {
   const inline = `${instructions}\n\n${material}`;
   if (inline.length <= limit) {
     return { prompt: inline };
   }
-  const file = contextFile(root, context.page.id);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, material);
   const relative = path.relative(root, file).split(path.sep).join('/');
   return {
-    prompt: `${instructions}\n\nThe catalog, the page and its comments are in ${relative} – read that file (only that file).`,
+    prompt: `${instructions}\n\n${what} are in ${relative} – read that file (only that file).`,
     contextFile: file,
   };
 }
@@ -261,16 +277,52 @@ export async function runCheck(input: string | undefined, options: CheckOptions 
     `${style.accent(symbols.section)} ${style.bold(`Checking "${context.page.title}"`)} ` +
       style.dim(`– version ${context.page.version}, ${context.comments.length} comment(s), one Copilot run`),
   );
-  const { prompt, contextFile: material } = copilotPrompt(context, root);
+  return draftAndDecide({
+    root,
+    copilot,
+    options,
+    interactive,
+    prompt: copilotPrompt(context, root),
+    audit: { page: { id: context.page.id, title: context.page.title, version: context.page.version } },
+    draft,
+    title: `Comment for "${context.page.title}"`,
+    postLabel: 'Post it as a comment on the page',
+    postCommand: (relative) => `cova confluence comment ${context.page.id} --file ${relative}`,
+    post: (text) => confirmAndPost(client, context.page, text, { yes: true, interactive }),
+  });
+}
+
+/** What {@link draftAndDecide} needs: the prompt, where the draft goes and how it is posted. */
+export interface ReviewRun {
+  root: string;
+  copilot: CopilotCommand;
+  options: Pick<CheckOptions, 'yes' | 'run' | 'edit' | 'audit'>;
+  interactive: boolean;
+  prompt: CopilotPrompt;
+  /** What the audit log names as the reviewed requirement, e.g. `{ page: {...} }` or `{ ticket: {...} }`. */
+  audit: Record<string, unknown>;
+  draft: string;
+  /** The question of the menu, e.g. `Comment for "Checkout"`. */
+  title: string;
+  postLabel: string;
+  /** The command that posts the draft later, for a draft path relative to the working directory. */
+  postCommand: (relative: string) => string;
+  /** Posts the (edited) comment; the tester already said yes. */
+  post: (text: string) => Promise<number>;
+}
+
+/**
+ * Runs Copilot once, saves the comment as a draft and lets the tester post, edit or drop it – shared by the
+ * Confluence and the Jira review.
+ */
+export async function draftAndDecide(review: ReviewRun): Promise<number> {
+  const { root, options, interactive, draft } = review;
+  const { prompt, contextFile: material } = review.prompt;
   const audit =
     options.audit === false
       ? undefined
-      : AuditLog.start(root, {
-          agent: 'cova-analyst',
-          mode: 'check',
-          page: { id: context.page.id, title: context.page.title, version: context.page.version },
-        });
-  // the material is the whole page: its hash makes the run traceable without copying the page into the log
+      : AuditLog.start(root, { agent: 'cova-analyst', mode: 'check', ...review.audit });
+  // the material is the whole requirement: its hash makes the run traceable without copying it into the log
   audit?.write('prompt', {
     sha256: sha256(`${prompt}${material ? fs.readFileSync(material, 'utf8') : ''}`),
     length: prompt.length,
@@ -278,7 +330,7 @@ export async function runCheck(input: string | undefined, options: CheckOptions 
   });
   let output: string;
   try {
-    output = await (options.run ?? runCopilot)(copilot, checkInvocation(prompt), root);
+    output = await (options.run ?? runCopilot)(review.copilot, checkInvocation(prompt), root);
   } catch (error) {
     audit?.write('session-end', { error: error instanceof Error ? error.message : String(error) });
     throw error;
@@ -301,17 +353,12 @@ export async function runCheck(input: string | undefined, options: CheckOptions 
   const relative = path.relative(process.cwd(), draft);
 
   if (options.yes) {
-    return end(
-      'posted (--yes)',
-      await confirmAndPost(client, context.page, comment, { yes: true, interactive }),
-    );
+    return end('posted (--yes)', await review.post(comment));
   }
   if (!interactive) {
     console.log(comment);
     console.log(
-      style.dim(
-        `${symbols.info} Draft: ${relative} – post it after review: cova confluence comment ${context.page.id} --file ${relative}`,
-      ),
+      style.dim(`${symbols.info} Draft: ${relative} – post it after review: ${review.postCommand(relative)}`),
     );
     return end('draft only (not interactive)', 0);
   }
@@ -322,9 +369,9 @@ export async function runCheck(input: string | undefined, options: CheckOptions 
     console.log(`\n${text.trim()}\n`);
     const choice = await answer(
       await p.select({
-        message: `Comment for "${context.page.title}" – what now?`,
+        message: `${review.title} – what now?`,
         options: [
-          { value: 'post', label: 'Post it as a comment on the page' },
+          { value: 'post', label: review.postLabel },
           { value: 'edit', label: 'Edit it first', hint: relative },
           { value: 'cancel', label: 'Do not post', hint: 'the draft stays in target/' },
         ],
@@ -339,10 +386,7 @@ export async function runCheck(input: string | undefined, options: CheckOptions 
       continue;
     }
     audit?.write('tester-edit', { sha256: sha256(text), changed: text !== comment });
-    return end(
-      'posted by the tester',
-      await confirmAndPost(client, context.page, text, { yes: true, interactive }),
-    );
+    return end('posted by the tester', await review.post(text));
   }
 }
 
