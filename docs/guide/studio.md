@@ -118,22 +118,30 @@ its version or keep yours. Other files are read-only in Studio.
 
 ## Sync for testers
 
-If you don't use Git yourself, let Studio do it: the badge in the header, **Keep my work synced**. From then on Studio
-– on start, every 5 minutes, after an agent's turn and 30 seconds after you saved a file:
+If you don't use Git yourself, let Studio do it. The first time, Studio asks _"Do you use Git yourself?"_ – answer
+**No** (or later: the badge in the header, **Keep my work synced**). From then on Studio – on start, every 5 minutes,
+after an agent's turn and 30 seconds after you saved a file:
 
-1. moves you from `main` to your own branch `tester/<your name>` (the first time – everything you have comes along);
-2. saves your changes in `projects/` in Git (changes elsewhere it leaves to a developer and lists them);
+1. keeps your `main` on the latest state while you have nothing of your own;
+2. saves your changes in `projects/` in Git on the branch of your ticket (changes elsewhere it leaves to a developer
+   and lists them);
 3. brings in what your colleagues merged into `main`;
 4. uploads your branch to Bitbucket.
+
+**One branch per ticket.** In a ticket's workspace, **Work on QA-123** saves what you were doing and switches to the
+branch `ticket/QA-123` – a new one from the latest `main`, or the one you (or your second laptop) started earlier.
+Changes you make on `main` without picking a ticket go to your own branch `tester/<your name>`.
 
 The badge says **Synced**, **Not synced yet**, **Offline** (your work is safe, it tries again later) or **Sync
 paused**. Paused means you and a colleague changed the same file: Studio stops, changes nothing and keeps your work.
 **Copy report for a developer** puts what they need on the clipboard.
 
 When your work is ready, **Share for review** opens Bitbucket with a pull request of your branch into `main` –
-click Create there. After it is merged, keep working: the next sync brings `main` back into your branch.
+click Create there. Once it is merged and Bitbucket deleted the branch, the next sync takes you back to `main` and
+removes the branch on your laptop. A branch deleted without a merge pauses sync – your work stays on your laptop.
 
-Developers turn it off (or never on) and use Git as usual. Why and how: [decision 0006](../decisions/0006-tester-sync.md).
+Developers answer _"Yes, I use Git myself"_ and use Git as usual. Why and how: [decision 0006](../decisions/0006-tester-sync.md),
+[decision 0008](../decisions/0008-branching.md) and [Branching](../contributing/branching.md).
 
 ## Security
 

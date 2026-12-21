@@ -131,6 +131,7 @@ export const docsNav: DocNavGroup[] = [
     items: [
       { text: 'Decisions (ADRs)', slug: 'decisions', children: decisions },
       { text: 'Feature specs', slug: 'specs' },
+      { text: 'Branching', slug: 'contributing/branching' },
       { text: 'Releasing', slug: 'contributing/releasing' },
       { text: 'Workstation & Jenkins setup', slug: 'contributing/workstation-setup' },
       { text: 'Changelog', slug: 'changelog' },

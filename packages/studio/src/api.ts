@@ -534,8 +534,13 @@ export type SyncState = 'off' | 'synced' | 'pending' | 'syncing' | 'paused' | 'o
 /** Where the sync of the tester's work stands (`GET /api/sync`, `sync` events). */
 export interface SyncStatus {
   enabled: boolean;
+  /** False until the tester answered "Do you use Git yourself?" once in this clone. */
+  decided: boolean;
   state: SyncState;
+  /** `main`, `ticket/QA-123` or the fallback `tester/<name>`. */
   branch?: string;
+  /** The Jira key of a `ticket/` branch. */
+  ticket?: string;
   base: string;
   ahead: number;
   pending: number;
@@ -556,6 +561,8 @@ export const syncApi = {
   status: () => get<SyncStatus>('/api/sync'),
   act: (action: 'sync' | 'enable' | 'disable') => post<SyncStatus>('/api/sync', { action }),
   report: () => get<{ report: string }>('/api/sync/report'),
+  /** Saves the current work and switches to the branch `ticket/<key>`. */
+  ticket: (key: string) => post<SyncStatus>('/api/sync', { action: 'ticket', key }),
 };
 
 /** URL of a picture of the repository, e.g. a screenshot in an exploration report. */

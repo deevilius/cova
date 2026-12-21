@@ -72,6 +72,7 @@ const guide: DefaultTheme.SidebarItem[] = [
     items: [
       { text: 'Decisions (ADRs)', link: '/decisions/' },
       { text: 'Feature specs', link: '/specs/' },
+      { text: 'Branching', link: '/contributing/branching' },
       { text: 'Releasing', link: '/contributing/releasing' },
       { text: 'Workstation & Jenkins setup', link: '/contributing/workstation-setup' },
       { text: 'Changelog', link: '/changelog' },

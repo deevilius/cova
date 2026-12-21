@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 
-import { api, type LibraryCase, nextStep, plural, type TicketDetail } from '../api';
+import { api, type LibraryCase, nextStep, plural, syncApi, type TicketDetail } from '../api';
 import { navigate } from '../routes';
 import { useSession } from '../session';
+import { useSync } from '../sync';
 import { useTasks } from '../task';
 import { bodyOf } from './Library';
 
@@ -138,6 +139,7 @@ function Workspace({ detail, reload }: { detail: TicketDetail; reload: () => voi
         </a>
       </p>
       {detail.warning ? <p className="muted">{detail.warning}</p> : null}
+      <TicketBranch ticketKey={ticket.key} />
 
       <ol className="lifecycle" aria-label="Lifecycle">
         {steps.map((step, index) => (
@@ -157,6 +159,64 @@ function Workspace({ detail, reload }: { detail: TicketDetail; reload: () => voi
 
       <Automate detail={detail} />
       <Verify detail={detail} />
+    </div>
+  );
+}
+
+/**
+ * Where the work on this ticket goes in Git – for testers whose work Studio syncs: one branch `ticket/<KEY>` per
+ * ticket (decision 0008). Nothing for developers, who keep their own Git.
+ */
+export function TicketBranch({ ticketKey }: { ticketKey: string }) {
+  const status = useSync();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  if (!status?.enabled) {
+    return null;
+  }
+  if (status.ticket === ticketKey) {
+    return (
+      <p className="ticket-branch muted small">
+        Your work on this ticket is synced to the branch <code>{status.branch}</code>.
+        {status.prUrl ? (
+          <>
+            {' '}
+            <a href={status.prUrl} target="_blank" rel="noreferrer noopener">
+              Share for review
+            </a>{' '}
+            when it is ready.
+          </>
+        ) : null}
+      </p>
+    );
+  }
+  const start = async () => {
+    setBusy(true);
+    setError(undefined);
+    try {
+      await syncApi.ticket(ticketKey);
+    } catch (failure) {
+      setError((failure as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="ticket-branch">
+      <p className="muted small">
+        {status.ticket
+          ? `You are working on ${status.ticket}. Switching saves that work first.`
+          : 'Keep the work on this ticket on its own branch – reviewed and merged on its own.'}
+      </p>
+      <button
+        type="button"
+        className="ghost"
+        disabled={busy || status.state === 'syncing'}
+        onClick={() => void start()}
+      >
+        {busy ? 'Switching…' : `Work on ${ticketKey}`}
+      </button>
+      {error ? <p className="error small">{error}</p> : null}
     </div>
   );
 }
