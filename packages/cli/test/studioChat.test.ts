@@ -360,6 +360,21 @@ describe('ChatManager', () => {
     expect(prompts[0]).toContain('"## Gherkin" section in every case');
     chat.end();
   });
+
+  it('ties the cases to the ticket of the workspace', async () => {
+    const { backend, prompts } = fakeBackend([]);
+    const { chat } = manager(backend);
+    chat.start({
+      agent: 'planner',
+      project,
+      input: 'SHOP-42 Pay by invoice',
+      libraryCases: true,
+      ticket: 'SHOP-42',
+    });
+    await until(() => expect(prompts).toHaveLength(1));
+    expect(prompts[0]).toContain('"jira: [SHOP-42]"');
+    chat.end();
+  });
 });
 
 describe('libraryCasesPrompt', () => {
@@ -370,6 +385,7 @@ describe('libraryCasesPrompt', () => {
     expect(prompt).toContain('projects/shop/qa/library/<capability>/<id>.md');
     expect(prompt).toContain('npx cova qa check -p shop');
     expect(prompt).not.toContain('## Gherkin');
+    expect(prompt).not.toContain('jira: [');
   });
 
   it('asks for a Gherkin scenario per case when wanted', () => {

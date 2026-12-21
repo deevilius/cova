@@ -30,6 +30,18 @@ running and auditing test cases; Studio is the workbench in front of it.
 | Settings & help | Create             | a spec from a template, a stage or a project – like `cova new` and `cova init`, never overwriting a file                                                                                                                                                                                                                                                                                                                                         |
 | Settings & help | Docs               | this documentation inside Studio – guide, CLI reference, decisions, security, contributing; the API reference stays in `cova docs reference`                                                                                                                                                                                                                                                                                                     |
 
+A click on a ticket in **My tickets** opens its **workspace** (`/tickets/<key>`), the lifecycle step by step:
+
+1. **Analyze** – the FA pages of the ticket's epic, each with _Check with the analyst_ (`cova ai check` in the chat;
+   the comment is posted in Confluence only after your OK). A ticket without FA shows its Jira description; checking
+   it in Jira comes later.
+2. **Design** – choose _Manual steps_ or _Manual steps + Gherkin_ per ticket, then _Generate test cases with AI_: the
+   planner drafts library cases from the ticket, its FA and its description, each naming the ticket in `jira`. The
+   table lists the ticket's cases; _Mark reviewed_ sets a draft to `reviewed`.
+3. **Publish** – tick the reviewed cases (or published ones that changed) and publish them to Octane; links to the
+   cases in Octane.
+4. **Automate** and 5. **Verify** – for now links to the agents and to Run tests.
+
 **Settings & help** is folded at the foot of the sidebar; it opens with a click and stays open while it holds the
 current screen.
 

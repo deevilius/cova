@@ -152,7 +152,7 @@ export function chatTool(call: ToolCall, root: string): ChatTool {
 export function libraryCasesPrompt(
   project: ProjectInfo,
   source: string,
-  { gherkin = false }: { gherkin?: boolean } = {},
+  { gherkin = false, ticket }: { gherkin?: boolean; ticket?: string } = {},
 ): string {
   const library = scanLibrary(project.root, project.name);
   const firstId = nextTestCaseId(
@@ -171,6 +171,11 @@ export function libraryCasesPrompt(
     'Reusable regression cases by business capability – not a copy of the ticket. Business language, numbered steps,',
     'expected results. Read the source first: a Confluence page with "npx cova confluence page <url|id>"; for a Jira',
     'ticket you cannot read, ask me to paste its description and acceptance criteria.',
+    ...(ticket
+      ? [
+          `Every case names the ticket in its front matter: "jira: [${ticket}]" – keep other tickets a case already names.`,
+        ]
+      : []),
     ...(gherkin
       ? [
           'Also write a "## Gherkin" section in every case: one fenced ```gherkin block with one Scenario that follows',
@@ -193,6 +198,8 @@ export interface ChatStart {
   libraryCases?: boolean;
   /** With {@link libraryCases}: also a `## Gherkin` scenario per case. */
   gherkin?: boolean;
+  /** With {@link libraryCases}: the Jira ticket every case names in `jira`. */
+  ticket?: string;
 }
 
 type Pending =
@@ -255,6 +262,7 @@ export class ChatManager {
       request.libraryCases && request.project
         ? libraryCasesPrompt(request.project, request.input?.trim() || 'a source I name – ask me first', {
             gherkin: request.gherkin === true,
+            ...(request.ticket ? { ticket: request.ticket } : {}),
           })
         : agentPrompt(
             request.agent,

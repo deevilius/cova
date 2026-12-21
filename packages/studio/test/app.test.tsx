@@ -325,7 +325,9 @@ describe('COVA Studio', () => {
     });
     render(<App />);
     const table = await screen.findByRole('table', { name: 'My tickets' });
-    expect(within(table).getByRole('link', { name: 'SHOP-101' }).getAttribute('href')).toBe(ticket.url);
+    expect(within(table).getByRole('link', { name: 'SHOP-101' }).getAttribute('href')).toBe(
+      '/tickets/SHOP-101',
+    );
     expect(within(table).getByRole('link', { name: 'FA Checkout' })).toBeTruthy();
     expect(within(table).getByText('3 cases · 3 in Octane · 0 automated')).toBeTruthy();
     expect(within(table).getByText('Automate')).toBeTruthy();
@@ -388,6 +390,7 @@ describe('helpers', () => {
     expect(searchRoutes('octane').map((route) => route.path)).toEqual([
       '/library',
       '/connections',
+      '/tickets',
       '/manual',
     ]);
     expect(searchRoutes('').length).toBe(routes.length);

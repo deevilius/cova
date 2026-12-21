@@ -165,6 +165,7 @@ type Handler = (match: string[], request: IncomingMessage, url: URL) => Promise<
  * | `GET /api/trace`, `GET /api/jenkins`    | traceability of the library, builds of the regression job |
  * | `GET /api/manual`                       | manual cases with their Octane runs (`?version=&stage=`) |
  * | `GET /api/tickets`                      | my Jira tickets with FA and progress (`?fixVersion=`)    |
+ * | `GET /api/tickets/<key>`                | one ticket with its description and library cases        |
  * | `GET /api/files`, `POST /api/files`      | a Markdown/YAML file (`?path=`), save an edited qa/ file |
  * | `GET /api/files/raw`                     | a picture of a report (`?path=`)                         |
  * | `GET /api/sync`, `POST /api/sync`        | sync state; sync now, turn it on or off                  |
@@ -370,6 +371,7 @@ function qualityRoutes(quality: QualityServices): Array<[string, RegExp, Handler
         return quality.myTickets(fixVersion ? { fixVersion } : {});
       },
     ],
+    ['GET', /^\/api\/tickets\/([^/]+)$/, (match) => quality.ticket(decodeURIComponent(match[1]!))],
     [
       'GET',
       /^\/api\/tickets$/,

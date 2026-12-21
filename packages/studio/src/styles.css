@@ -2340,3 +2340,59 @@ fieldset.touched {
 .table.tickets td a + a {
   margin-left: 8px;
 }
+
+/* ticket workspace */
+
+.ticket-summary {
+  font-weight: 400;
+}
+
+.lifecycle {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.lifecycle li {
+  flex: 1;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--muted);
+}
+
+.lifecycle li.done {
+  color: var(--text);
+}
+
+.lifecycle li.current {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.lifecycle-number {
+  display: inline-block;
+  min-width: 1.2em;
+}
+
+.ticket .panel + .panel {
+  margin-top: 16px;
+}
+
+.ticket-description {
+  max-height: 320px;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+
+.octane-link + .octane-link {
+  margin-left: 8px;
+}
+
+.ticket td .badge + .link {
+  margin-left: 8px;
+}
