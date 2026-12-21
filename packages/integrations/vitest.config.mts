@@ -5,6 +5,6 @@ import { coverage } from '../../vitest.coverage.mjs';
 export default defineConfig({
   test: {
     include: ['test/**/*.test.ts'],
-    coverage: coverage({ lines: 95, functions: 95, branches: 90, statements: 95 }),
+    coverage: coverage({ lines: 98, functions: 96, branches: 93, statements: 98 }),
   },
 });

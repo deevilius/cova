@@ -4,7 +4,8 @@
 
 /**
  * @param {{ lines: number; functions: number; branches: number; statements: number }} thresholds
- *   minimum coverage in percent. Raise them when coverage grows; never lower them to make a build green.
+ *   minimum coverage in percent: one point below what the package reaches, so a small change does not fail the
+ *   build but a real drop does. Raise them when coverage grows; never lower them to make a build green.
  */
 export function coverage(thresholds) {
   return {
