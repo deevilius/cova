@@ -229,9 +229,9 @@ describe('COVA Studio', () => {
 
     fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
     const search = await screen.findByRole('textbox', { name: 'Search screens' });
-    fireEvent.change(search, { target: { value: 'go/no-go' } });
+    fireEvent.change(search, { target: { value: 'tree debug' } });
     fireEvent.keyDown(search, { key: 'Enter' });
-    expect(window.location.pathname).toBe('/releases');
+    expect(window.location.pathname).toBe('/tests');
     expect(screen.queryByRole('dialog')).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'Open command palette' }));
@@ -391,7 +391,6 @@ describe('helpers', () => {
       '/library',
       '/connections',
       '/tickets',
-      '/manual',
     ]);
     expect(searchRoutes('').length).toBe(routes.length);
     expect(routeOf('/results')?.title).toBe('Results');
