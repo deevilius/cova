@@ -106,7 +106,7 @@ export interface StudioServices {
   files?: FileServices;
   /** Sync of a tester's work to a ticket branch; missing in tests that do not need it. */
   sync?: SyncServices;
-  /** Connections, test library, releases and their gate (phase 3); missing in tests that do not need them. */
+  /** Connections, test library, Jira tickets and Jenkins; missing in tests that do not need them. */
   quality?: QualityServices;
   /** Stops what the services started (runs, report servers, a chat) – when the server closes. */
   dispose?(): void;
@@ -158,12 +158,8 @@ type Handler = (match: string[], request: IncomingMessage, url: URL) => Promise<
  * | `GET /api/projects/<p>/library`         | the test library with drift and last local results       |
  * | `POST /api/projects/<p>/library/cases`  | new or changed case                                      |
  * | `POST /api/projects/<p>/library/publish`| publish a reviewed case to Octane                        |
- * | `GET /api/releases`, `POST /api/releases`| release scopes in qa/releases/, save one                |
  * | `GET /api/jira/versions`                | fix versions of a Jira project (`?project=`)            |
- * | `POST /api/releases/suggest`            | tickets of a fix version → capabilities → cases          |
- * | `GET /api/releases/gate`                | go/no-go of a release (`?version=`), with Markdown       |
- * | `GET /api/trace`, `GET /api/jenkins`    | traceability of the library, builds of the regression job |
- * | `GET /api/manual`                       | manual cases with their Octane runs (`?version=&stage=`) |
+ * | `GET /api/jenkins`                      | builds of the regression job                             |
  * | `GET /api/tickets`                      | my Jira tickets with FA and progress (`?fixVersion=`)    |
  * | `GET /api/tickets/<key>`                | one ticket with its description and library cases        |
  * | `GET /api/files`, `POST /api/files`      | a Markdown/YAML file (`?path=`), save an edited qa/ file |
@@ -344,20 +340,6 @@ function qualityRoutes(quality: QualityServices): Array<[string, RegExp, Handler
       /^\/api\/projects\/([^/]+)\/library\/publish$/,
       async (m, r) => quality.publishCase(project(m), await readJson(r)),
     ],
-    ['GET', /^\/api\/releases$/, () => quality.releases()],
-    ['POST', /^\/api\/releases$/, async (_m, r) => quality.saveRelease(await readJson(r))],
-    ['POST', /^\/api\/releases\/suggest$/, async (_m, r) => quality.suggestScope(await readJson(r))],
-    [
-      'GET',
-      /^\/api\/releases\/gate$/,
-      (_m, _r, url) => {
-        const version = url.searchParams.get('version');
-        if (!version) {
-          throw new HttpError(400, 'Name the release: ?version=<fix version>.');
-        }
-        return quality.gate(version);
-      },
-    ],
     [
       'GET',
       /^\/api\/jira\/versions$/,
@@ -372,25 +354,7 @@ function qualityRoutes(quality: QualityServices): Array<[string, RegExp, Handler
       },
     ],
     ['GET', /^\/api\/tickets\/([^/]+)$/, (match) => quality.ticket(decodeURIComponent(match[1]!))],
-    [
-      'GET',
-      /^\/api\/tickets$/,
-      (_m, _r, url) => {
-        const fixVersion = url.searchParams.get('fixVersion');
-        return quality.myTickets(fixVersion ? { fixVersion } : {});
-      },
-    ],
-    ['GET', /^\/api\/trace$/, () => quality.trace()],
     ['GET', /^\/api\/jenkins$/, () => quality.jenkins()],
-    [
-      'GET',
-      /^\/api\/manual$/,
-      (_m, _r, url) => {
-        const version = url.searchParams.get('version');
-        const stage = url.searchParams.get('stage');
-        return quality.manual({ ...(version ? { version } : {}), ...(stage ? { stage } : {}) });
-      },
-    ],
   ];
 }
 

@@ -3,7 +3,6 @@ import os from 'node:os';
 import path from 'node:path';
 
 import {
-  type JiraIssue,
   MemoryCredentialStore,
   type OctaneClient,
   type OctaneTest,
@@ -12,30 +11,10 @@ import {
 } from '@comdirect-qa/cova-integrations';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  type Capability,
-  type LibraryCase,
-  type LibraryScan,
-  parseTestCase,
-  testCaseHash,
-} from '../src/commands/library.js';
+import { type LibraryCase, parseTestCase, testCaseHash } from '../src/commands/library.js';
 import { checkFieldValue, Connections, SERVICE_SPECS } from '../src/quality/connections.js';
 import { octaneInputOf, octaneName, publishCase, pushPlan, pushResults } from '../src/quality/octane.js';
-import {
-  evaluateGate,
-  gateMarkdown,
-  type GateInput,
-  isBlockingDefect,
-  isOpenDefect,
-  parseRelease,
-  type Release,
-  releaseFileName,
-  renderRelease,
-  scanReleases,
-  suggestScope,
-  validateRelease,
-  writeRelease,
-} from '../src/quality/release.js';
+import { parseRelease, releaseFileName, scanReleases, validateRelease } from '../src/quality/release.js';
 import { caseResults, type Report, reportTests } from '../src/quality/results.js';
 
 let dir: string;
@@ -43,16 +22,6 @@ beforeEach(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cova-quality-'));
 });
 afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
-
-const capabilities: Capability[] = [
-  { name: 'cart', title: 'Cart', jira: { components: ['Cart'], labels: [] }, confluence: ['12345'] },
-  {
-    name: 'checkout',
-    title: 'Checkout',
-    jira: { components: ['Checkout'], labels: ['pay'] },
-    confluence: [],
-  },
-];
 
 function libraryCase(fields: Partial<LibraryCase> = {}): LibraryCase {
   const content = {
@@ -79,42 +48,37 @@ function libraryCase(fields: Partial<LibraryCase> = {}): LibraryCase {
   return { ...testCase, hash: testCaseHash(testCase) };
 }
 
-const scan = (cases: LibraryCase[]): LibraryScan => ({
-  exists: true,
-  prefix: 'SHOP',
-  capabilities,
-  cases,
-  problems: [],
-});
-
-const issue = (key: string, fields: Partial<JiraIssue> = {}): JiraIssue => ({
-  key,
-  id: key,
-  summary: `Ticket ${key}`,
-  status: 'Done',
-  statusCategory: 'done',
-  components: [],
-  labels: [],
-  fixVersions: ['2026.12'],
-  url: `https://jira.example.test/browse/${key}`,
-  ...fields,
-});
+/** Writes a release file as older versions of COVA Studio saved it. */
+function writeReleaseFile(root: string, name: string, text: string): void {
+  fs.mkdirSync(path.join(root, 'qa', 'releases'), { recursive: true });
+  fs.writeFileSync(path.join(root, 'qa', 'releases', name), text);
+}
 
 describe('release files', () => {
-  const release: Release = {
-    version: '2026.12',
-    jira: 'SHOP',
-    stage: 'abn',
-    created: '2026-12-01',
-    notes: "the customer's\nchristmas release",
-    tickets: ['SHOP-101'],
-    cases: ['SHOP-TC-0001', 'SHOP-TC-0002'],
-  };
-
-  it('renders and parses a release the same', () => {
-    const { release: parsed, errors } = parseRelease(renderRelease(release));
+  it('parses a release file', () => {
+    const { release, errors } = parseRelease(
+      [
+        'type: release',
+        "version: '2026.12'",
+        'jira: SHOP',
+        'stage: abn',
+        "created: '2026-12-01'",
+        "notes: 'the customer''s christmas release'",
+        'tickets: [SHOP-101]',
+        'cases: [SHOP-TC-0001, SHOP-TC-0002]',
+        '',
+      ].join('\n'),
+    );
     expect(errors).toEqual([]);
-    expect(parsed).toEqual({ ...release, notes: "the customer's christmas release" });
+    expect(release).toEqual({
+      version: '2026.12',
+      jira: 'SHOP',
+      stage: 'abn',
+      created: '2026-12-01',
+      notes: "the customer's christmas release",
+      tickets: ['SHOP-101'],
+      cases: ['SHOP-TC-0001', 'SHOP-TC-0002'],
+    });
   });
 
   it('names the file after the version', () => {
@@ -144,178 +108,16 @@ describe('release files', () => {
     );
   });
 
-  it('writes, scans and checks release files, newest first', () => {
+  it('scans and checks release files, newest first', () => {
     expect(scanReleases(dir)).toEqual({ releases: [], problems: [] });
-    expect(writeRelease(dir, release)).toBe('qa/releases/2026.12.yml');
-    writeRelease(dir, { version: '2026.9', tickets: [], cases: [] });
-    fs.writeFileSync(path.join(dir, 'qa/releases/wrong.yml'), 'type: release\nversion: "2027.1"\n');
+    writeReleaseFile(dir, '2026.12.yml', "type: release\nversion: '2026.12'\n");
+    writeReleaseFile(dir, '2026.9.yml', "type: release\nversion: '2026.9'\n");
+    writeReleaseFile(dir, 'wrong.yml', 'type: release\nversion: "2027.1"\n');
     const { releases, problems } = scanReleases(dir);
     expect(releases.map((entry) => entry.version)).toEqual(['2027.1', '2026.12', '2026.9']);
     expect(problems).toEqual([
       { file: 'qa/releases/wrong.yml', level: 'error', message: 'file name must be 2027.1.yml' },
     ]);
-    expect(() => writeRelease(dir, { version: '', tickets: [], cases: [] })).toThrow(/version/);
-  });
-});
-
-describe('suggestScope', () => {
-  it('suggests the regression cases of the touched capabilities and the cases of the tickets', () => {
-    const cases = [
-      libraryCase(),
-      libraryCase({ id: 'SHOP-TC-0002', regression: false }),
-      libraryCase({ id: 'SHOP-TC-0003', status: 'obsolete' }),
-      libraryCase({ id: 'SHOP-TC-0004', capability: 'checkout', regression: false, jira: ['SHOP-102'] }),
-    ];
-    const suggestion = suggestScope(
-      [
-        issue('SHOP-101', { components: ['Cart'] }),
-        issue('SHOP-102'),
-        issue('SHOP-103', { labels: ['pay'], statusCategory: 'indeterminate', status: 'In Progress' }),
-      ],
-      [{ project: 'shop', library: scan(cases) }],
-    );
-    expect(suggestion.suggested).toEqual(['SHOP-TC-0001', 'SHOP-TC-0004']);
-    expect(suggestion.unmapped).toEqual(['SHOP-102']);
-    expect(suggestion.tickets.map((ticket) => [ticket.key, ticket.done, ticket.capabilities])).toEqual([
-      ['SHOP-101', true, ['shop/cart']],
-      ['SHOP-102', true, []],
-      ['SHOP-103', false, ['shop/checkout']],
-    ]);
-    expect(suggestion.capabilities).toEqual([
-      {
-        project: 'shop',
-        capability: 'cart',
-        title: 'Cart',
-        tickets: ['SHOP-101'],
-        cases: ['SHOP-TC-0001', 'SHOP-TC-0002'],
-        confluence: ['12345'],
-      },
-      {
-        project: 'shop',
-        capability: 'checkout',
-        title: 'Checkout',
-        tickets: ['SHOP-103'],
-        cases: ['SHOP-TC-0004'],
-        confluence: [],
-      },
-    ]);
-  });
-});
-
-describe('evaluateGate', () => {
-  const published = libraryCase({ octane: '1001', octaneHash: undefined });
-  const ready = { ...published, octaneHash: published.hash, status: 'published' as const, project: 'shop' };
-
-  const input = (fields: Partial<GateInput> = {}): GateInput => ({
-    release: { version: '2026.12', tickets: ['SHOP-101'], cases: ['SHOP-TC-0001'] },
-    cases: [ready],
-    libraries: [{ project: 'shop', library: scan([ready]) }],
-    local: new Map(),
-    tickets: [issue('SHOP-101', { components: ['Cart'] })],
-    octane: {
-      runs: new Map([
-        ['1001', { id: 'r1', name: 'run', status: 'Passed', environment: [], kind: 'automated' }],
-      ]),
-      defects: new Map(),
-    },
-    jenkins: {
-      job: 'cova/main',
-      build: {
-        number: 7,
-        status: 'success',
-        started: '2026-12-01T10:00:00Z',
-        durationMs: 1000,
-        url: 'https://jenkins.example.test/job/cova/7/',
-        artifacts: [],
-      },
-      summary: { passed: 10, failed: 0, skipped: 1 },
-    },
-    confluenceUrl: 'https://wiki.example.test/',
-    ...fields,
-  });
-
-  const statuses = (gate: ReturnType<typeof evaluateGate>) =>
-    Object.fromEntries(gate.checks.map((entry) => [entry.id, entry.status]));
-
-  it('says go when everything passes, with the traceability row', () => {
-    const gate = evaluateGate(input());
-    expect(gate.verdict).toBe('go');
-    expect(new Set(Object.values(statuses(gate)))).toEqual(new Set(['pass']));
-    expect(gate.rows[0]).toMatchObject({
-      id: 'SHOP-TC-0001',
-      tickets: ['SHOP-101'],
-      requirements: ['https://wiki.example.test/pages/viewpage.action?pageId=12345'],
-      octaneRun: { status: 'Passed' },
-      drift: false,
-    });
-  });
-
-  it('says incomplete when a tool is not connected', () => {
-    const gate = evaluateGate(input({ tickets: undefined, octane: undefined, jenkins: undefined }));
-    expect(gate.verdict).toBe('incomplete');
-    expect(statuses(gate)).toMatchObject({
-      coverage: 'skip',
-      'octane-runs': 'skip',
-      defects: 'skip',
-      jenkins: 'skip',
-    });
-  });
-
-  it('says no-go for a case outside Octane, a failed run, a blocking defect or a red build', () => {
-    const draft = { ...libraryCase({ id: 'SHOP-TC-0002', status: 'draft', specs: [] }), project: 'shop' };
-    const gate = evaluateGate(
-      input({
-        release: { version: '2026.12', tickets: [], cases: ['SHOP-TC-0001', 'SHOP-TC-0002', 'SHOP-TC-0009'] },
-        cases: [{ ...ready, octaneHash: 'old' }, draft],
-        local: new Map([['SHOP-TC-0001', { status: 'failed', stage: 'abn', finished: 1, test: 'x' }]]),
-        tickets: [issue('SHOP-101', { components: ['Checkout'], statusCategory: 'new' }), issue('SHOP-102')],
-        octane: {
-          runs: new Map([
-            ['1001', { id: 'r', name: 'r', status: 'Failed', environment: [], kind: 'automated' }],
-          ]),
-          defects: new Map([
-            [
-              '1001',
-              [
-                { id: 'd1', name: 'Crash', phase: 'Opened', severity: 'Critical', url: 'u1' },
-                { id: 'd2', name: 'Typo', phase: 'New', severity: 'Low', url: 'u2' },
-                { id: 'd3', name: 'Old', phase: 'Closed', severity: 'Critical', url: 'u3' },
-              ],
-            ],
-          ]),
-        },
-        jenkins: { ...input().jenkins!, build: { ...input().jenkins!.build!, status: 'failure' } },
-      }),
-    );
-    expect(gate.verdict).toBe('no-go');
-    expect(statuses(gate)).toEqual({
-      scope: 'fail',
-      reviewed: 'fail',
-      'octane-record': 'fail',
-      drift: 'warn',
-      automated: 'warn',
-      coverage: 'fail',
-      unmapped: 'warn',
-      'tickets-done': 'warn',
-      'octane-runs': 'fail',
-      defects: 'fail',
-      jenkins: 'fail',
-      local: 'warn',
-    });
-    expect(gate.rows[0]!.defects.map((defect) => [defect.id, defect.blocking])).toEqual([
-      ['d1', true],
-      ['d2', false],
-    ]);
-    const markdown = gateMarkdown(input().release, gate, new Date(0));
-    expect(markdown).toContain('# Release 2026.12 – NO-GO');
-    expect(markdown).toContain('SHOP-TC-0002');
-  });
-
-  it('tells open and blocking defects', () => {
-    expect(isOpenDefect({ id: '1', name: 'x', phase: 'Fixed', url: '' })).toBe(true);
-    expect(isOpenDefect({ id: '1', name: 'x', phase: 'Rejected', url: '' })).toBe(false);
-    expect(isBlockingDefect({ id: '1', name: 'x', phase: 'New', severity: 'High', url: '' })).toBe(true);
-    expect(isBlockingDefect({ id: '1', name: 'x', phase: 'New', severity: 'Medium', url: '' })).toBe(false);
   });
 });
 
@@ -615,7 +417,7 @@ describe('cova qa check of releases', () => {
     const { checkReleases } = await import('../src/handlers/qa.js');
     const project = { name: 'shop', root: path.join(dir, 'projects', 'shop') };
     expect(checkReleases(dir, [project])).toEqual([]);
-    writeRelease(dir, { version: '2026.12', tickets: [], cases: ['SHOP-TC-0001'] });
+    writeReleaseFile(dir, '2026.12.yml', "type: release\nversion: '2026.12'\ncases: [SHOP-TC-0001]\n");
     expect(checkReleases(dir, [project])).toEqual([
       {
         level: 'error',
@@ -623,78 +425,5 @@ describe('cova qa check of releases', () => {
         message: 'cases not in any test library: SHOP-TC-0001',
       },
     ]);
-  });
-});
-
-describe('manual testing', () => {
-  const run = (id: string, status: string, environment: string[] = []) => ({
-    id,
-    name: `run ${id}`,
-    status,
-    environment,
-    kind: 'manual' as const,
-  });
-
-  it('tells the stage of a run and the state of a status', async () => {
-    const { runOnStage, stateOfStatus } = await import('../src/quality/manual.js');
-    expect(runOnStage(run('1', 'Passed', ['Stage: ABN']), 'abn')).toBe(true);
-    expect(runOnStage(run('1', 'Passed', ['ABN']), 'abn')).toBe(true);
-    expect(runOnStage(run('1', 'Passed', ['Stage: ABN2']), 'abn')).toBe(false);
-    expect(runOnStage(run('1', 'Passed'), undefined)).toBe(true);
-    expect(['Passed', 'failed', 'Blocked', 'Not Completed', 'Planned'].map(stateOfStatus)).toEqual([
-      'passed',
-      'failed',
-      'blocked',
-      'open',
-      'open',
-    ]);
-  });
-
-  it('builds the worklist of the manual cases on a stage', async () => {
-    const { manualCounts, manualWorklist } = await import('../src/quality/manual.js');
-    const manual = (id: string, fields: Partial<LibraryCase> = {}) => ({
-      ...libraryCase({ id, kind: 'manual', ...fields }),
-      project: 'shop',
-    });
-    const cases = [
-      manual('SHOP-TC-0001', { octane: '11' }),
-      manual('SHOP-TC-0002', { octane: '12' }),
-      manual('SHOP-TC-0003'),
-      manual('SHOP-TC-0004', { octane: '14', status: 'obsolete' }),
-      { ...libraryCase({ id: 'SHOP-TC-0005', octane: '15' }), project: 'shop' },
-      manual('SHOP-TC-0006', { octane: '16', octaneHash: 'old' }),
-    ];
-    const runs = new Map([
-      ['11', [run('101', 'Failed', ['Stage: INT']), run('100', 'Passed', ['Stage: ABN'])]],
-      ['12', [run('102', 'Passed', ['Stage: INT'])]],
-    ]);
-    const list = manualWorklist(cases, runs, {
-      stage: 'abn',
-      url: (type, id) => `https://octane.example.test/${type}/${id}`,
-    });
-    expect(list.map((entry) => [entry.id, entry.state, entry.run?.id])).toEqual([
-      ['SHOP-TC-0001', 'passed', '100'],
-      ['SHOP-TC-0002', 'not-run', undefined],
-      ['SHOP-TC-0003', 'not-in-octane', undefined],
-      ['SHOP-TC-0006', 'not-run', undefined],
-    ]);
-    expect(list[0]).toMatchObject({
-      testUrl: 'https://octane.example.test/test/11',
-      file: 'projects/shop/qa/library/cart/SHOP-TC-0001.md',
-      runs: [
-        { id: '101', onStage: false, url: 'https://octane.example.test/run/101' },
-        { id: '100', onStage: true },
-      ],
-    });
-    expect(list[3]!.drift).toBe(true);
-    expect(manualCounts(list)).toEqual({
-      'not-in-octane': 1,
-      'not-run': 2,
-      open: 0,
-      failed: 0,
-      blocked: 0,
-      passed: 1,
-    });
-    expect(manualWorklist(cases, undefined)[0]).toMatchObject({ state: 'not-run', runs: [] });
   });
 });

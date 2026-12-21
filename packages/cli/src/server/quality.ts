@@ -1,19 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import type {
-  Build,
-  FixVersion,
-  JiraIssue,
-  OctaneDefect,
-  RequirementPage,
-  OctaneRun,
-  TestSummary,
-} from '@comdirect-qa/cova-integrations';
+import type { Build, FixVersion, RequirementPage, TestSummary } from '@comdirect-qa/cova-integrations';
 
 import {
   type Capability,
   type LibraryCase,
+  type LibraryScan,
   nextTestCaseId,
   parseSpecLink,
   parseTestCase,
@@ -27,20 +20,7 @@ import {
 import type { QaProblem } from '../commands/frontMatter.js';
 import { CliError } from '../output.js';
 import { Connections, type ConnectionsInfo, SERVICES, type Service } from '../quality/connections.js';
-import { type ManualCase, manualCounts, type ManualState, manualWorklist } from '../quality/manual.js';
 import { publishCase, type PublishResult } from '../quality/octane.js';
-import {
-  evaluateGate,
-  gateMarkdown,
-  type GateResult,
-  type ProjectLibrary,
-  type Release,
-  type ReleaseFile,
-  scanReleases,
-  type ScopeSuggestion,
-  suggestScope,
-  writeRelease,
-} from '../quality/release.js';
 import { type CaseResult, caseResults } from '../quality/results.js';
 import {
   type AutomationSuggestion,
@@ -79,17 +59,6 @@ export interface JenkinsInfo {
   error?: string;
 }
 
-/** The manual cases of a release or of the whole library with their Octane state on a stage. */
-export interface ManualInfo {
-  /** The release, or `library` for every manual case. */
-  scope: string;
-  stage?: string;
-  octane: 'connected' | 'not connected';
-  error?: string;
-  cases: ManualCase[];
-  counts: Record<ManualState, number>;
-}
-
 /** The tickets of the signed-in tester, as the start page of Studio shows them. */
 export interface MyTicketsInfo {
   /** The user field that names the test lead. */
@@ -117,7 +86,7 @@ export interface TicketDetail {
 /** Name of the Jira user field of the test lead when the connection names none. */
 export const DEFAULT_TEST_LEAD_FIELD = 'Test-Verantwortlicher';
 
-/** The services behind the quality screens: connections, test library, releases and their gate, Jenkins. */
+/** The services behind the quality screens: connections, test library, Jira tickets, Jenkins. */
 export interface QualityServices {
   connections(): Promise<ConnectionsInfo>;
   saveConnection(body: Record<string, unknown>): Promise<ConnectionsInfo>;
@@ -126,14 +95,8 @@ export interface QualityServices {
   library(project: string): Promise<LibraryInfo>;
   saveCase(project: string, body: Record<string, unknown>): Promise<{ id: string; file: string }>;
   publishCase(project: string, body: Record<string, unknown>): Promise<PublishResult>;
-  releases(): Promise<{ releases: ReleaseFile[]; problems: QaProblem[] }>;
   fixVersions(jiraProject?: string): Promise<{ project: string; versions: FixVersion[] }>;
-  suggestScope(body: Record<string, unknown>): Promise<ScopeSuggestion & { jira: string; version: string }>;
-  saveRelease(body: Record<string, unknown>): Promise<{ file: string }>;
-  gate(version: string): Promise<GateResult & { release: ReleaseFile; markdown: string }>;
-  trace(): Promise<GateResult>;
   jenkins(): Promise<JenkinsInfo>;
-  manual(query: { version?: string; stage?: string }): Promise<ManualInfo>;
   myTickets(query: { fixVersion?: string }): Promise<MyTicketsInfo>;
   ticket(key: string): Promise<TicketDetail>;
 }
@@ -186,7 +149,7 @@ export function qualityServices(options: {
   const { root, workspace, find } = options;
   const connections = options.connections ?? new Connections({ root });
 
-  const libraries = (): Array<ProjectLibrary & { info: ProjectInfo }> =>
+  const libraries = (): Array<{ project: string; library: LibraryScan; info: ProjectInfo }> =>
     workspace().projects.map((info) => ({
       project: info.name,
       library: scanLibrary(info.root, info.name),
@@ -204,75 +167,6 @@ export function qualityServices(options: {
     } catch {
       return undefined;
     }
-  };
-
-  const evaluate = async (release: Release): Promise<GateResult> => {
-    const all = libraries();
-    const byId = new Map<string, LibraryCase & { project: string }>();
-    const local = new Map<string, CaseResult>();
-    for (const { project, library, info } of all) {
-      library.cases.forEach((testCase) => byId.set(testCase.id, { ...testCase, project }));
-      for (const [id, result] of caseResults(info.root)) {
-        local.set(id, result);
-      }
-    }
-    const cases = release.cases.map((id) => byId.get(id)).filter((testCase) => testCase !== undefined);
-
-    let tickets: JiraIssue[] | undefined;
-    if (release.tickets.length && (await configured(connections, 'jira'))) {
-      tickets = await (await connections.jira()).search(`key in (${release.tickets.join(',')}) ORDER BY key`);
-    }
-
-    let octane:
-      | { runs: Map<string, OctaneRun | undefined>; defects: Map<string, OctaneDefect[]>; error?: string }
-      | undefined;
-    if (await configured(connections, 'octane')) {
-      octane = { runs: new Map(), defects: new Map() };
-      const client = await connections.octane();
-      try {
-        const ids = [
-          ...new Set(cases.map((testCase) => testCase.octane).filter((id): id is string => Boolean(id))),
-        ];
-        await each(ids, 4, async (id) => {
-          octane!.runs.set(id, (await client.latestRuns(id, 1))[0]);
-          octane!.defects.set(id, await client.defectsOfTests([id]));
-        });
-      } catch (error) {
-        octane.error = `Octane: ${(error as Error).message}`;
-      } finally {
-        await client.signOut().catch(() => undefined);
-      }
-    }
-
-    let jenkins: { job: string; build?: Build; summary?: TestSummary; error?: string } | undefined;
-    const job = connections.value('JENKINS_JOB');
-    if (job && (await configured(connections, 'jenkins'))) {
-      jenkins = { job };
-      try {
-        const client = await connections.jenkins();
-        const build = (await client.builds(job, 10)).find((candidate) => candidate.status !== 'running');
-        if (build) {
-          jenkins.build = build;
-          const summary = await client.testSummary(job, build.number);
-          if (summary) {
-            jenkins.summary = summary;
-          }
-        }
-      } catch (error) {
-        jenkins.error = `Jenkins: ${(error as Error).message}`;
-      }
-    }
-    const confluenceUrl = connections.value('CONFLUENCE_URL');
-    return evaluateGate({
-      release,
-      cases,
-      libraries: all,
-      local,
-      ...(tickets ? { tickets } : {}),
-      ...(octane ? { octane } : {}),
-      ...(jenkins ? { jenkins } : {}),
-      ...(confluenceUrl ? { confluenceUrl } : {}),
-    });
   };
 
   return {
@@ -402,10 +296,6 @@ export function qualityServices(options: {
       }
     },
 
-    async releases() {
-      return scanReleases(root);
-    },
-
     async fixVersions(jiraProject) {
       const project = jiraProject?.trim() || connections.value('JIRA_PROJECT');
       if (!project || !/^[A-Z][A-Z0-9_]*$/.test(project)) {
@@ -413,50 +303,6 @@ export function qualityServices(options: {
       }
       const versions = await (await connections.jira()).fixVersions(project);
       return { project, versions: versions.filter((version) => !version.archived) };
-    },
-
-    async suggestScope(body) {
-      const jira = requiredString(body, 'jira');
-      const version = requiredString(body, 'version');
-      if (!/^[A-Z][A-Z0-9_]*$/.test(jira)) {
-        throw new HttpError(400, 'jira must be a Jira project key, e.g. SHOP.');
-      }
-      const issues = await (await connections.jira()).issuesOfFixVersion(jira, version);
-      return { ...suggestScope(issues, libraries()), jira, version };
-    },
-
-    async saveRelease(body) {
-      const release: Release = {
-        version: requiredString(body, 'version').trim(),
-        ...(optionalString(body, 'jira') ? { jira: optionalString(body, 'jira') } : {}),
-        ...(optionalString(body, 'stage') ? { stage: optionalString(body, 'stage') } : {}),
-        ...(optionalString(body, 'notes') ? { notes: optionalString(body, 'notes') } : {}),
-        created: optionalString(body, 'created') ?? new Date().toISOString().slice(0, 10),
-        tickets: stringList(body, 'tickets'),
-        cases: [...new Set(stringList(body, 'cases'))].sort(),
-      };
-      try {
-        return { file: writeRelease(root, release) };
-      } catch (error) {
-        throw new HttpError(400, (error as Error).message);
-      }
-    },
-
-    async gate(version) {
-      const release = scanReleases(root).releases.find((entry) => entry.version === version);
-      if (!release) {
-        throw new HttpError(404, `No release ${version} in qa/releases/.`);
-      }
-      const gate = await evaluate(release);
-      return { ...gate, release, markdown: gateMarkdown(release, gate) };
-    },
-
-    async trace() {
-      const cases = libraries()
-        .flatMap(({ library }) => library.cases)
-        .filter((testCase) => testCase.status !== 'obsolete')
-        .map((testCase) => testCase.id);
-      return evaluate({ version: 'library', tickets: [], cases });
     },
 
     async myTickets(query) {
@@ -549,65 +395,6 @@ export function qualityServices(options: {
         ),
         ...(link ? { octaneLink: link } : {}),
         ...(warning ? { warning } : {}),
-      };
-    },
-
-    async manual(query) {
-      let release: Release | undefined;
-      if (query.version) {
-        release = scanReleases(root).releases.find((entry) => entry.version === query.version);
-        if (!release) {
-          throw new HttpError(404, `No release ${query.version} in qa/releases/.`);
-        }
-      }
-      const stage = query.stage?.trim() || release?.stage;
-      if (stage && !/^[a-z0-9][a-z0-9-]*$/.test(stage)) {
-        throw new HttpError(400, 'stage must be the name of a stage, e.g. abn.');
-      }
-      const scope = release ? new Set(release.cases) : undefined;
-      const cases = libraries().flatMap(({ project, library }) =>
-        library.cases
-          .filter((testCase) => !scope || scope.has(testCase.id))
-          .map((testCase) => ({ ...testCase, project })),
-      );
-      const manualIds = [
-        ...new Set(
-          cases
-            .filter((testCase) => testCase.kind === 'manual' && testCase.status !== 'obsolete')
-            .map((testCase) => testCase.octane)
-            .filter((id): id is string => Boolean(id)),
-        ),
-      ];
-      const info = {
-        scope: release?.version ?? 'library',
-        ...(stage ? { stage } : {}),
-      };
-      if (!(await configured(connections, 'octane'))) {
-        const list = manualWorklist(cases, undefined, stage ? { stage } : {});
-        return { ...info, octane: 'not connected', cases: list, counts: manualCounts(list) };
-      }
-      const client = await connections.octane();
-      const runs = new Map<string, OctaneRun[]>();
-      let error: string | undefined;
-      try {
-        await each(manualIds, 4, async (id) => {
-          runs.set(id, await client.latestRuns(id, 10));
-        });
-      } catch (failure) {
-        error = `Octane: ${(failure as Error).message}`;
-      } finally {
-        await client.signOut().catch(() => undefined);
-      }
-      const list = manualWorklist(cases, error ? undefined : runs, {
-        ...(stage ? { stage } : {}),
-        url: (type, id) => client.entityUrl(type, id),
-      });
-      return {
-        ...info,
-        octane: 'connected',
-        ...(error ? { error } : {}),
-        cases: list,
-        counts: manualCounts(list),
       };
     },
 

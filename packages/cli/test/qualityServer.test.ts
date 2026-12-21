@@ -116,50 +116,10 @@ describe('qualityServices', () => {
     await expect(quality.publishCase('shop', { id: 'SHOP-TC-0042' })).rejects.toMatchObject({ status: 404 });
   });
 
-  it('saves a release and evaluates its gate without connected tools', async () => {
-    await quality.saveCase('shop', caseBody);
-    expect(
-      await quality.saveRelease({
-        version: '2026.12',
-        stage: 'abn',
-        tickets: ['SHOP-101'],
-        cases: ['SHOP-TC-0001', 'SHOP-TC-0001'],
-        created: '2026-12-01',
-      }),
-    ).toEqual({ file: 'qa/releases/2026.12.yml' });
-    expect((await quality.releases()).releases).toMatchObject([
-      { version: '2026.12', cases: ['SHOP-TC-0001'], created: '2026-12-01' },
-    ]);
-    await expect(quality.saveRelease({ version: '', cases: [] })).rejects.toMatchObject({ status: 400 });
-
-    const gate = await quality.gate('2026.12');
-    expect(gate.verdict).toBe('no-go');
-    expect(gate.checks.find((check) => check.id === 'octane-record')).toMatchObject({
-      status: 'fail',
-      items: ['SHOP-TC-0001'],
-    });
-    expect(gate.checks.find((check) => check.id === 'jenkins')?.status).toBe('skip');
-    expect(gate.markdown).toContain('# Release 2026.12 – NO-GO');
-    await expect(quality.gate('2027.1')).rejects.toMatchObject({ status: 404 });
-
-    expect((await quality.trace()).rows.map((row) => row.id)).toEqual(['SHOP-TC-0001']);
+  it('answers without connected tools', async () => {
     expect(await quality.jenkins()).toEqual({ builds: [] });
     await expect(quality.fixVersions()).rejects.toMatchObject({ status: 400 });
-    await expect(quality.suggestScope({ jira: 'shop', version: '1' })).rejects.toMatchObject({ status: 400 });
-  });
-
-  it('lists the manual cases of the library or a release without Octane', async () => {
-    await quality.saveCase('shop', caseBody);
-    await quality.saveCase('shop', { ...caseBody, kind: 'manual', title: 'Pay by invoice' });
-    await quality.saveRelease({ version: '2026.12', stage: 'abn', cases: ['SHOP-TC-0002'] });
-    const library = await quality.manual({});
-    expect(library).toMatchObject({ scope: 'library', octane: 'not connected' });
-    expect(library.cases.map((entry) => [entry.id, entry.state])).toEqual([
-      ['SHOP-TC-0002', 'not-in-octane'],
-    ]);
-    expect(await quality.manual({ version: '2026.12' })).toMatchObject({ scope: '2026.12', stage: 'abn' });
-    await expect(quality.manual({ version: '2027.1' })).rejects.toMatchObject({ status: 404 });
-    await expect(quality.manual({ stage: 'A B' })).rejects.toMatchObject({ status: 400 });
+    await expect(quality.fixVersions('shop')).rejects.toMatchObject({ status: 400 });
   });
 
   it('saves connections and never answers with a token', async () => {
@@ -328,14 +288,8 @@ describe('the quality API', () => {
     expect((await call('/api/projects/shop/library')).body).toEqual({ ok: 'library' });
     await call('/api/projects/shop/library/cases', { title: 'x' });
     await call('/api/projects/shop/library/publish', { id: 'SHOP-TC-0001' });
-    await call('/api/releases');
-    await call('/api/releases', { version: '1' });
-    await call('/api/releases/suggest', { jira: 'SHOP', version: '1' });
-    await call('/api/releases/gate?version=2026.12');
     await call('/api/jira/versions?project=SHOP');
-    await call('/api/trace');
     await call('/api/jenkins');
-    await call('/api/manual?version=2026.12&stage=abn');
     await call('/api/tickets');
     await call('/api/tickets?fixVersion=2026.12');
     await call('/api/tickets/SHOP-101');
@@ -346,22 +300,22 @@ describe('the quality API', () => {
       'library ["shop"]',
       'saveCase ["shop",{"title":"x"}]',
       'publishCase ["shop",{"id":"SHOP-TC-0001"}]',
-      'releases []',
-      'saveRelease [{"version":"1"}]',
-      'suggestScope [{"jira":"SHOP","version":"1"}]',
-      'gate ["2026.12"]',
       'fixVersions ["SHOP"]',
-      'trace []',
       'jenkins []',
-      'manual [{"version":"2026.12","stage":"abn"}]',
       'myTickets [{}]',
       'myTickets [{"fixVersion":"2026.12"}]',
       'ticket ["SHOP-101"]',
     ]);
   });
 
-  it('asks for the version of a gate and answers a failing tool with 502', async () => {
-    expect((await call('/api/releases/gate')).status).toBe(400);
+  it('no longer serves the release, traceability and manual testing screens', async () => {
+    for (const removed of ['/api/releases', '/api/releases/gate?version=1', '/api/trace', '/api/manual']) {
+      expect((await call(removed)).status).toBe(404);
+    }
+    expect(calls).toEqual([]);
+  });
+
+  it('answers a failing tool with 502', async () => {
     expect(await call('/api/connections/test', { service: 'jira' })).toEqual({
       status: 502,
       body: { error: 'Jira answered 401' },
