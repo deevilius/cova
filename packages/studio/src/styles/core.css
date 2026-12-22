@@ -1,0 +1,346 @@
+/* brand: logo */
+
+.brand {
+  position: relative;
+  letter-spacing: 0.02em;
+}
+
+.brand::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: var(--impuls);
+  opacity: 0.9;
+}
+
+.brand-text {
+  text-transform: lowercase;
+}
+
+.brand strong {
+  color: var(--brand);
+  font-weight: 700;
+}
+
+.brand-sub {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.logo {
+  flex: none;
+  border-radius: 8px;
+}
+
+.logo-orbit {
+  transform-box: view-box;
+  transform-origin: 16px 16px;
+  animation: cova-spin 24s linear infinite;
+}
+
+.logo-core {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cova-pulse 3.2s ease-in-out infinite;
+}
+
+/* the core: rings around a glowing centre; `core-<state>` on a parent sets the colour */
+
+.core-idle {
+  --glow: #d7ec12;
+}
+
+.core-passed {
+  --glow: #b4dc19;
+}
+
+.core-flaky {
+  --glow: #ffc800;
+}
+
+.core-failed {
+  --glow: #fb923c;
+}
+
+.core-production {
+  --glow: #f87171;
+}
+
+.core {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 206px;
+}
+
+.core-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.core-value {
+  position: relative;
+  color: #0b1e25;
+  text-align: center;
+}
+
+.core-value p {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.core-value strong {
+  font-size: 34px;
+  line-height: 1;
+}
+
+.core-caption {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--glow);
+}
+
+.core-stop {
+  stop-color: var(--glow);
+}
+
+.core-stars circle {
+  fill: #ffffff;
+  opacity: 0.55;
+}
+
+.core-stars .twinkle {
+  animation: cova-twinkle 4s ease-in-out infinite;
+}
+
+.core-wire path {
+  fill: none;
+  stroke: var(--glow);
+  stroke-opacity: 0.55;
+  stroke-width: 1.2;
+}
+
+.core-wire circle,
+.core-satellite {
+  fill: var(--glow);
+}
+
+.core-ring {
+  fill: none;
+  stroke: var(--glow);
+  stroke-opacity: 0.4;
+}
+
+.core-ring,
+.core-spin,
+.core-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.core-ticks {
+  stroke-opacity: 0.5;
+  stroke-width: 9;
+  stroke-dasharray: 1.3 10.01;
+  animation: cova-spin 90s linear infinite;
+}
+
+.core-dash {
+  stroke-opacity: 0.85;
+  stroke-width: 2.4;
+  stroke-dasharray: 52 14 8 14;
+  animation: cova-spin 40s linear infinite;
+}
+
+.core-dots {
+  stroke-opacity: 0.6;
+  stroke-width: 1.4;
+  stroke-dasharray: 3 7;
+  animation: cova-spin 28s linear infinite reverse;
+}
+
+.core-progress {
+  fill: none;
+  stroke: var(--brand);
+  stroke-width: 5;
+  transition: stroke-dasharray 0.6s ease;
+}
+
+.core-sweep {
+  animation: cova-spin 6s linear infinite;
+}
+
+.core-sweep path {
+  fill: var(--glow);
+  opacity: 0.16;
+}
+
+.core-orbit {
+  animation: cova-spin 12s linear infinite;
+}
+
+.core-pulse {
+  animation: cova-pulse 4s ease-in-out infinite;
+}
+
+/* the deck: the core on Home with its two tiles, and the banner of Getting started – dark in both themes */
+
+.deck {
+  --passed: #6fd67d;
+  --failed: #fb923c;
+  --flaky: #facc15;
+  --skipped: #a3b1c4;
+  --surface-2: #21414c;
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 20px;
+  margin-bottom: 18px;
+  padding: 22px 22px 26px;
+  border-radius: var(--radius);
+  overflow: hidden;
+  color: #ffffff;
+  background: linear-gradient(120deg, #0b1e25 0%, #133039 50%, #0b1e25 100%);
+}
+
+.deck::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: var(--impuls);
+}
+
+.deck :focus-visible {
+  outline-color: var(--brand);
+}
+
+.deck-tile {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 260px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 20px;
+  border: 1px solid rgb(255 255 255 / 16%);
+  border-radius: var(--radius);
+  background: #08181e;
+}
+
+.deck-tile h2 {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--glow);
+}
+
+.deck-tile p,
+.deck-tile .outcome-bar {
+  margin: 0;
+}
+
+.deck-counts {
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.deck-title {
+  font-size: 21px;
+  font-weight: 600;
+}
+
+.deck-ticket {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.deck-meta {
+  color: #b9c3c7;
+}
+
+.deck-button {
+  align-self: flex-start;
+  margin-top: auto;
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid rgb(255 255 255 / 45%);
+  border-radius: 999px;
+  background: transparent;
+  font-weight: 600;
+}
+
+.deck-button:hover {
+  background: rgb(255 255 255 / 10%);
+}
+
+.deck-steps {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+}
+
+.deck-steps li {
+  flex: 1;
+  min-width: 0;
+  padding-top: 6px;
+  border-top: 4px solid #3d5660;
+  color: #b9c3c7;
+}
+
+.deck-steps .done {
+  border-color: var(--passed);
+}
+
+.deck-steps .current {
+  border-color: var(--brand);
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.deck-core {
+  flex: 1.25 1 300px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.deck-core .primary {
+  min-height: 42px;
+  margin-top: auto;
+}

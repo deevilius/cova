@@ -1,0 +1,112 @@
+/* my tickets */
+
+.my-tickets {
+  margin-bottom: 16px;
+}
+
+.my-tickets .title-row select {
+  max-width: 240px;
+  padding: 5px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.table.tickets {
+  min-width: 600px;
+}
+
+/* narrow windows: the next step stays in view, its ticket shows the test cases */
+@media (max-width: 900px) {
+  .table.tickets :is(th, td):nth-child(4) {
+    display: none;
+  }
+}
+
+.table.tickets a {
+  color: var(--accent);
+  text-underline-offset: 3px;
+}
+
+.next-step {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.table.tickets td a + a {
+  margin-left: 8px;
+}
+
+/* ticket workspace */
+
+.ticket-summary {
+  font-weight: 400;
+}
+
+.ticket-branch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0 0 16px;
+}
+
+.ticket-branch p {
+  margin: 0;
+}
+
+.lifecycle {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.lifecycle li {
+  flex: 1;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--muted);
+}
+
+.lifecycle li.done {
+  color: var(--text);
+}
+
+.lifecycle li.current {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.lifecycle-number {
+  display: inline-block;
+  min-width: 1.2em;
+}
+
+.ticket .panel + .panel {
+  margin-top: 16px;
+}
+
+.ticket-description {
+  max-height: 320px;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+
+.octane-link + .octane-link {
+  margin-left: 8px;
+}
+
+.ticket td .badge + .link {
+  margin-left: 8px;
+}

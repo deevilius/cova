@@ -78,7 +78,7 @@ identifiers, test titles, comments, documentation, QA artefacts and generated te
 
 ## WON'T
 
-- Never import from `@playwright/test` in projects, never use `page.waitForTimeout`, `networkidle` waits (`WaitForNetworkIdle`, deprecated), `test.only`/`it.only`, XPath.
+- Never import from `@playwright/test` in projects, never use `page.waitForTimeout`, `networkidle` waits, `test.only`/`it.only`, XPath.
 - Never weaken an assertion, raise a timeout or add a retry just to make a red test green. If the application is
   wrong, keep the assertion and mark the test `it.fixme(...)` with a comment explaining the suspected bug.
 - Never invent URLs, users, test data or selectors. Base URLs come from the environment

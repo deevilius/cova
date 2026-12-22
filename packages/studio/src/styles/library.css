@@ -1,0 +1,76 @@
+/* quality: library, connections */
+
+.form-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+
+.form textarea {
+  font: inherit;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: inherit;
+  resize: vertical;
+}
+
+.case-editor {
+  max-width: none;
+}
+
+.case-detail h3 {
+  margin: 14px 0 4px;
+}
+
+.case-lines {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 2px;
+}
+
+.badge.ok {
+  background: color-mix(in srgb, var(--passed) 15%, transparent);
+  color: var(--passed);
+}
+
+.badge.status-draft {
+  opacity: 0.75;
+}
+
+.badge.status-published {
+  background: color-mix(in srgb, var(--passed) 15%, transparent);
+}
+
+.badge.status-obsolete {
+  text-decoration: line-through;
+}
+
+.badge.result.failed {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.badge.result.passed {
+  color: var(--passed);
+}
+
+.run-item .chips {
+  margin-top: 4px;
+}
+
+.small {
+  font-size: 12px;
+}
+
+.connections {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 16px;
+}
+
+.connection .form {
+  max-width: none;
+}

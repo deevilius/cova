@@ -215,7 +215,7 @@ function NavSection({ section, current }: { section: Section; current: string | 
             <a
               key={route.path}
               href={route.path}
-              className={`nav-item${current === route.path ? ' active' : ''}${route.phase ? ' planned' : ''}`}
+              className={`nav-item${current === route.path ? ' active' : ''}`}
               aria-current={current === route.path ? 'page' : undefined}
               title={route.summary}
               onClick={(event) => {

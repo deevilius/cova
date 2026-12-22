@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react';
 
-/** A screen of the app; `phase` marks one that is announced but not built yet. */
+/** A screen of the app. */
 export interface Route {
   path: string;
   title: string;
   /** One key that opens the screen with `g` + key, e.g. `g r` for results. */
   key: string;
-  phase?: string;
-  /** What the screen will do – shown on announced screens and in the command palette. */
+  /** What the screen does – shown in the command palette. */
   summary: string;
   /** The screen also shows the paths below its own, e.g. /docs/guide/ci. */
   nested?: boolean;

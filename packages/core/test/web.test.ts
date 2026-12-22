@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { defineEnvironment, plaintext, resolveEnvironment } from '../src/config';
 import { UseEnvironment } from '../src/screenplay/abilities/UseEnvironment';
-import { DismissIfPresent, LogIn, NavigateTo, WaitForNetworkIdle } from '../src/screenplay/web';
+import { DismissIfPresent, LogIn, NavigateTo } from '../src/screenplay/web';
 
 // Only descriptions and argument handling: everything that touches a page needs a browser.
 
@@ -70,16 +70,5 @@ describe('DismissIfPresent', () => {
     expect(DismissIfPresent.the(element('cookie banner')).toString()).toBe(
       '#actor dismisses cookie banner if present',
     );
-  });
-});
-
-describe('WaitForNetworkIdle', () => {
-  it('describes the wait, with or without a timeout', () => {
-    expect(WaitForNetworkIdle.now().toString()).toBe('#actor waits for the network to be idle');
-    expect(WaitForNetworkIdle.now(5_000).toString()).toBe('#actor waits for the network to be idle');
-  });
-
-  it('needs an actor who can browse the web', async () => {
-    await expect(actorCalled('Wanda').attemptsTo(WaitForNetworkIdle.now())).rejects.toThrow(/BrowseTheWeb/);
   });
 });

@@ -4,7 +4,7 @@ import { CommandPalette } from './components/CommandPalette';
 import { Shell } from './components/Shell';
 import { navigate, routeOf, routes, usePath, useSearch } from './routes';
 import { Home } from './screens/Home';
-import { NotFound, Planned, SignedOut } from './screens/Planned';
+import { NotFound, SignedOut } from './screens/Messages';
 import { ChatProvider } from './chat';
 import { FileView } from './components/FilePanel';
 import { FilesProvider } from './files';
@@ -103,9 +103,6 @@ function ScreenOf({ path }: { path: string }) {
   const route = routeOf(path);
   if (!route) {
     return <NotFound path={path} />;
-  }
-  if (route.phase) {
-    return <Planned route={route} />;
   }
   switch (route.path) {
     case '/docs':
