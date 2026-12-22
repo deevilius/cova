@@ -91,8 +91,8 @@ session as `cova ai` in the terminal, with the same rules ([decision 0005](../de
 - everything goes to the audit log `target/ai-audit/` (`cova ai audit` checks it), changed files are marked for the
   commit hooks;
 - one chat at a time; it survives a reload of the page and ends with **End session** or when `cova app` stops;
-- without the SDK (not installed, or its runtime blocked) the chat says so and uses GitHub Copilot CLI over ACP;
-  `COVA_AI_BACKEND=sdk|acp|auto` chooses, `cova doctor --setup` shows what is there.
+- the chat runs on the GitHub Copilot SDK; when it is not installed or its runtime is blocked, the chat says so and
+  does not start – `cova doctor --setup` shows what is missing.
 
 When the session ends, the app lists the changed files, offers the next step – run the new specs, write the tests of
 a new plan – and the command to continue in the terminal (`copilot --resume=…`). Review every change before it is

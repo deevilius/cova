@@ -40,7 +40,7 @@ const mocks = vi.hoisted(() => ({
   report: vi.fn(async (_root: string, _options: object) => 0),
   runAgent: vi.fn(async () => 0),
   runAgentSession: vi.fn(),
-  findCopilot: vi.fn((): string | undefined => 'copilot'),
+  copilotSdkState: vi.fn((): 'ready' | 'missing' => 'ready'),
 }));
 
 vi.mock('@comdirect-qa/cova-engine/ui/prompts.js', async (importOriginal) => ({
@@ -67,8 +67,8 @@ vi.mock('@comdirect-qa/cova-engine/commands/agent.js', async (importOriginal) =>
   ...(await importOriginal<typeof import('@comdirect-qa/cova-engine/commands/agent.js')>()),
   runAgent: mocks.runAgent,
   runAgentSession: mocks.runAgentSession,
-  findCopilot: mocks.findCopilot,
 }));
+vi.mock('@comdirect-qa/cova-engine/ai/copilotSdk.js', () => ({ copilotSdkState: mocks.copilotSdkState }));
 
 const { actions } = await import('../src/interactive.js');
 
@@ -87,7 +87,7 @@ beforeEach(() => {
   fake.state.output.length = 0;
   vi.clearAllMocks();
   mocks.runProjects.mockResolvedValue(run(0));
-  mocks.findCopilot.mockReturnValue('copilot');
+  mocks.copilotSdkState.mockReturnValue('ready');
   mocks.runAgentSession.mockResolvedValue({ exitCode: 0, changedFiles: [newSpec] });
 });
 
@@ -112,7 +112,7 @@ describe('agent wizard', () => {
 
   it('re-runs failures, opens reports and asks the healer after a red run', async () => {
     mocks.runProjects.mockResolvedValueOnce(run(1)).mockResolvedValueOnce(run(1));
-    mocks.findCopilot.mockReturnValueOnce('copilot').mockReturnValue(undefined);
+    mocks.copilotSdkState.mockReturnValueOnce('ready').mockReturnValue('missing');
     script('generator', 0, 'rerun', 'serenity', 'playwright', 'heal', 'menu');
     await expect(actions.agent(selection)).resolves.toBe(1);
     expect(mocks.runProjects.mock.calls[1]![1]).toMatchObject({ lastFailed: true });
@@ -130,11 +130,11 @@ describe('agent wizard', () => {
     expect(mocks.runProjects).not.toHaveBeenCalled();
   });
 
-  it('prints the prompt for Copilot Chat when the Copilot CLI is missing', async () => {
-    mocks.findCopilot.mockReturnValue(undefined);
+  it('prints the prompt for Copilot Chat when the Copilot SDK is missing', async () => {
+    mocks.copilotSdkState.mockReturnValue('missing');
     script('healer', '');
     await actions.agent(selection);
-    expect(fake.state.output[0]).toContain('GitHub Copilot CLI not found');
+    expect(fake.state.output[0]).toContain('GitHub Copilot SDK is not ready');
     expect(mocks.runAgent).toHaveBeenCalledWith('healer', { project: shop, input: '' }, { print: true });
   });
 });

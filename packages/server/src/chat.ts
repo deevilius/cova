@@ -1,9 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { AuditLog, recordAiChanges } from '@comdirect-qa/cova-engine/acp/audit.js';
-import { type AutoApproveRules, loadAutoApproveRules } from '@comdirect-qa/cova-engine/acp/autoApprove.js';
-import { GuardedEvents } from '@comdirect-qa/cova-engine/acp/guardrails.js';
+import { AuditLog, recordAiChanges } from '@comdirect-qa/cova-engine/ai/audit.js';
+import { type AutoApproveRules, loadAutoApproveRules } from '@comdirect-qa/cova-engine/ai/autoApprove.js';
+import { GuardedEvents } from '@comdirect-qa/cova-engine/ai/guardrails.js';
 import type {
   AgentSession,
   ElicitationRequest,
@@ -12,7 +12,7 @@ import type {
   SessionEvents,
   StopReason,
   ToolCall,
-} from '@comdirect-qa/cova-engine/acp/session.js';
+} from '@comdirect-qa/cova-engine/ai/session.js';
 import {
   type AgentName,
   agentPrompt,
@@ -29,7 +29,7 @@ import {
   formFields,
   permissionChoices,
   shellCommand,
-} from '@comdirect-qa/cova-engine/ui/agentChat.js';
+} from '@comdirect-qa/cova-engine/ai/toolCalls.js';
 import type { ProjectInfo } from '@comdirect-qa/cova-engine/workspace.js';
 import { HttpError } from './http.js';
 
@@ -90,11 +90,9 @@ export interface ChatState {
 // ---------------------------------------------------------------------------------------------------------------
 // The agent behind the chat
 
-/** An open session with an agent and how to end it – Copilot CLI over ACP today, the Copilot SDK later. */
+/** An open session with an agent and how to end it – {@link copilotBackend}, or a fake in tests. */
 export interface ChatConnection {
   session: AgentSession;
-  /** The transport, for the audit log: Copilot SDK or Copilot CLI over ACP. */
-  backend?: 'sdk' | 'acp';
   close(): void;
 }
 
@@ -106,10 +104,7 @@ export type ChatBackend = (options: {
   events: SessionEvents;
 }) => Promise<ChatConnection>;
 
-/**
- * GitHub Copilot SDK (decision 0005), or Copilot CLI over ACP where the SDK is not installed or does not start
- * (`COVA_AI_BACKEND` = sdk | acp | auto). The guard rails and the audit log sit in `events` either way.
- */
+/** GitHub Copilot SDK (decision 0005). The guard rails and the audit log sit in `events`. */
 export const copilotBackend: ChatBackend = async (options) => {
   const { openAgentConnection } = await import('@comdirect-qa/cova-engine/ai/backend.js');
   try {
@@ -314,7 +309,6 @@ export class ChatManager {
         this.update({ sessionId: connection.session.sessionId });
         this.audit?.write('session-open', {
           sessionId: connection.session.sessionId,
-          ...(connection.backend ? { backend: connection.backend } : {}),
         });
         void this.turn(prompt);
       },

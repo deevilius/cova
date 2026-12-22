@@ -1,6 +1,5 @@
 import path from 'node:path';
 
-import { editedFiles, shellCommand } from '../ui/agentChat.js';
 import { type AutoApproveRules, isAutoApproved } from './autoApprove.js';
 import type { AuditLog } from './audit.js';
 import type {
@@ -11,6 +10,7 @@ import type {
   SessionEvents,
   ToolCall,
 } from './session.js';
+import { editedFiles, shellCommand } from './toolCalls.js';
 
 /**
  * Files that restrict the agents themselves: their rules, the auto-approve list, the environments with their
@@ -24,7 +24,6 @@ export const PROTECTED_PATHS = [
   '.claude/**',
   '.playwright/**',
   'projects/*/environments/**',
-  'packages/engine/src/acp/**',
   'packages/engine/src/ai/**',
   'packages/server/src/chat.ts',
   'packages/engine/src/browser/**',
@@ -180,8 +179,8 @@ export function checkToolCall(
 const SECRET_FILE = /(?:^|\/)\.env(?:\.(?!example$)[^/]*)?$/i;
 
 /**
- * A read of files inside the repository that holds no secrets – the Copilot SDK runtime asks for such reads, Copilot
- * CLI over ACP does them without asking. `.env` files (except `.env.example`) and reads outside the repository
+ * A read of files inside the repository that holds no secrets – the runtime of the Copilot SDK asks for such reads.
+ * `.env` files (except `.env.example`) and reads outside the repository
  * still go to the tester.
  */
 export function isRepositoryRead(call: ToolCall, root: string): boolean {

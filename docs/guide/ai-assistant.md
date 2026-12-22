@@ -92,7 +92,7 @@ page snapshots go: [Test artefacts](./test-artifacts.md).
 
 ## From the terminal: `cova ai`
 
-The same agents also work without an IDE, through **GitHub Copilot CLI**. `cova` starts Copilot in the repository
+The same agents also work without an IDE, through the **GitHub Copilot SDK**. `cova` opens a session in the repository
 root, picks the agent and sends the first prompt – with the project and the paths filled in. The chat runs **inside
 cova**:
 
@@ -134,10 +134,9 @@ in cova either. Remove entries there to be asked again.
 **Copilot's own chat:** `--handover` hands the terminal over to Copilot CLI as before; you come back with `/exit`.
 Changing the agents' own rules is a [maintenance session](#maintenance-sessions-changing-the-agents-themselves)
 (`--maintain`).
-cova also does this when there is no terminal, or when the installed Copilot CLI has no ACP mode yet (update it with
-`copilot update`).
+cova also does this when there is no terminal.
 
-**Without Copilot CLI:** add `--print` and `cova` only prints the prompt – with the agent file, the project and the
+**Without the Copilot SDK:** add `--print` and `cova` only prints the prompt – with the agent file, the project and the
 paths filled in – to paste into Copilot Chat (agent mode) in your IDE or any other AI chat opened on the repository
 root:
 
@@ -153,9 +152,10 @@ In [COVA Studio](studio.md#ai-assistant) (`npx cova`) the agents run as a chat i
 specs and test plans of the project are offered to pick from, and the agent asks before each change, shows the files
 it changed and offers the next step. `npx cova ai` without an agent asks the same in the terminal.
 
-Set-up once: install GitHub Copilot CLI (`npm install -g @github/copilot`, or let VS Code install it) and sign in by
-running `copilot`. `npx cova doctor --setup` checks that it is there. The rules above apply unchanged – Copilot asks before it runs
-commands or edits files (inside cova as a cova prompt), and cova never switches it to Autopilot.
+Set-up once: `npm install` in the repository root brings the Copilot SDK. For the sign-in, for `cova ai check` and
+for `--handover` install GitHub Copilot CLI too (`npm install -g @github/copilot`, or let VS Code install it) and sign in by
+running `copilot`. `npx cova doctor --setup` checks that both are there. The rules above apply unchanged – Copilot asks before it runs
+commands or edits files (inside cova as a cova prompt), and there is no Autopilot.
 
 ## Exploring the application with cova browser
 
@@ -202,7 +202,7 @@ request. They apply before auto-approve and before you are asked, and a refusal 
 
 - **Guard-rail files are off-limits** for the agent: its own rules (`.github/**`), the auto-approve list
   (`.vscode/**`), the environments with their `ai` level (`projects/*/environments/**`), the git hooks
-  (`.husky/**`), the guard rails themselves (`packages/engine/src/acp/**`, `packages/engine/src/browser/**`, …), `.env`
+  (`.husky/**`), the guard rails themselves (`packages/engine/src/ai/**`, `packages/engine/src/browser/**`, …), `.env`
   files and the audit log. Edits and shell commands that write them are refused; reading them is fine. Files
   outside the repository are refused too.
 - **No way around the hooks or the browser guard rails**: `--no-verify`, `HUSKY=0`, `core.hooksPath`, direct

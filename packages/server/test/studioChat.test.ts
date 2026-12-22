@@ -4,13 +4,13 @@ import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { verifyAuditLog } from '@comdirect-qa/cova-engine/acp/audit.js';
+import { verifyAuditLog } from '@comdirect-qa/cova-engine/ai/audit.js';
 import type {
   PermissionOption,
   SessionEvents,
   StopReason,
   ToolCall,
-} from '@comdirect-qa/cova-engine/acp/session.js';
+} from '@comdirect-qa/cova-engine/ai/session.js';
 import { type ChatBackend, ChatManager, type ChatState, chatTool, libraryCasesPrompt } from '../src/chat.js';
 import { workspaceServices } from '../src/services.js';
 import type { ProjectInfo } from '@comdirect-qa/cova-engine/workspace.js';

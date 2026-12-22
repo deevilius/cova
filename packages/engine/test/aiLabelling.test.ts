@@ -5,7 +5,7 @@ import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { PENDING_FILE, recordAiChanges } from '../src/acp/audit.js';
+import { PENDING_FILE, recordAiChanges } from '../src/ai/audit.js';
 import { aiCommits, formatAiCommits, gitIn, runAiCommits } from '../src/commands/aiCommits.js';
 import { aiHarnessChecks } from '../src/commands/doctor.js';
 

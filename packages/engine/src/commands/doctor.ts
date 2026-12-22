@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { isAutoApproved, loadAutoApproveRules } from '../acp/autoApprove.js';
+import { isAutoApproved, loadAutoApproveRules } from '../ai/autoApprove.js';
 import { bold, dim, fail, ok, warn } from '../output.js';
 import { findWorkspace } from '../workspace.js';
 import { box, heading, style, symbols, voice } from '../ui/theme.js';

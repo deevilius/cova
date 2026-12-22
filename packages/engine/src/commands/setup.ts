@@ -1,9 +1,9 @@
 import { execSync } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 
+import { copilotSdkState, SDK_INSTALL_HINT } from '../ai/copilotSdk.js';
 import { dim, fail, ok, warn } from '../output.js';
 import { heading } from '../ui/theme.js';
 import { findCopilot } from './agent.js';
@@ -22,7 +22,7 @@ export interface WorkstationFacts {
   env: NodeJS.ProcessEnv;
   playwrightBrowsers: string[];
   gitRemote?: string;
-  /** GitHub Copilot CLI found (optional: only `cova ai` needs it). */
+  /** GitHub Copilot CLI found (optional: only `cova ai check` and `--handover` need it). */
   copilotCli?: boolean;
   /** GitHub Copilot SDK and a runtime for it (the platform package or `COPILOT_CLI_PATH`) – what `cova ai` and the Studio chat use first. */
   copilotSdk?: 'ready' | 'no-runtime' | 'missing';
@@ -123,19 +123,19 @@ export function workstationChecks(facts: WorkstationFacts): Check[] {
       status: 'warn',
       message:
         facts.copilotSdk === 'missing'
-          ? 'GitHub Copilot SDK not installed – the AI chat uses Copilot CLI (ACP) instead'
-          : `GitHub Copilot SDK without its runtime (@github/copilot-sdk-${process.platform}-${process.arch}) – the AI chat uses Copilot CLI (ACP) instead`,
-      hint: 'npm install in the repository root (Nexus must serve @github/copilot-sdk and its platform package), or set COPILOT_CLI_PATH',
+          ? 'GitHub Copilot SDK not installed – cova ai and the COVA Studio chat need it'
+          : `GitHub Copilot SDK without its runtime (@github/copilot-sdk-${process.platform}-${process.arch}) – cova ai and the COVA Studio chat need it`,
+      hint: SDK_INSTALL_HINT,
     });
   }
 
   if (facts.copilotCli !== undefined) {
     checks.push(
       facts.copilotCli
-        ? { status: 'ok', message: 'GitHub Copilot CLI (cova ai)' }
+        ? { status: 'ok', message: 'GitHub Copilot CLI (cova ai check, --handover)' }
         : {
             status: 'warn',
-            message: 'GitHub Copilot CLI not found – optional, only cova ai needs it',
+            message: 'GitHub Copilot CLI not found – optional, only "cova ai check" and --handover need it',
             hint: 'npm install -g @github/copilot (or let VS Code install it), then sign in with "copilot"',
           },
     );
@@ -159,28 +159,6 @@ export function gatherWorkstationFacts(root: string): WorkstationFacts {
     copilotCli: findCopilot() !== undefined,
     copilotSdk: copilotSdkState(process.env),
   };
-}
-
-/** Whether the Copilot SDK is installed and has a runtime: its platform package, or `COPILOT_CLI_PATH`. */
-export function copilotSdkState(
-  env: NodeJS.ProcessEnv,
-  resolve: (id: string) => string = createRequire(import.meta.url).resolve,
-): 'ready' | 'no-runtime' | 'missing' {
-  const found = (id: string) => {
-    try {
-      resolve(id);
-      return true;
-    } catch {
-      return false;
-    }
-  };
-  if (!found('@github/copilot-sdk')) {
-    return 'missing';
-  }
-  return (env.COPILOT_CLI_PATH && existsSync(env.COPILOT_CLI_PATH)) ||
-    found(`@github/copilot-sdk-${process.platform}-${process.arch}/package.json`)
-    ? 'ready'
-    : 'no-runtime';
 }
 
 export function installedPlaywrightBrowsers(env: NodeJS.ProcessEnv): string[] {
