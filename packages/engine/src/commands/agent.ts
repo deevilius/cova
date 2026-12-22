@@ -149,7 +149,7 @@ function projectName(project: ProjectInfo | undefined): string {
 
 /**
  * A file argument as a path from the repository root, so Copilot finds it: tried relative to the current
- * directory, then to the project. `spec/web/cart.spec.ts:12` → `projects/demo/spec/web/cart.spec.ts:12`.
+ * directory, then to the project. `spec/web/shop/cart/cart.spec.ts:12` → `projects/demo/spec/web/shop/cart/cart.spec.ts:12`.
  * Anything that is not an existing file (e.g. a description) is passed on unchanged.
  */
 export function repositoryPath(

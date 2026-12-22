@@ -7,7 +7,7 @@ kind: automated
 priority: critical
 regression: true
 specs:
-  - 'spec/web/cart.spec.ts#lets a customer add products to the cart'
+  - 'spec/web/shop/cart/cart.spec.ts#lets a customer add products to the cart'
 status: reviewed
 ---
 

@@ -17,6 +17,7 @@ import {
 const base: LibraryCase = {
   id: 'SHOP-TC-0001',
   title: 'A customer can pay by invoice',
+  domain: 'shop',
   capability: 'checkout',
   kind: 'manual',
   priority: 'high',
@@ -118,7 +119,7 @@ describe('criteria file and context', () => {
 
   it('finds Screenplay capabilities and clarified reviews', () => {
     expect(screenplayCapabilities(root)).toEqual(new Set());
-    fs.mkdirSync(path.join(root, 'src', 'screenplay', 'cart'), { recursive: true });
+    fs.mkdirSync(path.join(root, 'src', 'screenplay', 'shop', 'cart'), { recursive: true });
     fs.writeFileSync(path.join(root, 'src', 'screenplay', 'index.ts'), '');
     expect(screenplayCapabilities(root)).toEqual(new Set(['cart']));
 

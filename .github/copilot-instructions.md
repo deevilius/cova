@@ -9,25 +9,25 @@ identifiers, test titles, comments, documentation, QA artefacts and generated te
 
 ## Repository map
 
-| Path                                    | What it is                                                                                                                                                           |
-| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `packages/core`                         | `@comdirect-qa/cova-core` – fixtures, config, environments, Screenplay blocks                                                                                        |
-| `packages/comdirect`                    | `@comdirect-qa/cova-comdirect` – `Tags`, roles, stages, comdirect helpers                                                                                            |
-| `packages/confluence`                   | `@comdirect-qa/cova-confluence` – Confluence client (pages, comments, Markdown)                                                                                      |
-| `packages/integrations`                 | `@comdirect-qa/cova-integrations` – Jira, Octane, Jenkins clients, credential store                                                                                  |
-| `packages/engine`                       | `@comdirect-qa/cova-engine` – the command layer behind `cova` and COVA Studio                                                                                        |
-| `packages/server`                       | `@comdirect-qa/cova-server` – the local server of COVA Studio (`cova app`)                                                                                           |
-| `packages/cli`                          | `cova` CLI – the terminal front end                                                                                                                                  |
-| `packages/studio`                       | COVA Studio – the local web app served by `cova app` (React + Vite)                                                                                                  |
-| `projects/<name>`                       | one test project per application                                                                                                                                     |
-| `projects/<name>/environments/`         | `defineEnvironment(...)` per environment, `index.ts` lists them (first = default)                                                                                    |
-| `projects/<name>/spec/<kind>/`          | specs; the folder (`web`, `api`, `hybrid`, `db`) decides how they run                                                                                                |
-| `projects/<name>/src/screenplay/<cap>/` | page elements, tasks, questions and data of one business capability                                                                                                  |
-| `projects/<name>/qa/`                   | test artefacts: `features/<f>/plan.md`, `sessions/<date>-<area>/report.md`, `pages/`, `library/<capability>/<ID>.md` (regression cases, linked with `testCase(...)`) |
-| `projects/demo`                         | **the reference** (Demoprojekt) – real, passing web, accessibility and API tests of two public demo applications (SauceDemo, restful-booker)                         |
-| `requirements/catalog.md`               | criteria catalog for `cova ai check` (Confluence requirement review)                                                                                                 |
-| `docs/guide/`                           | user guide (`writing-tests.md`, `web.md`, `api.md`, `environments.md`, …)                                                                                            |
-| `docs/decisions/`, `docs/specs/`        | design decisions (ADRs) and feature specs of the framework itself                                                                                                    |
+| Path                                             | What it is                                                                                                                                                                    |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/core`                                  | `@comdirect-qa/cova-core` – fixtures, config, environments, Screenplay blocks                                                                                                 |
+| `packages/comdirect`                             | `@comdirect-qa/cova-comdirect` – `Tags`, roles, stages, comdirect helpers                                                                                                     |
+| `packages/confluence`                            | `@comdirect-qa/cova-confluence` – Confluence client (pages, comments, Markdown)                                                                                               |
+| `packages/integrations`                          | `@comdirect-qa/cova-integrations` – Jira, Octane, Jenkins clients, credential store                                                                                           |
+| `packages/engine`                                | `@comdirect-qa/cova-engine` – the command layer behind `cova` and COVA Studio                                                                                                 |
+| `packages/server`                                | `@comdirect-qa/cova-server` – the local server of COVA Studio (`cova app`)                                                                                                    |
+| `packages/cli`                                   | `cova` CLI – the terminal front end                                                                                                                                           |
+| `packages/studio`                                | COVA Studio – the local web app served by `cova app` (React + Vite)                                                                                                           |
+| `projects/<name>`                                | one test project per application                                                                                                                                              |
+| `projects/<name>/environments/`                  | `defineEnvironment(...)` per environment, `index.ts` lists them (first = default)                                                                                             |
+| `projects/<name>/spec/<kind>/<domain>/<cap>/`    | specs; the folder (`web`, `api`, `hybrid`, `db`) decides how they run                                                                                                         |
+| `projects/<name>/src/screenplay/<domain>/<cap>/` | page elements, tasks, questions and data of one business capability                                                                                                           |
+| `projects/<name>/qa/`                            | test artefacts: `features/<f>/plan.md`, `sessions/<date>-<area>/report.md`, `pages/`, `library/<domain>/<capability>/<ID>.md` (regression cases, linked with `testCase(...)`) |
+| `projects/demo`                                  | **the reference** (Demoprojekt) – real, passing web, accessibility and API tests of two public demo applications (SauceDemo, restful-booker)                                  |
+| `requirements/catalog.md`                        | criteria catalog for `cova ai check` (Confluence requirement review)                                                                                                          |
+| `docs/guide/`                                    | user guide (`writing-tests.md`, `web.md`, `api.md`, `environments.md`, …)                                                                                                     |
+| `docs/decisions/`, `docs/specs/`                 | design decisions (ADRs) and feature specs of the framework itself                                                                                                             |
 
 ## MUST
 
@@ -38,7 +38,7 @@ identifiers, test titles, comments, documentation, QA artefacts and generated te
    (comdirect projects use `Tags.*` from `@comdirect-qa/cova-comdirect`). Tags go on `it`, not on `describe`.
 3. **Spec location**: `projects/<p>/spec/<web|api|hybrid|db>/<kebab-name>.spec.ts`. Accessibility specs live in `web/`.
 4. **UI access only through Screenplay**: page elements are `PageElement`/`PageElements` factories in
-   `src/screenplay/<capability>/<Name>.ts`, actions are `Task.where('#actor …', …)` factories in `tasks.ts`, exported
+   `src/screenplay/<domain>/<capability>/<Name>.ts`, actions are `Task.where('#actor …', …)` factories in `tasks.ts`, exported
    through `index.ts`. Specs read like a list of business steps – no selectors, no `page.` calls in specs.
 5. **Selectors**, in this order: test id `By.css('[data-testid="…"]')` (or the app's own test attribute, e.g.
    `data-test`) → `By.role('button', { name: '…' })` → `By.id` / `name` attribute → visible text

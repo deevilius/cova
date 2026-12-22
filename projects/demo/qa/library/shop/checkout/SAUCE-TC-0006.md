@@ -7,7 +7,7 @@ kind: automated
 priority: medium
 regression: true
 specs:
-  - 'spec/web/checkout.spec.ts#asks for the first name when it is missing'
+  - 'spec/web/shop/checkout/checkout.spec.ts#asks for the first name when it is missing'
 status: reviewed
 ---
 

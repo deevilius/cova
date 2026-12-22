@@ -160,14 +160,14 @@ export function libraryCasesPrompt(
     library.prefix,
     library.cases.map((testCase) => testCase.id),
   );
-  const capabilities = library.capabilities.map((capability) => capability.name);
+  const capabilities = library.capabilities.map(({ domain, name }) => `${domain}/${name}`);
   return [
     `Write draft test cases for the test library of project ${project.name} from: ${source}`,
     '',
-    `Follow docs/guide/test-library.md exactly. One file per case: projects/${project.name}/qa/library/<capability>/<id>.md,`,
+    `Follow docs/guide/test-library.md exactly. One file per case: projects/${project.name}/qa/library/<domain>/<capability>/<id>.md,`,
     `with "status: draft". Start at id ${firstId} and count up; never reuse a number.`,
     capabilities.length > 0
-      ? `Capabilities of the project: ${capabilities.join(', ')}. Use one of them; if none fits, propose a new one and ask me first.`
+      ? `Capabilities of the project (<domain>/<capability>): ${capabilities.join(', ')}. Use one of them; if none fits, propose a new one and ask me first.`
       : 'The project has no capabilities.yml yet: propose the capabilities and ask me before you create it.',
     'Reusable regression cases by business capability – not a copy of the ticket. Business language, numbered steps,',
     'expected results. Read the source first: a Confluence page with "npx cova confluence page <url|id>"; for a Jira',

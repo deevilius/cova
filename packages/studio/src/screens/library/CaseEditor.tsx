@@ -10,6 +10,7 @@ import {
   type LibraryInfo,
 } from '../../api';
 import { KINDS, PRIORITIES, STATUSES } from '../../cases';
+import { CapabilityOptions } from '../../components/CapabilityOptions';
 
 const toLines = (text: string) =>
   text
@@ -85,11 +86,7 @@ export function CaseEditor({
         <label className="field">
           <span>Capability</span>
           <select value={body.capability} onChange={(event) => set('capability', event.target.value)}>
-            {library.capabilities.map((capability) => (
-              <option key={capability.name} value={capability.name}>
-                {capability.title}
-              </option>
-            ))}
+            <CapabilityOptions library={library} />
           </select>
         </label>
         <label className="field">
@@ -133,7 +130,7 @@ export function CaseEditor({
       {area('preconditions', 'Preconditions', 'one per line', 3)}
       {area('steps', 'Steps', 'one per line, in order', 5)}
       {area('expectedResults', 'Expected results', 'one per line', 3)}
-      {area('specs', 'Automated by', 'spec/web/cart.spec.ts#test title, one per line', 2)}
+      {area('specs', 'Automated by', 'spec/web/shop/cart/cart.spec.ts#test title, one per line', 2)}
       <div className="form-row">
         <label className="field">
           <span>Jira tickets</span>

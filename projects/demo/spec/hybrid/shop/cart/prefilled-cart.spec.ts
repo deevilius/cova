@@ -1,8 +1,8 @@
 import { Ensure, equals } from '@serenity-js/assertions';
 import { describe, it } from '@comdirect-qa/cova-core';
 
-import { CartPage, OpenCartPreparedWith } from '../../src/screenplay/cart';
-import { InventoryPage } from '../../src/screenplay/inventory';
+import { CartPage, OpenCartPreparedWith } from '../../../../src/screenplay/shop/cart';
+import { InventoryPage } from '../../../../src/screenplay/shop/inventory';
 
 describe('Prefilled cart', () => {
   it(

@@ -15,9 +15,9 @@ Base URL: https://restful-booker.herokuapp.com/
 
 ## Scenarios
 
-| #   | Test title (it)                                 | Tags        | Spec file                 | Preconditions                                             | Steps (business language)                                                 | Expected result                 |
-| --- | ----------------------------------------------- | ----------- | ------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------- |
-| 1   | returns not found when a booking does not exist | @regression | spec/api/bookings.spec.ts | Select a booking ID absent from the current booking list. | Retrieve the booking list, choose an unused ID, and request that booking. | The API responds with HTTP 404. |
+| #   | Test title (it)                                 | Tags        | Spec file                                  | Preconditions                                             | Steps (business language)                                                 | Expected result                 |
+| --- | ----------------------------------------------- | ----------- | ------------------------------------------ | --------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------- |
+| 1   | returns not found when a booking does not exist | @regression | spec/api/booking/bookings/bookings.spec.ts | Select a booking ID absent from the current booking list. | Retrieve the booking list, choose an unused ID, and request that booking. | The API responds with HTTP 404. |
 
 ## Building blocks
 

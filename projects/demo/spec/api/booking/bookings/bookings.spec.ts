@@ -9,7 +9,7 @@ import {
   CreatedBookingSchema,
   DeleteCreatedBooking,
   ReadCreatedBooking,
-} from '../../src/screenplay/bookings';
+} from '../../../../src/screenplay/booking/bookings';
 
 describe('Bookings API', () => {
   it('reports that it is up and running', { tag: ['@smoke'] }, async ({ actor }) => {

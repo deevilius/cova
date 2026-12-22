@@ -47,7 +47,7 @@ export const sections: Section[] = [
         title: 'Regression library',
         key: 'l',
         summary:
-          'Reusable regression cases by capability, test cases and Gherkin with AI, published to Octane',
+          'Reusable regression cases by domain and capability, test cases and Gherkin with AI, published to Octane',
       },
     ],
   },

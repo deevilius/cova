@@ -31,13 +31,13 @@ beforeEach(() => {
     fs.writeFileSync(path.join(root, '.github', 'agents', `${id}.agent.md`), '# agent');
   }
   project = { name: 'shop', root: path.join(root, 'projects', 'shop') } as ProjectInfo;
-  fs.mkdirSync(path.join(project.root, 'qa', 'library', 'cart'), { recursive: true });
+  fs.mkdirSync(path.join(project.root, 'qa', 'library', 'shop', 'cart'), { recursive: true });
   fs.writeFileSync(
     path.join(project.root, 'qa', 'library', 'capabilities.yml'),
-    'prefix: SHOP\ncapabilities:\n  cart:\n    title: Cart\n  checkout:\n    title: Checkout\n',
+    'prefix: SHOP\ndomains:\n  shop:\n    capabilities:\n      cart:\n        title: Cart\n      checkout:\n        title: Checkout\n',
   );
   fs.writeFileSync(
-    path.join(project.root, 'qa', 'library', 'cart', 'SHOP-TC-0007.md'),
+    path.join(project.root, 'qa', 'library', 'shop', 'cart', 'SHOP-TC-0007.md'),
     [
       '---',
       'type: test-case',
@@ -380,8 +380,8 @@ describe('libraryCasesPrompt', () => {
   it('names the next free id and the capabilities', () => {
     const prompt = libraryCasesPrompt(project, 'https://confluence/pages/123');
     expect(prompt).toContain('Start at id SHOP-TC-0008');
-    expect(prompt).toContain('Capabilities of the project: cart, checkout');
-    expect(prompt).toContain('projects/shop/qa/library/<capability>/<id>.md');
+    expect(prompt).toContain('Capabilities of the project (<domain>/<capability>): shop/cart, shop/checkout');
+    expect(prompt).toContain('projects/shop/qa/library/<domain>/<capability>/<id>.md');
     expect(prompt).toContain('npx cova qa check -p shop');
     expect(prompt).not.toContain('## Gherkin');
     expect(prompt).not.toContain('jira: [');

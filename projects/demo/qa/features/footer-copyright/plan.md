@@ -4,7 +4,7 @@ id: demo/footer-copyright
 status: implemented
 source: 'User request: test the footer copyright text, using the current year.'
 environment: demo
-specs: [spec/web/footer-copyright.spec.ts]
+specs: [spec/web/shop/inventory/footer-copyright.spec.ts]
 sessions: []
 created: 2026-12-15
 ---
@@ -15,9 +15,9 @@ Base URL: https://www.saucedemo.com
 
 ## Scenarios
 
-| #   | Test title (it)                                                                 | Tags        | Spec file                         | Preconditions           | Steps (business language)                   | Expected result                                                                                                                                           |
-| --- | ------------------------------------------------------------------------------- | ----------- | --------------------------------- | ----------------------- | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | shows the current-year copyright and policy text in the product overview footer | @regression | spec/web/footer-copyright.spec.ts | logged in as `customer` | log in and view the product overview footer | the footer shows “© <current year> Sauce Labs. All Rights Reserved. Terms of Service \| Privacy Policy”, with the year matching the current calendar year |
+| #   | Test title (it)                                                                 | Tags        | Spec file                                        | Preconditions           | Steps (business language)                   | Expected result                                                                                                                                           |
+| --- | ------------------------------------------------------------------------------- | ----------- | ------------------------------------------------ | ----------------------- | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | shows the current-year copyright and policy text in the product overview footer | @regression | spec/web/shop/inventory/footer-copyright.spec.ts | logged in as `customer` | log in and view the product overview footer | the footer shows “© <current year> Sauce Labs. All Rights Reserved. Terms of Service \| Privacy Policy”, with the year matching the current calendar year |
 
 ## Existing coverage
 

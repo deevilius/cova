@@ -2,6 +2,7 @@ import { tagRestriction } from '@comdirect-qa/cova-core/config';
 
 import type { ProjectOverview } from '../commands/list.js';
 import type { RunOptions } from '../commands/run.js';
+import { domainOfSpec } from '../domains.js';
 import { selectStages } from '../project.js';
 import { style, symbols } from './theme.js';
 
@@ -54,6 +55,9 @@ export function previewRun(overviews: ProjectOverview[], options: RunOptions): P
         let tests = 0;
         let runs = 0;
         for (const test of overview.catalog.tests) {
+          if (options.domains?.length && !options.domains.includes(domainOfSpec(test.file) ?? '')) {
+            continue;
+          }
           if (include.length > 0 && !test.tags.some((tag) => include.includes(tag))) {
             continue;
           }
@@ -86,6 +90,7 @@ export function previewRun(overviews: ProjectOverview[], options: RunOptions): P
 export function formatPreview(rows: PreviewRow[], options: RunOptions): string[] {
   const tags = normalizeTags(options.tags);
   const filters = [
+    ...(options.domains?.length ? [`domain ${options.domains.join(',')}`] : []),
     tags.length > 0 ? `tags ${tags.join(',')}` : 'all tags',
     ...(options.excludeTags?.length ? [`not ${normalizeTags(options.excludeTags).join(',')}`] : []),
     ...(options.lastFailed ? ['only last failed'] : []),

@@ -1,9 +1,9 @@
 import { Ensure, equals } from '@serenity-js/assertions';
 import { describe, it, testCase } from '@comdirect-qa/cova-core';
 
-import { CartPage } from '../../src/screenplay/cart';
-import { AddToCart, InventoryPage, OpenCart } from '../../src/screenplay/inventory';
-import { LogInAs } from '../../src/screenplay/login';
+import { CartPage } from '../../../../src/screenplay/shop/cart';
+import { AddToCart, InventoryPage, OpenCart } from '../../../../src/screenplay/shop/inventory';
+import { LogInAs } from '../../../../src/screenplay/shop/login';
 
 describe('Cart', () => {
   it(

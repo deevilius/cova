@@ -25,17 +25,17 @@ Input: what the user wrote after `/write-test` – plan file or description of t
 3. **Propose**: list files to create/change, test titles with tags, elements with their selectors, tasks, and
    `Confidence: <1-10>` + open questions. Below 5: stop and ask. Otherwise continue.
 4. **Implement**, smallest useful slice first:
-   - page elements + questions in `src/screenplay/<capability>/<Name>Page.ts`
-   - tasks in `src/screenplay/<capability>/tasks.ts`, barrel `index.ts`
-   - spec in `spec/<kind>/<name>.spec.ts` (new file: `npx cova new spec <kind> <name> -p <project>`)
+   - page elements + questions in `src/screenplay/<domain>/<capability>/<Name>Page.ts`
+   - tasks in `src/screenplay/<domain>/<capability>/tasks.ts`, barrel `index.ts`
+   - spec in `spec/<kind>/<domain>/<capability>/<name>.spec.ts` (new file: `npx cova new spec <kind> <domain>/<capability>/<name> -p <project>`)
    - environment changes only via `secret(...)` (or `plaintext(..., { reason })` for public demo apps)
 5. **Verify** in the terminal, fix and repeat until green:
    - `npm run lint`
    - `npm run typecheck`
-   - `npx cova run -p <project> --no-interactive -- spec/<kind>/<name>.spec.ts`
+   - `npx cova run -p <project> --no-interactive -- spec/<kind>/<domain>/<capability>/<name>.spec.ts`
      If a test fails because the **application** behaves differently than the plan says, do not change the
      assertion – report it, and mark the test `it.fixme` with the reason only if the tester agrees.
-6. **Update the plan** (if there is one): `specs: [spec/<kind>/<name>.spec.ts, …]` and `status: implemented` in
+6. **Update the plan** (if there is one): `specs: [spec/<kind>/<domain>/<capability>/<name>.spec.ts, …]` and `status: implemented` in
    its front matter, then `npx cova qa index -p <project>` and `npx cova qa check -p <project>`.
 7. **Report**: files changed, tests and their result, anything not verified. Close the `cova browser` browser.
    Suggest `/review-tests` as next step.

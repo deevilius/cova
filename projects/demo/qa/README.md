@@ -6,12 +6,12 @@
 
 | Feature | Status | Specs | Source |
 | --- | --- | --- | --- |
-| [Cart accessibility](features/cart-accessibility/plan.md) | implemented | `spec/web/cart-accessibility.spec.ts` | User request: "validate the accessibility of the cart page of SauceDemo." |
+| [Cart accessibility](features/cart-accessibility/plan.md) | implemented | `spec/web/shop/cart/cart-accessibility.spec.ts` | User request: "validate the accessibility of the cart page of SauceDemo." |
 | [Required checkout information](features/checkout-required-information/plan.md) | reviewed | – | acceptance criterion "if the user forgets to input checkout informations there should be red errors." |
-| [Footer copyright](features/footer-copyright/plan.md) | implemented | `spec/web/footer-copyright.spec.ts` | User request: test the footer copyright text, using the current year. |
+| [Footer copyright](features/footer-copyright/plan.md) | implemented | `spec/web/shop/inventory/footer-copyright.spec.ts` | User request: test the footer copyright text, using the current year. |
 | [Retrieving a nonexistent booking](features/nonexistent-booking/plan.md) | draft | – | User request: retrieve a booking that does not exist |
-| [Product overview accessibility](features/product-overview-accessibility/plan.md) | implemented | `spec/web/product-overview-a11y.spec.ts` | User request: "write a11y tests for SauceDemo the product overview" |
-| [Shop basics (login, cart, checkout)](features/shop-basics/plan.md) | implemented | `spec/web/login.spec.ts`, `spec/web/cart.spec.ts`, `spec/web/checkout.spec.ts` | acceptance criteria "A customer can log in, put products into the cart and order them; locked-out users and missing shipping data are rejected with a clear message." |
+| [Product overview accessibility](features/product-overview-accessibility/plan.md) | implemented | `spec/web/shop/inventory/product-overview-a11y.spec.ts` | User request: "write a11y tests for SauceDemo the product overview" |
+| [Shop basics (login, cart, checkout)](features/shop-basics/plan.md) | implemented | `spec/web/shop/login/login.spec.ts`, `spec/web/shop/cart/cart.spec.ts`, `spec/web/shop/checkout/checkout.spec.ts` | acceptance criteria "A customer can log in, put products into the cart and order them; locked-out users and missing shipping data are rejected with a clear message." |
 
 ## Exploration sessions
 
@@ -30,11 +30,11 @@
 
 ## Test library
 
-| Capability | Id | Title | Kind | Priority | Regression | Status | Octane |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| cart | [SAUCE-TC-0003](library/cart/SAUCE-TC-0003.md) | A customer can add products to the cart | automated | critical | yes | reviewed | – |
-| cart | [SAUCE-TC-0004](library/cart/SAUCE-TC-0004.md) | A customer can remove a product from the cart | manual | medium | yes | draft | – |
-| checkout | [SAUCE-TC-0005](library/checkout/SAUCE-TC-0005.md) | A customer can order a product | automated | critical | yes | reviewed | – |
-| checkout | [SAUCE-TC-0006](library/checkout/SAUCE-TC-0006.md) | The checkout asks for the first name when it is missing | automated | medium | yes | reviewed | – |
-| login | [SAUCE-TC-0001](library/login/SAUCE-TC-0001.md) | A customer can log in and see the products | automated | critical | yes | reviewed | – |
-| login | [SAUCE-TC-0002](library/login/SAUCE-TC-0002.md) | A locked-out user is rejected with a clear message | automated | high | yes | reviewed | – |
+| Domain | Capability | Id | Title | Kind | Priority | Regression | Status | Octane |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| shop | cart | [SAUCE-TC-0003](library/shop/cart/SAUCE-TC-0003.md) | A customer can add products to the cart | automated | critical | yes | reviewed | – |
+| shop | cart | [SAUCE-TC-0004](library/shop/cart/SAUCE-TC-0004.md) | A customer can remove a product from the cart | manual | medium | yes | draft | – |
+| shop | checkout | [SAUCE-TC-0005](library/shop/checkout/SAUCE-TC-0005.md) | A customer can order a product | automated | critical | yes | reviewed | – |
+| shop | checkout | [SAUCE-TC-0006](library/shop/checkout/SAUCE-TC-0006.md) | The checkout asks for the first name when it is missing | automated | medium | yes | reviewed | – |
+| shop | login | [SAUCE-TC-0001](library/shop/login/SAUCE-TC-0001.md) | A customer can log in and see the products | automated | critical | yes | reviewed | – |
+| shop | login | [SAUCE-TC-0002](library/shop/login/SAUCE-TC-0002.md) | A locked-out user is rejected with a clear message | automated | high | yes | reviewed | – |

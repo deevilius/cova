@@ -1,7 +1,7 @@
 import { describe, EnsureAccessible, it } from '@comdirect-qa/cova-core';
 
-import { AddToCart } from '../../src/screenplay/inventory';
-import { LogInAs } from '../../src/screenplay/login';
+import { AddToCart } from '../../../../src/screenplay/shop/inventory';
+import { LogInAs } from '../../../../src/screenplay/shop/login';
 
 describe('Product overview accessibility', () => {
   it('lets a customer view an accessible product overview', { tag: ['@a11y'] }, async ({ actor }) => {

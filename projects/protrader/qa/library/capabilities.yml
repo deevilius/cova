@@ -1,0 +1,14 @@
+# Test library of Comdirect Protrader: id prefix and the use cases of the shared catalog it has,
+# from the public ProTrader page – check on the work PC.
+prefix: PRO
+catalog: requirements/domains.yml
+capabilities:
+  - portfolio
+  - orders
+  - combined-orders
+  - instant-trading
+  - order-book
+  - quick-order
+  - quotes
+  - news
+  - watchlists

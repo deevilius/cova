@@ -102,6 +102,7 @@ export const docsNav: DocNavGroup[] = [
       { text: 'AI assistant (Copilot)', slug: 'guide/ai-assistant' },
       { text: 'Checking requirements', slug: 'guide/requirements-review' },
       { text: 'Test artefacts', slug: 'guide/test-artifacts' },
+      { text: 'Domains and use cases', slug: 'guide/domains' },
       { text: 'Test library', slug: 'guide/test-library' },
       { text: 'Releases and Octane', slug: 'guide/releases' },
     ],

@@ -16,6 +16,7 @@ Setting up the jobs, plugins and credentials: [Workstation & Jenkins setup](../c
 | `TEST_ENV`    | `test`                                  | stages, e.g. `test` or `feat,test`               |
 | `BROWSERS`    | as configured per project               | e.g. `chromium` for a quick run                  |
 | `TAGS`        | all                                     | e.g. `@smoke`                                    |
+| `DOMAINS`     | all                                     | e.g. `trading,banking` ([domains](./domains.md)) |
 | `RUN_E2E`     | `true`                                  | `false` builds and unit-tests the framework only |
 | `AGENT_LABEL` | `linux`                                 | label of the Linux agents                        |
 
@@ -82,7 +83,7 @@ The history of all projects and stages travels from build to build in one artifa
 The run number in the history is the Jenkins build number. History lives as long as builds keep their artifacts
 (`artifactNumToKeepStr: '10'` – the newest build with history is always among them).
 
-Build parameters (`PROJECTS`, `TEST_ENV`, `BROWSERS`, `TAGS`) are validated against allowlists in the first stage and
+Build parameters (`PROJECTS`, `TEST_ENV`, `BROWSERS`, `TAGS`, `DOMAINS`) are validated against allowlists in the first stage and
 only reach shell commands as environment variables – an invalid value fails the build before anything runs.
 `npm audit` marks the build unstable when a runtime dependency has a known high or critical vulnerability.
 

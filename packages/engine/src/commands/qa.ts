@@ -21,7 +21,7 @@ export { type FrontMatter, type FrontMatterValue, parseFrontMatter, type QaProbl
  * qa/sessions/<yyyy-mm-dd>-<area>/report.md exploration report (front matter type: exploration)
  * qa/<…>/assets/                            pictures the Markdown file links
  * qa/pages/<stage>/<page>.yml               ARIA snapshot kept with `cova browser snapshot --keep <page>`
- * qa/library/<capability>/<ID>.md           test case of the regression library (docs/decisions/0004, library.ts)
+ * qa/library/<domain>/<capability>/<ID>.md  test case of the regression library (docs/decisions/0004, library.ts)
  * ```
  *
  * `cova qa check` finds what breaks these rules, `cova qa index` writes the index. Pure file work, no browser.

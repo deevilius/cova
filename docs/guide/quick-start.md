@@ -56,10 +56,10 @@ flaky tests and failures grouped by cause. Every stage has its own report and hi
 ## 4. Write your first test
 
 ```sh
-npx cova new spec web shopping-cart
+npx cova new spec web shop/cart/shopping-cart
 ```
 
-creates `spec/web/shopping-cart.spec.ts` from a template. A test reads like a list of business steps – this one is
+creates `spec/web/shop/cart/shopping-cart.spec.ts` from a template. A test reads like a list of business steps – this one is
 from `projects/demo`:
 
 ```ts
@@ -90,18 +90,18 @@ In Jenkins the same variables come from a credential – see [Jenkins](./ci).
 
 ## Cheat sheet
 
-| I want to …                          | Command                                              |
-| ------------------------------------ | ---------------------------------------------------- |
-| be guided through everything         | `npx cova`                                           |
-| run the smoke tests on test          | `npx cova run -p <project> --stage test --tag smoke` |
-| run on two stages                    | `npx cova run -p <project> --stage feat,test`        |
-| re-run only the failed tests         | `npx cova run --stage test --last-failed`            |
-| step through one test in the browser | `npx cova debug spec/web/login.spec.ts:12`           |
-| record selectors                     | `npx cova record --stage test`                       |
-| open the report of a stage           | `npx cova report --stage test`                       |
-| see projects, stages and tags        | `npx cova list`                                      |
-| check secrets and setup              | `npx cova doctor --stage test`                       |
-| read the docs (offline)              | `npx cova docs` · `npx cova docs reports`            |
-| let an AI agent fix a red test       | `npx cova ai heal spec/web/login.spec.ts:12`         |
+| I want to …                          | Command                                                 |
+| ------------------------------------ | ------------------------------------------------------- |
+| be guided through everything         | `npx cova`                                              |
+| run the smoke tests on test          | `npx cova run -p <project> --stage test --tag smoke`    |
+| run on two stages                    | `npx cova run -p <project> --stage feat,test`           |
+| re-run only the failed tests         | `npx cova run --stage test --last-failed`               |
+| step through one test in the browser | `npx cova debug spec/web/shop/login/login.spec.ts:12`   |
+| record selectors                     | `npx cova record --stage test`                          |
+| open the report of a stage           | `npx cova report --stage test`                          |
+| see projects, stages and tags        | `npx cova list`                                         |
+| check secrets and setup              | `npx cova doctor --stage test`                          |
+| read the docs (offline)              | `npx cova docs` · `npx cova docs reports`               |
+| let an AI agent fix a red test       | `npx cova ai heal spec/web/shop/login/login.spec.ts:12` |
 
 Tab completion for commands, projects, stages and tags: [CLI › completion](../cli#completion).

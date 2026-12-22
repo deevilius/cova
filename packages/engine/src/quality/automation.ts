@@ -74,7 +74,7 @@ export function loadAutomationCriteria(root: string): AutomationCriteria {
 export interface AutomationContext {
   /** The Jira type of the ticket, e.g. `Bug`. */
   ticketType?: string;
-  /** Capabilities of the case's project that have `src/screenplay/<capability>/`. */
+  /** Capabilities of the case's project that have `src/screenplay/<domain>/<capability>/`. */
   screenplay: Set<string>;
   /** The requirement review of the ticket ended with "No questions." */
   clarified: boolean;
@@ -151,18 +151,20 @@ export function suggestAutomation(
   };
 }
 
-/** Capabilities of a project with Screenplay building blocks (`src/screenplay/<capability>/`). */
+/** Capabilities of a project with Screenplay building blocks (`src/screenplay/<domain>/<capability>/`). */
 export function screenplayCapabilities(projectRoot: string): Set<string> {
-  try {
-    return new Set(
-      fs
-        .readdirSync(path.join(projectRoot, 'src', 'screenplay'), { withFileTypes: true })
+  const folders = (dir: string): string[] => {
+    try {
+      return fs
+        .readdirSync(dir, { withFileTypes: true })
         .filter((entry) => entry.isDirectory())
-        .map((entry) => entry.name),
-    );
-  } catch {
-    return new Set();
-  }
+        .map((entry) => entry.name);
+    } catch {
+      return [];
+    }
+  };
+  const screenplay = path.join(projectRoot, 'src', 'screenplay');
+  return new Set(folders(screenplay).flatMap((domain) => folders(path.join(screenplay, domain))));
 }
 
 /**

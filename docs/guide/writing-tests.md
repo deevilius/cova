@@ -5,13 +5,13 @@ COVA tests use the [Screenplay Pattern](https://serenity-js.org/handbook/design/
 [glossary](./glossary)).
 
 ```ts
-// projects/demo/spec/web/cart.spec.ts
+// projects/demo/spec/web/shop/cart/cart.spec.ts
 import { Ensure, equals } from '@serenity-js/assertions';
 import { describe, it } from '@comdirect-qa/cova-core';
 
-import { CartPage } from '../../src/screenplay/cart';
-import { AddToCart, InventoryPage, OpenCart } from '../../src/screenplay/inventory';
-import { LogInAs } from '../../src/screenplay/login';
+import { CartPage } from '../../../../src/screenplay/shop/cart';
+import { AddToCart, InventoryPage, OpenCart } from '../../../../src/screenplay/shop/inventory';
+import { LogInAs } from '../../../../src/screenplay/shop/login';
 
 describe('Cart', () => {
   it('lets a customer add products to the cart', { tag: ['@smoke'] }, async ({ actor }) => {
@@ -79,16 +79,17 @@ Tag tests to select them and to exclude them per environment:
 ```sh
 npx cova run --tag @smoke
 npx cova run --exclude-tag @destructive
+npx cova run --domain trading
 ```
 
 ## Project structure
 
-Keep application-specific code in `src/screenplay/`, grouped by business capability:
+Keep application-specific code in `src/screenplay/`, grouped by [domain and business capability](./domains.md):
 
 ```
 src/screenplay/
-  login/      LoginPage.ts (page elements, questions), tasks.ts
-  cart/       CartPage.ts, tasks.ts
+  shop/login/ LoginPage.ts (page elements, questions), tasks.ts
+  shop/cart/  CartPage.ts, tasks.ts
 ```
 
 The demo project in `projects/demo` shows all of this with real, passing tests.

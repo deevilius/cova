@@ -7,7 +7,7 @@ kind: automated
 priority: high
 regression: true
 specs:
-  - 'spec/web/login.spec.ts#rejects a locked-out user with a clear message'
+  - 'spec/web/shop/login/login.spec.ts#rejects a locked-out user with a clear message'
 status: reviewed
 ---
 

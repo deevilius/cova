@@ -1,5 +1,7 @@
 import { projectOverview } from '@comdirect-qa/cova-engine/commands/list.js';
 import type { RunOptions } from '@comdirect-qa/cova-engine/commands/run.js';
+import { domainNames, fitDomains } from '@comdirect-qa/cova-engine/domains.js';
+import { CliError, info } from '@comdirect-qa/cova-engine/output.js';
 import { exitCodeOf, runProjects } from '@comdirect-qa/cova-engine/runProjects.js';
 import { formatPreview, previewRun } from '@comdirect-qa/cova-engine/ui/preview.js';
 import { style } from '@comdirect-qa/cova-engine/ui/theme.js';
@@ -7,12 +9,23 @@ import type { CommandHandler } from './context.js';
 
 /** `cova run`: runs the tests of the selected projects (or only shows them with `--dry-run`). */
 export const runCommand: CommandHandler = async ({ values, extraArgs, projects, productionOk }) => {
-  const selected = await projects(true);
+  const domains = domainNames(values.domain);
+  if (domains.length > 0 && extraArgs.some((arg) => arg.includes('.spec.ts'))) {
+    throw new CliError('Use either --domain or spec files after --, not both.');
+  }
+  const { projects: selected, skipped } = fitDomains(await projects(true), domains);
+  for (const project of skipped) {
+    info(`${project.name} has no tests of ${domains.join(', ')} – skipped.`);
+  }
+  if (selected.length === 0) {
+    return 0;
+  }
   const options: RunOptions = {
     env: values.stage,
     browsers: values.browsers,
     tags: values.tag,
     excludeTags: values['exclude-tag'],
+    domains,
     lastFailed: values['last-failed'],
     extraArgs,
   };

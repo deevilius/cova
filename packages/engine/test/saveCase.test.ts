@@ -31,7 +31,7 @@ beforeEach(() => {
   fs.mkdirSync(path.join(root, 'qa', 'library'), { recursive: true });
   fs.writeFileSync(
     path.join(root, 'qa', 'library', 'capabilities.yml'),
-    'prefix: SHOP\ncapabilities:\n  cart:\n    title: Cart\n  checkout:\n    title: Checkout\n',
+    'prefix: SHOP\ndomains:\n  shop:\n    capabilities:\n      cart:\n        title: Cart\n      checkout:\n        title: Checkout\n',
   );
 });
 afterEach(() => fs.rmSync(root, { recursive: true, force: true }));
@@ -40,13 +40,13 @@ describe('saveCase', () => {
   it('gives a new case the next id and moves a case with its capability', () => {
     expect(saveCase(project(), draft)).toEqual({
       id: 'SHOP-TC-0001',
-      file: 'qa/library/cart/SHOP-TC-0001.md',
+      file: 'qa/library/shop/cart/SHOP-TC-0001.md',
     });
     expect(saveCase(project(), draft).id).toBe('SHOP-TC-0002');
     saveCase(project(), { ...draft, id: 'SHOP-TC-0001', capability: 'checkout' });
     expect(cases().map((testCase) => testCase.file)).toEqual([
-      'qa/library/cart/SHOP-TC-0002.md',
-      'qa/library/checkout/SHOP-TC-0001.md',
+      'qa/library/shop/cart/SHOP-TC-0002.md',
+      'qa/library/shop/checkout/SHOP-TC-0001.md',
     ]);
   });
 

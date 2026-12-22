@@ -21,14 +21,17 @@ let quality: QualityServices;
 let project: ProjectInfo;
 
 const CAPABILITIES = `prefix: SHOP
-capabilities:
-  cart:
-    title: Cart
-    jira:
-      components: [Cart]
-    confluence: ['12345']
-  checkout:
-    title: Checkout
+domains:
+  shop:
+    title: Shop
+    capabilities:
+      cart:
+        title: Cart
+        jira:
+          components: [Cart]
+        confluence: ['12345']
+      checkout:
+        title: Checkout
 `;
 
 const caseBody = {
@@ -79,7 +82,7 @@ describe('qualityServices', () => {
 
     expect(await quality.saveCase('shop', caseBody)).toEqual({
       id: 'SHOP-TC-0001',
-      file: 'qa/library/cart/SHOP-TC-0001.md',
+      file: 'qa/library/shop/cart/SHOP-TC-0001.md',
     });
     const [created] = (await quality.library('shop')).cases;
     expect(created).toMatchObject({
@@ -96,8 +99,10 @@ describe('qualityServices', () => {
       title: 'Renamed',
     });
     const root = path.join(dir, 'projects', 'shop', 'qa', 'library');
-    expect(fs.existsSync(path.join(root, 'cart', 'SHOP-TC-0001.md'))).toBe(false);
-    expect(fs.readFileSync(path.join(root, 'checkout', 'SHOP-TC-0001.md'), 'utf8')).toContain('Renamed');
+    expect(fs.existsSync(path.join(root, 'shop', 'cart', 'SHOP-TC-0001.md'))).toBe(false);
+    expect(fs.readFileSync(path.join(root, 'shop', 'checkout', 'SHOP-TC-0001.md'), 'utf8')).toContain(
+      'Renamed',
+    );
     expect((await quality.saveCase('shop', caseBody)).id).toBe('SHOP-TC-0002');
   });
 

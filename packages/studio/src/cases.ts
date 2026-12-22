@@ -8,6 +8,7 @@ export const STATUSES: CaseStatus[] = ['draft', 'reviewed', 'published', 'obsole
 
 export interface LibraryFilter {
   query: string;
+  domain: string;
   capability: string;
   status: string;
   kind: string;
@@ -17,6 +18,7 @@ export interface LibraryFilter {
 
 export const emptyFilter: LibraryFilter = {
   query: '',
+  domain: '',
   capability: '',
   status: '',
   kind: '',
@@ -24,13 +26,14 @@ export const emptyFilter: LibraryFilter = {
   regression: false,
 };
 
-/** The cases that pass the filter, grouped by capability in the order of `capabilities.yml`. */
+/** The cases that pass the filter, grouped by capability in the order of the domains. */
 export function filterCases(library: LibraryInfo, filter: LibraryFilter): Array<[string, LibraryCase[]]> {
   const words = filter.query.toLowerCase().split(/\s+/).filter(Boolean);
   const matches = (testCase: LibraryCase) => {
     const text = [testCase.id, testCase.title, ...testCase.tags, ...testCase.jira].join(' ').toLowerCase();
     return (
       words.every((word) => text.includes(word)) &&
+      (!filter.domain || testCase.domain === filter.domain) &&
       (!filter.capability || testCase.capability === filter.capability) &&
       (!filter.status || testCase.status === filter.status) &&
       (!filter.kind || testCase.kind === filter.kind) &&

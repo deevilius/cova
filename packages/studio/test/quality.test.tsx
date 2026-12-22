@@ -14,6 +14,7 @@ type Call = { url: string; method: string; body?: Record<string, unknown> };
 const testCase = (fields: Partial<LibraryCase> = {}): LibraryCase => ({
   id: 'SHOP-TC-0001',
   title: 'A customer can add a product to the cart',
+  domain: 'shop',
   capability: 'cart',
   kind: 'automated',
   priority: 'high',
@@ -37,15 +38,32 @@ const library: LibraryInfo = {
   usesOctane: true,
   prefix: 'SHOP',
   nextId: 'SHOP-TC-0003',
+  domains: [
+    { name: 'shop', title: 'Shop' },
+    { name: 'payment', title: 'Payment' },
+  ],
   capabilities: [
-    { name: 'cart', title: 'Cart', jira: { components: ['Cart'], labels: [] }, confluence: ['12345'] },
-    { name: 'checkout', title: 'Checkout', jira: { components: [], labels: [] }, confluence: [] },
+    {
+      name: 'cart',
+      domain: 'shop',
+      title: 'Cart',
+      jira: { components: ['Cart'], labels: [] },
+      confluence: ['12345'],
+    },
+    {
+      name: 'checkout',
+      domain: 'payment',
+      title: 'Checkout',
+      jira: { components: [], labels: [] },
+      confluence: [],
+    },
   ],
   cases: [
     testCase(),
     testCase({
       id: 'SHOP-TC-0002',
       title: 'A customer can pay by card',
+      domain: 'payment',
       capability: 'checkout',
       kind: 'manual',
       status: 'published',
@@ -142,6 +160,7 @@ describe('test library', () => {
         cases.map((entry) => entry.id),
       );
     expect(ids({})).toEqual(['SHOP-TC-0001', 'SHOP-TC-0002']);
+    expect(ids({ domain: 'payment' })).toEqual(['SHOP-TC-0002']);
     expect(ids({ query: 'card' })).toEqual(['SHOP-TC-0002']);
     expect(ids({ query: 'shop-101 cart' })).toEqual(['SHOP-TC-0001']);
     expect(ids({ octane: 'missing' })).toEqual(['SHOP-TC-0001']);
@@ -196,6 +215,18 @@ describe('test library', () => {
     expect(screen.queryByRole('button', { name: 'Publish to Octane' })).toBeNull();
     expect(screen.queryByRole('combobox', { name: 'Octane' })).toBeNull();
     expect(screen.queryByText(/published to Octane/)).toBeNull();
+  });
+
+  it('groups the cases by domain and filters by it', async () => {
+    mockApi();
+    open('/library');
+    expect(await screen.findByRole('heading', { name: 'Shop', level: 2 })).toBeTruthy();
+    fireEvent.change(screen.getByRole('combobox', { name: 'Domain' }), { target: { value: 'payment' } });
+    expect(screen.queryByRole('heading', { name: 'Shop', level: 2 })).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Payment', level: 2 })).toBeTruthy();
+    const capability = screen.getByRole('combobox', { name: 'Capability' });
+    expect(within(capability).queryByRole('option', { name: 'Cart' })).toBeNull();
+    expect(within(capability).getByRole('option', { name: 'Checkout' })).toBeTruthy();
   });
 
   it('refuses to publish a draft', async () => {

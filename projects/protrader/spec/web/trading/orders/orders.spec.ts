@@ -1,8 +1,8 @@
 import { Tags } from '@comdirect-qa/cova-comdirect';
 import { NavigateTo } from '@comdirect-qa/cova-core';
 
-import { LogInToProtrader } from '../../src/screenplay/login/LogInToProtrader';
-import { describe, it } from '../../src/test';
+import { LogInToProtrader } from '../../../../src/screenplay/login/LogInToProtrader';
+import { describe, it } from '../../../../src/test';
 
 /**
  * Order flows place orders and therefore are @destructive: they never run in production, and Paul gets a test

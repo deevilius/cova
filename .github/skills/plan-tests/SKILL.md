@@ -49,9 +49,9 @@ Base URL: <baseUrl>
 
 ## Scenarios
 
-| #   | Test title (it)   | Tags   | Spec file               | Preconditions           | Steps (business language) | Expected result |
-| --- | ----------------- | ------ | ----------------------- | ----------------------- | ------------------------- | --------------- |
-| 1   | lets a customer … | @smoke | spec/web/<file>.spec.ts | logged in as `customer` | …                         | …               |
+| #   | Test title (it)   | Tags   | Spec file                                     | Preconditions           | Steps (business language) | Expected result |
+| --- | ----------------- | ------ | --------------------------------------------- | ----------------------- | ------------------------- | --------------- |
+| 1   | lets a customer … | @smoke | spec/web/<domain>/<capability>/<file>.spec.ts | logged in as `customer` | …                         | …               |
 
 ## Building blocks
 

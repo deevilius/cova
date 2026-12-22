@@ -5,7 +5,9 @@ description: 'How to write COVA page elements, tasks and questions (Screenplay)'
 
 # Screenplay code
 
-One folder per business capability: `src/screenplay/<capability>/` (`login`, `cart`, `orders`, …).
+One folder per business capability: `src/screenplay/<domain>/<capability>/` (`shop/cart`, `trading/orders`, …). The names
+come from the project's `qa/library/capabilities.yml` or its catalog `requirements/domains.yml` (`docs/guide/domains.md`).
+Building blocks all domains need, like the comdirect login, are in `src/screenplay/<name>/`.
 
 | File                          | Content                                                              |
 | ----------------------------- | -------------------------------------------------------------------- |
@@ -14,7 +16,7 @@ One folder per business capability: `src/screenplay/<capability>/` (`login`, `ca
 | `<Name>.ts`                   | API data types, zod schemas and `Builder`s (see `docs/guide/api.md`) |
 | `index.ts`                    | barrel: `export * from './…'` for every file                         |
 
-Reference: `projects/demo/src/screenplay/` (`login/`, `inventory/`, `cart/`, `checkout/`),
+Reference: `projects/demo/src/screenplay/shop/` (`login/`, `inventory/`, `cart/`, `checkout/`),
 `projects/protrader/src/screenplay/login/`.
 
 ## Page elements
@@ -67,7 +69,7 @@ export const LogInAs = (role: string) =>
   from `@serenity-js/web`) – never fixed sleeps.
 - A task that navigates (click on a link, submit a form) ends with `Wait.until(<element of the target page>, isVisible())`.
   Lists (`Text.ofAll`, `PageElements`) do **not** wait: read too early they are simply empty `[]`.
-  Example: `OpenCart` in `projects/demo/src/screenplay/inventory/tasks.ts`.
+  Example: `OpenCart` in `projects/demo/src/screenplay/shop/inventory/tasks.ts`.
 - Credentials only through `LogIn.as(role)` or `Environment.username/password(role)`. comdirect projects: customers
   are personas (`src/screenplay/personas.ts`, `definePersonas`), and login tasks use the actor's own customer –
   `LogIn.with({ username: Customer.username(), password: Customer.password() })`. Never hard-code customer numbers.

@@ -33,6 +33,7 @@ function libraryCase(fields: Partial<LibraryCase> = {}): LibraryCase {
   };
   const testCase: LibraryCase = {
     id: 'SHOP-TC-0001',
+    domain: 'shop',
     capability: 'cart',
     kind: 'automated',
     regression: true,

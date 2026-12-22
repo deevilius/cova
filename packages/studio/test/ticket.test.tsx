@@ -14,6 +14,7 @@ function answer(status: number, body: unknown): Response {
 const baseCase: TicketDetail['cases'][number] = {
   id: 'SAUCE-TC-0001',
   title: 'A customer can pay by invoice',
+  domain: 'shop',
   capability: 'checkout',
   kind: 'manual',
   priority: 'high',

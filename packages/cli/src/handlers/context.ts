@@ -19,6 +19,7 @@ export interface CliValues {
   browsers?: string;
   tag?: string[];
   'exclude-tag'?: string[];
+  domain?: string[];
   'last-failed'?: boolean;
   'dry-run'?: boolean;
   'allow-production'?: boolean;

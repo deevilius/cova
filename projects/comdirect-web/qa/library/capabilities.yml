@@ -1,0 +1,3 @@
+# Test library of Comdirect Webseite: id prefix and the use cases of the shared catalog it has (all of them).
+prefix: WEB
+catalog: requirements/domains.yml

@@ -4,7 +4,10 @@ id: demo/shop-basics
 status: implemented
 source: 'acceptance criteria "A customer can log in, put products into the cart and order them; locked-out users and missing shipping data are rejected with a clear message."'
 environment: demo
-specs: [spec/web/login.spec.ts, spec/web/cart.spec.ts, spec/web/checkout.spec.ts]
+specs:
+  - spec/web/shop/login/login.spec.ts
+  - spec/web/shop/cart/cart.spec.ts
+  - spec/web/shop/checkout/checkout.spec.ts
 sessions: []
 created: 2026-12-11
 ---
@@ -17,13 +20,13 @@ Base URL: https://www.saucedemo.com
 
 ## Scenarios
 
-| #   | Test title (it)                                | Tags        | Spec file                 | Preconditions               | Steps                                         | Expected result                                |
-| --- | ---------------------------------------------- | ----------- | ------------------------- | --------------------------- | --------------------------------------------- | ---------------------------------------------- |
-| 1   | lets a customer log in and see the products    | @smoke      | spec/web/login.spec.ts    | role `customer`             | log in                                        | title "Products"                               |
-| 2   | rejects a locked-out user with a clear message | @regression | spec/web/login.spec.ts    | role `lockedOut`            | log in                                        | error contains "this user has been locked out" |
-| 3   | lets a customer add products to the cart       | @smoke      | spec/web/cart.spec.ts     | logged in                   | add Backpack + Bike Light, open cart          | badge "2", both items in the cart              |
-| 4   | lets a customer order a product                | @regression | spec/web/checkout.spec.ts | logged in, Backpack in cart | checkout with generated customer data, finish | total "$32.39", "Thank you for your order!"    |
-| 5   | asks for the first name when it is missing     | @regression | spec/web/checkout.spec.ts | logged in, item in cart     | checkout, continue without data               | "Error: First Name is required"                |
+| #   | Test title (it)                                | Tags        | Spec file                               | Preconditions               | Steps                                         | Expected result                                |
+| --- | ---------------------------------------------- | ----------- | --------------------------------------- | --------------------------- | --------------------------------------------- | ---------------------------------------------- |
+| 1   | lets a customer log in and see the products    | @smoke      | spec/web/shop/login/login.spec.ts       | role `customer`             | log in                                        | title "Products"                               |
+| 2   | rejects a locked-out user with a clear message | @regression | spec/web/shop/login/login.spec.ts       | role `lockedOut`            | log in                                        | error contains "this user has been locked out" |
+| 3   | lets a customer add products to the cart       | @smoke      | spec/web/shop/cart/cart.spec.ts         | logged in                   | add Backpack + Bike Light, open cart          | badge "2", both items in the cart              |
+| 4   | lets a customer order a product                | @regression | spec/web/shop/checkout/checkout.spec.ts | logged in, Backpack in cart | checkout with generated customer data, finish | total "$32.39", "Thank you for your order!"    |
+| 5   | asks for the first name when it is missing     | @regression | spec/web/shop/checkout/checkout.spec.ts | logged in, item in cart     | checkout, continue without data               | "Error: First Name is required"                |
 
 ## Building blocks
 

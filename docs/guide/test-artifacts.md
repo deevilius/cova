@@ -41,7 +41,12 @@ id: demo/shop-basics # <project>/<folder>
 status: implemented # draft → reviewed → implemented → obsolete
 source: 'acceptance criteria "A customer can log in …"' # story id, Confluence URL or the request
 environment: demo
-specs: [spec/web/login.spec.ts, spec/web/cart.spec.ts, spec/web/checkout.spec.ts]
+specs:
+  [
+    spec/web/shop/login/login.spec.ts,
+    spec/web/shop/cart/cart.spec.ts,
+    spec/web/shop/checkout/checkout.spec.ts,
+  ]
 sessions: [] # exploration reports the plan comes from
 created: 2026-12-11
 ---
@@ -54,7 +59,7 @@ created: 2026-12-11
 
 A plan belongs to a feature or ticket and is done once the feature is. The cases that have to keep working after
 that – the regression set used in every acceptance – go to the [test library](./test-library.md), one file per case
-by capability.
+by domain and capability.
 
 ## Exploration sessions
 

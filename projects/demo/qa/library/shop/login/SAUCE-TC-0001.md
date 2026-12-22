@@ -7,7 +7,7 @@ kind: automated
 priority: critical
 regression: true
 specs:
-  - 'spec/web/login.spec.ts#lets a customer log in and see the products'
+  - 'spec/web/shop/login/login.spec.ts#lets a customer log in and see the products'
 status: reviewed
 ---
 

@@ -25,7 +25,7 @@ export interface CaseDraft {
   priority: string;
   regression: boolean;
   status: string;
-  /** `spec/web/cart.spec.ts#<test title>` */
+  /** `spec/web/shop/cart/cart.spec.ts#<test title>` */
   specs: string[];
   tags: string[];
   jira: string[];
@@ -55,7 +55,7 @@ function oneOf<T extends string>(values: readonly T[], value: string, field: str
 }
 
 /**
- * Writes a new or changed case to `qa/library/<capability>/<ID>.md` – a changed capability moves the file. Only a
+ * Writes a new or changed case to `qa/library/<domain>/<capability>/<ID>.md` – a changed capability moves the file. Only a
  * file that `cova qa check` accepts is written; `octane`, `octaneHash` and the status `published` come from
  * "Publish to Octane", never from a draft.
  */
@@ -74,10 +74,11 @@ export function saveCase(
   if (draft.id && !existing) {
     throw new SaveCaseError('unknown-case', `${draft.id} is not in the library of ${project.name}.`);
   }
-  if (!library.capabilities.some((entry) => entry.name === draft.capability)) {
+  const capability = library.capabilities.find((entry) => entry.name === draft.capability);
+  if (!capability) {
     throw new SaveCaseError(
       'invalid',
-      `Unknown capability "${draft.capability}" – add it to capabilities.yml first.`,
+      `Unknown capability "${draft.capability}" – add it to capabilities.yml or its catalog first.`,
     );
   }
   const status = oneOf(TEST_CASE_STATUSES, draft.status, 'status');
@@ -113,7 +114,13 @@ export function saveCase(
   if (errors.length) {
     throw new SaveCaseError('invalid', errors.map((problem) => problem.message).join('; '));
   }
-  const relative = path.posix.join('qa', LIBRARY_DIR, testCase.capability, `${testCase.id}.md`);
+  const relative = path.posix.join(
+    'qa',
+    LIBRARY_DIR,
+    capability.domain,
+    capability.name,
+    `${testCase.id}.md`,
+  );
   const file = path.join(project.root, relative);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, text);

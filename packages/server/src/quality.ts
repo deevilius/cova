@@ -2,6 +2,7 @@ import type { Build, FixVersion, RequirementPage, TestSummary } from '@comdirect
 
 import {
   type Capability,
+  type Domain,
   changedSincePublish,
   type LibraryCase,
   type LibraryScan,
@@ -49,6 +50,7 @@ export interface LibraryInfo {
   exists: boolean;
   prefix: string;
   nextId: string;
+  domains: Domain[];
   capabilities: Capability[];
   cases: LibraryCaseInfo[];
   problems: QaProblem[];
@@ -201,6 +203,7 @@ export function qualityServices(options: {
           library.prefix,
           library.cases.map((testCase) => testCase.id),
         ),
+        domains: library.domains,
         capabilities: library.capabilities,
         cases: library.cases.map((testCase) => ({
           ...testCase,
