@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { defineEnvironment } from '@comdirect-qa/cova-core';
+import { defineEnvironment, withEnvironmentPattern } from '@comdirect-qa/cova-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ProjectOverview } from '../src/commands/list.js';
@@ -63,6 +63,17 @@ describe('previewRun', () => {
       runs: 2,
     });
     expect(previewRun([overview], { excludeTags: ['@smoke'] })[0]!.tests).toBe(1);
+  });
+
+  it('counts the tests of a stage that is not listed but known by its name', () => {
+    const environments = withEnvironmentPattern([local], {
+      names: ['test21'],
+      label: 'testxx',
+      create: (name) => ({ ...local, name }),
+    });
+    expect(previewRun([{ ...overview, environments }], { env: 'test21' })).toMatchObject([
+      { stage: 'test21', tests: 3, runs: 5 },
+    ]);
   });
 
   it('marks production and empty selections', () => {

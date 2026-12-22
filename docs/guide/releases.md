@@ -51,8 +51,8 @@ project and stage, one run per library case: the worst result of the tests that 
 `testCase('<ID>')` (flaky counts as passed), on the automated Octane test of the case.
 
 ```sh
-npx cova octane push -p protrader -s test --release 2026.12   # needs CI and the OCTANE_* variables
-npx cova octane push -p protrader -s test --dry-run           # what would be sent – also on a workstation
+npx cova octane push -p protrader -s test21 --release 2026.12   # needs CI and the OCTANE_* variables
+npx cova octane push -p protrader -s test21 --dry-run           # what would be sent – also on a workstation
 ```
 
 Tests that name no case, cases not yet published and cases whose Octane test is manual are listed and skipped. In the

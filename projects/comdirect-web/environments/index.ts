@@ -1,8 +1,7 @@
-import dev from './dev';
-import feat from './feat';
-import test from './test';
-import test00 from './test00';
-import prod from './prod';
+import { comdirectEnvironments } from '@comdirect-qa/cova-comdirect';
 
-/** All environments of this project. The first one is the default. */
-export const environments = [dev, feat, test, test00, prod];
+/** The acceptance environment test00 (the default), test19 and every devxx, featxx and testxx, e.g. `--stage test21`. */
+export const environments = comdirectEnvironments({
+  system: 'comdirect-web',
+  roles: ['customer', 'investor'],
+});

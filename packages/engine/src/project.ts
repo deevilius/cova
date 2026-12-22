@@ -1,7 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { type EnvironmentDefinition, selectEnvironments } from '@comdirect-qa/cova-core';
+import {
+  describeEnvironments,
+  type EnvironmentDefinition,
+  environmentNames,
+  findEnvironment,
+  selectEnvironments,
+} from '@comdirect-qa/cova-core';
 import { config as loadDotenv } from 'dotenv';
 import { createJiti } from 'jiti';
 
@@ -66,7 +72,7 @@ export function ownStages(
   if (requested.length === 0 || requested.includes('all')) {
     return { env: selector, none: false };
   }
-  const own = requested.filter((name) => environments.some((environment) => environment.name === name));
+  const own = requested.filter((name) => findEnvironment(environments, name));
   return { env: own.length > 0 ? own.join(',') : undefined, none: own.length === 0 };
 }
 
@@ -80,7 +86,7 @@ export function selectStages(
   { fallback, project }: { fallback?: string; project?: string } = {},
 ): EnvironmentDefinition[] {
   const prefix = project ? `${project}: ` : '';
-  const names = environments.map((environment) => environment.name);
+  const names = environmentNames(environments);
   const requested = (selector ?? '')
     .split(',')
     .map((name) => name.trim())
@@ -88,7 +94,7 @@ export function selectStages(
   const unknown = requested.filter((name) => name !== 'all' && !names.includes(name));
   if (unknown.length > 0) {
     throw new CliError(
-      `${prefix}Unknown stage "${unknown[0]}".${didYouMean(unknown[0]!, names)} Stages: ${names.join(', ')}, all`,
+      `${prefix}Unknown stage "${unknown[0]}".${didYouMean(unknown[0]!, names)} Stages: ${describeEnvironments(environments)}`,
     );
   }
   try {

@@ -10,6 +10,8 @@ Follow [the rulebook](../../copilot-instructions.md) and [the environment rules]
 
 Input: what the user wrote after `/new-environment` – project, environment name, base URL (and API URL, roles). If it is missing, ask for it.
 
+0. comdirect projects (`comdirectEnvironments` in `environments/index.ts`): there is nothing to add – `--stage test21`
+   works for every devxx, featxx and testxx. Credentials go into `.env.test21`, addresses into Studio (Connections).
 1. Ask for anything missing: project, name, `baseUrl`, `apiUrl`, roles, whether it is production.
 2. Run `npx cova new stage <name> --base-url <url> -p <project>` and adjust the generated file.
 3. Credentials only as `secret('<ENV>_<ROLE>_PASSWORD')`; add the variable **names** to `.env.example`.

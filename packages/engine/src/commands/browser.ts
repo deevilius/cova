@@ -5,6 +5,7 @@ import path from 'node:path';
 import {
   aiAccessFor,
   createRedactor,
+  everyEnvironment,
   listPlaintextValues,
   listSecrets,
   type ProjectEnvironment,
@@ -78,7 +79,8 @@ export async function loadWorkspaceEnvironments(root: string): Promise<ProjectEn
   const all: ProjectEnvironment[] = [];
   for (const project of workspace?.projects ?? []) {
     try {
-      const environments = await loadEnvironments(project.root);
+      // also those of a pattern (test21): the page an agent opens can belong to any of them
+      const environments = everyEnvironment(await loadEnvironments(project.root));
       loadDotenvFiles(
         project.root,
         environments.map((environment) => environment.name),

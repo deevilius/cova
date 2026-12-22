@@ -92,6 +92,18 @@ describe('cova new env', () => {
   });
 });
 
+describe('newEnvironment with an environment pattern', () => {
+  it('creates nothing: the environments are known by name', () => {
+    fs.mkdirSync(path.join(dir, 'environments'), { recursive: true });
+    fs.writeFileSync(
+      path.join(dir, 'environments/index.ts'),
+      'export const environments = numbered({ names });\n',
+    );
+    expect(() => newEnvironment(dir, { name: 'test21', baseUrl: 'https://x.test/' })).toThrow(/pattern/);
+    expect(fs.existsSync(path.join(dir, 'environments/test21.ts'))).toBe(false);
+  });
+});
+
 describe('registerEnvironment', () => {
   it('keeps multi-line arrays readable', () => {
     const index = path.join(dir, 'index.ts');

@@ -312,7 +312,7 @@ function scanPages(
       problems.push({
         level: 'error',
         file: `${QA_DIR}/pages/${stage}/`,
-        message: `"${stage}" is no stage of this project (${stages.join(', ')})`,
+        message: `"${stage}" is no stage of this project${stages.length <= 10 ? ` (${stages.join(', ')})` : ''}`,
       });
     }
     for (const name of fs.readdirSync(path.join(dir, stage)).sort()) {

@@ -172,9 +172,9 @@ export const commandSpecs: CommandSpec[] = [
       option.allowProduction,
     ],
     examples: [
-      'cova run -p protrader -s test -t @smoke',
-      'cova run -p all -s feat -b chromium --dry-run',
-      'cova run -p all -s test --domain trading',
+      'cova run -p protrader -s test21 -t @smoke',
+      'cova run -p protrader,comdirect-web -s feat07 -b chromium --dry-run',
+      'cova run -p protrader,comdirect-web -s test21 --domain trading',
       'cova run --last-failed',
       'cova run -- spec/web/home.spec.ts --headed',
     ],
@@ -194,7 +194,7 @@ export const commandSpecs: CommandSpec[] = [
     summary: 'step through a test: headed browser + Playwright Inspector',
     usage: ['[<spec>[:line]] [-s <stage>] [-b <browser>] [-t <tags>]'],
     options: [option.oneStage, option.browser, option.tag, option.allowProduction],
-    examples: ['cova debug spec/web/home.spec.ts:7 -s test'],
+    examples: ['cova debug spec/web/home.spec.ts:7 -s test21'],
   },
   {
     name: 'report',
@@ -215,7 +215,7 @@ export const commandSpecs: CommandSpec[] = [
         description: 'copy all projects × stages into one folder with an overview page',
       },
     ],
-    examples: ['cova report', 'cova report -s test --playwright', 'cova report -p all --collect reports'],
+    examples: ['cova report', 'cova report -s test21 --playwright', 'cova report -p all --collect reports'],
   },
   {
     name: 'results',
@@ -240,7 +240,7 @@ export const commandSpecs: CommandSpec[] = [
       { ...option.stage, description: 'with --stages: only these stages' },
       option.json,
     ],
-    examples: ['cova list -p comdirect-web --tests', 'cova list --stages -s test --json'],
+    examples: ['cova list -p comdirect-web --tests', 'cova list --stages -s test21 --json'],
   },
   {
     name: 'doctor',
@@ -381,8 +381,8 @@ export const commandSpecs: CommandSpec[] = [
       { name: 'dry-run', type: 'boolean', description: 'show what would be sent, send nothing' },
     ],
     examples: [
-      'cova octane push -p protrader -s test --dry-run',
-      'cova octane push -p protrader -s test --release 2026.12',
+      'cova octane push -p protrader -s test21 --dry-run',
+      'cova octane push -p protrader -s test21 --release 2026.12',
     ],
   },
   {
@@ -391,7 +391,7 @@ export const commandSpecs: CommandSpec[] = [
     summary: 'Playwright UI mode: watch, filter, time-travel',
     usage: ['[-s <stages>] [-b <browsers>]'],
     options: [option.stage, option.browsers, option.allowProduction],
-    examples: ['cova ui -s test'],
+    examples: ['cova ui -s test21'],
   },
   {
     name: 'record',
@@ -399,7 +399,7 @@ export const commandSpecs: CommandSpec[] = [
     summary: 'record selectors on a page of a stage (Playwright codegen)',
     usage: ['[<path>] [-s <stage>] [-b <browser>]'],
     options: [option.oneStage, option.browser, option.allowProduction],
-    examples: ['cova record /login -s test'],
+    examples: ['cova record /login -s test21'],
   },
   {
     name: 'browser',

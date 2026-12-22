@@ -34,7 +34,8 @@ function ServiceCard({ state, onSaved }: { state: ServiceState; onSaved: (info: 
     });
   };
 
-  const secretFixed = state.secret.source === 'environment' || state.secret.source === '.env';
+  const token = state.secret;
+  const secretFixed = token?.source === 'environment' || token?.source === '.env';
 
   return (
     <section className="panel connection" aria-label={state.title}>
@@ -64,39 +65,41 @@ function ServiceCard({ state, onSaved }: { state: ServiceState; onSaved: (info: 
             />
           </label>
         ))}
-        <label className="field">
-          <span>
-            {state.secret.label}
-            {state.secret.set ? (
-              <span className="muted"> – set, {SOURCE[state.secret.source ?? ''] ?? ''}</span>
-            ) : null}
-          </span>
-          <input
-            type="password"
-            autoComplete="off"
-            value={secret}
-            disabled={secretFixed}
-            placeholder={state.secret.set ? '•••••••• (leave empty to keep)' : state.secret.help}
-            aria-label={`${state.title} ${state.secret.label}`}
-            onChange={(event) => setSecret(event.target.value)}
-          />
-          <span className="hint">{state.secret.help}</span>
-        </label>
+        {token ? (
+          <label className="field">
+            <span>
+              {token.label}
+              {token.set ? <span className="muted"> – set, {SOURCE[token.source ?? ''] ?? ''}</span> : null}
+            </span>
+            <input
+              type="password"
+              autoComplete="off"
+              value={secret}
+              disabled={secretFixed}
+              placeholder={token.set ? '•••••••• (leave empty to keep)' : token.help}
+              aria-label={`${state.title} ${token.label}`}
+              onChange={(event) => setSecret(event.target.value)}
+            />
+            <span className="hint">{token.help}</span>
+          </label>
+        ) : null}
         <div className="actions start">
           <button type="submit" className="primary" disabled={busy}>
             Save
           </button>
-          <button
-            type="button"
-            className="ghost"
-            disabled={busy || !state.configured}
-            onClick={() =>
-              void act(async () => setMessage((await api.testConnection(state.service)).message))
-            }
-          >
-            Test connection
-          </button>
-          {state.secret.source === 'credential store' ? (
+          {token ? (
+            <button
+              type="button"
+              className="ghost"
+              disabled={busy || !state.configured}
+              onClick={() =>
+                void act(async () => setMessage((await api.testConnection(state.service)).message))
+              }
+            >
+              Test connection
+            </button>
+          ) : null}
+          {token?.source === 'credential store' ? (
             <button
               type="button"
               className="ghost"
@@ -122,7 +125,7 @@ function ServiceCard({ state, onSaved }: { state: ServiceState; onSaved: (info: 
   );
 }
 
-/** Connections: addresses and personal tokens of Jira, Octane, Jenkins and Confluence – per user, never in Git. */
+/** Connections: the addresses of the test environments and your access to Jira, Octane, Jenkins and Confluence. */
 export function Connections() {
   const [info, setInfo] = useState<ConnectionsInfo>();
   const [error, setError] = useState<string>();
@@ -135,9 +138,9 @@ export function Connections() {
     <div className="screen">
       <h1>Connections</h1>
       <p className="lead">
-        Your access to Jira, Octane, Jenkins and Confluence. Addresses are kept in{' '}
-        <code>{info?.settingsFile ?? '~/.cova/settings.json'}</code> (or come from the environment and{' '}
-        <code>.env</code>), tokens in the{' '}
+        The addresses of the test environments and your access to Jira, Octane, Jenkins and Confluence.
+        Addresses are kept in <code>{info?.settingsFile ?? '~/.cova/settings.json'}</code> (or come from the
+        environment and <code>.env</code>), tokens in the{' '}
         {info?.store.kind === 'file' ? 'credential file' : 'Windows Credential Manager'} – never in the
         repository, and the page never sees them again.
       </p>

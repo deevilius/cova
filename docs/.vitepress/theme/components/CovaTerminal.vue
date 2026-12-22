@@ -23,7 +23,7 @@ const script: Line[] = [
   { kind: 'title', text: 'COMDIRECT VALIDATION ENGINE' },
   { kind: 'dim', text: 'COVA online. What shall we validate?' },
   { kind: 'blank', text: '' },
-  { kind: 'command', text: 'cova doctor --env test' },
+  { kind: 'command', text: 'cova doctor --env test21' },
   { kind: 'accent', text: '◆ SYSTEMS CHECK' },
   { kind: 'ok', text: '  ✔ All systems nominal.' },
   { kind: 'blank', text: '' },

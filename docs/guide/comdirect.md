@@ -9,29 +9,63 @@
 | `projects/protrader`     | Protrader web app | Chromium                  |
 
 ::: warning Skeleton
-The addresses of all stages are kept in one place, `systems` in `packages/comdirect/src/systems.ts`, and are still
-**placeholders** (`https://<system>.<stage>.placeholder.invalid/`), like the placeholder
-selectors marked with `TODO(work PC)`. `cova doctor` fails until the placeholders are replaced.
+Without address patterns every address is a **placeholder** (`https://<system>.<environment>.placeholder.invalid/`),
+like the placeholder selectors marked with `TODO(work PC)`. `cova doctor` fails until the patterns are entered.
 :::
 
-## Stages
+## Test environments
+
+An environment is a stage with two digits. The same number belongs together: website and Protrader on `test21` use the
+API on `test21`.
+
+| Environment | Used by       | What runs there                                       | AI agents              |
+| ----------- | ------------- | ----------------------------------------------------- | ---------------------- |
+| `devxx`     | one team      | development, before the team branch                   | click freely           |
+| `featxx`    | one developer | a feature                                             | click freely           |
+| `testxx`    | one team      | the team branch                                       | click freely           |
+| `test00`    | all teams     | the acceptance branch: the coming release             | ask before every click |
+| `test19`    | all teams     | the release in production; tests may change data here | ask before every click |
+
+COVA does not run against production.
 
 ```ts
-// projects/protrader/environments/test.ts
-import { comdirectEnvironment, systemUrl, testCustomers } from '@comdirect-qa/cova-comdirect';
-
-export default comdirectEnvironment({
-  stage: 'test',
-  baseUrl: systemUrl('protrader', 'test'), // address from packages/comdirect/src/systems.ts
-  credentials: testCustomers('test', ['investor']),
-});
+// projects/protrader/environments/index.ts – no file per environment
+export const environments = comdirectEnvironments({ system: 'protrader', roles: ['investor'] });
 ```
 
-`comdirectEnvironment` adds the defaults of the stage (`dev`, `feat`, `test`, `prod`): timeouts, accessibility checks
-against WCAG 2.1 AA, and for **`prod`** guard rails that can be extended but not switched off:
+```sh
+npx cova run -p protrader                 # test00, the default
+npx cova run -p protrader --stage test21  # any other number, without setting it up first
+npx cova run -p protrader --stage all     # test00 and test19, the listed ones
+```
+
+Overviews and Studio list `test00` and `test19`. `settings` of `comdirectEnvironments` adds what else an environment
+needs, e.g. `databases`, for all of them or depending on the name.
+
+### Addresses
+
+Real addresses are internal host names and stay out of the repository. Each system has one pattern, `{env}` stands for
+the name of the environment:
+
+| Variable                   | Example                                                                                           |
+| -------------------------- | ------------------------------------------------------------------------------------------------- |
+| `COMDIRECT_WEB_URL`        | `https://web.{env}.example.com/`                                                                  |
+| `COMDIRECT_API_URL`        | `https://api.{env}.example.com/`                                                                  |
+| `PROTRADER_URL`            | `https://protrader.{env}.example.com/`                                                            |
+| `COMDIRECT_URL_EXCEPTIONS` | single addresses that differ: `protrader:test19=https://trader.example.com/`, separated by commas |
+
+Enter them once in Studio under **Connections › Test environments**. They can also come from environment variables or a
+git-ignored `.env` in the repository root, which win over Studio. In Jenkins they come from the credential
+`cova-addresses-env` ([CI](./ci#secrets)). `npx cova doctor --stage test21` shows the resulting addresses.
+
+### Production guard rails
+
+There is no `prod` environment, but `comdirectEnvironment({ stage: 'prod', … })` still sets the guard rails, should one
+ever be added – they can be extended but not switched off:
 
 - only tests tagged `@prod-safe` run, tests tagged `@destructive` never,
-- all databases are read-only.
+- all databases are read-only,
+- AI agents have no access.
 
 ## Tags
 
@@ -52,9 +86,9 @@ it('shows the securities account overview', { tag: [Tags.smoke, Tags.prodSafe] }
 ## Test customers
 
 Only **test customers** are used, never real customer accounts. Roles: `customer`, `investor`, `admin`.
-`testCustomers(stage, roles)` references their credentials as secrets named `<STAGE>_<ROLE>_<USERNAME|PASSWORD>`,
-e.g. `TEST_INVESTOR_PASSWORD`. Locally they come from `.env.<stage>` (git-ignored), in Jenkins from the credential
-`cova-<stage>-env` – see [CI](./ci#secrets).
+Every environment has its own test customers and passwords, in secrets named
+`<ENVIRONMENT>_<ROLE>_<USERNAME|PASSWORD>`, e.g. `TEST21_INVESTOR_PASSWORD`. Locally they come from `.env.test21` in the
+project (git-ignored), in Jenkins from the credential `cova-test21-env` – see [CI](./ci#secrets).
 
 ## Personas: the actor is the customer
 

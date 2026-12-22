@@ -15,6 +15,7 @@ supersedes it and both stay.
 | [0007](./0007-studio-along-the-quality-lifecycle.md)   | COVA Studio follows the quality lifecycle of a ticket        | accepted                  |
 | [0008](./0008-branching.md)                            | One `main`, short ticket branches, self-updating clones      | accepted                  |
 | [0009](./0009-domains.md)                              | One catalog of domains and use cases, folders that follow it | accepted                  |
+| [0010](./0010-numbered-environments.md)                | Numbered test environments from a pattern                    | accepted                  |
 
 ## New decision
 

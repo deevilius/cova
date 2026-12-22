@@ -6,6 +6,8 @@ import { ENVIRONMENTS_DIR, ENVIRONMENTS_INDEX, identifier, writeFile } from '../
 import { environmentFile, type EnvironmentOptions, environmentSecrets } from '../templates.js';
 import { validateUrl } from './init.js';
 
+const ENVIRONMENTS_ARRAY = /export const environments(\s*:[^=]+)?\s*=\s*\[([\s\S]*?)\]/;
+
 /**
  * `cova new env <name>` – creates `environments/<name>.ts`, registers it in `environments/index.ts`
  * and documents its secrets in `.env.example`.
@@ -19,6 +21,14 @@ export function newEnvironment(root: string, options: EnvironmentOptions & { for
   validateUrl(options.baseUrl, '--base-url');
   if (options.apiUrl) {
     validateUrl(options.apiUrl, '--api-url');
+  }
+
+  const index = path.join(root, ENVIRONMENTS_INDEX);
+  if (fs.existsSync(index) && !ENVIRONMENTS_ARRAY.test(fs.readFileSync(index, 'utf8'))) {
+    throw new CliError(
+      `${ENVIRONMENTS_INDEX} has no list to add "${options.name}" to. ` +
+        'Projects with an environment pattern know their environments by name, without a file: see "cova list --stages".',
+    );
   }
 
   const file = path.join(root, ENVIRONMENTS_DIR, `${options.name}.ts`);
@@ -49,8 +59,7 @@ export function registerEnvironment(indexFile: string, name: string): boolean {
     return false;
   }
 
-  const arrayPattern = /export const environments(\s*:[^=]+)?\s*=\s*\[([\s\S]*?)\]/;
-  const match = arrayPattern.exec(source);
+  const match = ENVIRONMENTS_ARRAY.exec(source);
   if (!match) {
     throw new CliError(
       `Can't register "${name}" automatically: ${indexFile} has no "export const environments = [...]". Add ${variable} by hand.`,
@@ -68,7 +77,7 @@ export function registerEnvironment(indexFile: string, name: string): boolean {
         variable,
       ].join(',\n  ')},\n]`
     : `[${entries ? `${entries}, ` : ''}${variable}]`;
-  source = source.replace(arrayPattern, (whole) => whole.replace(/\[[\s\S]*\]$/, updated));
+  source = source.replace(ENVIRONMENTS_ARRAY, (whole) => whole.replace(/\[[\s\S]*\]$/, updated));
 
   const imports = [...source.matchAll(/^import .*;$/gm)];
   const last = imports.at(-1);

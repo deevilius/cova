@@ -2,6 +2,7 @@ export * from './customers';
 export * from './data';
 export * from './environments';
 export * from './fixtures';
+export * from './numberedEnvironments';
 export * from './roles';
 export * from './systems';
 export * from './tags';

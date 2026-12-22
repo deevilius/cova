@@ -43,9 +43,13 @@ export function previewRun(overviews: ProjectOverview[], options: RunOptions): P
         const browsers = wanted
           ? overview.browsers.filter((browser) => wanted.includes(browser))
           : overview.browsers;
+        // the catalog has the listed stages only; one of a pattern (test21) runs the same specs as the first of them
+        const listed = overview.environments.some(({ name }) => name === environment.name)
+          ? environment.name
+          : overview.environments[0]?.name;
         const playwrightProjects = new Set([
-          ...browsers.map((browser) => `${environment.name}-${browser}`),
-          `${environment.name}-api`,
+          ...browsers.map((browser) => `${listed}-${browser}`),
+          `${listed}-api`,
         ]);
         const rules = {
           name: environment.name,

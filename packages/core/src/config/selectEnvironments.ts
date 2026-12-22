@@ -1,9 +1,11 @@
+import { describeEnvironments, findEnvironment } from './environmentCatalog';
 import type { EnvironmentDefinition } from './schema';
 
 /**
  * Picks the environments to run, based on a comma-separated selector such as
  * `TEST_ENV=staging` or `TEST_ENV=staging,prod` or `TEST_ENV=all`.
- * Without a selector, the first environment is used.
+ * Without a selector, the first environment is used. Names of an environment pattern (`withEnvironmentPattern`)
+ * work too; `all` stands for the listed environments only.
  */
 export function selectEnvironments(
   environments: EnvironmentDefinition[],
@@ -32,10 +34,19 @@ export function selectEnvironments(
     return environments;
   }
 
-  const unknown = requested.filter((name) => !names.includes(name));
+  const selected = [...new Set(requested)].map((name) => ({
+    name,
+    found: findEnvironment(environments, name),
+  }));
+  const unknown = selected.filter(({ found }) => !found).map(({ name }) => name);
   if (unknown.length > 0) {
-    throw new Error(`Unknown environment(s): ${unknown.join(', ')}. Available: ${names.join(', ')}, all`);
+    throw new Error(
+      `Unknown environment(s): ${unknown.join(', ')}. Available: ${describeEnvironments(environments)}`,
+    );
   }
 
-  return environments.filter((environment) => requested.includes(environment.name));
+  return [
+    ...environments.filter((environment) => requested.includes(environment.name)),
+    ...selected.flatMap(({ name, found }) => (found && !names.includes(name) ? [found] : [])),
+  ];
 }

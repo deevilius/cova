@@ -27,7 +27,7 @@ def validateParameters() {
     requireValid('PROJECTS', project, (project ==~ /[a-z0-9][a-z0-9-]*/) && fileExists("projects/${project}/playwright.config.ts"))
   }
   for (stage in stageList()) {
-    requireValid('TEST_ENV', stage, stage ==~ /dev|feat|test[0-9]*|prod/)
+    requireValid('TEST_ENV', stage, stage ==~ /(dev|feat|test)[0-9]{2}/)
   }
   for (browser in browserList()) {
     requireValid('BROWSERS', browser, browser in ['chromium', 'firefox', 'webkit', 'mobile-chrome', 'mobile-safari'])
@@ -87,7 +87,7 @@ pipeline {
 
   parameters {
     string(name: 'PROJECTS', defaultValue: 'comdirect-web,comdirect-api,protrader', description: 'Test projects under projects/ (comma-separated)')
-    string(name: 'TEST_ENV', defaultValue: 'test', description: 'Stages: dev, feat, test (or a numbered test system like test00), prod (comma-separated)')
+    string(name: 'TEST_ENV', defaultValue: 'test00', description: 'Environments (comma-separated): test00 (acceptance), test19 (release in production), or devxx, featxx, testxx of a team or developer, e.g. test21')
     string(name: 'BROWSERS', defaultValue: '', description: 'Browsers, e.g. chromium,firefox (empty: as configured per project)')
     string(name: 'TAGS', defaultValue: '', description: 'Only tests with these tags, e.g. @smoke (comma-separated, empty: all)')
     string(name: 'DOMAINS', defaultValue: '', description: 'Only tests of these domains, e.g. trading,banking (requirements/domains.yml; empty: all)')
@@ -221,6 +221,10 @@ pipeline {
       when { expression { params.RUN_E2E } }
       steps {
         script {
+          // address patterns of the systems, found by every project in .env of the repository root: cova-addresses-env
+          withCredentials([file(credentialsId: 'cova-addresses-env', variable: 'COVA_ADDRESSES_FILE')]) {
+            sh 'umask 077; cp "$COVA_ADDRESSES_FILE" .env'
+          }
           // one "Secret file" credential per stage with the variables of all projects: cova-<stage>-env
           def credentials = stageList().collect { stage ->
             file(credentialsId: "cova-${stage}-env", variable: "COVA_ENV_FILE_${stage.toUpperCase()}")
@@ -310,6 +314,7 @@ pipeline {
   post {
     always {
       // never leave credentials in the workspace
+      sh 'rm -f .env'
       sh "find projects -maxdepth 2 -name '.env.*' ! -name '.env.example' -delete || true"
       // carry the Serenity/JS history of every project × stage forward – also of those not run in this build
       sh '''
