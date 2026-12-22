@@ -27,7 +27,7 @@ const script: Line[] = [
   { kind: 'accent', text: '◆ SYSTEMS CHECK' },
   { kind: 'ok', text: '  ✔ All systems nominal.' },
   { kind: 'blank', text: '' },
-  { kind: 'command', text: 'cova run -p saucedemo --tag @smoke' },
+  { kind: 'command', text: 'cova run -p demo --tag @smoke' },
   { kind: 'accent', text: '◆ MISSION REPORT · test · chromium' },
   { kind: 'ok', text: '  ✔ 12 passed   ○ 1 skipped   38.2s' },
 ];

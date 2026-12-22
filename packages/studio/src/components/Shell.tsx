@@ -63,7 +63,7 @@ export function Shell({
           >
             {info.projects.map((p) => (
               <option key={p.name} value={p.name}>
-                {p.name}
+                {p.title ?? p.name}
               </option>
             ))}
           </select>

@@ -27,7 +27,7 @@ ruleTester.run('no-playwright-test-import', noPlaywrightTestImport, {
     { code: "import { describe, it } from '@comdirect-qa/cova-core';", filename: SPEC },
     {
       code: "import { defineConfig } from '@playwright/test';",
-      filename: 'projects/saucedemo/playwright.config.ts',
+      filename: 'projects/demo/playwright.config.ts',
     },
     {
       code: "import { defineConfig } from '@playwright/test';",
@@ -219,11 +219,11 @@ ruleTester.run('no-define-environment', noDefineEnvironment, {
     // projects without @comdirect-qa/cova-comdirect keep using defineEnvironment
     {
       code: "import { defineEnvironment } from '@comdirect-qa/cova-core';",
-      filename: 'projects/saucedemo/environments/prod.ts',
+      filename: 'projects/demo/environments/prod.ts',
     },
     {
       code: "import { defineEnvironment } from '@comdirect-qa/cova-core';",
-      filename: 'projects/saucedemo/environments/test.ts',
+      filename: 'projects/demo/environments/test.ts',
     },
   ],
   invalid: [

@@ -34,6 +34,7 @@ const testCase = (fields: Partial<LibraryCase> = {}): LibraryCase => ({
 const library: LibraryInfo = {
   project: 'saucedemo',
   exists: true,
+  usesOctane: true,
   prefix: 'SHOP',
   nextId: 'SHOP-TC-0003',
   capabilities: [
@@ -183,6 +184,18 @@ describe('test library', () => {
       jira: ['SHOP-101'],
       specs: ['spec/web/cart.spec.ts#adds a product'],
     });
+  });
+
+  it('leaves Octane out of a project that is not connected to it', async () => {
+    mockApi({
+      'GET /api/projects/saucedemo/library': () => answer(200, { ...library, usesOctane: false }),
+    });
+    open('/library');
+    fireEvent.click(await screen.findByText('A customer can add a product to the cart'));
+    expect(await screen.findByRole('button', { name: 'Edit' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Publish to Octane' })).toBeNull();
+    expect(screen.queryByRole('combobox', { name: 'Octane' })).toBeNull();
+    expect(screen.queryByText(/published to Octane/)).toBeNull();
   });
 
   it('refuses to publish a draft', async () => {

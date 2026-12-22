@@ -302,10 +302,17 @@ describe('workspaceServices', () => {
 
     const session = await live.session();
     expect(session.version).toBe('1.2.3');
-    expect(session.projects.map((project) => project.name)).toContain('saucedemo');
+    expect(session.projects.map((project) => project.name)).toContain('demo');
+    expect(session.projects.find((project) => project.name === 'demo')).toMatchObject({
+      title: 'Demoprojekt',
+      octane: false,
+    });
+    expect(session.projects.find((project) => project.name === 'protrader')).toMatchObject({
+      title: 'Comdirect Protrader',
+    });
 
-    const stages = await live.stages('saucedemo');
-    expect(stages?.map((stage) => stage.name)).toContain('local');
+    const stages = await live.stages('demo');
+    expect(stages?.map((stage) => stage.name)).toContain('demo');
     expect(JSON.stringify(stages)).not.toMatch(/password/i);
     expect(await live.stages('no-such-project')).toBeUndefined();
 
@@ -318,12 +325,12 @@ describe('workspaceServices', () => {
     expect(live.task().task).toBeUndefined();
     expect(live.stopTask()).toBe(false);
     await expect(live.overview('no-such-project')).rejects.toMatchObject({ status: 404 });
-    await expect(live.startRun('saucedemo', { stage: 'nope' })).rejects.toMatchObject({ status: 404 });
-    await expect(live.openTrace('saucedemo', { trace: '../../package.json' })).rejects.toMatchObject({
+    await expect(live.startRun('demo', { stage: 'nope' })).rejects.toMatchObject({ status: 404 });
+    await expect(live.openTrace('demo', { trace: '../../package.json' })).rejects.toMatchObject({
       status: 400,
     });
     await expect(
-      live.create({ kind: 'spec', project: 'saucedemo', specKind: 'bad', name: 'x' }),
+      live.create({ kind: 'spec', project: 'demo', specKind: 'bad', name: 'x' }),
     ).rejects.toMatchObject({ status: 400 });
     live.dispose?.();
   });

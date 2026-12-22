@@ -130,7 +130,11 @@ export function MyTickets() {
                   {ticket.progress.cases === 0 ? (
                     <span className="muted">none yet</span>
                   ) : (
-                    `${plural(ticket.progress.cases, 'case')} · ${ticket.progress.inOctane} in Octane · ${ticket.progress.automated} automated`
+                    [
+                      plural(ticket.progress.cases, 'case'),
+                      ...(ticket.progress.forOctane ? [`${ticket.progress.inOctane} in Octane`] : []),
+                      `${ticket.progress.automated} automated`,
+                    ].join(' · ')
                   )}
                 </td>
                 <td>

@@ -6,7 +6,7 @@ import { loadEnvironments } from '@comdirect-qa/cova-engine/project.js';
 import { Connections } from '@comdirect-qa/cova-engine/quality/connections.js';
 import { pushPlan, pushResults } from '@comdirect-qa/cova-engine/quality/octane.js';
 import { readReport, reportTests } from '@comdirect-qa/cova-engine/quality/results.js';
-import { findWorkspace } from '@comdirect-qa/cova-engine/workspace.js';
+import { findWorkspace, usesOctane } from '@comdirect-qa/cova-engine/workspace.js';
 import type { CommandHandler } from './context.js';
 
 /**
@@ -16,6 +16,10 @@ import type { CommandHandler } from './context.js';
  */
 export const octaneCommand: CommandHandler = async ({ values, project: chooseProject, firstStage }) => {
   const project = await chooseProject();
+  if (!usesOctane(project)) {
+    info(`${project.name} is not connected to Octane – nothing to send.`);
+    return 0;
+  }
   const stage = firstStage ?? (await loadEnvironments(project.root))[0]?.name;
   if (!stage) {
     throw new CliError(`${project.name} has no stage.`);

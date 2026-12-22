@@ -6,6 +6,8 @@ import type { LibraryCase } from '../commands/library.js';
 export interface TicketProgress {
   cases: number;
   inOctane: number;
+  /** How many of the cases belong in Octane – not those of a project without Octane. */
+  forOctane: number;
   automated: number;
 }
 
@@ -28,18 +30,22 @@ export interface MyTicket {
   progress: TicketProgress;
 }
 
+/** A library case and whether its project uses Octane. */
+export type TicketCase = LibraryCase & { usesOctane: boolean };
+
 /** The progress of a ticket: library cases that name it in `jira`, not obsolete. */
-export function ticketProgress(key: string, cases: LibraryCase[]): TicketProgress {
+export function ticketProgress(key: string, cases: TicketCase[]): TicketProgress {
   const mine = cases.filter((testCase) => testCase.jira.includes(key) && testCase.status !== 'obsolete');
   return {
     cases: mine.length,
-    inOctane: mine.filter((testCase) => Boolean(testCase.octane)).length,
+    inOctane: mine.filter((testCase) => testCase.usesOctane && Boolean(testCase.octane)).length,
+    forOctane: mine.filter((testCase) => testCase.usesOctane).length,
     automated: mine.filter((testCase) => testCase.kind !== 'manual' && testCase.specs.length > 0).length,
   };
 }
 
 /** A Jira issue as a ticket of "My tickets". */
-export function myTicket(issue: JiraIssue, requirements: RequirementPage[], cases: LibraryCase[]): MyTicket {
+export function myTicket(issue: JiraIssue, requirements: RequirementPage[], cases: TicketCase[]): MyTicket {
   return {
     key: issue.key,
     summary: issue.summary,

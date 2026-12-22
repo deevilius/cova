@@ -2,7 +2,7 @@ import { Fragment, type ReactNode } from 'react';
 
 import { FileLink, repoPath } from '../files';
 
-/** A path of the repository in plain text, e.g. `projects/saucedemo/qa/sessions/2026-12-18-menu/report.md`. */
+/** A path of the repository in plain text, e.g. `projects/demo/qa/sessions/2026-12-18-menu/report.md`. */
 const PATH = String.raw`(?<![\w/.-])(?:\./)?(?:projects|docs)/[^\s\`'"<>()|]+\.(?:md|markdown|ya?ml|feature|txt|png|jpe?g|gif|webp)\b`;
 
 /**

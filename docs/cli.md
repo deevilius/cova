@@ -130,7 +130,7 @@ the reports:
 ╭─ Result ───────────────────────────────────────────────────────╮
 │ ✔ 9 passed   ✘ 1 failed   ○ 3 skipped   13 tests · 12.4s       │
 │                                                                │
-│ ✔ int-chromium  6 passed                                       │
+│ ✔ demo-chromium  6 passed                                       │
 │ ✘ int-api       3 passed · 1 failed · 3 skipped                │
 │                                                                │
 │ Failed                                                         │
@@ -152,15 +152,15 @@ debug them with a click, use the test explorer of [COVA Studio](./guide/studio.m
 
 ```sh
 npx cova browse cart                  # all tests with "cart" in file or title
-npx cova browse -p saucedemo -t @smoke
+npx cova browse -p demo -t @smoke
 ```
 
 ```
-saucedemo projects/saucedemo
+demo projects/demo
   spec/web/cart.spec.ts
     :8    Cart › lets a customer add a product to the cart @smoke
     :20   Cart › lets a customer remove a product @smoke
-  run one: cova run -p saucedemo -s <stage> -- spec/web/cart.spec.ts:8
+  run one: cova run -p demo -s <stage> -- spec/web/cart.spec.ts:8
 ```
 
 ## debug
@@ -200,7 +200,7 @@ API URL, role names and tag filters – never secrets.
 ```sh
 npx cova list
 npx cova list -p protrader --tests
-npx cova list -p saucedemo --stages -s test --json
+npx cova list -p demo --stages -s demo --json
 ```
 
 ## browser
@@ -320,7 +320,7 @@ publish to Octane and a spec that does not name its case are warnings. It also c
 
 ```sh
 npx cova qa check -p all
-npx cova qa index -p saucedemo
+npx cova qa index -p demo
 ```
 
 ## octane
@@ -331,8 +331,8 @@ with `CI` set (Jenkins); `--dry-run` shows what would be sent, also on a worksta
 variables in the environment or the root `.env`.
 
 ```sh
-npx cova octane push -p saucedemo -s abn --release 2026.12
-npx cova octane push -p saucedemo -s test --dry-run
+npx cova octane push -p protrader -s test --release 2026.12
+npx cova octane push -p protrader -s test --dry-run
 ```
 
 ## results
@@ -343,11 +343,11 @@ reports. Shows all projects of the workspace, or the one chosen with `-p` or by 
 the same for scripts. Traces, debugging and the trend of the last runs: COVA Studio → **Results**.
 
 ```
-saucedemo · test ✘ 1 failed 8 passed · 1 flaky · 6.2s · 5 min ago
-    ✘ Cart › lets a customer add products to the cart web/cart.spec.ts:9 · int-chromium
+demo · demo ✘ 1 failed 8 passed · 1 flaky · 6.2s · 5 min ago
+    ✘ Cart › lets a customer add products to the cart web/cart.spec.ts:9 · demo-chromium
       Expected 2 items, received 1
-    ◐ Login › lets a customer log in web/login.spec.ts:8 · int-chromium
-    → cova run -p saucedemo -s test --last-failed   cova report -p saucedemo -s test   …
+    ◐ Login › lets a customer log in web/login.spec.ts:8 · demo-chromium
+    → cova run -p demo -s demo --last-failed   cova report -p demo -s demo   …
 ```
 
 ## report
@@ -390,13 +390,13 @@ command or file change the agent wants to make. `--handover` hands the terminal 
 instead.
 
 ```sh
-npx cova ai plan -p saucedemo "As a customer I want to remove products from the cart"
-npx cova ai write -p saucedemo qa/features/cart/plan.md
-npx cova ai heal spec/web/cart.spec.ts:12 -p saucedemo   # without a spec: the failures of the last run
+npx cova ai plan -p demo "As a customer I want to remove products from the cart"
+npx cova ai write -p demo qa/features/cart/plan.md
+npx cova ai heal spec/web/cart.spec.ts:12 -p demo   # without a spec: the failures of the last run
 npx cova ai review                                       # changes against main
 npx cova ai check 123456                                 # Confluence requirement review
 npx cova ai check SHOP-123                               # Jira ticket without FA, comment on the ticket
-npx cova ai explore -p saucedemo "checkout"              # find and reproduce bugs → session report
+npx cova ai explore -p demo "checkout"              # find and reproduce bugs → session report
 npx cova ai heal spec/web/cart.spec.ts:12 --print | clip # only the prompt, e.g. for Copilot Chat
 npx cova ai write "add a rule for date pickers" --maintain # maintenance session: may change guard-rail files
 npx cova ai audit                                        # verify the audit logs of AI sessions

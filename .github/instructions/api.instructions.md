@@ -5,7 +5,7 @@ description: 'How to write COVA API tests'
 
 # API specs
 
-Reference: `projects/restful-booker` – real, passing API tests with builder, schema, token login and clean-up. Also
+Reference: `projects/demo` – real, passing API tests with builder, schema, token login and clean-up. Also
 the guide `docs/guide/api.md` and `projects/comdirect-api/`.
 
 - Requests with `Send.a(GetRequest.to('path'))`, `PostRequest.to('path').with(body)` etc. from `@serenity-js/rest`;

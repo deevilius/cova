@@ -10,7 +10,7 @@ import { useResults } from '../useResults';
 
 /** Start screen: my Jira tickets along the lifecycle, the project and stage of the session and its last run. */
 export function Home() {
-  const { info, project, stage } = useSession();
+  const { info, project, title, stage } = useSession();
   const tasks = useTasks();
   const { runs, error } = useResults(tasks.snapshot?.task?.endedAt);
   const description = info.projects.find((p) => p.name === project)?.description;
@@ -20,7 +20,7 @@ export function Home() {
 
   return (
     <div className="screen">
-      <Hero project={project} description={description} stage={stage} last={last} />
+      <Hero project={title ?? project} description={description} stage={stage} last={last} />
 
       <MyTickets />
 

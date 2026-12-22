@@ -86,7 +86,7 @@ work – it checks whether a project-level change is enough, then proposes the A
 The assistant always **proposes first** (files, tests, selectors, `Confidence: 1–10`, open questions) and asks
 when its confidence is below 5. Read the proposal – this is where you catch misunderstandings cheaply.
 
-**Worked example:** `projects/saucedemo` – the plan in `qa/features/shop-basics/plan.md`, the Screenplay code in
+**Worked example:** `projects/demo` – the plan in `qa/features/shop-basics/plan.md`, the Screenplay code in
 `src/screenplay/` and the specs in `spec/web/` were produced with this workflow. Where plans, reports, evidence and
 page snapshots go: [Test artefacts](./test-artifacts.md).
 
@@ -106,7 +106,7 @@ cova**:
 | `cova ai explore [<area \| charter>]`   | `cova-explorer`  | the area to explore, or asks you for it                                   |
 
 ```sh
-npx cova ai heal spec/web/cart.spec.ts:12 -p saucedemo
+npx cova ai heal spec/web/cart.spec.ts:12 -p demo
 ```
 
 What you see in the chat:
@@ -141,7 +141,7 @@ paths filled in – to paste into Copilot Chat (agent mode) in your IDE or any o
 root:
 
 ```sh
-npx cova ai heal spec/web/cart.spec.ts:12 -p saucedemo --print | clip    # Windows; macOS: | pbcopy
+npx cova ai heal spec/web/cart.spec.ts:12 -p demo --print | clip    # Windows; macOS: | pbcopy
 ```
 
 The prompt starts with _"Act as the COVA agent cova-healer: read .github/agents/cova-healer.agent.md …"_, so the
@@ -162,7 +162,7 @@ commands or edits files (inside cova as a cova prompt), and there is no Autopilo
 Selectors must come from the real page. The assistant runs `cova browser` in the terminal:
 
 ```sh
-npx cova list --stages -p saucedemo --json            # base URL of the environment
+npx cova list --stages -p demo --json            # base URL of the environment
 npx cova browser open https://www.saucedemo.com
 npx cova browser snapshot                   # accessibility tree with roles, names, test ids
 npx cova browser close
@@ -229,7 +229,7 @@ At the end of a `cova ai` chat the files the agent changed go to `target/ai-audi
 one of them, a git hook adds a trailer to the message – you see it in the editor and can check it:
 
 ```text
-fix(saucedemo): heal the cart test
+fix(demo): heal the cart test
 
 AI-Assisted: cova-healer
 ```

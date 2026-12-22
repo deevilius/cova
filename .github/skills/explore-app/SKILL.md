@@ -1,7 +1,7 @@
 ---
 name: explore-app
 description: 'Explore the application like a tester with cova browser (playwright-cli with guard rails), reproduce every finding from a fresh start and write a reviewable findings report. Use when the user wants exploratory testing, a bug hunt, a smoke check of a new feature or "look around" a page or flow.'
-argument-hint: 'project + area, page or charter (optional), e.g. "saucedemo cart: boundaries"'
+argument-hint: 'project + area, page or charter (optional), e.g. "demo cart: boundaries"'
 ---
 
 # Explore the application

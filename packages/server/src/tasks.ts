@@ -14,7 +14,7 @@ import { stripAnsi } from '@comdirect-qa/cova-engine/ui/theme.js';
 export interface TaskInfo {
   id: number;
   kind: 'run' | 'debug';
-  /** e.g. `Run saucedemo · local` */
+  /** e.g. `Run demo · demo` */
   title: string;
   project: string;
   stage?: string;

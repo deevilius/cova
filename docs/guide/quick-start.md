@@ -35,7 +35,7 @@ and – if you like – browsers and tags. The form shows the same run as a comm
 without the app:
 
 ```sh
-npx cova run -p saucedemo --stage test --tag @smoke
+npx cova run -p demo --stage demo --tag @smoke
 ```
 
 After the run a result box shows passed, failed and flaky tests and what to do next.
@@ -45,7 +45,7 @@ After the run a result box shows passed, failed and flaky tests and what to do n
 ## 3. Look at the report
 
 ```sh
-npx cova report -p saucedemo
+npx cova report -p demo
 ```
 
 The Serenity/JS report shows every step with its timing and HTTP requests – and a screenshot where a step failed –,
@@ -60,7 +60,7 @@ npx cova new spec web shopping-cart
 ```
 
 creates `spec/web/shopping-cart.spec.ts` from a template. A test reads like a list of business steps – this one is
-from `projects/saucedemo`:
+from `projects/demo`:
 
 ```ts
 it('lets a customer add products to the cart', { tag: ['@smoke'] }, async ({ actor }) => {

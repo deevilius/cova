@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "description": "Automated tests: comdirect API",
+  "cova": {
+    "title": "Comdirect API"
+  },
   "scripts": {
     "test": "cova run",
     "test:smoke": "cova run --tag @smoke",

@@ -10,7 +10,7 @@ import { CaseEditor } from './library/CaseEditor';
 
 /** Regression library: the reusable regression cases of the project by capability – edit, publish to Octane. */
 export function Library() {
-  const { project, info } = useSession();
+  const { project, title, info } = useSession();
   const [library, setLibrary] = useState<LibraryInfo>();
   const [error, setError] = useState<string>();
   const [filter, setFilter] = useState<LibraryFilter>(emptyFilter);
@@ -68,8 +68,10 @@ export function Library() {
         ) : null}
       </div>
       <p className="lead">
-        {project} · reusable regression cases by business capability. Written and reviewed in Git, published
-        to Octane – the official record for every acceptance.
+        {title} · reusable regression cases by business capability. Written and reviewed in Git
+        {library?.usesOctane === false
+          ? '.'
+          : ', published to Octane – the official record for every acceptance.'}
       </p>
       {error ? <p className="error">{error}</p> : null}
       {message ? (
@@ -79,7 +81,7 @@ export function Library() {
       ) : null}
       {library && !library.exists ? (
         <p className="notice">
-          {project} has no test library yet: create <code>qa/library/capabilities.yml</code> – see{' '}
+          {title} has no test library yet: create <code>qa/library/capabilities.yml</code> – see{' '}
           <DocTopic topic="test-library" />.
         </p>
       ) : null}
@@ -126,16 +128,18 @@ export function Library() {
                 <option key={kind}>{kind}</option>
               ))}
             </select>
-            <select
-              aria-label="Octane"
-              value={filter.octane}
-              onChange={(event) => set('octane', event.target.value as LibraryFilter['octane'])}
-            >
-              <option value="">Octane: all</option>
-              <option value="in">in Octane</option>
-              <option value="missing">not in Octane</option>
-              <option value="changed">changed since publish</option>
-            </select>
+            {library.usesOctane ? (
+              <select
+                aria-label="Octane"
+                value={filter.octane}
+                onChange={(event) => set('octane', event.target.value as LibraryFilter['octane'])}
+              >
+                <option value="">Octane: all</option>
+                <option value="in">in Octane</option>
+                <option value="missing">not in Octane</option>
+                <option value="changed">changed since publish</option>
+              </select>
+            ) : null}
             <label className="check">
               <input
                 type="checkbox"

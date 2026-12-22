@@ -6,10 +6,19 @@ import { useSelection } from './hooks';
 
 /** A case can go to Octane when it is reviewed, or published and changed since. */
 const publishable = (testCase: TicketDetail['cases'][number]) =>
-  testCase.status === 'reviewed' || (testCase.status === 'published' && testCase.drift);
+  testCase.usesOctane &&
+  (testCase.status === 'reviewed' || (testCase.status === 'published' && testCase.drift));
 
-/** Step 3: the reviewed cases go to Octane. */
-export function Publish({ detail, reload }: { detail: TicketDetail; reload: () => void }) {
+/** The step after Design: the reviewed cases go to Octane. */
+export function Publish({
+  detail,
+  number,
+  reload,
+}: {
+  detail: TicketDetail;
+  number: number;
+  reload: () => void;
+}) {
   const candidates = detail.cases.filter(publishable);
   const { chosen, toggle, clear } = useSelection();
   const [busy, setBusy] = useState(false);
@@ -32,11 +41,11 @@ export function Publish({ detail, reload }: { detail: TicketDetail; reload: () =
     reload();
   };
 
-  const inOctane = detail.cases.filter((testCase) => testCase.octane);
+  const inOctane = detail.cases.filter((testCase) => testCase.usesOctane && testCase.octane);
 
   return (
     <section className="panel" aria-labelledby="step-publish">
-      <h2 id="step-publish">3 Publish to Octane</h2>
+      <h2 id="step-publish">{number} Publish to Octane</h2>
       <p className="muted">
         Pick the cases that go to Octane – the official record, where they are reviewed and run. Only reviewed
         cases, or published ones that changed since, can go.

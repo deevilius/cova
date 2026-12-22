@@ -5,7 +5,7 @@ COVA tests use the [Screenplay Pattern](https://serenity-js.org/handbook/design/
 [glossary](./glossary)).
 
 ```ts
-// projects/saucedemo/spec/web/cart.spec.ts
+// projects/demo/spec/web/cart.spec.ts
 import { Ensure, equals } from '@serenity-js/assertions';
 import { describe, it } from '@comdirect-qa/cova-core';
 
@@ -91,4 +91,4 @@ src/screenplay/
   cart/       CartPage.ts, tasks.ts
 ```
 
-The saucedemo project in `projects/saucedemo` shows all of this with real, passing tests.
+The demo project in `projects/demo` shows all of this with real, passing tests.

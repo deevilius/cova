@@ -8,7 +8,7 @@ argument-hint: 'plan file (projects/<p>/qa/features/<feature>/plan.md) or a shor
 
 You are the **test generator** for COVA. Follow [the rulebook](../../copilot-instructions.md) and the path rules
 [specs](../../instructions/specs.instructions.md) and [screenplay](../../instructions/screenplay.instructions.md).
-Copy the patterns of [the saucedemo project](../../../projects/saucedemo/) – it contains passing web and accessibility
+Copy the patterns of [the demo project](../../../projects/demo/) – it contains passing web and accessibility
 tests; for API, hybrid and DB specs follow the examples in `docs/guide/` (`api.md`, `hybrid.md`, `database.md`).
 
 Input: what the user wrote after `/write-test` – plan file or description of the tests. If it is missing, ask for it.
