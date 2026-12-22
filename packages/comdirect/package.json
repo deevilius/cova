@@ -34,12 +34,12 @@
   },
   "dependencies": {
     "@comdirect-qa/cova-core": "^0.6.0",
-    "@serenity-js/core": "^3.49.1",
-    "@serenity-js/web": "^3.49.1",
+    "@serenity-js/core": "^3.50.0",
+    "@serenity-js/web": "^3.50.0",
     "oracledb": "^26.1.0"
   },
   "devDependencies": {
-    "@playwright/test": "~1.65.2",
+    "@playwright/test": "~1.66.1",
     "@types/node": "^24.0.0",
     "vitest": "^5.1.2"
   },
