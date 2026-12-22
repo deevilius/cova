@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { App } from '../src/App';
@@ -263,7 +263,7 @@ describe('docs rendering', () => {
     fireEvent.click(docsLink);
     expect(window.location.pathname).toBe('/docs');
     expect(await screen.findByRole('heading', { name: 'Quick start', level: 1 })).toBeTruthy();
-    expect(document.title).toBe('Quick start · Docs · COVA Studio');
+    await waitFor(() => expect(document.title).toBe('Quick start · Docs · COVA Studio'));
 
     const toc = screen.getByRole('navigation', { name: 'Docs' });
     fireEvent.click(within(toc).getByRole('link', { name: 'Decisions (ADRs)' }));

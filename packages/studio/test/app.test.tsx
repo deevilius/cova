@@ -203,7 +203,9 @@ describe('COVA Studio', () => {
     render(<App />);
     expect(await screen.findByRole('heading', { name: 'Comdirect Webseite', level: 1 })).toBeTruthy();
     expect(screen.getByRole('option', { name: 'Comdirect Webseite' })).toBeTruthy();
-    expect(fetchMock).toHaveBeenCalledWith('/api/projects/comdirect-web/stages', expect.anything());
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith('/api/projects/comdirect-web/stages', expect.anything()),
+    );
   });
 
   it('switches the project', async () => {
@@ -212,7 +214,9 @@ describe('COVA Studio', () => {
     const project = await screen.findByRole('combobox', { name: 'Project' });
     fireEvent.change(project, { target: { value: 'restful-booker' } });
     expect(await screen.findByRole('heading', { name: 'restful-booker', level: 1 })).toBeTruthy();
-    expect(fetchMock).toHaveBeenCalledWith('/api/projects/restful-booker/stages', expect.anything());
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith('/api/projects/restful-booker/stages', expect.anything()),
+    );
     expect(await screen.findByText('No run yet in this project.')).toBeTruthy();
   });
 

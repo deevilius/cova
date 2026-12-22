@@ -1,4 +1,4 @@
-import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, type ReactNode, useContext, useLayoutEffect, useRef, useState } from 'react';
 
 const OPEN_FILE = 'cova:open-file';
 
@@ -57,7 +57,8 @@ export function mayLeave(dirty: boolean): boolean {
 export function FilesProvider({ children }: { children: ReactNode }) {
   const [path, setPath] = useState<string>();
   const dirty = useRef(false);
-  useEffect(() => {
+  // before the first paint: a file opened right after it must not get lost
+  useLayoutEffect(() => {
     const onOpen = (event: Event) => {
       if (mayLeave(dirty.current)) {
         dirty.current = false;
