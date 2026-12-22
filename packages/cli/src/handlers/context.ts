@@ -30,6 +30,7 @@ export interface CliValues {
   stages?: boolean;
   json?: boolean;
   setup?: boolean;
+  work?: boolean;
   'base-url'?: string;
   'api-url'?: string;
   'with-db'?: boolean;

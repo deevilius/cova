@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { scanLibrary } from '@comdirect-qa/cova-engine/commands/library.js';
+import { workChecks } from '@comdirect-qa/cova-engine/quality/workCheck.js';
 import { collectRuns } from '@comdirect-qa/cova-engine/model/results.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -238,6 +239,35 @@ describe('practice mode', () => {
     } finally {
       await server.close();
     }
+  });
+
+  it('passes the check of the first day at work, and says what is wrong otherwise', async () => {
+    const check = async () => {
+      const found: string[] = [];
+      for await (const { title, checks } of workChecks(practice.workspace.root, practice.connections)) {
+        found.push(...checks.map(({ status, message }) => `${title} ${status}: ${message}`));
+      }
+      return found;
+    };
+    const good = await check();
+    expect(good.filter((line) => !/ ok: /.test(line))).toEqual([]);
+    expect(good).toEqual(
+      expect.arrayContaining([
+        'Jira ok: 6 open tickets of yours',
+        'Jira ok: The FA is found through the epic SHOP-100',
+        'Confluence ok: The page of the FA can be read',
+        'ALM Octane ok: Automated tests have every field COVA writes',
+        'Jenkins ok: It publishes test results',
+      ]),
+    );
+
+    await practice.connections.save('jira', { JIRA_TEST_LEAD_FIELD: 'Test Verantwortung' });
+    await practice.connections.save('jenkins', { JENKINS_JOB: 'shop/unknown' });
+    await practice.connections.forget('octane');
+    const bad = (await check()).join('\n');
+    expect(bad).toContain('Jira fail: Jira has no field "Test Verantwortung"');
+    expect(bad).toContain('ALM Octane fail: Not connected');
+    expect(bad).toContain('Jenkins fail: Job shop/unknown');
   });
 
   it('writes nothing the tester denies', async () => {

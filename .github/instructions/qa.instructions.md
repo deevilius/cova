@@ -34,7 +34,7 @@ projects/<p>/qa/
   `capabilities.yml` or its catalog), `kind` (`manual` | `automated` | `both`), `priority` (`low` | `medium` | `high` | `critical`),
   `regression` (`true` | `false`), `specs: [spec/<kind>/<domain>/<capability>/<file>.spec.ts#<exact test title>]`, `status` (`draft` →
   `reviewed` → `published` → `obsolete`). Body: `## Preconditions`, `## Steps` (numbered), `## Expected results`,
-  optional `## Gherkin`. Never write `octane` or `octaneHash` by hand – the publish to Octane sets them. New cases are
+  optional `## Gherkin`. Never write `octane`, `octaneKind` or `octaneHash` by hand – the publish to Octane sets them. New cases are
   `draft`; never set `published` yourself.
 - An automated case and its test point at each other: `specs:` in the case, `annotation: [testCase('<id>')]` (from
   `@comdirect-qa/cova-core`) on the `it(...)`. Steps in business language, no selectors.

@@ -257,9 +257,17 @@ export const commandSpecs: CommandSpec[] = [
     name: 'doctor',
     group: 'core',
     summary: 'check stages, secrets and placeholders (and the machine)',
-    usage: ['[-s <stages>] [--setup]'],
-    options: [option.stage, { name: 'setup', type: 'boolean', description: 'also check this machine' }],
-    examples: ['cova doctor --setup'],
+    usage: ['[-s <stages>] [--setup]', '--work'],
+    options: [
+      option.stage,
+      { name: 'setup', type: 'boolean', description: 'also check this machine' },
+      {
+        name: 'work',
+        type: 'boolean',
+        description: 'check Jira, Confluence, Octane and Jenkins instead (reads only)',
+      },
+    ],
+    examples: ['cova doctor --setup', 'cova doctor --work'],
   },
   {
     name: 'new',

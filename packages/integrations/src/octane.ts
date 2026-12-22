@@ -58,6 +58,20 @@ export function octaneSettings(
 
 export type OctaneTestKind = 'manual' | 'automated';
 
+/** The fields of a test COVA writes, see {@link OctaneTestInput}. */
+export const OCTANE_TEST_FIELDS: Record<OctaneTestKind, string[]> = {
+  manual: ['name', 'description', 'product_areas'],
+  automated: ['name', 'description', 'product_areas', 'component', 'package', 'class_name'],
+};
+
+/** A field of an entity, from Octane's metadata. */
+export interface OctaneField {
+  name: string;
+  label: string;
+  required: boolean;
+  editable: boolean;
+}
+
 /** One line of a manual test script. */
 export interface OctaneStep {
   /** `step`: an action; `validation`: a check (`- ?` in Octane); `call`: calls another test (`- @<id>`). */
@@ -449,6 +463,23 @@ export class OctaneClient {
       ),
     );
     return workspace.name ?? this.settings.workspaceId;
+  }
+
+  /** The fields tests of a kind have in this workspace. */
+  async testFields(kind: OctaneTestKind): Promise<OctaneField[]> {
+    const query = encodeURIComponent(`"entity_name EQ 'test_${kind}'"`);
+    const { data } = await this.json<Collection>(
+      'GET',
+      `/metadata/fields?query=${query}`,
+      undefined,
+      `Octane fields of ${kind} tests`,
+    );
+    return data.map((field) => ({
+      name: String(field.name),
+      label: String(field.label ?? field.name),
+      required: field.required === true,
+      editable: field.editable !== false,
+    }));
   }
 
   /** A manual or automated test by id, with its script for manual tests. */

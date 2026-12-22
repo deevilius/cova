@@ -43,6 +43,7 @@ import {
   suggestAutomation,
 } from '@comdirect-qa/cova-engine/quality/automation.js';
 import { type Insights, insights } from '@comdirect-qa/cova-engine/quality/insights.js';
+import { DEFAULT_TEST_LEAD_FIELD } from '@comdirect-qa/cova-engine/quality/workCheck.js';
 import { quarantine, release } from '@comdirect-qa/cova-engine/quality/quarantine.js';
 import { type MyTicket, myTicket, type TicketCase } from '@comdirect-qa/cova-engine/quality/tickets.js';
 import { type ProjectInfo, usesOctane, type Workspace } from '@comdirect-qa/cova-engine/workspace.js';
@@ -171,9 +172,6 @@ export interface TicketDetail {
   octaneLink?: string;
   warning?: string;
 }
-
-/** Name of the Jira user field of the test lead when the connection names none. */
-export const DEFAULT_TEST_LEAD_FIELD = 'Test-Verantwortlicher';
 
 /** The services behind the quality screens: connections, test library, Jira tickets, Jenkins. */
 export interface QualityServices {

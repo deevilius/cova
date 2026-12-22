@@ -53,6 +53,13 @@ git push origin --tags
    npx cova doctor --setup --dir projects/protrader
    ```
 
+   Then start `npx cova app`, enter address and token of every system under **Connections**, and tick off what COVA
+   assumes about them:
+
+   ```sh
+   npx cova doctor --work
+   ```
+
 7. Git hooks: `npm ci` / `npm install` activates them through Husky (`git config core.hooksPath` shows
    `.husky/_`). Git GUI clients (Sourcetree, IDEs) run the hooks too – Node.js and `npx` must be on their `PATH`.
    `CONTRIBUTING.md` in the repository root ("Git hooks") explains what they check.

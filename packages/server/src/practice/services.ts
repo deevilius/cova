@@ -1,6 +1,8 @@
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 
+import { OCTANE_TEST_FIELDS } from '@comdirect-qa/cova-integrations';
+
 import {
   builds,
   JENKINS_JOB,
@@ -419,6 +421,19 @@ export async function startPracticeServices(now: () => number = Date.now): Promi
           touch(test, json(request.body));
         }
         return { json: { ...test, script: undefined } };
+      }
+      if (rest === '/metadata/fields') {
+        const kind = /test_automated/.test(request.query.get('query') ?? '') ? 'automated' : 'manual';
+        return {
+          json: {
+            data: OCTANE_TEST_FIELDS[kind].map((name) => ({
+              name,
+              label: name,
+              required: name === 'name',
+              editable: true,
+            })),
+          },
+        };
       }
       if (rest === '/runs' || rest === '/defects') {
         return { json: { total_count: 0, data: [] } };

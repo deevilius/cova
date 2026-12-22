@@ -340,6 +340,8 @@ describe('Connections', () => {
     expect(checkFieldValue(url!, 'jira.example.test')).toMatch(/http/);
     expect(checkFieldValue({ ...url!, kind: 'id' }, '12a')).toMatch(/digits/);
     expect(checkFieldValue({ ...url!, kind: 'text' }, 'two words')).toMatch(/one word/);
+    expect(checkFieldValue({ ...url!, kind: 'name' }, 'Test Verantwortlicher')).toBeUndefined();
+    expect(checkFieldValue({ ...url!, kind: 'name' }, 'a" OR 1')).toMatch(/without quotes/);
   });
 
   it('keeps the address patterns of the test environments, which need no token', async () => {

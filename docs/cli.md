@@ -12,7 +12,7 @@ cova debug    [<spec>[:line]] [-s <stage>] [-b <browser>]
 cova report   [-s <stage>] [--playwright]  |  --collect <dir>
 cova results  [--json]
 cova list     [--tests] [--json]  |  --stages [-s <stages>] [--json]
-cova doctor   [-s <stages>] [--setup]
+cova doctor   [-s <stages>] [--setup] | --work
 cova new      project <name> | stage <name> --base-url <url> | spec <web|api|hybrid|db|a11y> <name>
 cova ai       plan | write | heal | review | check | explore  [<text>] [--print | --handover | --maintain]
 cova ai       audit [<log file>]  |  commits [<base>] [--strict]
@@ -303,11 +303,17 @@ CI jobs.
 ```sh
 npx cova doctor -s staging
 npx cova doctor --setup
+npx cova doctor --work
 ```
 
 `--setup` additionally checks the machine – useful on a new workstation or CI agent: npm registry (Nexus instead of
 the public registry), registry of the `@comdirect-qa` scope, proxy variables, `NODE_EXTRA_CA_CERTS`, installed
 Playwright browsers and the Git remote.
+
+`--work` checks what COVA assumes about the systems of the company, one by one, with the connections of COVA Studio: Does
+the Jira field of the test lead exist? Is the business requirement found through the epic, and can it be read? Do tests in
+Octane have the fields COVA writes, and do they demand others? Does the Jenkins job publish results? It also lists the
+files that still have a `TODO(work PC)`. It only reads; nothing is created or changed.
 
 ## qa
 

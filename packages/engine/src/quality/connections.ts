@@ -39,7 +39,7 @@ export interface FieldSpec {
   label: string;
   placeholder: string;
   /** What a value must look like. */
-  kind: 'url' | 'id' | 'text' | 'address-pattern' | 'address-exceptions' | 'number';
+  kind: 'url' | 'id' | 'text' | 'name' | 'address-pattern' | 'address-exceptions' | 'number';
   optional?: boolean;
 }
 
@@ -104,7 +104,7 @@ export const SERVICE_SPECS: Record<Service, ServiceSpec> = {
         variable: 'JIRA_TEST_LEAD_FIELD',
         label: 'Test lead field',
         placeholder: 'Test-Verantwortlicher',
-        kind: 'text',
+        kind: 'name',
         optional: true,
       },
     ],
@@ -202,6 +202,8 @@ export interface ConnectionsInfo {
 const URL_VALUE = /^https?:\/\/[^\s/?#]+[^\s]*$/i;
 const ID_VALUE = /^\d+$/;
 const TEXT_VALUE = /^[^\s"'`<>\\]{1,200}$/;
+/** Names people chose, e.g. of a Jira field: words with spaces, but no quotes or line breaks. */
+const NAME_VALUE = /^[^\t\r\n"'`<>\\]{1,200}$/;
 
 /** A value of a field, or an error message for it. */
 export function checkFieldValue(field: FieldSpec, value: string): string | undefined {
@@ -219,6 +221,9 @@ export function checkFieldValue(field: FieldSpec, value: string): string | undef
     } catch (error) {
       return `${field.label}: ${(error as Error).message}`;
     }
+  }
+  if (field.kind === 'name') {
+    return NAME_VALUE.test(value) ? undefined : `${field.label}: a name without quotes`;
   }
   const pattern = field.kind === 'url' ? URL_VALUE : field.kind === 'id' ? ID_VALUE : TEXT_VALUE;
   if (!pattern.test(value)) {
