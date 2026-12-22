@@ -12,6 +12,7 @@ import { config as loadDotenv } from 'dotenv';
 
 import { isRunningOnCI } from '../config/ci';
 import { DEFAULT_TRACE, OUTPUT_DIR, stageOutput } from '../config/output';
+import { COVA_QUARANTINE, isQuarantined, quarantinePattern, readQuarantine } from '../config/quarantine';
 import type { EnvironmentDefinition } from '../config/schema';
 import { listPlaintextValues, listSecrets } from '../config/secrets';
 import { selectEnvironments } from '../config/selectEnvironments';
@@ -90,8 +91,14 @@ export function defineCovaConfig(options: CovaConfigOptions): PlaywrightTestConf
   const browserTestMatch = options.browserTestMatch ?? ['web/**/*.spec.ts', 'hybrid/**/*.spec.ts'];
   const apiTestMatch = options.apiTestMatch ?? ['api/**/*.spec.ts', 'db/**/*.spec.ts'];
 
+  // unstable tests stay out of the run until their quarantine ends (qa/quarantine.json)
+  const quarantine =
+    process.env[COVA_QUARANTINE] === 'off'
+      ? undefined
+      : quarantinePattern(readQuarantine(rootDir).filter((entry) => isQuarantined(entry)));
+
   const projects: Project[] = environments.flatMap((environment) => {
-    const common = projectSettings(environment, isCI);
+    const common = projectSettings(environment, isCI, quarantine);
 
     return [
       ...browsers.map((browser) => ({
@@ -205,15 +212,19 @@ function plaintextValues(environments: EnvironmentDefinition[]): string[] {
   return environments.flatMap((environment) => listPlaintextValues(environment).map((usage) => usage.value));
 }
 
-function projectSettings(environment: EnvironmentDefinition, isCI: boolean) {
+function projectSettings(environment: EnvironmentDefinition, isCI: boolean, quarantine?: RegExp) {
   const { timeouts } = environment;
+  const excluded = [
+    ...(environment.excludeTags.length > 0 ? [tagsPattern(environment.excludeTags)] : []),
+    ...(quarantine ? [quarantine] : []),
+  ];
 
   return {
     timeout: timeouts.test,
     retries: environment.retries ?? (isCI ? 2 : 0),
     expect: timeouts.expect ? { timeout: timeouts.expect } : undefined,
     grep: environment.onlyTags.length > 0 ? tagsPattern(environment.onlyTags) : undefined,
-    grepInvert: environment.excludeTags.length > 0 ? tagsPattern(environment.excludeTags) : undefined,
+    grepInvert: excluded.length > 1 ? excluded : excluded[0],
     metadata: { environment: environment.name },
     use: {
       environment,

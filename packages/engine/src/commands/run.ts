@@ -3,13 +3,21 @@ import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { OUTPUT_DIR, stageOutput } from '@comdirect-qa/cova-core/config';
+import {
+  COVA_QUARANTINE,
+  isQuarantined,
+  OUTPUT_DIR,
+  quarantinePattern,
+  readQuarantine,
+  stageOutput,
+} from '@comdirect-qa/cova-core/config';
 import type { CovaRunEvent } from '@comdirect-qa/cova-core/reporting';
 
 import { domainPattern } from '../domains.js';
 import { killTree } from '../killTree.js';
-import { CliError } from '../output.js';
+import { CliError, info } from '../output.js';
 import { loadEnvironments, selectStages } from '../project.js';
+import { recordTests } from '../quality/testHistory.js';
 import { recordRun } from '../ui/history.js';
 import { readSummary, type RunSummary } from './summary.js';
 
@@ -22,6 +30,8 @@ export interface RunOptions {
   domains?: string[];
   /** Only the tests that failed in the last run. */
   lastFailed?: boolean;
+  /** Only the tests in quarantine – to see whether they are stable again. */
+  quarantined?: boolean;
   extraArgs?: string[];
 }
 
@@ -93,23 +103,47 @@ export async function run(
   monitor?: RunMonitor,
 ): Promise<RunResult[]> {
   const stages = await resolveStages(root, options.env);
+  const resting = quarantineOf(root);
+  const quarantine = options.quarantined ? quarantinePattern(resting) : undefined;
+  if (options.quarantined && !quarantine) {
+    throw new CliError(`No test of ${path.basename(root)} is in quarantine.`);
+  }
+  if (resting.length > 0 && !options.quarantined && !monitor) {
+    info(
+      `${resting.length} unstable ${resting.length === 1 ? 'test is' : 'tests are'} in quarantine and not run – cova run --quarantined runs only these.`,
+    );
+  }
   const results: RunResult[] = [];
   for (const stage of stages) {
     if (monitor?.signal?.aborted) {
       break;
     }
     const { args, env } = playwrightInvocation({ ...options, env: stage });
+    if (quarantine) {
+      args.push('--grep', quarantine.source);
+      env[COVA_QUARANTINE] = 'off';
+    }
     const started = Date.now();
     monitor?.onStage?.(stage);
     const exitCode = await spawnPlaywright(root, args, env, monitor);
     const result = { stage, exitCode, summary: readSummary(root, stage, started) };
     if (result.summary) {
       recordRun(root, stage, result.summary);
+      recordTests(root, stage);
     }
     results.push(result);
     onResult?.(result, stages);
   }
   return results;
+}
+
+/** The tests of a project that are in quarantine today. */
+export function quarantineOf(root: string) {
+  try {
+    return readQuarantine(root).filter((entry) => isQuarantined(entry));
+  } catch (error) {
+    throw new CliError((error as Error).message);
+  }
 }
 
 /** Runs the Playwright CLI of a project – with the terminal attached, or followed by a {@link RunMonitor}. */

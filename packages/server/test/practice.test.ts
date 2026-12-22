@@ -10,6 +10,8 @@ import type { StudioServices } from '../src/api.js';
 import type { ChatState } from '../src/chat.js';
 import { type Practice, practiceRoot, startPractice } from '../src/practice/index.js';
 import { matchingTickets } from '../src/practice/services.js';
+import { cookieName } from '../src/security.js';
+import { startStudioServer } from '../src/server.js';
 import { workspaceServices } from '../src/services.js';
 
 const repository = path.resolve(import.meta.dirname, '..', '..', '..');
@@ -140,6 +142,26 @@ describe('practice mode', () => {
     });
   });
 
+  it('judges the failures, drafts the bug ticket and puts the unstable test into quarantine', async () => {
+    const [run] = await studio.results();
+    expect(run!.summary.failures.map(({ verdict }) => verdict.kind)).toEqual([
+      'product',
+      'test',
+      'environment',
+    ]);
+    expect(run!.summary.failures[0]!.draft.description).toContain('Test case SAUCE-TC-0003');
+
+    const quality = studio.quality!;
+    const { unstable, metrics } = await quality.insights('demo');
+    expect(unstable).toHaveLength(1);
+    expect(metrics).toMatchObject({ tests: 6, unstable: 1 });
+    const { test } = unstable[0]!;
+    const after = await quality.quarantine('demo', { test, reason: 'slow page', days: 14, jira: 'SHOP-105' });
+    expect(after.quarantine).toMatchObject([{ test, reason: 'slow page', jira: 'SHOP-105' }]);
+    await expect(quality.quarantine('demo', { test, reason: 'x', days: 99 })).rejects.toThrow('1 to 30 days');
+    expect((await quality.quarantine('demo', { test, release: true })).quarantine).toEqual([]);
+  });
+
   it('plays the recorded agents behind the guard rails', async () => {
     const { requirements } = (await studio.quality!.ticket('SHOP-101')).ticket;
     studio.startChat({ agent: 'check', input: requirements[0]!.url, ticket: 'SHOP-101' });
@@ -166,6 +188,56 @@ describe('practice mode', () => {
     const written = scanLibrary(path.join(practice.workspace.root, 'projects', 'demo'), 'demo');
     expect(written.problems.filter(({ level }) => level === 'error')).toEqual([]);
     expect(written.cases.find(({ id }) => id === 'SAUCE-TC-0010')?.gherkin).toContain('Scenario:');
+  });
+
+  it('plans and writes the tests of designed cases', async () => {
+    const project = path.join(practice.workspace.root, 'projects', 'demo');
+    const talk = async (agent: string, input?: string) => {
+      studio.startChat({ agent, project: 'demo', ...(input ? { input } : {}) });
+      const text = said(await finishTurn());
+      return { text, files: studio.chatEnd()!.changedFiles };
+    };
+    expect((await talk('write')).text).toContain('Plan the automation of SHOP-101 first');
+    expect((await talk('plan', 'Automate SHOP-101')).text).toContain('design its cases first');
+
+    studio.startChat({ agent: 'plan', project: 'demo', libraryCases: true, ticket: 'SHOP-101' });
+    await finishTurn();
+    studio.chatEnd();
+    const cases = () =>
+      scanLibrary(project, 'demo').cases.filter((testCase) => testCase.jira.includes('SHOP-101'));
+    const ids = cases().map(({ id }) => id);
+    expect((await talk('plan', `Automate ${ids.join(', ')}`)).files).toHaveLength(1);
+    const written = await talk('write');
+    expect(written.text).toContain('Done: 2 tests');
+    const automated = cases().filter(({ kind }) => kind === 'automated');
+    expect(automated).toHaveLength(2);
+    expect(fs.existsSync(path.join(project, automated[0]!.specs[0]!.file))).toBe(true);
+    expect(scanLibrary(project, 'demo').problems.filter(({ level }) => level === 'error')).toEqual([]);
+  });
+
+  it('answers the browser: insights, quarantine, and which connection is missing', async () => {
+    const server = await startStudioServer({ root, services: studio, token: 'tok' });
+    try {
+      const call = async (url: string, body?: unknown) => {
+        const response = await fetch(server.url + url, {
+          headers: { cookie: `${cookieName(server.port)}=tok`, 'content-type': 'application/json' },
+          ...(body ? { method: 'POST', body: JSON.stringify(body) } : {}),
+        });
+        return { status: response.status, body: (await response.json()) as Record<string, unknown> };
+      };
+      const { body } = await call('/api/projects/demo/insights');
+      const [{ test }] = body.unstable as [{ test: string }];
+      const quarantined = await call('/api/projects/demo/quarantine', { test, reason: 'slow', days: 7 });
+      expect(quarantined).toMatchObject({ status: 202, body: { quarantine: [{ test }] } });
+      expect((await call('/api/projects/demo/quarantine', { test, days: 7 })).status).toBe(400);
+      expect((await call('/api/jira/versions?project=SHOP')).status).toBe(200);
+      expect((await call('/api/tickets?fixVersion=2.4')).status).toBe(200);
+      expect((await call('/api/jenkins')).status).toBe(200);
+      await call('/api/connections/forget', { service: 'jira' });
+      expect(await call('/api/tickets/SHOP-101')).toMatchObject({ status: 409, body: { connect: 'jira' } });
+    } finally {
+      await server.close();
+    }
   });
 
   it('writes nothing the tester denies', async () => {

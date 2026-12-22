@@ -5,7 +5,7 @@ import { bodyOf, emptyCase, emptyFilter, filterCases, KINDS, type LibraryFilter,
 import { CapabilityOptions } from '../components/CapabilityOptions';
 import { CaseBadges } from '../components/CaseBadges';
 import { DocTopic } from '../components/DocTopic';
-import { navigate } from '../routes';
+import { navigate, useSearch } from '../routes';
 import { useSession } from '../session';
 import { CaseDetail } from './library/CaseDetail';
 import { CaseEditor } from './library/CaseEditor';
@@ -17,6 +17,7 @@ export function Library() {
   const [error, setError] = useState<string>();
   const [filter, setFilter] = useState<LibraryFilter>(emptyFilter);
   const [selected, setSelected] = useState<string>();
+  const wanted = useSearch().get('case') ?? undefined;
   const [editing, setEditing] = useState<CaseBody>();
   const [message, setMessage] = useState<string>();
 
@@ -41,10 +42,10 @@ export function Library() {
 
   useEffect(() => {
     setLibrary(undefined);
-    setSelected(undefined);
+    setSelected(wanted);
     setEditing(undefined);
     void load();
-  }, [load]);
+  }, [load, wanted]);
 
   const groups = useMemo(() => (library ? filterCases(library, filter) : []), [library, filter]);
   const current = library?.cases.find((testCase) => testCase.id === selected);

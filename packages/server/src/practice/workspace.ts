@@ -5,6 +5,7 @@ import { type LibraryCase, renderTestCase, scanLibrary } from '@comdirect-qa/cov
 import { CliError } from '@comdirect-qa/cova-engine/output.js';
 import { forgetRules, loadRules, RULES_FILE } from '@comdirect-qa/cova-engine/rules.js';
 import { octaneInputOf } from '@comdirect-qa/cova-engine/quality/octane.js';
+import { historyKey, TEST_HISTORY_FILE } from '@comdirect-qa/cova-engine/quality/testHistory.js';
 import { findWorkspace, type Workspace } from '@comdirect-qa/cova-engine/workspace.js';
 import { formatScript, textToHtml } from '@comdirect-qa/cova-integrations';
 
@@ -40,7 +41,12 @@ export function preparePracticeWorkspace(root: string): Workspace {
   for (const entry of ['projects', 'requirements', '.github', 'rules', 'cova.rules.ts', 'package.json']) {
     fs.rmSync(path.join(target, entry), { recursive: true, force: true });
   }
-  for (const entry of ['requirements-review', 'ai-audit', path.join('.cova', 'history.json')]) {
+  for (const entry of [
+    'requirements-review',
+    'ai-audit',
+    path.join('.cova', 'history.json'),
+    path.join('.cova', 'tests.json'),
+  ]) {
     fs.rmSync(path.join(target, 'target', entry), { recursive: true, force: true });
   }
   fs.mkdirSync(target, { recursive: true });
@@ -209,6 +215,8 @@ interface PracticeTest {
   error?: string;
   flaky?: boolean;
   project?: string;
+  /** The last eight runs, see `quality/testHistory.ts`; without: all passed. */
+  outcomes?: string;
 }
 
 /** The last run: one failure of each kind – the product, the test, the environment – and one unstable test. */
@@ -224,6 +232,7 @@ const LAST_RUN: PracticeTest[] = [
     case: 'SAUCE-TC-0003',
     error:
       "AssertionError: Expected the text of cart badge to equal '2'\n\nExpected string: '2'\nReceived string: '1'",
+    outcomes: 'pppppppf',
   },
   {
     file: 'web/shop/checkout/checkout.spec.ts',
@@ -236,18 +245,21 @@ const LAST_RUN: PracticeTest[] = [
     case: 'SAUCE-TC-0006',
     error:
       'TimeoutError: locator.click: Timeout 10000ms exceeded.\nCall log:\n  - waiting for locator(\'[data-test="continue"]\')',
+    outcomes: 'pppppppf',
   },
   {
     file: 'web/shop/inventory/footer-copyright.spec.ts',
     title: 'shows the current-year copyright and policy text in the product overview footer',
     error: "TimeoutError: page.goto: Timeout 30000ms exceeded.\nnavigating to 'https://www.saucedemo.com/'",
     flaky: true,
+    outcomes: 'plpfplpl',
   },
   {
     file: 'api/booking/bookings/bookings.spec.ts',
     title: 'stores a new booking exactly as it was sent',
     project: 'demo-api',
     error: 'Error: connect ECONNREFUSED 127.0.0.1:443',
+    outcomes: 'pppepppe',
   },
 ];
 
@@ -319,6 +331,17 @@ export function seedResults(root: string, projectRoot: string, now: number): voi
   });
   const finished = new Date(now - 2 * 3_600_000);
   fs.utimesSync(file, finished, finished);
+
+  // the last runs of every test: one is unstable since days, one failed for the first time
+  writeJson(
+    path.join(root, TEST_HISTORY_FILE),
+    Object.fromEntries(
+      LAST_RUN.map((test) => [
+        historyKey(PRACTICE_PROJECT_NAME, 'demo', `spec/${test.file}#${test.title}`),
+        { outcomes: test.outcomes ?? 'pppppppp', last: finished.getTime() },
+      ]),
+    ),
+  );
 
   const failures = [0, 1, 0, 0, 2, 0, 0, counts.failed];
   writeJson(

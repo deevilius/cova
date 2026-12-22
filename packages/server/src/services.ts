@@ -6,7 +6,7 @@ import { environmentPatternLabel, findEnvironment } from '@comdirect-qa/cova-cor
 import { agentByName, agentNames, agents, agentsByGroup } from '@comdirect-qa/cova-engine/commands/agent.js';
 import { debugInvocation } from '@comdirect-qa/cova-engine/commands/debug.js';
 import { doctorItems, doctorVerdict } from '@comdirect-qa/cova-engine/commands/doctor.js';
-import { scanLibrary } from '@comdirect-qa/cova-engine/commands/library.js';
+import { type LibraryCase, scanLibrary } from '@comdirect-qa/cova-engine/commands/library.js';
 import { summarizeEnvironments } from '@comdirect-qa/cova-engine/commands/env.js';
 import { init } from '@comdirect-qa/cova-engine/commands/init.js';
 import { projectOverview, type ProjectOverview, tagCounts } from '@comdirect-qa/cova-engine/commands/list.js';
@@ -18,12 +18,14 @@ import {
   type RunOptions,
   spawnPlaywright,
 } from '@comdirect-qa/cova-engine/commands/run.js';
+import type { FailedTest } from '@comdirect-qa/cova-engine/commands/summary.js';
+import { bugDraft } from '@comdirect-qa/cova-engine/quality/failures.js';
 import { domainOfSpec } from '@comdirect-qa/cova-engine/domains.js';
 import { isJiraKey } from '@comdirect-qa/cova-engine/quality/jiraKeys.js';
 import { killTree } from '@comdirect-qa/cova-engine/killTree.js';
 import { loadEnvironments } from '@comdirect-qa/cova-engine/project.js';
 import { commandLine, runProjectsMonitored } from '@comdirect-qa/cova-engine/runProjects.js';
-import { collectRuns } from '@comdirect-qa/cova-engine/model/results.js';
+import { collectRuns, type RunRecord } from '@comdirect-qa/cova-engine/model/results.js';
 import { historyOf, readHistory } from '@comdirect-qa/cova-engine/ui/history.js';
 import { readMemory, writeMemory } from '@comdirect-qa/cova-engine/ui/memory.js';
 import { previewRun } from '@comdirect-qa/cova-engine/ui/preview.js';
@@ -233,11 +235,36 @@ export function workspaceServices(
 
     results: async () => {
       const history = readHistory(root);
+      const libraries = new Map<string, LibraryCase[]>();
+      const caseOf = (project: ProjectInfo, ids: string[] = []) => {
+        if (ids.length > 0 && !libraries.has(project.name)) {
+          libraries.set(project.name, scanLibrary(project.root, project.name).cases);
+        }
+        return libraries.get(project.name)?.find(({ id }) => ids.includes(id));
+      };
+      const withDraft = (run: RunRecord, test: FailedTest) => {
+        const testCase = caseOf(run.project, test.caseIds);
+        return {
+          ...test,
+          draft: bugDraft({
+            title: test.title,
+            location: `spec/${test.location}`,
+            project: test.project,
+            stage: run.stage,
+            finished: run.finished,
+            error: test.details ?? test.error,
+            ...(testCase ? { testCase } : {}),
+          }),
+        };
+      };
       return collectRuns(workspace().projects).map((run) => ({
         project: run.project.name,
         stage: run.stage,
         finished: run.finished,
-        summary: run.summary,
+        summary: {
+          ...run.summary,
+          failures: run.summary.failures.map((test) => withDraft(run, test)),
+        },
         reports: run.reports,
         history: historyOf(history, run.project.name, run.stage),
       }));

@@ -48,6 +48,7 @@ export interface ReportTest {
   status: CaseResultStatus;
   durationMs: number;
   started?: Date;
+  /** Message of the last attempt that failed. */
   error?: string;
 }
 

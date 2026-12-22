@@ -1,7 +1,7 @@
-import { tagRestriction } from '@comdirect-qa/cova-core/config';
+import { quarantinePattern, tagRestriction } from '@comdirect-qa/cova-core/config';
 
 import type { ProjectOverview } from '../commands/list.js';
-import type { RunOptions } from '../commands/run.js';
+import { quarantineOf, type RunOptions } from '../commands/run.js';
 import { domainOfSpec } from '../domains.js';
 import { selectStages } from '../project.js';
 import { style, symbols } from './theme.js';
@@ -37,8 +37,9 @@ export function previewRun(overviews: ProjectOverview[], options: RunOptions): P
     .map((browser) => browser.trim())
     .filter(Boolean);
 
-  return overviews.flatMap((overview) =>
-    selectStages(overview.environments, options.env, { project: overview.project.name }).map(
+  return overviews.flatMap((overview) => {
+    const quarantine = quarantinePattern(quarantineOf(overview.project.root));
+    return selectStages(overview.environments, options.env, { project: overview.project.name }).map(
       (environment) => {
         const browsers = wanted
           ? overview.browsers.filter((browser) => wanted.includes(browser))
@@ -59,6 +60,10 @@ export function previewRun(overviews: ProjectOverview[], options: RunOptions): P
         let tests = 0;
         let runs = 0;
         for (const test of overview.catalog.tests) {
+          const resting = quarantine?.test(` ${test.file} ${test.title.split(' › ').join(' ')}`) ?? false;
+          if (resting !== (options.quarantined ?? false)) {
+            continue;
+          }
           if (options.domains?.length && !options.domains.includes(domainOfSpec(test.file) ?? '')) {
             continue;
           }
@@ -86,8 +91,8 @@ export function previewRun(overviews: ProjectOverview[], options: RunOptions): P
           runs,
         };
       },
-    ),
-  );
+    );
+  });
 }
 
 /** The preview as lines for the terminal. */
@@ -98,6 +103,7 @@ export function formatPreview(rows: PreviewRow[], options: RunOptions): string[]
     tags.length > 0 ? `tags ${tags.join(',')}` : 'all tags',
     ...(options.excludeTags?.length ? [`not ${normalizeTags(options.excludeTags).join(',')}`] : []),
     ...(options.lastFailed ? ['only last failed'] : []),
+    ...(options.quarantined ? ['only quarantine'] : []),
   ].join(' · ');
   return [
     ...rows.map(

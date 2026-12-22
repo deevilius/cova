@@ -1,4 +1,7 @@
 import type {
+  BugDraft,
+  FailedTest as ContractFailedTest,
+  Insights,
   AgentInfo,
   ChatState,
   ConnectionsInfo,
@@ -41,7 +44,9 @@ export type {
   DoctorItem,
   DoctorReport,
   EnvironmentSummary as StageInfo,
-  FailedTest,
+  BugDraft,
+  FailureKind,
+  Insights,
   FixVersion,
   FormField,
   JenkinsInfo,
@@ -73,6 +78,9 @@ export type {
   TestCaseStatus as CaseStatus,
   TicketDetail,
 } from '@comdirect-qa/cova-server/contract.js';
+
+/** A failed or flaky test; the server drafts a bug ticket for a failed one. */
+export type FailedTest = ContractFailedTest & { draft?: BugDraft };
 
 /** What starting a chat sends. */
 export interface ChatStart {
@@ -221,6 +229,11 @@ export const api = {
       projectPath(project, 'library/publish'),
       { id },
     ),
+  insights: (project: string) => get<Insights>(projectPath(project, 'insights')),
+  quarantine: (
+    project: string,
+    body: { test: string; release: true } | { test: string; reason: string; days: number; jira?: string },
+  ) => post<Insights>(projectPath(project, 'quarantine'), body),
   fixVersions: (project?: string) =>
     get<{ project: string; versions: FixVersion[] }>(
       `/api/jira/versions${project ? `?${new URLSearchParams({ project })}` : ''}`,

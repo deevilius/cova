@@ -41,6 +41,7 @@ const failure = {
   project: 'local-chromium',
   error: 'Expected 2 items',
   details: 'Expected 2 items\nReceived 1',
+  verdict: { kind: 'product', reason: 'The application shows another result than the test expects.' },
 };
 
 const results = [

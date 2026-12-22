@@ -6,7 +6,7 @@ with `npx cova` – or set up [tab completion](#completion), which also makes `c
 ```
 cova                     COVA Studio, the web app on 127.0.0.1 (same as cova app)
 cova app      [--demo] [--no-window] [--no-open] [--port <port>]
-cova run      [-s <stages>] [-b <browsers>] [-t <tags>] [--exclude-tag <tags>] [--domain <domains>] [--last-failed] [--dry-run] [-- <playwright args>]
+cova run      [-s <stages>] [-b <browsers>] [-t <tags>] [--exclude-tag <tags>] [--domain <domains>] [--last-failed] [--quarantined] [--dry-run] [-- <playwright args>]
 cova browse   [<words…>] [-t <tags>]
 cova debug    [<spec>[:line]] [-s <stage>] [-b <browser>]
 cova report   [-s <stage>] [--playwright]  |  --collect <dir>
@@ -117,6 +117,7 @@ npx cova run -s feat07,test21 -b chromium,firefox -t @smoke
 npx cova run -s test21 --exclude-tag @destructive -- --headed --workers 1
 npx cova run -p protrader,comdirect-web -s test21 --domain trading    # only spec/<kind>/trading/, see guide/domains.md
 npx cova run --last-failed          # only the tests that failed last time
+npx cova run --quarantined          # only the unstable tests in quarantine (guide/insights)
 npx cova run -p protrader,comdirect-web -s test21 --dry-run  # only show what would run
 ```
 

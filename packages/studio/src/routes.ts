@@ -48,6 +48,12 @@ export const sections: Section[] = [
         summary:
           'Reusable regression cases by domain and capability, test cases and Gherkin with AI, published to Octane',
       },
+      {
+        path: '/insights',
+        title: 'Insights',
+        key: 'q',
+        summary: 'Automation rate, coverage by domain, unstable tests and quarantine, duplicates and gaps',
+      },
     ],
   },
   {

@@ -127,6 +127,7 @@ const run = {
         project: 'local-chromium',
         error: 'boom',
         trace: 'local/cart/trace.zip',
+        verdict: { kind: 'unclear', reason: 'Read the trace.' },
       },
     ],
     flakes: [],

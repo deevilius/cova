@@ -98,6 +98,7 @@ export const docsNav: DocNavGroup[] = [
       { text: 'Getting started', slug: 'guide/getting-started' },
       { text: 'COVA Studio (web app)', slug: 'guide/studio' },
       { text: 'Practice mode', slug: 'guide/practice' },
+      { text: 'Insights and quarantine', slug: 'guide/insights' },
       { text: 'Environments', slug: 'guide/environments' },
       { text: 'Writing tests', slug: 'guide/writing-tests' },
       { text: 'AI assistant (Copilot)', slug: 'guide/ai-assistant' },

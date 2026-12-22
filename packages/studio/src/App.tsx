@@ -19,6 +19,7 @@ const Connections = lazy(() =>
 );
 const Create = lazy(() => import('./screens/Create').then((module) => ({ default: module.Create })));
 const Docs = lazy(() => import('./screens/Docs').then((module) => ({ default: module.Docs })));
+const Insights = lazy(() => import('./screens/Insights').then((module) => ({ default: module.Insights })));
 const Library = lazy(() => import('./screens/Library').then((module) => ({ default: module.Library })));
 const Results = lazy(() => import('./screens/Results').then((module) => ({ default: module.Results })));
 const Run = lazy(() => import('./screens/Run').then((module) => ({ default: module.Run })));
@@ -125,6 +126,8 @@ function ScreenOf({ path }: { path: string }) {
       return <Assistant />;
     case '/library':
       return <Library />;
+    case '/insights':
+      return <Insights />;
     case '/connections':
       return <Connections />;
     case '/tickets':

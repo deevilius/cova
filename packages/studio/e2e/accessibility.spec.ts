@@ -7,6 +7,7 @@ const SCREENS = [
   '/tickets/SHOP-101',
   '/tickets/SHOP-104',
   '/library',
+  '/insights',
   '/run',
   '/tests',
   '/results',

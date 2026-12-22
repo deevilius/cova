@@ -5,9 +5,10 @@ import type { AgentGroup } from '@comdirect-qa/cova-engine/commands/agent.js';
 import type { EnvironmentSummary } from '@comdirect-qa/cova-engine/commands/env.js';
 import type { DoctorItem } from '@comdirect-qa/cova-engine/commands/doctor.js';
 import type { TestCase } from '@comdirect-qa/cova-engine/commands/list.js';
-import type { RunSummary } from '@comdirect-qa/cova-engine/commands/summary.js';
+import type { FailedTest, RunSummary } from '@comdirect-qa/cova-engine/commands/summary.js';
 import { isUserError } from '@comdirect-qa/cova-engine/output.js';
 import { NotConnectedError } from '@comdirect-qa/cova-engine/quality/connections.js';
+import type { BugDraft } from '@comdirect-qa/cova-engine/quality/failures.js';
 import type { QualityServices } from './quality.js';
 import type { HistoryEntry } from '@comdirect-qa/cova-engine/ui/history.js';
 import type { PreviewRow } from '@comdirect-qa/cova-engine/ui/preview.js';
@@ -54,7 +55,7 @@ export interface RunInfo {
   stage: string;
   /** When the results were written (ms epoch). */
   finished: number;
-  summary: RunSummary;
+  summary: Omit<RunSummary, 'failures'> & { failures: Array<FailedTest & { draft: BugDraft }> };
   reports: { serenity: boolean; playwright: boolean };
   /** The last runs of this project and stage, oldest first – the trend. */
   history: HistoryEntry[];
@@ -170,6 +171,8 @@ type Handler = (match: string[], request: IncomingMessage, url: URL) => Promise<
  * | `GET /api/projects/<p>/library`         | the test library with drift and last local results       |
  * | `POST /api/projects/<p>/library/cases`  | new or changed case                                      |
  * | `POST /api/projects/<p>/library/publish`| publish a reviewed case to Octane                        |
+ * | `GET /api/projects/<p>/insights`        | metrics, unstable tests, care of the library             |
+ * | `POST /api/projects/<p>/quarantine`     | an unstable test out of the runs, or back in             |
  * | `GET /api/jira/versions`                | fix versions of a Jira project (`?project=`)            |
  * | `GET /api/jenkins`                      | builds of the regression job                             |
  * | `GET /api/tickets`                      | my Jira tickets with FA and progress (`?fixVersion=`)    |
@@ -352,6 +355,12 @@ function qualityRoutes(quality: QualityServices): Array<[string, RegExp, Handler
       'POST',
       /^\/api\/projects\/([^/]+)\/library\/publish$/,
       async (m, r) => quality.publishCase(project(m), await readJson(r)),
+    ],
+    ['GET', /^\/api\/projects\/([^/]+)\/insights$/, (m) => quality.insights(project(m))],
+    [
+      'POST',
+      /^\/api\/projects\/([^/]+)\/quarantine$/,
+      async (m, r) => quality.quarantine(project(m), await readJson(r)),
     ],
     [
       'GET',

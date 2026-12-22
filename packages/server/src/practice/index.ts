@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { writeIndex } from '@comdirect-qa/cova-engine/commands/qa.js';
 import { Connections, type Service } from '@comdirect-qa/cova-engine/quality/connections.js';
 import type { Workspace } from '@comdirect-qa/cova-engine/workspace.js';
 import { bypassesProxy, MemoryCredentialStore } from '@comdirect-qa/cova-integrations';
@@ -47,6 +48,7 @@ export async function startPractice(root: string, now: () => number = Date.now):
   const workspace = preparePracticeWorkspace(root);
   const projectRoot = path.join(workspace.root, 'projects', PRACTICE_PROJECT_NAME);
   const tests = seedLibrary(projectRoot);
+  writeIndex(projectRoot, PRACTICE_PROJECT_NAME);
   seedResults(workspace.root, projectRoot, now());
 
   const services = await startPracticeServices(now);

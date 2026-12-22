@@ -21,6 +21,7 @@ export interface CliValues {
   'exclude-tag'?: string[];
   domain?: string[];
   'last-failed'?: boolean;
+  quarantined?: boolean;
   'dry-run'?: boolean;
   'allow-production'?: boolean;
   playwright?: boolean;

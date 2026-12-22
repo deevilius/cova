@@ -42,6 +42,8 @@ import {
   screenplayCapabilities,
   suggestAutomation,
 } from '@comdirect-qa/cova-engine/quality/automation.js';
+import { type Insights, insights } from '@comdirect-qa/cova-engine/quality/insights.js';
+import { quarantine, release } from '@comdirect-qa/cova-engine/quality/quarantine.js';
 import { type MyTicket, myTicket, type TicketCase } from '@comdirect-qa/cova-engine/quality/tickets.js';
 import { type ProjectInfo, usesOctane, type Workspace } from '@comdirect-qa/cova-engine/workspace.js';
 import { HttpError, optionalString, requiredString, stringList } from './http.js';
@@ -182,6 +184,10 @@ export interface QualityServices {
   library(project: string): Promise<LibraryInfo>;
   saveCase(project: string, body: Record<string, unknown>): Promise<{ id: string; file: string }>;
   publishCase(project: string, body: Record<string, unknown>): Promise<PublishResult>;
+  /** Metrics, unstable tests and what the library needs. */
+  insights(project: string): Promise<Insights>;
+  /** Takes an unstable test out of the runs (`days`, `reason`), or back in (`release: true`). */
+  quarantine(project: string, body: Record<string, unknown>): Promise<Insights>;
   fixVersions(jiraProject?: string): Promise<{ project: string; versions: FixVersion[] }>;
   jenkins(): Promise<JenkinsInfo>;
   myTickets(query: { fixVersion?: string }): Promise<MyTicketsInfo>;
@@ -351,6 +357,27 @@ export function qualityServices(options: {
       } finally {
         await octane.signOut().catch(() => undefined);
       }
+    },
+
+    async insights(name) {
+      return insights(find(name));
+    },
+
+    async quarantine(name, body) {
+      const project = find(name);
+      const test = requiredString(body, 'test');
+      if (body.release === true) {
+        release(project.root, test);
+      } else {
+        const jira = optionalString(body, 'jira');
+        quarantine(project.root, {
+          test,
+          reason: requiredString(body, 'reason'),
+          days: Number(body.days),
+          ...(jira ? { jira } : {}),
+        });
+      }
+      return insights(project);
     },
 
     async fixVersions(jiraProject) {

@@ -751,7 +751,7 @@ export function testCaseIdsInSource(source: string): string[] {
 }
 
 /** A test with this title in a spec source: `it('<title>'` (or `test(`, `it.fixme(` …) with any quote. */
-function hasTestTitled(source: string, title: string): boolean {
+export function hasTestTitled(source: string, title: string): boolean {
   const escaped = title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   return new RegExp(`\\b(?:it|test)(?:\\.\\w+)?\\(\\s*(['"\`])${escaped}\\1`).test(source);
 }

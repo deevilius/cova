@@ -31,6 +31,8 @@ export type {
   Service,
   ServiceState,
 } from '@comdirect-qa/cova-engine/quality/connections.js';
+export type { BugDraft, FailureKind, Verdict } from '@comdirect-qa/cova-engine/quality/failures.js';
+export type { Insights } from '@comdirect-qa/cova-engine/quality/insights.js';
 export type { CaseResult } from '@comdirect-qa/cova-engine/quality/results.js';
 export type { MyTicket } from '@comdirect-qa/cova-engine/quality/tickets.js';
 export type { PreviewRow } from '@comdirect-qa/cova-engine/ui/preview.js';

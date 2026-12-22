@@ -35,6 +35,7 @@ const guide: DefaultTheme.SidebarItem[] = [
       { text: 'Getting started', link: '/guide/getting-started' },
       { text: 'COVA Studio (web app)', link: '/guide/studio' },
       { text: 'Practice mode', link: '/guide/practice' },
+      { text: 'Insights and quarantine', link: '/guide/insights' },
       { text: 'Environments', link: '/guide/environments' },
       { text: 'Writing tests', link: '/guide/writing-tests' },
       { text: 'AI assistant (Copilot)', link: '/guide/ai-assistant' },

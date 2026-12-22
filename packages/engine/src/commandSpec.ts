@@ -153,7 +153,7 @@ export const commandSpecs: CommandSpec[] = [
     group: 'core',
     summary: 'run tests, then a summary of the results',
     usage: [
-      '[-s <stages>] [-b <browsers>] [-t <tags>] [--exclude-tag <tags>] [--domain <domains>] [--last-failed] [-- <playwright args>]',
+      '[-s <stages>] [-b <browsers>] [-t <tags>] [--exclude-tag <tags>] [--domain <domains>] [--last-failed] [--quarantined] [-- <playwright args>]',
     ],
     options: [
       option.stage,
@@ -174,6 +174,11 @@ export const commandSpecs: CommandSpec[] = [
         description: 'only tests of these domains, e.g. trading (spec/<kind>/<domain>/)',
       },
       { name: 'last-failed', type: 'boolean', description: 'only the tests that failed in the last run' },
+      {
+        name: 'quarantined',
+        type: 'boolean',
+        description: 'only the unstable tests in quarantine (qa/quarantine.json)',
+      },
       { name: 'dry-run', type: 'boolean', description: 'only show what would run, run nothing' },
       option.allowProduction,
     ],

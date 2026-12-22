@@ -98,8 +98,18 @@ in `qa/library/shop/cart/` of the copy.
 **Goal:** you know for every failure of the last run whether the product, the test or the environment is the reason.
 
 ::: details Solution
-**Results**, then the failed tests. The number in the cart is wrong (product), the button is not found (test), the
-connection is refused (environment).
+**Results**, then the failed tests: each one says what COVA thinks and why. The number in the cart is wrong (product), the
+button is not found (test), the connection is refused (environment). For the first one, open the **Draft of a Jira
+ticket**: it has the steps of the library case.
+:::
+
+### 7. Give an unstable test a rest
+
+**Goal:** the footer test is out of the runs for two weeks.
+
+::: details Solution
+**Insights → Unstable tests → Quarantine …**, say why, choose _2 weeks_. The entry is in `qa/quarantine.json` of the
+copy; **Run it again** ends the quarantine. More: [Insights and quarantine](./insights).
 :::
 
 Why it is built this way: [decision 0012](../decisions/0012-practice-mode.md).
