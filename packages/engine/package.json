@@ -1,6 +1,6 @@
 {
   "name": "@comdirect-qa/cova-engine",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "COVA command layer: workspace, projects, runs, reports, scaffolding, test library, quality integrations and AI sessions – shared by the cova CLI and COVA Studio",
   "keywords": [
     "testing",
@@ -39,9 +39,9 @@
     "copy-docs": "node scripts/copy-docs.mjs"
   },
   "dependencies": {
-    "@comdirect-qa/cova-confluence": "^0.6.0",
-    "@comdirect-qa/cova-core": "^0.6.0",
-    "@comdirect-qa/cova-integrations": "^0.6.0",
+    "@comdirect-qa/cova-confluence": "^0.7.0",
+    "@comdirect-qa/cova-core": "^0.7.0",
+    "@comdirect-qa/cova-integrations": "^0.7.0",
     "dotenv": "^18.0.10",
     "jiti": "^2.7.0",
     "picocolors": "^1.1.1"

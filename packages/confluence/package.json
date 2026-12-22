@@ -1,6 +1,6 @@
 {
   "name": "@comdirect-qa/cova-confluence",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Confluence client for COVA: read pages and comments, post comments – Server / Data Center and Cloud, storage format ↔ Markdown",
   "keywords": [
     "confluence",
@@ -32,7 +32,7 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
-    "@comdirect-qa/cova-integrations": "^0.6.0"
+    "@comdirect-qa/cova-integrations": "^0.7.0"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
