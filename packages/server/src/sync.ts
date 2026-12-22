@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
+import { isJiraKey } from '@comdirect-qa/cova-engine/quality/jiraKeys.js';
 import { redactUrlCredentials } from '@comdirect-qa/cova-engine/commands/setup.js';
 
 /**
@@ -214,9 +215,6 @@ function explain(result: GitResult, what: string): { state: SyncState; message: 
   return { state: 'error', message: `Could not ${what}: ${last || 'git failed'}` };
 }
 
-/** A Jira key as Studio's ticket workspace knows it, e.g. `QA-123`. */
-const TICKET_KEY = /^[A-Z][A-Z0-9_]{0,19}-\d{1,9}$/;
-
 /** `ticket/QA-123` → `QA-123`; undefined for any other branch. */
 export function ticketOf(branch: string | undefined): string | undefined {
   return branch?.startsWith('ticket/') ? branch.slice('ticket/'.length) : undefined;
@@ -319,7 +317,7 @@ export class SyncManager {
    * Uncommitted changes on `main` come along. Errors that the tester can fix are a `paused` status, not a throw.
    */
   async startTicket(key: string): Promise<SyncStatus> {
-    if (!TICKET_KEY.test(key)) {
+    if (!isJiraKey(key)) {
       throw new Error(`"${key}" is not a Jira key like QA-123.`);
     }
     if ((await this.git(['config', '--get', 'cova.sync'])).stdout.trim() !== 'true') {

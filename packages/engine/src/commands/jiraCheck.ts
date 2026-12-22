@@ -6,6 +6,7 @@ import type { JiraClient, JiraComment, JiraIssue } from '@comdirect-qa/cova-inte
 
 import { CliError, isInteractive } from '../output.js';
 import { Connections } from '../quality/connections.js';
+import { jiraKeyOf } from '../quality/jiraKeys.js';
 import { answer, loadPrompts } from '../ui/prompts.js';
 import { style, symbols } from '../ui/theme.js';
 import { findCopilot } from './agent.js';
@@ -18,21 +19,6 @@ import {
   readCatalog,
 } from './check.js';
 import { repositoryRoot } from './confluence.js';
-
-const JIRA_KEY = /^[A-Z][A-Z0-9_]*-\d+$/;
-
-/**
- * The Jira key of an input – `SHOP-123` or a browse link `…/browse/SHOP-123` – or undefined for anything else
- * (e.g. a Confluence page).
- */
-export function jiraKeyOf(input: string): string | undefined {
-  const text = input.trim();
-  if (JIRA_KEY.test(text)) {
-    return text;
-  }
-  const browse = /\/browse\/([A-Z][A-Z0-9_]*-\d+)(?:[?#/]|$)/.exec(text);
-  return browse?.[1];
-}
 
 export interface JiraCheckContext {
   issue: JiraIssue & { description: string };

@@ -7,7 +7,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   isCovaComment,
-  jiraKeyOf,
   markdownToJiraWiki,
   postJiraComment,
   runJiraCheck,
@@ -48,17 +47,6 @@ function fakeJira(comments: JiraComment[] = []) {
   };
   return { jira: jira as unknown as JiraClient, posted };
 }
-
-describe('jiraKeyOf', () => {
-  it('reads a key or a browse link, nothing else', () => {
-    expect(jiraKeyOf(' SHOP-7 ')).toBe('SHOP-7');
-    expect(jiraKeyOf('https://jira.placeholder.invalid/browse/SHOP-7')).toBe('SHOP-7');
-    expect(jiraKeyOf('https://jira.placeholder.invalid/browse/SHOP-7?focusedCommentId=1')).toBe('SHOP-7');
-    expect(jiraKeyOf('123456')).toBeUndefined();
-    expect(jiraKeyOf('https://wiki.placeholder.invalid/pages/viewpage.action?pageId=1')).toBeUndefined();
-    expect(jiraKeyOf('shop-7')).toBeUndefined();
-  });
-});
 
 describe('markdownToJiraWiki', () => {
   it('turns the review comment into Jira markup', () => {

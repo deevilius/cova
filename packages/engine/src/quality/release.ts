@@ -2,6 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { parseSimpleYaml, type QaProblem } from '../commands/frontMatter.js';
+import { TEST_CASE_ID } from '../commands/library.js';
+import { isJiraKey, isJiraProject } from './jiraKeys.js';
 
 /**
  * Release scopes saved by older versions of COVA Studio (`qa/releases/<version>.yml`). Release scope, go/no-go and
@@ -19,8 +21,6 @@ import { parseSimpleYaml, type QaProblem } from '../commands/frontMatter.js';
 
 export const RELEASES_DIR = path.join('qa', 'releases');
 const VERSION = /^[A-Za-z0-9][A-Za-z0-9._ -]{0,63}$/;
-const TICKET = /^[A-Z][A-Z0-9_]*-\d+$/;
-const CASE = /^[A-Z][A-Z0-9]*-TC-\d{4,}$/;
 const KNOWN = new Set(['type', 'version', 'jira', 'stage', 'tickets', 'cases', 'created', 'notes']);
 
 export interface Release {
@@ -49,18 +49,19 @@ export function validateRelease(release: Release): string[] {
   if (!VERSION.test(release.version)) {
     errors.push('version: the Jira fix version, e.g. 2026.12 (letters, digits, . _ - and spaces)');
   }
-  if (release.jira !== undefined && !/^[A-Z][A-Z0-9_]*$/.test(release.jira)) {
+  if (release.jira !== undefined && !isJiraProject(release.jira)) {
     errors.push('jira: a Jira project key, e.g. SHOP');
   }
   if (release.stage !== undefined && !/^[a-z0-9][a-z0-9-]*$/.test(release.stage)) {
     errors.push('stage: the name of a stage, e.g. abn');
   }
-  const bad = (values: string[], pattern: RegExp) => values.filter((value) => !pattern.test(value));
-  if (bad(release.tickets, TICKET).length) {
-    errors.push(`tickets: not Jira keys: ${bad(release.tickets, TICKET).join(', ')}`);
+  const noKeys = release.tickets.filter((ticket) => !isJiraKey(ticket));
+  const noCases = release.cases.filter((id) => !TEST_CASE_ID.test(id));
+  if (noKeys.length) {
+    errors.push(`tickets: not Jira keys: ${noKeys.join(', ')}`);
   }
-  if (bad(release.cases, CASE).length) {
-    errors.push(`cases: not test case ids: ${bad(release.cases, CASE).join(', ')}`);
+  if (noCases.length) {
+    errors.push(`cases: not test case ids: ${noCases.join(', ')}`);
   }
   if (new Set(release.cases).size !== release.cases.length) {
     errors.push('cases: an id is listed twice');
