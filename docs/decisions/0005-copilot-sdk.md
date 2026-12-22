@@ -1,6 +1,6 @@
 # 0005 – AI sessions through the GitHub Copilot SDK
 
-- Status: accepted (pending Nexus approval of the SDK packages)
+- Status: accepted
 - Date: 2026-12-18
 - Deciders: COVA QA
 
@@ -24,12 +24,18 @@ Option 2, once the SDK is available through Nexus and approved. The guard rails 
 "always"); every event is written to the existing audit log, so `cova ai audit` and `cova ai commits` keep working.
 ACP stays until the SDK path is proven, then `acp/connection.ts` is removed.
 
+**Update 2026-12-22:** the ACP path is removed; the SDK is the only transport for the chats of `cova ai` and Studio.
+
 ## Implementation status
 
-- **Phase 2 (done):** the COVA Studio chat (`packages/cli/src/server/chat.ts`) talks to the agents through a
-  `ChatBackend` interface, first on the existing ACP connection to Copilot CLI.
-- **SDK backend (done):** `packages/cli/src/ai/copilotSdk.ts` opens the session on `@github/copilot-sdk` (1.0.34,
-  MIT, an optional dependency of `@comdirect-qa/cova-cli`); `packages/cli/src/ai/backend.ts` chooses it for the
+- **ACP removed (done, 2026-12-22):** no fallback and no `COVA_AI_BACKEND` any more. Where the SDK is not installed or
+  its runtime does not start, the chat ends with a message that says what to do; `--print` gives the prompt for
+  Copilot Chat. The guard rails, the audit log and the session types moved from `src/acp/` to
+  `packages/engine/src/ai/`. `cova ai check` and `--handover` still start Copilot CLI itself – that never was ACP.
+- **Phase 2 (done):** the COVA Studio chat (`packages/server/src/chat.ts`) talks to the agents through a
+  `ChatBackend` interface (first on ACP).
+- **SDK backend (done):** `packages/engine/src/ai/copilotSdk.ts` opens the session on `@github/copilot-sdk` (1.0.34,
+  MIT, an optional dependency of `@comdirect-qa/cova-cli`); `packages/engine/src/ai/backend.ts` opens it for the
   Studio chat and for `cova ai` in the terminal. It maps the SDK onto COVA's `SessionEvents`, so `GuardedEvents`,
   the audit log and both chat screens are unchanged:
   - the agents of `.github/agents/*.agent.md` are passed as custom agents (front matter `tools`, `skills`, body as
@@ -40,22 +46,18 @@ ACP stays until the SDK path is proven, then `acp/connection.ts` is removed.
   - `hooks.onPreToolUse` runs `checkToolCall` before every tool call, also before those the runtime would run
     without asking; a refusal goes through `GuardedEvents` (warning + audit entry) and denies the call;
   - `ask_user` and forms go to the tester; sub-agent output is not streamed into the chat;
-  - the audit log notes the transport: `session-open` carries `backend: sdk | acp`.
-- **Fallback:** `COVA_AI_BACKEND=auto` (default) uses the SDK and falls back to Copilot CLI over ACP – with a
-  warning in the chat – when the SDK is not installed or its runtime does not start. `sdk` or `acp` force one.
-  `cova doctor --setup` shows whether the SDK and a runtime are there.
+- `cova doctor --setup` shows whether the SDK and a runtime are there.
 - **Runtime and the exe rule:** the SDK runs the agent in a runtime process. By default it is the platform package
   `@github/copilot-sdk-<os>-<arch>` (Windows: about 200 MB with `copilot-runtime.exe`, `rg.exe` and native
   modules) – an npm package from Nexus, not a separate download, but it contains exe files and may be blocked like
   them. `COPILOT_CLI_PATH` points the SDK at another runtime instead; it must speak the SDK's protocol version:
-  Copilot CLI 1.0.128 (protocol 4) does not work with SDK 1.0.34 (protocol 3). Where neither is possible, the ACP
-  fallback keeps the chat working with the Copilot CLI that VS Code installs.
-- **Open:** Nexus and security approval of `@github/copilot-sdk` and its platform package; then remove the ACP path
-  (`acp/connection.ts`; the chat of the Ink terminal app went with it in Phase 5).
+  Copilot CLI 1.0.128 (protocol 4) does not work with SDK 1.0.34 (protocol 3). Where neither is possible,
+  there is no chat inside cova or Studio.
+- **Approval (done, 2026-12-22):** the Copilot SDK is approved and available through Nexus.
 
 ## Consequences
 
 - Good: no hand-written protocol code; one session layer for the browser and the terminal.
 - Bad: the SDK is young and may change; a dependency on its release cycle.
-- Follow-up: `packages/cli/src/ai/`, chat screen in Studio, `docs/security/ai-harness.md` (controls unchanged,
+- Follow-up: `packages/engine/src/ai/`, chat screen in Studio, `docs/security/ai-harness.md` (controls unchanged,
   implementation moves), `cova doctor --setup` checks the SDK instead of the CLI's ACP mode.

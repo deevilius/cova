@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 
-import { isProtectedPath } from '../acp/guardrails.js';
+import { isProtectedPath } from '../ai/guardrails.js';
 import { CliError } from '../output.js';
 
 /** The trailer the git hook adds to commits with changes of a cova ai session (scripts/ai-trailer.mjs). */

@@ -1,14 +1,15 @@
-import { runAuditCheck } from '@comdirect-qa/cova-engine/acp/audit.js';
+import { runAuditCheck } from '@comdirect-qa/cova-engine/ai/audit.js';
 import { agentByName, runAgent } from '@comdirect-qa/cova-engine/commands/agent.js';
 import { runAiCommits } from '@comdirect-qa/cova-engine/commands/aiCommits.js';
 import { runCheck } from '@comdirect-qa/cova-engine/commands/check.js';
-import { jiraKeyOf, runJiraCheck } from '@comdirect-qa/cova-engine/commands/jiraCheck.js';
+import { runJiraCheck } from '@comdirect-qa/cova-engine/commands/jiraCheck.js';
+import { jiraKeyOf } from '@comdirect-qa/cova-engine/quality/jiraKeys.js';
 import { actions } from '../interactive.js';
 import { CliError } from '@comdirect-qa/cova-engine/output.js';
 import { findWorkspace } from '@comdirect-qa/cova-engine/workspace.js';
 import type { CommandHandler } from './context.js';
 
-/** `cova ai`: runs an AI agent (GitHub Copilot CLI, chat inside cova or handed over) or the requirement check; without one, the menu's wizard. */
+/** `cova ai`: runs an AI agent (chat inside cova on the Copilot SDK, or handed over to Copilot CLI) or the requirement check; without one, the menu's wizard. */
 export const aiCommand: CommandHandler = async ({
   subcommand,
   args,

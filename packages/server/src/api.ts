@@ -398,7 +398,7 @@ export async function handleApi(
       sendJson(response, 409, { error: error.message, running: error.running }, headers);
     } else if (isUserError(error)) {
       // a remote tool (Jira, Octane, Jenkins, Confluence) that failed is a bad gateway, not a bad request
-      const remote = error.name === 'IntegrationError' || error.name === 'ConfluenceError';
+      const remote = ['IntegrationError', 'ConfluenceError'].includes(error.name);
       sendJson(response, remote ? 502 : 400, { error: error.message }, headers);
     } else {
       throw error;

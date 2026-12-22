@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { LibraryCase, LibraryInfo, ServiceState } from '../src/api';
 import { App } from '../src/App';
-import { emptyFilter, filterCases } from '../src/screens/Library';
+import { emptyFilter, filterCases } from '../src/cases';
 
 function answer(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });

@@ -5,7 +5,7 @@
 export class IntegrationError extends Error {
   constructor(
     message: string,
-    /** The service the problem belongs to: `Jira`, `Octane`, `Jenkins`, `credentials`. */
+    /** The service the problem belongs to: `Jira`, `Octane`, `Jenkins`, `Confluence`, `credentials`. */
     readonly service: string,
     /** HTTP status of a rejected request; undefined when the request did not get an answer. */
     readonly status?: number,

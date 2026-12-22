@@ -98,7 +98,7 @@ export function networkSettings(url: string, env: NodeJS.ProcessEnv = process.en
 export type Log = (line: string) => void;
 
 export interface HttpOptions {
-  /** Service name in messages: `Jira`, `Octane`, `Jenkins`. */
+  /** Service name in messages: `Jira`, `Octane`, `Jenkins`, `Confluence`. */
   service: string;
   /** Base URL without trailing slash. */
   baseUrl: string;

@@ -110,6 +110,10 @@ export interface LibraryCase extends TestCase {
   hash: string;
 }
 
+/** Whether a published case changed since its last publish to Octane. */
+export const changedSincePublish = (testCase: Pick<LibraryCase, 'octane' | 'octaneHash' | 'hash'>): boolean =>
+  Boolean(testCase.octane && testCase.octaneHash && testCase.octaneHash !== testCase.hash);
+
 export interface LibraryScan {
   /** Whether `qa/library/` exists. */
   exists: boolean;

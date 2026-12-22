@@ -16,6 +16,7 @@ import {
   type RunOptions,
   spawnPlaywright,
 } from '@comdirect-qa/cova-engine/commands/run.js';
+import { isJiraKey } from '@comdirect-qa/cova-engine/quality/jiraKeys.js';
 import { loadEnvironments } from '@comdirect-qa/cova-engine/project.js';
 import { commandLine, runProjectsMonitored } from '@comdirect-qa/cova-engine/runProjects.js';
 import { collectRuns } from '@comdirect-qa/cova-engine/model/results.js';
@@ -147,7 +148,7 @@ export function workspaceServices(
               }
               if (action === 'ticket') {
                 const key = typeof body.key === 'string' ? body.key.trim().toUpperCase() : '';
-                if (!/^[A-Z][A-Z0-9_]{0,19}-\d{1,9}$/.test(key)) {
+                if (!isJiraKey(key)) {
                   throw new HttpError(400, '"key" is a Jira key like QA-123.');
                 }
                 try {
@@ -359,7 +360,7 @@ export function workspaceServices(
       const name = optionalString(body, 'project');
       const input = optionalString(body, 'input');
       const ticket = optionalString(body, 'ticket');
-      if (ticket && !/^[A-Z][A-Z0-9_]*-\d+$/.test(ticket)) {
+      if (ticket && !isJiraKey(ticket)) {
         throw new HttpError(400, 'ticket must be a Jira key, e.g. SHOP-123.');
       }
       if (input && input.length > 20_000) {

@@ -2,9 +2,8 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { AuditLog } from '../acp/audit.js';
-import { maintenanceBranch, maintenancePrompt } from '../acp/maintenance.js';
-import { AcpUnavailable } from '../acp/session.js';
+import { AuditLog } from '../ai/audit.js';
+import { maintenanceBranch, maintenancePrompt } from '../ai/maintenance.js';
 import { CliError } from '../output.js';
 import { QA_DIR } from './qa.js';
 import { type ChatRequest, runAgentChat } from '../ui/agentChat.js';
@@ -281,7 +280,7 @@ export interface RunAgentOptions {
   print?: boolean;
   /** Hand the terminal over to Copilot CLI (its own chat) instead of talking to the agent inside cova. */
   handover?: boolean;
-  /** A maintenance session: guard-rail files may be changed, each with the tester's OK (see acp/maintenance.ts). */
+  /** A maintenance session: guard-rail files may be changed, each with the tester's OK (see ai/maintenance.ts). */
   maintain?: boolean;
 }
 
@@ -332,8 +331,8 @@ function canChat(): boolean {
 }
 
 /**
- * `cova ai <plan|write|heal|review|explore>` – talks to a COVA agent of GitHub Copilot CLI. In a terminal the chat
- * runs inside cova (over ACP); with `--handover` (or without a terminal) cova hands the terminal over to Copilot.
+ * `cova ai <plan|write|heal|review|explore>` – talks to a COVA agent. In a terminal the chat runs inside cova, on
+ * the Copilot SDK; with `--handover` (or without a terminal) cova hands the terminal over to GitHub Copilot CLI.
  * Copilot is started in the repository root, so it finds the rulebook, skills and agents in `.github/`.
  */
 export async function runAgent(
@@ -377,19 +376,15 @@ export async function runAgentSession(
   }
 
   const chat = agentChatRequest(agent, request);
-  const { copilot, firstPrompt: prompt } = chat;
   if (!handover && canChat()) {
-    try {
-      const result = await runAgentChat(chat);
-      return { exitCode: 0, changedFiles: result.changedFiles };
-    } catch (error) {
-      if (!(error instanceof AcpUnavailable)) {
-        throw error;
-      }
-      console.log(style.yellow(`${symbols.warn} ${error.message} Handing over to Copilot CLI instead.\n`));
-    }
+    const result = await runAgentChat(chat);
+    return { exitCode: 0, changedFiles: result.changedFiles };
   }
-  return { exitCode: await handOver(copilot, agent, prompt, workspaceRoot), changedFiles: [] };
+  const copilot = findCopilot();
+  if (!copilot) {
+    throw new CliError(`GitHub Copilot CLI not found. ${COPILOT_INSTALL_HINT}`);
+  }
+  return { exitCode: await handOver(copilot, agent, chat.firstPrompt, workspaceRoot), changedFiles: [] };
 }
 
 /** The repository root the agents work in (where `.github/agents/` is) – an error without the agent's file. */
@@ -404,20 +399,15 @@ function agentRoot(agent: AgentName, request: AgentRequest): string {
   return workspaceRoot;
 }
 
-/** What a chat with an agent needs (repository root, first prompt, Copilot CLI) – also for the chat of the cova app. */
+/** What a chat with an agent needs (repository root, first prompt). */
 export function agentChatRequest(agent: AgentName, request: AgentRequest): ChatRequest {
   const workspaceRoot = agentRoot(agent, request);
-  const copilot = findCopilot();
-  if (!copilot) {
-    throw new CliError(`GitHub Copilot CLI not found. ${COPILOT_INSTALL_HINT}`);
-  }
   return {
     agent: agents[agent].id,
     title: agents[agent].title,
     firstPrompt: agentPrompt(agent, request, workspaceRoot),
     workspaceRoot,
     version,
-    copilot,
   };
 }
 

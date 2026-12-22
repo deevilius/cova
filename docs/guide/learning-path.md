@@ -143,10 +143,10 @@ Read: [API](./api), [Hybrid](./hybrid).
 **Goal:** you let the COVA agents do the typing and you check their work.
 
 **Before you start:** the agents run in GitHub Copilot – in VS Code (Copilot Chat, agent mode) or in the terminal
-through GitHub Copilot CLI. For the terminal, install it once with `npm install -g @github/copilot`, sign in by running
+through the GitHub Copilot SDK, which comes with `npm install`. For the terminal, install GitHub Copilot CLI once with `npm install -g @github/copilot`, sign in by running
 `copilot`, and check with `npx cova doctor --setup`. No Copilot at all? Add `--print` to any `npx cova ai …` command
 below: cova then only prints the prompt, ready to paste into any AI chat opened on the repository
-([AI assistant › Without Copilot CLI](./ai-assistant#from-the-terminal-cova-ai)).
+([AI assistant › Without the Copilot SDK](./ai-assistant#from-the-terminal-cova-ai)).
 
 1. Read [AI assistant](./ai-assistant) up to "The workflow": what the agents may and may not do.
 2. Plan: give the planner a short user story for saucedemo, e.g. _"As a customer I want to sort the products by

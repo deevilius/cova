@@ -49,7 +49,7 @@ export interface ServiceSpec {
 export const SERVICE_SPECS: Record<Service, ServiceSpec> = {
   jira: {
     title: 'Jira',
-    purpose: 'your tickets, fix versions and their tickets – the scope of a release',
+    purpose: 'your tickets, their fix versions and requirements',
     fields: [
       { variable: 'JIRA_URL', label: 'Address', placeholder: 'https://jira.example.com', kind: 'url' },
       { variable: 'JIRA_PROJECT', label: 'Project key', placeholder: 'SHOP', kind: 'text', optional: true },
@@ -69,7 +69,7 @@ export const SERVICE_SPECS: Record<Service, ServiceSpec> = {
   },
   octane: {
     title: 'ALM Octane',
-    purpose: 'publish library cases, latest runs and defects for the release gate',
+    purpose: 'publishing library cases and the results of their runs',
     fields: [
       { variable: 'OCTANE_URL', label: 'Address', placeholder: 'https://octane.example.com', kind: 'url' },
       { variable: 'OCTANE_SHARED_SPACE', label: 'Shared space id', placeholder: '1001', kind: 'id' },

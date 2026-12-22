@@ -272,7 +272,7 @@ export const commandSpecs: CommandSpec[] = [
   {
     name: 'ai',
     group: 'core',
-    summary: 'AI agents (GitHub Copilot CLI): plan, write, heal, review, check, explore',
+    summary: 'AI agents (GitHub Copilot): plan, write, heal, review, check, explore',
     usage: ['<plan|write|heal|review|check|explore> [<text>] [--print | --handover | --maintain]'],
     subcommands: [
       { name: 'plan', usage: '[<user story>]', summary: 'user story → test plan' },

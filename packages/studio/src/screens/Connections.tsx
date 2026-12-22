@@ -1,5 +1,6 @@
 import { type FormEvent, useEffect, useState } from 'react';
 
+import { useAction } from '../action';
 import { api, type ConnectionsInfo, type ServiceState } from '../api';
 
 const SOURCE: Record<string, string> = {
@@ -16,19 +17,12 @@ function ServiceCard({ state, onSaved }: { state: ServiceState; onSaved: (info: 
     Object.fromEntries(state.fields.filter(editable).map((field) => [field.variable, field.value ?? ''])),
   );
   const [secret, setSecret] = useState('');
-  const [message, setMessage] = useState<{ ok: boolean; text: string }>();
-  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string>();
+  const { busy, error, run } = useAction();
 
-  const act = async (work: () => Promise<void>) => {
-    setBusy(true);
+  const act = (work: () => Promise<void>) => {
     setMessage(undefined);
-    try {
-      await work();
-    } catch (failure) {
-      setMessage({ ok: false, text: (failure as Error).message });
-    } finally {
-      setBusy(false);
-    }
+    return run(work);
   };
 
   const save = (event: FormEvent) => {
@@ -36,7 +30,7 @@ function ServiceCard({ state, onSaved }: { state: ServiceState; onSaved: (info: 
     void act(async () => {
       onSaved(await api.saveConnection(state.service, values, secret || undefined));
       setSecret('');
-      setMessage({ ok: true, text: 'Saved.' });
+      setMessage('Saved.');
     });
   };
 
@@ -97,9 +91,7 @@ function ServiceCard({ state, onSaved }: { state: ServiceState; onSaved: (info: 
             className="ghost"
             disabled={busy || !state.configured}
             onClick={() =>
-              void act(async () =>
-                setMessage({ ok: true, text: (await api.testConnection(state.service)).message }),
-              )
+              void act(async () => setMessage((await api.testConnection(state.service)).message))
             }
           >
             Test connection
@@ -112,7 +104,7 @@ function ServiceCard({ state, onSaved }: { state: ServiceState; onSaved: (info: 
               onClick={() =>
                 void act(async () => {
                   onSaved(await api.forgetConnection(state.service));
-                  setMessage({ ok: true, text: 'Token removed.' });
+                  setMessage('Token removed.');
                 })
               }
             >
@@ -120,9 +112,9 @@ function ServiceCard({ state, onSaved }: { state: ServiceState; onSaved: (info: 
             </button>
           ) : null}
         </div>
-        {message ? (
-          <p className={message.ok ? 'passed' : 'error'} role="status">
-            {message.text}
+        {(error ?? message) ? (
+          <p className={error ? 'error' : 'passed'} role="status">
+            {error ?? message}
           </p>
         ) : null}
       </form>

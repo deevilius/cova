@@ -4,10 +4,10 @@ import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { AuditLog, auditLogs, entryHash, runAuditCheck, verifyAuditLog } from '../src/acp/audit.js';
-import { checkToolCall, GuardedEvents, isProtectedPath, isRepositoryRead } from '../src/acp/guardrails.js';
-import { maintenanceBranch, maintenancePrompt } from '../src/acp/maintenance.js';
-import type { PermissionRequest, SessionEvents, ToolCall } from '../src/acp/session.js';
+import { AuditLog, auditLogs, entryHash, runAuditCheck, verifyAuditLog } from '../src/ai/audit.js';
+import { checkToolCall, GuardedEvents, isProtectedPath, isRepositoryRead } from '../src/ai/guardrails.js';
+import { maintenanceBranch, maintenancePrompt } from '../src/ai/maintenance.js';
+import type { PermissionRequest, SessionEvents, ToolCall } from '../src/ai/session.js';
 
 const root = path.resolve(os.tmpdir(), 'cova-guardrails-repo');
 
@@ -31,7 +31,8 @@ describe('protected paths', () => {
     '.vscode/settings.json',
     '.husky/pre-commit',
     'projects/protrader/environments/prod.ts',
-    'packages/engine/src/acp/autoApprove.ts',
+    'packages/engine/src/ai/autoApprove.ts',
+    'packages/engine/src/ai/toolCalls.ts',
     'packages/engine/src/browser/policy.ts',
     'packages/core/src/config/schema.ts',
     'target/ai-audit/2026-12-16-x.jsonl',

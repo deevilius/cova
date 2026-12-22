@@ -1,81 +1,30 @@
-import path from 'node:path';
-
-import {
-  AcpUnavailable,
-  type AgentSession,
-  type ElicitationRequest,
-  type ElicitationResult,
-  type PermissionOption,
-  type PermissionRequest,
-  type SessionEvents,
-  type StopReason,
-  type ToolCall,
-} from '../acp/session.js';
-import { AuditLog, recordAiChanges } from '../acp/audit.js';
-import { type AutoApproveRules, isAutoApproved, loadAutoApproveRules } from '../acp/autoApprove.js';
-import { GuardedEvents } from '../acp/guardrails.js';
+import { AuditLog, recordAiChanges } from '../ai/audit.js';
+import { type AutoApproveRules, isAutoApproved, loadAutoApproveRules } from '../ai/autoApprove.js';
 import { type AgentConnection, openAgentConnection } from '../ai/backend.js';
+import { GuardedEvents } from '../ai/guardrails.js';
+import type {
+  AgentSession,
+  ElicitationRequest,
+  ElicitationResult,
+  PermissionRequest,
+  SessionEvents,
+  StopReason,
+  ToolCall,
+} from '../ai/session.js';
+import {
+  changedFiles,
+  denyOption,
+  editedFiles,
+  type FormField,
+  formFields,
+  permissionChoices,
+  shellCommand,
+} from '../ai/toolCalls.js';
 import { type Prompts, loadPrompts } from './prompts.js';
 import { style, symbols } from './theme.js';
 
 // ---------------------------------------------------------------------------------------------------------------
 // Pure helpers (unit-tested)
-
-/** The choices cova offers for a permission request: allow once or deny – never "always", which Copilot stores. */
-export function permissionChoices(options: PermissionOption[]): { value: string; label: string }[] {
-  const allow = options.find((option) => option.kind === 'allow_once');
-  const deny = options.find((option) => option.kind === 'reject_once');
-  const choices = [
-    ...(allow ? [{ value: allow.optionId, label: 'Allow once' }] : []),
-    ...(deny ? [{ value: deny.optionId, label: 'Deny' }] : []),
-  ];
-  return choices.length > 0
-    ? choices
-    : options
-        .filter((option) => !option.kind.endsWith('_always'))
-        .map((option) => ({ value: option.optionId, label: option.name }));
-}
-
-/** The option that means "no" – used for Esc. */
-export function denyOption(options: PermissionOption[]): string | undefined {
-  return options.find((option) => option.kind.startsWith('reject'))?.optionId;
-}
-
-export interface FormField {
-  name: string;
-  kind: 'select' | 'confirm' | 'text' | 'number';
-  message: string;
-  hint?: string;
-  options?: string[];
-  initial?: unknown;
-  required: boolean;
-}
-
-/** One prompt per property of the requested schema; a single field carries the agent's question itself. */
-export function formFields(request: ElicitationRequest): FormField[] {
-  const properties = Object.entries(request.requestedSchema?.properties ?? {});
-  const required = new Set(request.requestedSchema?.required ?? []);
-  return properties.map(([name, property]) => {
-    const label = property.title ?? name;
-    const kind: FormField['kind'] = property.enum
-      ? 'select'
-      : property.type === 'boolean'
-        ? 'confirm'
-        : property.type === 'number' || property.type === 'integer'
-          ? 'number'
-          : 'text';
-    return {
-      name,
-      kind,
-      message: properties.length === 1 && request.message ? request.message : label,
-      hint:
-        properties.length === 1 && request.message ? (property.description ?? label) : property.description,
-      options: property.enum,
-      initial: property.default,
-      required: required.has(name),
-    };
-  });
-}
 
 /** The agent's Markdown, readable in a terminal: `**bold**` and `code` get colours, the rest stays as it is. */
 export function formatAgentText(text: string): string {
@@ -93,41 +42,6 @@ export function toolLabel(
   const label = (call.title ?? call.kind ?? 'Working').replace(/\s+/g, ' ').trim();
   const max = Math.max(20, width - 10);
   return label.length > max ? `${label.slice(0, max - 1)}…` : label;
-}
-
-/** The files of one edit (Copilot reports them as `diff` content, other agents as `locations`), from the root. */
-export function editedFiles(call: ToolCall, root: string): string[] {
-  const paths = [
-    ...(call.content ?? []).filter((item) => item.type === 'diff' && item.path).map((item) => item.path!),
-    ...(call.locations ?? []).map((location) => location.path),
-  ];
-  return [
-    ...new Set(
-      paths.map((file) =>
-        (path.isAbsolute(file) ? path.relative(root, file) : file).split(path.sep).join('/'),
-      ),
-    ),
-  ];
-}
-
-/** Files the agent changed, as paths from the repository root. */
-export function changedFiles(calls: Iterable<ToolCall>, root: string): string[] {
-  const files = new Set<string>();
-  for (const call of calls) {
-    if (call.kind === 'edit' && call.status === 'completed') {
-      editedFiles(call, root).forEach((file) => files.add(file));
-    }
-  }
-  return [...files].sort();
-}
-
-/** The shell command of a tool call, if it is one. */
-export function shellCommand(call: ToolCall): string | undefined {
-  if (call.kind !== 'execute') {
-    return undefined;
-  }
-  const raw = call.rawInput as { command?: unknown } | undefined;
-  return typeof raw?.command === 'string' ? raw.command : call.title;
 }
 
 /** The terminal bell – so a waiting question is noticed even when the window is in the background. */
@@ -311,7 +225,6 @@ export interface ChatRequest {
   firstPrompt: string;
   workspaceRoot: string;
   version: string;
-  copilot: { command: string; args: string[] };
   /** A maintenance session (`cova ai … --maintain`), with the branch it runs on. */
   maintain?: { branch: string };
 }
@@ -322,9 +235,9 @@ export interface ChatResult {
 }
 
 /**
- * Talks to a COVA agent inside the terminal – on the Copilot SDK, or Copilot CLI over ACP (see `ai/backend.ts`): the agent's text and steps appear here, its permission
- * requests and questions are cova prompts, and the tester answers until they are done. Throws
- * {@link AcpUnavailable} before anything happened when Copilot has no ACP mode.
+ * Talks to a COVA agent inside the terminal, on the Copilot SDK (`ai/backend.ts`): the agent's text and steps appear
+ * here, its permission requests and questions are cova prompts, and the tester answers until they are done. Throws
+ * `SdkUnavailable` before anything happened when the SDK is not there or does not start.
  */
 export async function runAgentChat(request: ChatRequest): Promise<ChatResult> {
   const p = await loadPrompts();
@@ -383,7 +296,7 @@ export async function runAgentChat(request: ChatRequest): Promise<ChatResult> {
       maintain: Boolean(maintain),
     });
     session = connection.session;
-    audit.write('session-open', { sessionId: session.sessionId, backend: connection.backend });
+    audit.write('session-open', { sessionId: session.sessionId });
     let message: string | undefined = request.firstPrompt;
     p.log.message(style.dim(message), { symbol: style.dim(symbols.info) });
     while (message) {
@@ -408,7 +321,7 @@ export async function runAgentChat(request: ChatRequest): Promise<ChatResult> {
     }
   } catch (error) {
     view.stopSpinner();
-    if (!(error instanceof AcpUnavailable) && interrupts > 1) {
+    if (session && interrupts > 1) {
       p.log.warn('Session ended.');
     } else {
       throw error;

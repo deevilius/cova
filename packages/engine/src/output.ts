@@ -11,13 +11,13 @@ export const warn = (text: string, indent = 0) => line(yellow(symbols.warn), tex
 export const info = (text: string, indent = 0) => line(cyan(symbols.info), text, indent);
 
 /**
- * Whether an error is meant for the user as it is – a {@link CliError} or an error of a COVA package such as
- * `ConfluenceError` – rather than a bug that needs its stack trace.
+ * Whether an error is meant for the user as it is – a {@link CliError} or an `IntegrationError` of Jira,
+ * Octane, Jenkins or Confluence – rather than a bug that needs its stack trace.
  */
 export function isUserError(error: unknown): error is Error & { exitCode?: number } {
   return (
     error instanceof CliError ||
-    (error instanceof Error && (error.name === 'ConfluenceError' || error.name === 'IntegrationError'))
+    (error instanceof Error && ['IntegrationError', 'ConfluenceError'].includes(error.name))
   );
 }
 

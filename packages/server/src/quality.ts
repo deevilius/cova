@@ -1,32 +1,31 @@
-import fs from 'node:fs';
-import path from 'node:path';
-
 import type { Build, FixVersion, RequirementPage, TestSummary } from '@comdirect-qa/cova-integrations';
 
 import {
   type Capability,
+  changedSincePublish,
   type LibraryCase,
   type LibraryScan,
   nextTestCaseId,
-  parseSpecLink,
-  parseTestCase,
-  renderTestCase,
   scanLibrary,
-  TEST_CASE_KINDS,
-  TEST_CASE_PRIORITIES,
-  TEST_CASE_STATUSES,
-  type TestCase,
 } from '@comdirect-qa/cova-engine/commands/library.js';
 import type { QaProblem } from '@comdirect-qa/cova-engine/commands/frontMatter.js';
 import { CliError } from '@comdirect-qa/cova-engine/output.js';
 import {
   Connections,
   type ConnectionsInfo,
+  isConfigured,
   SERVICES,
   type Service,
 } from '@comdirect-qa/cova-engine/quality/connections.js';
+import { isJiraKey, isJiraProject } from '@comdirect-qa/cova-engine/quality/jiraKeys.js';
 import { publishCase, type PublishResult } from '@comdirect-qa/cova-engine/quality/octane.js';
 import { type CaseResult, caseResults } from '@comdirect-qa/cova-engine/quality/results.js';
+import {
+  type CaseDraft,
+  saveCase,
+  SaveCaseError,
+  type SaveCaseFailure,
+} from '@comdirect-qa/cova-engine/quality/saveCase.js';
 import {
   type AutomationSuggestion,
   loadAutomationCriteria,
@@ -114,19 +113,7 @@ function serviceOf(body: Record<string, unknown>): Service {
   return service as Service;
 }
 
-function lines(body: Record<string, unknown>, field: string): string[] {
-  return stringList(body, field)
-    .map((line) => line.trim())
-    .filter(Boolean);
-}
-
-function oneOf<T extends string>(values: readonly T[], body: Record<string, unknown>, field: string): T {
-  const value = requiredString(body, field);
-  if (!(values as readonly string[]).includes(value)) {
-    throw new HttpError(400, `${field} must be one of ${values.join(', ')}.`);
-  }
-  return value as T;
-}
+const SAVE_STATUS: Record<SaveCaseFailure, number> = { 'no-library': 409, 'unknown-case': 404, invalid: 400 };
 
 /** Runs `work` for every item, at most `limit` at a time. */
 async function each<T>(items: T[], limit: number, work: (item: T) => Promise<void>): Promise<void> {
@@ -138,11 +125,6 @@ async function each<T>(items: T[], limit: number, work: (item: T) => Promise<voi
       }
     }),
   );
-}
-
-/** "jira", "octane" … configured? Without asking the service. */
-async function configured(connections: Connections, service: Service): Promise<boolean> {
-  return (await connections.info()).services.some((state) => state.service === service && state.configured);
 }
 
 export function qualityServices(options: {
@@ -162,7 +144,7 @@ export function qualityServices(options: {
     }));
 
   const octaneLink = async (): Promise<string | undefined> => {
-    if (!(await configured(connections, 'octane'))) {
+    if (!(await isConfigured(connections, 'octane'))) {
       return undefined;
     }
     try {
@@ -220,7 +202,7 @@ export function qualityServices(options: {
         capabilities: library.capabilities,
         cases: library.cases.map((testCase) => ({
           ...testCase,
-          drift: Boolean(testCase.octane && testCase.octaneHash && testCase.octaneHash !== testCase.hash),
+          drift: changedSincePublish(testCase),
           ...(results.get(testCase.id) ? { local: results.get(testCase.id) } : {}),
         })),
         problems: library.problems,
@@ -230,60 +212,31 @@ export function qualityServices(options: {
 
     async saveCase(name, body) {
       const project = find(name);
-      const library = scanLibrary(project.root, project.name);
-      if (!library.exists) {
-        throw new HttpError(409, `${project.name} has no test library (qa/library/capabilities.yml).`);
-      }
       const id = optionalString(body, 'id');
-      const existing = id ? library.cases.find((testCase) => testCase.id === id) : undefined;
-      if (id && !existing) {
-        throw new HttpError(404, `${id} is not in the library of ${project.name}.`);
-      }
-      const capability = requiredString(body, 'capability');
-      if (!library.capabilities.some((entry) => entry.name === capability)) {
-        throw new HttpError(400, `Unknown capability "${capability}" – add it to capabilities.yml first.`);
-      }
-      const status = oneOf(TEST_CASE_STATUSES, body, 'status');
-      if (status === 'published' && !existing?.octane) {
-        throw new HttpError(400, 'A case becomes published by "Publish to Octane", not by hand.');
-      }
-      const gherkin = optionalString(body, 'gherkin')?.trim();
-      const testCase: TestCase = {
-        id:
-          existing?.id ??
-          nextTestCaseId(
-            library.prefix,
-            library.cases.map((entry) => entry.id),
-          ),
-        title: requiredString(body, 'title').trim(),
-        capability,
-        kind: oneOf(TEST_CASE_KINDS, body, 'kind'),
-        priority: oneOf(TEST_CASE_PRIORITIES, body, 'priority'),
+      const gherkin = optionalString(body, 'gherkin');
+      const draft: CaseDraft = {
+        ...(id ? { id } : {}),
+        title: requiredString(body, 'title'),
+        capability: requiredString(body, 'capability'),
+        kind: requiredString(body, 'kind'),
+        priority: requiredString(body, 'priority'),
         regression: body.regression === true,
-        status,
-        specs: lines(body, 'specs').map(parseSpecLink),
-        ...(existing?.octane ? { octane: existing.octane } : {}),
-        ...(existing?.octaneHash ? { octaneHash: existing.octaneHash } : {}),
-        tags: lines(body, 'tags'),
-        jira: lines(body, 'jira'),
-        preconditions: lines(body, 'preconditions'),
-        steps: lines(body, 'steps'),
-        expectedResults: lines(body, 'expectedResults'),
+        status: requiredString(body, 'status'),
+        specs: stringList(body, 'specs'),
+        tags: stringList(body, 'tags'),
+        jira: stringList(body, 'jira'),
+        preconditions: stringList(body, 'preconditions'),
+        steps: stringList(body, 'steps'),
+        expectedResults: stringList(body, 'expectedResults'),
         ...(gherkin ? { gherkin } : {}),
       };
-      const text = renderTestCase(testCase);
-      const errors = parseTestCase(text).problems.filter((problem) => problem.level === 'error');
-      if (errors.length) {
-        throw new HttpError(400, errors.map((problem) => problem.message).join('; '));
+      try {
+        return saveCase(project, draft);
+      } catch (error) {
+        throw error instanceof SaveCaseError
+          ? new HttpError(SAVE_STATUS[error.reason], error.message)
+          : error;
       }
-      const relative = path.posix.join('qa', 'library', capability, `${testCase.id}.md`);
-      const file = path.join(project.root, relative);
-      fs.mkdirSync(path.dirname(file), { recursive: true });
-      fs.writeFileSync(file, text);
-      if (existing && existing.file !== relative) {
-        fs.rmSync(path.join(project.root, existing.file), { force: true });
-      }
-      return { id: testCase.id, file: relative };
     },
 
     async publishCase(name, body) {
@@ -303,7 +256,7 @@ export function qualityServices(options: {
 
     async fixVersions(jiraProject) {
       const project = jiraProject?.trim() || connections.value('JIRA_PROJECT');
-      if (!project || !/^[A-Z][A-Z0-9_]*$/.test(project)) {
+      if (!project || !isJiraProject(project)) {
         throw new HttpError(400, 'Name the Jira project key, e.g. SHOP.');
       }
       const versions = await (await connections.jira()).fixVersions(project);
@@ -345,7 +298,7 @@ export function qualityServices(options: {
     },
 
     async ticket(key) {
-      if (!/^[A-Z][A-Z0-9_]*-\d+$/.test(key)) {
+      if (!isJiraKey(key)) {
         throw new HttpError(400, 'Name the ticket by its Jira key, e.g. SHOP-123.');
       }
       const jira = await connections.jira();
@@ -383,7 +336,7 @@ export function qualityServices(options: {
           const local = perProject.get(testCase.project)?.results.get(testCase.id);
           return {
             ...testCase,
-            drift: Boolean(testCase.octane && testCase.octaneHash && testCase.octaneHash !== testCase.hash),
+            drift: changedSincePublish(testCase),
             ...(local ? { local } : {}),
           };
         }),
@@ -405,7 +358,7 @@ export function qualityServices(options: {
 
     async jenkins() {
       const job = connections.value('JENKINS_JOB');
-      if (!job || !(await configured(connections, 'jenkins'))) {
+      if (!job || !(await isConfigured(connections, 'jenkins'))) {
         return { builds: [], ...(job ? { job } : {}) };
       }
       try {

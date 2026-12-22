@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import fs from 'node:fs';
+import fs, { existsSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 
-import { checkToolCall } from '../acp/guardrails.js';
+import { checkToolCall } from './guardrails.js';
 import type {
   AgentSession,
   ElicitationRequest,
@@ -10,14 +11,14 @@ import type {
   SessionEvents,
   StopReason,
   ToolCall,
-} from '../acp/session.js';
+} from './session.js';
 import { frontMatterList, frontMatterText, parseFrontMatter } from '../commands/frontMatter.js';
 import { CliError } from '../output.js';
 
 /**
- * The AI session layer on the GitHub Copilot SDK (decision 0005). It speaks to COVA's guard rails in the same
- * shape as the ACP connection ({@link SessionEvents}, ACP-style {@link ToolCall}s), so `GuardedEvents`, the audit
- * log, the terminal chat and the Studio chat stay as they are – only the transport changes:
+ * The AI session layer on the GitHub Copilot SDK (decision 0005). It maps the SDK onto COVA's own
+ * vocabulary ({@link SessionEvents}, {@link ToolCall}), which `GuardedEvents`, the audit log, the terminal chat and the
+ * Studio chat work with:
  *
  * - every permission request of the runtime (shell, write, read, URL, MCP …) goes through the guard rails and the
  *   tester; "approve for session/location/permanently" is never answered, only approve-once or reject;
@@ -73,7 +74,7 @@ const EDIT_TOOLS =
   /^(?:edit|create|write|str_replace(?:_editor|_based_edit_tool)?|apply_patch|insert|delete|move|rename)$/i;
 const READ_TOOLS = /^(?:view|read|read_file|cat|glob|grep|search|rg|list|ls|find)$/i;
 
-/** ACP's tool kinds for an SDK tool name: `execute`, `edit`, `read` or `other`. */
+/** The kind of a tool call for an SDK tool name: `execute`, `edit`, `read` or `other`. */
 export function toolKind(toolName: string): string {
   if (SHELL_TOOLS.test(toolName)) {
     return 'execute';
@@ -97,7 +98,7 @@ function stringField(value: unknown, ...keys: string[]): string | undefined {
   return undefined;
 }
 
-/** A tool call (from `tool.execution_start` or `onPreToolUse`) in ACP's shape, for the guard rails and the chat. */
+/** A tool call (from `tool.execution_start` or `onPreToolUse`) for the guard rails and the chat. */
 export function toolCallOf(call: {
   toolCallId?: string;
   toolName: string;
@@ -156,7 +157,7 @@ export function relativeTitle(title: string, root: string): string {
     .join('');
 }
 
-/** A permission request in ACP's shape: a shell command, an edit with its diff, a read, a URL … */
+/** A permission request as a tool call: a shell command, an edit with its diff, a read, a URL … */
 export function toolCallOfPermission(request: SdkPermissionRequest): ToolCall {
   const id = request.toolCallId ?? randomUUID();
   const intention = request.intention ?? request.kind;
@@ -252,6 +253,42 @@ export async function loadSdk(): Promise<typeof import('@github/copilot-sdk') | 
   }
 }
 
+export const SDK_INSTALL_HINT =
+  'npm install in the repository root (Nexus must serve @github/copilot-sdk and its platform package), or set COPILOT_CLI_PATH';
+
+/** The SDK is not installed or its runtime does not start: there is no chat, only `--print` or `--handover`. */
+export class SdkUnavailable extends CliError {
+  constructor(message: string) {
+    super(
+      `${message} Try: ${SDK_INSTALL_HINT}. "cova doctor --setup" checks it; "cova ai … --print" gives you the ` +
+        'prompt for Copilot Chat.',
+    );
+    this.name = 'SdkUnavailable';
+  }
+}
+
+/** Whether the Copilot SDK is installed and has a runtime: its platform package, or `COPILOT_CLI_PATH`. */
+export function copilotSdkState(
+  env: NodeJS.ProcessEnv = process.env,
+  resolve: (id: string) => string = createRequire(import.meta.url).resolve,
+): 'ready' | 'no-runtime' | 'missing' {
+  const found = (id: string) => {
+    try {
+      resolve(id);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  if (!found('@github/copilot-sdk')) {
+    return 'missing';
+  }
+  return (env.COPILOT_CLI_PATH && existsSync(env.COPILOT_CLI_PATH)) ||
+    found(`@github/copilot-sdk-${process.platform}-${process.arch}/package.json`)
+    ? 'ready'
+    : 'no-runtime';
+}
+
 export interface SdkSessionOptions {
   agent: string;
   cwd: string;
@@ -269,15 +306,15 @@ export interface SdkSessionOptions {
 const TURN_TIMEOUT_MS = 4 * 60 * 60_000;
 
 /**
- * Opens a session with a COVA agent on the Copilot SDK. Throws a {@link CliError} when the SDK is missing or the
- * runtime does not start (then `cova ai` / Studio fall back to Copilot CLI over ACP).
+ * Opens a session with a COVA agent on the Copilot SDK. Throws {@link SdkUnavailable} when the SDK is missing
+ * or the runtime does not start.
  */
 export async function openSdkSession(
   options: SdkSessionOptions,
 ): Promise<{ session: AgentSession; close(): void }> {
   const sdk = await loadSdk();
   if (!sdk) {
-    throw new CliError('The GitHub Copilot SDK (@github/copilot-sdk) is not installed.');
+    throw new SdkUnavailable('The GitHub Copilot SDK (@github/copilot-sdk) is not installed.');
   }
   const { cwd, events } = options;
   const agent = loadAgent(cwd, options.agent);
@@ -292,7 +329,7 @@ export async function openSdkSession(
     await client.start();
   } catch (error) {
     await client.stop().catch(() => undefined);
-    throw new CliError(`The Copilot runtime did not start: ${(error as Error).message}`);
+    throw new SdkUnavailable(`The Copilot runtime did not start: ${(error as Error).message}.`);
   }
 
   const started = new Set<string>();

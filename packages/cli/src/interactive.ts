@@ -1,5 +1,6 @@
 import path from 'node:path';
 
+import { copilotSdkState } from '@comdirect-qa/cova-engine/ai/copilotSdk.js';
 import { runCheck } from '@comdirect-qa/cova-engine/commands/check.js';
 import {
   type AgentName,
@@ -93,10 +94,12 @@ export const actions: Record<WizardAction, (selection: ProjectSelection) => Prom
     } else if (agents[agent].ask) {
       input = await answer(await p.text({ message: agents[agent].ask!, defaultValue: '' }));
     }
-    // without Copilot CLI: the prompt to paste into Copilot Chat or any other chat
-    const print = findCopilot() === undefined;
+    // without the Copilot SDK: the prompt to paste into Copilot Chat or any other chat
+    const print = copilotSdkState() !== 'ready';
     if (print) {
-      p.log.warn('GitHub Copilot CLI not found – here is the prompt to paste into Copilot Chat instead.');
+      p.log.warn(
+        'The GitHub Copilot SDK is not ready (see "cova doctor --setup") – here is the prompt to paste into Copilot Chat instead.',
+      );
       return runAgent(agent, { project, input }, { print });
     }
     return agentWithNextSteps(agent, project, input);
@@ -303,9 +306,11 @@ async function startRun(
           )
         : reportProjects;
     if (next === 'heal') {
-      const print = findCopilot() === undefined;
+      const print = copilotSdkState() !== 'ready';
       if (print) {
-        p.log.warn('GitHub Copilot CLI not found – here is the prompt to paste into Copilot Chat instead.');
+        p.log.warn(
+          'The GitHub Copilot SDK is not ready (see "cova doctor --setup") – here is the prompt to paste into Copilot Chat instead.',
+        );
       }
       await runAgent('healer', { project, input: '' }, { print });
       continue;

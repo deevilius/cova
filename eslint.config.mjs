@@ -70,6 +70,27 @@ export default tseslint.config(
       ],
     },
   },
+  // COVA Studio runs in the browser: from the server it takes the types of the API, never code. Those types also make the
+  // globals of Node.js known to its type check, so they are named here.
+  {
+    files: ['packages/studio/src/**/*.{ts,tsx}'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@comdirect-qa/*'],
+              allowTypeImports: true,
+              message: 'COVA Studio runs in the browser – only "import type" from the other packages.',
+            },
+            { group: ['node:*'], message: 'COVA Studio runs in the browser, without Node.js.' },
+          ],
+        },
+      ],
+      'no-restricted-globals': ['error', 'process', 'Buffer', 'require', 'global', '__dirname', '__filename'],
+    },
+  },
   // COVA conventions of the test projects (eslint/cova-rules): enforced mechanically instead of only as prose rules.
   {
     files: ['projects/**/*.{ts,mts,cts,js,mjs,cjs}'],

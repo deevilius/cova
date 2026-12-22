@@ -9,7 +9,7 @@ import {
   type Page,
   parsePageRef,
 } from '@comdirect-qa/cova-confluence';
-import { AuditLog, sha256 } from '../acp/audit.js';
+import { AuditLog, sha256 } from '../ai/audit.js';
 import { CliError, isInteractive } from '../output.js';
 import { answer, loadPrompts } from '../ui/prompts.js';
 import { style, symbols } from '../ui/theme.js';

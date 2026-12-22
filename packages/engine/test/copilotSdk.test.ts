@@ -4,7 +4,7 @@ import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { ElicitationRequest, PermissionRequest, SessionEvents, ToolCall } from '../src/acp/session.js';
+import type { ElicitationRequest, PermissionRequest, SessionEvents, ToolCall } from '../src/ai/session.js';
 
 type Handler = (...args: unknown[]) => Promise<unknown>;
 interface FakeConfig {
@@ -73,12 +73,13 @@ const {
   openSdkSession,
   relativeTitle,
   SDK_OPTIONS,
+  SdkUnavailable,
   toolCallOf,
   toolCallOfPermission,
   toolKind,
   userInputForm,
 } = await import('../src/ai/copilotSdk.js');
-const { backendChoice, openAgentConnection } = await import('../src/ai/backend.js');
+const { openAgentConnection } = await import('../src/ai/backend.js');
 
 let root: string;
 
@@ -388,33 +389,24 @@ describe('a session on the SDK', () => {
   });
 });
 
-describe('choosing the backend', () => {
-  it('reads COVA_AI_BACKEND', () => {
-    expect(backendChoice({})).toBe('auto');
-    expect(backendChoice({ COVA_AI_BACKEND: 'SDK' })).toBe('sdk');
-    expect(backendChoice({ COVA_AI_BACKEND: 'acp' })).toBe('acp');
-    expect(() => backendChoice({ COVA_AI_BACKEND: 'cloud' })).toThrow(/sdk, acp or auto/);
+describe('opening a session', () => {
+  it('runs on the SDK, with the model of COVA_AI_MODEL', async () => {
+    vi.stubEnv('COVA_AI_MODEL', 'some-model');
+    const connection = await openAgentConnection({
+      agent: 'cova-reviewer',
+      cwd: root,
+      version: '1',
+      events: fakeEvents().events,
+    });
+    expect(connection.session.sessionId).toBeTruthy();
+    expect(sdk.state.config).toMatchObject({ model: 'some-model' });
   });
 
-  it('opens the SDK session by default', async () => {
-    const connection = await openAgentConnection(
-      { agent: 'cova-reviewer', cwd: root, version: '1', events: fakeEvents().events },
-      'auto',
-    );
-    expect(connection.backend).toBe('sdk');
-  });
-
-  it('falls back to Copilot CLI over ACP when the SDK runtime does not start – and says so', async () => {
+  it('says how to get the SDK running when its runtime does not start – there is no other way in', async () => {
     sdk.state.startError = new Error('blocked');
-    vi.stubEnv('PATH', '');
-    vi.stubEnv('Path', '');
-    vi.stubEnv('LOCALAPPDATA', root);
-    vi.stubEnv('HOME', root);
-    vi.stubEnv('USERPROFILE', root);
-    const { events, log } = fakeEvents();
-    await expect(
-      openAgentConnection({ agent: 'cova-reviewer', cwd: root, version: '1', events }, 'auto'),
-    ).rejects.toThrow(/Copilot CLI not found/);
-    expect(log.warnings[0]).toMatch(/did not start: blocked.*Using GitHub Copilot CLI \(ACP\) instead/);
+    const { events } = fakeEvents();
+    const opening = openAgentConnection({ agent: 'cova-reviewer', cwd: root, version: '1', events });
+    await expect(opening).rejects.toThrow(SdkUnavailable);
+    await expect(opening).rejects.toThrow(/did not start: blocked\..*COPILOT_CLI_PATH.*--print/);
   });
 });

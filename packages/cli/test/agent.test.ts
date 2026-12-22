@@ -18,7 +18,8 @@ import {
   repositoryPath,
 } from '@comdirect-qa/cova-engine/commands/agent.js';
 import { complete, type CompletionContext } from '@comdirect-qa/cova-engine/commands/completion.js';
-import { copilotSdkState, workstationChecks } from '@comdirect-qa/cova-engine/commands/setup.js';
+import { copilotSdkState } from '@comdirect-qa/cova-engine/ai/copilotSdk.js';
+import { workstationChecks } from '@comdirect-qa/cova-engine/commands/setup.js';
 import { CliError } from '@comdirect-qa/cova-engine/output.js';
 import type { ProjectInfo } from '@comdirect-qa/cova-engine/workspace.js';
 
@@ -219,14 +220,14 @@ describe('cova agent commands', () => {
     expect(workstationChecks(base).some((check) => check.message.includes('Copilot'))).toBe(false);
   });
 
-  it('show the Copilot SDK in doctor --setup – and the fallback to Copilot CLI without it', () => {
+  it('show the Copilot SDK in doctor --setup – and what is missing without it', () => {
     const base = { nodeVersion: '24.11.0', env: {}, playwrightBrowsers: ['chromium'] };
     const sdk = (state: 'ready' | 'no-runtime' | 'missing') =>
       workstationChecks({ ...base, copilotSdk: state }).find((check) => check.message.includes('SDK'));
     expect(sdk('ready')?.status).toBe('ok');
     expect(sdk('missing')).toMatchObject({
       status: 'warn',
-      message: expect.stringContaining('Copilot CLI (ACP)'),
+      message: expect.stringContaining('cova ai and the COVA Studio chat need it'),
     });
     expect(sdk('no-runtime')?.message).toContain('without its runtime');
   });

@@ -4,7 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LibraryCase, TicketDetail } from '../src/api';
 import { App } from '../src/App';
 import { navigate } from '../src/routes';
-import { designSource, ticketKey } from '../src/screens/Ticket';
+import { ticketKey } from '../src/screens/Ticket';
+import { designSource } from '../src/screens/ticket/prompts';
 
 function answer(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
