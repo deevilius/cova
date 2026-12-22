@@ -5,6 +5,8 @@ import type { LibraryCase } from '../commands/library.js';
 /** How far a ticket is along the lifecycle: its library cases, how many are in Octane, how many are automated. */
 export interface TicketProgress {
   cases: number;
+  /** Cases nobody has reviewed yet. */
+  drafts: number;
   inOctane: number;
   /** How many of the cases belong in Octane – not those of a project without Octane. */
   forOctane: number;
@@ -38,6 +40,7 @@ export function ticketProgress(key: string, cases: TicketCase[]): TicketProgress
   const mine = cases.filter((testCase) => testCase.jira.includes(key) && testCase.status !== 'obsolete');
   return {
     cases: mine.length,
+    drafts: mine.filter((testCase) => testCase.status === 'draft').length,
     inOctane: mine.filter((testCase) => testCase.usesOctane && Boolean(testCase.octane)).length,
     forOctane: mine.filter((testCase) => testCase.usesOctane).length,
     automated: mine.filter((testCase) => testCase.kind !== 'manual' && testCase.specs.length > 0).length,

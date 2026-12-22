@@ -82,6 +82,13 @@ export interface TestCaseContent {
   sections?: Record<string, string[]>;
 }
 
+/** The two kinds of tests in Octane. */
+export type OctaneKind = 'manual' | 'automated';
+
+/** `automated` and `both` are automated tests in Octane: their results come from Jenkins. */
+export const octaneKindOf = (testCase: { kind: CaseKind }): OctaneKind =>
+  testCase.kind === 'manual' ? 'manual' : 'automated';
+
 export interface TestCase extends TestCaseContent {
   id: string;
   capability: string;
@@ -92,6 +99,8 @@ export interface TestCase extends TestCaseContent {
   specs: SpecLink[];
   octane?: string;
   octaneHash?: string;
+  /** What the case is in Octane: a manual or an automated test. Octane cannot change one into the other. */
+  octaneKind?: OctaneKind;
   /** Free-form extra tags and Jira keys, e.g. for a case that was born from a ticket. */
   tags: string[];
   jira: string[];
@@ -143,9 +152,16 @@ export interface LibraryCase extends TestCase {
   hash: string;
 }
 
+/** Whether a published case was automated (or no longer is) since then, so its test in Octane is of the wrong kind. */
+const kindChanged = (testCase: Pick<TestCase, 'octane' | 'octaneKind' | 'kind'>): boolean =>
+  Boolean(testCase.octane && testCase.octaneKind && testCase.octaneKind !== octaneKindOf(testCase));
+
 /** Whether a published case changed since its last publish to Octane. */
-export const changedSincePublish = (testCase: Pick<LibraryCase, 'octane' | 'octaneHash' | 'hash'>): boolean =>
-  Boolean(testCase.octane && testCase.octaneHash && testCase.octaneHash !== testCase.hash);
+export const changedSincePublish = (
+  testCase: Pick<LibraryCase, 'octane' | 'octaneHash' | 'octaneKind' | 'kind' | 'hash'>,
+): boolean =>
+  Boolean(testCase.octane && testCase.octaneHash && testCase.octaneHash !== testCase.hash) ||
+  kindChanged(testCase);
 
 export interface LibraryScan {
   /** Whether `qa/library/` exists. */
@@ -563,6 +579,10 @@ export function parseTestCase(
   if (octaneHash !== undefined && !/^[0-9a-f]{16}$/.test(octaneHash)) {
     error('front matter: octaneHash must be the 16-character content hash written by the publish to Octane');
   }
+  const octaneKind = field('octaneKind');
+  if (octaneKind !== undefined && octaneKind !== 'manual' && octaneKind !== 'automated') {
+    error('front matter: octaneKind must be manual or automated, as written by the publish to Octane');
+  }
   const specs = frontMatterList(data, 'specs').map(parseSpecLink);
   for (const spec of specs) {
     if (!/^spec\/.+\.spec\.ts$/.test(spec.file)) {
@@ -592,6 +612,7 @@ export function parseTestCase(
     specs,
     ...(octane ? { octane } : {}),
     ...(octaneHash ? { octaneHash } : {}),
+    ...(octaneKind ? { octaneKind: octaneKind as OctaneKind } : {}),
     tags: frontMatterList(data, 'tags'),
     jira: frontMatterList(data, 'jira'),
     ...(Object.keys(fields).length > 0 ? { fields } : {}),
@@ -619,6 +640,13 @@ function publishProblems(testCase: TestCase, rules: ResolvedRules): Array<Omit<Q
       rules,
       'library/published-hash',
       'octane id without octaneHash – publish it again to record the content hash',
+    );
+  }
+  if (kindChanged(testCase)) {
+    return ruled(
+      rules,
+      'library/changed-since-publish',
+      `is ${octaneKindOf(testCase)} now, but Octane test ${testCase.octane} is ${testCase.octaneKind} – publish it again to get ${octaneKindOf(testCase) === 'automated' ? 'an automated' : 'a manual'} test`,
     );
   }
   const hash = testCaseHash(testCase);
@@ -664,6 +692,7 @@ export function renderTestCase(
     `regression: ${testCase.regression}`,
     ...(testCase.octane ? [`octane: ${testCase.octane}`] : []),
     ...(testCase.octaneHash ? [`octaneHash: ${testCase.octaneHash}`] : []),
+    ...(testCase.octaneKind ? [`octaneKind: ${testCase.octaneKind}`] : []),
     testCase.specs.length === 0 ? 'specs: []' : 'specs:',
     ...testCase.specs.map((spec) => `  - ${yamlValue(formatSpecLink(spec))}`),
     ...(testCase.tags.length > 0 ? [`tags: [${testCase.tags.map(yamlValue).join(', ')}]`] : []),

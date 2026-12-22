@@ -231,6 +231,20 @@ export function checkFieldValue(field: FieldSpec, value: string): string | undef
   return undefined;
 }
 
+/** A service whose address or token is missing – Studio leads to its card, the message says what to set. */
+export class NotConnectedError extends CliError {
+  constructor(
+    readonly service: Service,
+    missing: string[],
+  ) {
+    const { title } = SERVICE_SPECS[service];
+    super(
+      `${title} is not connected yet: ${missing.join(' and ')} ${missing.length === 1 ? 'is' : 'are'} missing. ` +
+        `Add ${missing.length === 1 ? 'it' : 'them'} in COVA Studio under Connections.`,
+    );
+  }
+}
+
 export interface ConnectionsOptions {
   root: string;
   env?: NodeJS.ProcessEnv;
@@ -378,20 +392,47 @@ export class Connections {
     return this.store.delete(service);
   }
 
+  /** The variables of a service that is set up; {@link NotConnectedError} names what is missing. */
+  private async connected(service: Service): Promise<NodeJS.ProcessEnv> {
+    const spec = SERVICE_SPECS[service];
+    const values = await this.variables(service);
+    const missing = [
+      ...spec.fields.filter((field) => !field.optional),
+      ...(spec.secret ? [spec.secret] : []),
+    ].filter(({ variable }) => !values[variable]);
+    if (missing.length > 0) {
+      throw new NotConnectedError(
+        service,
+        missing.map(({ label, variable }) => `${label} (${variable})`),
+      );
+    }
+    return values;
+  }
+
   async jira(): Promise<JiraClient> {
-    return new JiraClient(jiraSettings(await this.variables('jira')));
+    return new JiraClient(jiraSettings(await this.connected('jira')));
+  }
+
+  /** A browser address of Octane (`…?p=1001/1002`) already names the shared space and the workspace. */
+  private async octaneVariables(): Promise<NodeJS.ProcessEnv> {
+    const values = await this.variables('octane');
+    return /[?&]p=\d+\/\d+/.test(values.OCTANE_URL ?? '') &&
+      values.OCTANE_CLIENT_ID &&
+      values.OCTANE_CLIENT_SECRET
+      ? values
+      : this.connected('octane');
   }
 
   async octane(): Promise<OctaneClient> {
-    return new OctaneClient(octaneSettings(await this.variables('octane')));
+    return new OctaneClient(octaneSettings(await this.octaneVariables()));
   }
 
   async jenkins(): Promise<JenkinsClient> {
-    return new JenkinsClient(jenkinsSettings(await this.variables('jenkins')));
+    return new JenkinsClient(jenkinsSettings(await this.connected('jenkins')));
   }
 
   async confluence(): Promise<ConfluenceClient> {
-    return createClient(confluenceSettings(await this.variables('confluence')));
+    return createClient(confluenceSettings(await this.connected('confluence')));
   }
 
   /** A value of a field, e.g. the default Jira project or the Jenkins job. */

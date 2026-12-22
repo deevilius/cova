@@ -120,8 +120,14 @@ export const commandSpecs: CommandSpec[] = [
     group: 'core',
     summary:
       'COVA Studio: the web app in its own browser window, served on 127.0.0.1 (also: cova without a command)',
-    usage: ['[--no-window] [--no-open] [--port <port>]'],
+    usage: ['[--demo] [--no-window] [--no-open] [--port <port>]'],
     options: [
+      {
+        name: 'demo',
+        type: 'boolean',
+        description:
+          'practice mode: invented tickets, simulated Jira, Confluence, Octane and Jenkins, recorded agents – nothing real is touched',
+      },
       {
         name: 'open',
         type: 'boolean',
@@ -140,7 +146,7 @@ export const commandSpecs: CommandSpec[] = [
         description: 'port on 127.0.0.1 (default: a free one)',
       },
     ],
-    examples: ['cova app', 'cova app --no-window', 'cova app --no-open'],
+    examples: ['cova app', 'cova app --demo', 'cova app --no-window', 'cova app --no-open'],
   },
   {
     name: 'run',

@@ -243,7 +243,7 @@ describe('Octane', () => {
     expect(written).toMatchObject({ octane: '2002', octaneHash: testCase.hash, status: 'published' });
   });
 
-  it('updates an existing test and refuses drafts and a kind mismatch', async () => {
+  it('updates an existing test, creates one of the other kind and refuses drafts', async () => {
     fs.mkdirSync(path.join(dir, 'qa/library/cart'), { recursive: true });
     const existing = { id: '1001', kind: 'automated' } as OctaneTest;
     const update = fakeOctane(existing);
@@ -254,9 +254,17 @@ describe('Octane', () => {
     await expect(publishCase(update.client, dir, 'shop', libraryCase({ status: 'draft' }))).rejects.toThrow(
       /only a reviewed case/,
     );
-    await expect(
-      publishCase(update.client, dir, 'shop', libraryCase({ octane: '1001', kind: 'manual' })),
-    ).rejects.toThrow(/is automated, the case is manual/);
+    // Octane cannot turn a manual into an automated test (or back): the case gets a new one, the former stays
+    const other = fakeOctane(existing);
+    expect(
+      await publishCase(
+        other.client,
+        dir,
+        'shop',
+        libraryCase({ octane: '1001', kind: 'manual', specs: [] }),
+      ),
+    ).toMatchObject({ created: true, replaced: '1001' });
+    expect(other.calls.map(([name]) => name)).toEqual(['get', 'create']);
   });
 
   it('plans one run per case and skips what cannot be sent', () => {

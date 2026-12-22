@@ -8,7 +8,7 @@ screenplay: 2
 acceptance: 1
 clarified: 1
 # Words that keep a case manual (case-insensitive; a word start, words up to 4 letters as whole words).
-outsideBrowser: [TAN, SMS, letter, postal, mail, second person, four-eyes, Brief, Zweitperson]
+outsideBrowser: [TAN, SMS, letter, by post, mail, second person, four-eyes, Brief, Zweitperson]
 judgement: [layout, looks, readab, understandab, explor, visual, appearance]
 ---
 

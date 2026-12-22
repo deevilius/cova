@@ -108,6 +108,7 @@ export function saveCase(
     specs: draft.specs.map(parseSpecLink),
     ...(existing?.octane ? { octane: existing.octane } : {}),
     ...(existing?.octaneHash ? { octaneHash: existing.octaneHash } : {}),
+    ...(existing?.octaneKind ? { octaneKind: existing.octaneKind } : {}),
     tags: draft.tags,
     jira: draft.jira,
     preconditions: draft.preconditions,

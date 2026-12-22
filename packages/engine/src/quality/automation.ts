@@ -31,7 +31,7 @@ export const DEFAULT_AUTOMATION_CRITERIA: AutomationCriteria = {
     'TAN',
     'SMS',
     'letter',
-    'postal',
+    'by post',
     'mail',
     'second person',
     'four-eyes',
