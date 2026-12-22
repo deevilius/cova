@@ -1,15 +1,15 @@
 import { Ensure, equals, includes } from '@serenity-js/assertions';
 import { describe, it, testCase, testData } from '@comdirect-qa/cova-core';
 
-import { StartCheckout } from '../../src/screenplay/cart';
+import { StartCheckout } from '../../../../src/screenplay/shop/cart';
 import {
   CheckoutPage,
   ContinueWithoutInformation,
   EnterCustomerInformation,
   FinishOrder,
-} from '../../src/screenplay/checkout';
-import { AddToCart, OpenCart } from '../../src/screenplay/inventory';
-import { LogInAs } from '../../src/screenplay/login';
+} from '../../../../src/screenplay/shop/checkout';
+import { AddToCart, OpenCart } from '../../../../src/screenplay/shop/inventory';
+import { LogInAs } from '../../../../src/screenplay/shop/login';
 
 describe('Checkout', () => {
   it(

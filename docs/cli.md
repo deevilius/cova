@@ -6,7 +6,7 @@ with `npx cova` – or set up [tab completion](#completion), which also makes `c
 ```
 cova                     COVA Studio, the web app on 127.0.0.1 (same as cova app)
 cova app      [--no-window] [--no-open] [--port <port>]
-cova run      [-s <stages>] [-b <browsers>] [-t <tags>] [--exclude-tag <tags>] [--last-failed] [--dry-run] [-- <playwright args>]
+cova run      [-s <stages>] [-b <browsers>] [-t <tags>] [--exclude-tag <tags>] [--domain <domains>] [--last-failed] [--dry-run] [-- <playwright args>]
 cova browse   [<words…>] [-t <tags>]
 cova debug    [<spec>[:line]] [-s <stage>] [-b <browser>]
 cova report   [-s <stage>] [--playwright]  |  --collect <dir>
@@ -115,6 +115,7 @@ its own Playwright run with its own reports and history in `target/<stage>/`, an
 ```sh
 npx cova run -s feat,test -b chromium,firefox -t @smoke
 npx cova run -s test --exclude-tag @destructive -- --headed --workers 1
+npx cova run -p all -s test --domain trading    # only spec/<kind>/trading/, see guide/domains.md
 npx cova run --last-failed          # only the tests that failed last time
 npx cova run -p all -s test --dry-run  # only show what would run
 ```
@@ -157,10 +158,10 @@ npx cova browse -p demo -t @smoke
 
 ```
 demo projects/demo
-  spec/web/cart.spec.ts
+  spec/web/shop/cart/cart.spec.ts
     :8    Cart › lets a customer add a product to the cart @smoke
     :20   Cart › lets a customer remove a product @smoke
-  run one: cova run -p demo -s <stage> -- spec/web/cart.spec.ts:8
+  run one: cova run -p demo -s <stage> -- spec/web/shop/cart/cart.spec.ts:8
 ```
 
 ## debug
@@ -287,7 +288,7 @@ Secret names are derived from the environment name, e.g. `STAGING_EU_ADMIN_PASSW
 Creates `spec/<kind>/<name>.spec.ts` from a template. Accessibility specs (`a11y`) go to `spec/web`.
 
 ```sh
-npx cova new spec api orders
+npx cova new spec api trading/orders/order-status
 npx cova new spec a11y checkout
 ```
 
@@ -392,12 +393,12 @@ instead.
 ```sh
 npx cova ai plan -p demo "As a customer I want to remove products from the cart"
 npx cova ai write -p demo qa/features/cart/plan.md
-npx cova ai heal spec/web/cart.spec.ts:12 -p demo   # without a spec: the failures of the last run
+npx cova ai heal spec/web/shop/cart/cart.spec.ts:12 -p demo   # without a spec: the failures of the last run
 npx cova ai review                                       # changes against main
 npx cova ai check 123456                                 # Confluence requirement review
 npx cova ai check SHOP-123                               # Jira ticket without FA, comment on the ticket
 npx cova ai explore -p demo "checkout"              # find and reproduce bugs → session report
-npx cova ai heal spec/web/cart.spec.ts:12 --print | clip # only the prompt, e.g. for Copilot Chat
+npx cova ai heal spec/web/shop/cart/cart.spec.ts:12 --print | clip # only the prompt, e.g. for Copilot Chat
 npx cova ai write "add a rule for date pickers" --maintain # maintenance session: may change guard-rail files
 npx cova ai audit                                        # verify the audit logs of AI sessions
 npx cova ai commits main --strict                        # AI-assisted commits of the branch (used in Jenkins)

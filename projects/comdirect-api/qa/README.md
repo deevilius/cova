@@ -16,4 +16,4 @@ None yet – `cova browser snapshot --keep <page>` keeps one in `qa/pages/<stage
 
 ## Test library
 
-None yet – one file per case in `qa/library/<capability>/<ID>.md`, see docs/guide/test-library.md.
+None yet – one file per case in `qa/library/<domain>/<capability>/<ID>.md`, see docs/guide/test-library.md.

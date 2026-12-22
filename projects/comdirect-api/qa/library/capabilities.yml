@@ -1,0 +1,14 @@
+# Test library of Comdirect API: id prefix and the use cases of the shared catalog it has,
+# from the public description of the REST API – check on the work PC.
+prefix: API
+catalog: requirements/domains.yml
+capabilities:
+  - accounts
+  - cards
+  - portfolio
+  - orders
+  - combined-orders
+  - instant-trading
+  - order-book
+  - quick-order
+  - postbox

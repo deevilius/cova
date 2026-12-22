@@ -16,8 +16,8 @@ projects/<p>/qa/
   sessions/<yyyy-mm-dd>-<area-kebab>/report.md   exploration report   (/explore-app, cova-explorer)
   sessions/<yyyy-mm-dd>-<area-kebab>/assets/     the screenshots the report links
   pages/<stage>/<page-kebab>.yml             kept ARIA snapshot (npx cova browser snapshot --keep <page>)
-  library/capabilities.yml                   id prefix, capability → Jira components/labels, Confluence page ids
-  library/<capability>/<PREFIX>-TC-<nnnn>.md one regression test case (manual, automated or both)
+  library/capabilities.yml                   id prefix, and the domains or the shared catalog requirements/domains.yml
+  library/<domain>/<capability>/<PREFIX>-TC-<nnnn>.md   one regression test case (manual, automated or both)
 ```
 
 ## Rules
@@ -29,10 +29,10 @@ projects/<p>/qa/
     `sessions: [...]`, `created: yyyy-mm-dd`
   - report: `type: exploration`, `id: <project>/<folder>`, `date` (= the folder's date), `charter`, `environment`,
     `status` (`open` → `triaged`), `plans: [...]`
-- Library case (`library/<capability>/<id>.md`): `type: test-case`, `id` (= file name, `<PREFIX>-TC-<nnnn>`, next
-  free number, never reused), `title`, `capability` (= folder = `src/screenplay/<capability>`, listed in
-  `capabilities.yml`), `kind` (`manual` | `automated` | `both`), `priority` (`low` | `medium` | `high` | `critical`),
-  `regression` (`true` | `false`), `specs: [spec/<kind>/<file>.spec.ts#<exact test title>]`, `status` (`draft` →
+- Library case (`library/<domain>/<capability>/<id>.md`): `type: test-case`, `id` (= file name, `<PREFIX>-TC-<nnnn>`, next
+  free number, never reused), `title`, `capability` (= folder = `src/screenplay/<domain>/<capability>`, listed in
+  `capabilities.yml` or its catalog), `kind` (`manual` | `automated` | `both`), `priority` (`low` | `medium` | `high` | `critical`),
+  `regression` (`true` | `false`), `specs: [spec/<kind>/<domain>/<capability>/<file>.spec.ts#<exact test title>]`, `status` (`draft` →
   `reviewed` → `published` → `obsolete`). Body: `## Preconditions`, `## Steps` (numbered), `## Expected results`,
   optional `## Gherkin`. Never write `octane` or `octaneHash` by hand – the publish to Octane sets them. New cases are
   `draft`; never set `published` yourself.

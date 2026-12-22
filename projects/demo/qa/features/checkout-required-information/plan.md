@@ -15,11 +15,11 @@ Base URL: https://www.saucedemo.com
 
 ## Scenarios
 
-| #   | Test title (it)                                   | Tags        | Spec file                 | Preconditions                             | Steps (business language)                                 | Expected result                                                                          |
-| --- | ------------------------------------------------- | ----------- | ------------------------- | ----------------------------------------- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| 1   | shows a red error when the first name is missing  | @regression | spec/web/checkout.spec.ts | logged in as `customer`, Backpack in cart | open checkout and continue without entering information   | stays on "Checkout: Your Information"; a red alert says "Error: First Name is required"  |
-| 2   | shows a red error when the last name is missing   | @regression | spec/web/checkout.spec.ts | logged in as `customer`, Backpack in cart | open checkout, enter a first name, then continue          | stays on "Checkout: Your Information"; a red alert says "Error: Last Name is required"   |
-| 3   | shows a red error when the postal code is missing | @regression | spec/web/checkout.spec.ts | logged in as `customer`, Backpack in cart | open checkout, enter a first and last name, then continue | stays on "Checkout: Your Information"; a red alert says "Error: Postal Code is required" |
+| #   | Test title (it)                                   | Tags        | Spec file                               | Preconditions                             | Steps (business language)                                 | Expected result                                                                          |
+| --- | ------------------------------------------------- | ----------- | --------------------------------------- | ----------------------------------------- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| 1   | shows a red error when the first name is missing  | @regression | spec/web/shop/checkout/checkout.spec.ts | logged in as `customer`, Backpack in cart | open checkout and continue without entering information   | stays on "Checkout: Your Information"; a red alert says "Error: First Name is required"  |
+| 2   | shows a red error when the last name is missing   | @regression | spec/web/shop/checkout/checkout.spec.ts | logged in as `customer`, Backpack in cart | open checkout, enter a first name, then continue          | stays on "Checkout: Your Information"; a red alert says "Error: Last Name is required"   |
+| 3   | shows a red error when the postal code is missing | @regression | spec/web/shop/checkout/checkout.spec.ts | logged in as `customer`, Backpack in cart | open checkout, enter a first and last name, then continue | stays on "Checkout: Your Information"; a red alert says "Error: Postal Code is required" |
 
 ## Building blocks
 

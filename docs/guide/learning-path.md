@@ -50,7 +50,7 @@ Read: [Reports](./reports), [Environments](./environments) (what a stage is).
 
 **Goal:** you can read a spec and find every part it uses.
 
-1. Open `projects/demo/spec/web/cart.spec.ts`. It reads like a list of business steps:
+1. Open `projects/demo/spec/web/shop/cart/cart.spec.ts`. It reads like a list of business steps:
 
    ```ts
    it('lets a customer add products to the cart', { tag: ['@smoke'] }, async ({ actor }) => {
@@ -65,8 +65,8 @@ Read: [Reports](./reports), [Environments](./environments) (what a stage is).
    ```
 
 2. Follow each step to its source (in VS Code: <kbd>Ctrl</kbd>+click):
-   - `LogInAs` → `src/screenplay/login/tasks.ts` – a **task**, built from smaller steps
-   - `InventoryPage.cartBadge()` → `src/screenplay/inventory/InventoryPage.ts` – a **page element**, the only place
+   - `LogInAs` → `src/screenplay/shop/login/tasks.ts` – a **task**, built from smaller steps
+   - `InventoryPage.cartBadge()` → `src/screenplay/shop/inventory/InventoryPage.ts` – a **page element**, the only place
      with a selector
    - `'customer'` → `environments/demo.ts` – a **role**; the user name and password live in the environment, not in
      the test
@@ -74,7 +74,7 @@ Read: [Reports](./reports), [Environments](./environments) (what a stage is).
 
    ```sh
    cd projects/demo
-   npx cova debug spec/web/cart.spec.ts:9
+   npx cova debug spec/web/shop/cart/cart.spec.ts:9
    ```
 
 4. Break it on purpose: change `equals('2')` to `equals('3')`, run it, read the error in the terminal and in the
@@ -92,11 +92,11 @@ Read: [Writing tests](./writing-tests), [Web](./web).
 Pick one behaviour that has no test yet, for example _"a customer can remove a product from the cart"_ – that is
 exercise 3 of the [exercises](./exercises), with a solution to compare at the end. Warm up with exercises 1 and 2.
 
-1. Create the spec from the template: `npx cova new spec web remove-from-cart -p demo`.
+1. Create the spec from the template: `npx cova new spec web shop/cart/remove-from-cart -p demo`.
 2. Find the selectors on the real page – never guess them. Either explore with `cova browser` (see
    [AI assistant › Exploring the application](./ai-assistant#exploring-the-application-with-cova-browser)) or record
    with `npx cova record -s demo` in `projects/demo`.
-3. Add the page element to the page file of the capability (`src/screenplay/cart/CartPage.ts`) and a task to
+3. Add the page element to the page file of the capability (`src/screenplay/shop/cart/CartPage.ts`) and a task to
    `tasks.ts`, both with a short comment. Reuse what exists: `LogInAs`, `AddToCart`, `OpenCart`.
 4. Write the test: a title that says what the customer can do, at least one tag, and an `Ensure.that(…)` that checks
    what the customer sees.
@@ -105,7 +105,7 @@ exercise 3 of the [exercises](./exercises), with a solution to compare at the en
    ```sh
    npm run lint
    npm run typecheck
-   npx cova run -p demo --no-interactive -- spec/web/remove-from-cart.spec.ts
+   npx cova run -p demo --no-interactive -- spec/web/shop/cart/remove-from-cart.spec.ts
    ```
 
 **You are done when** the three commands are green and your spec contains no selector and no `page.` call. Then
@@ -117,8 +117,8 @@ Read: [Writing tests](./writing-tests), [Test data](./test-data).
 
 **Goal:** you know when a test does not need the UI, and how to skip slow UI set-up.
 
-1. API: read `projects/demo/spec/api/bookings.spec.ts` and its tasks in
-   `src/screenplay/bookings/tasks.ts`. Notice the three parts every API test has: a request, a status check and a
+1. API: read `projects/demo/spec/api/booking/bookings/bookings.spec.ts` and its tasks in
+   `src/screenplay/booking/bookings/tasks.ts`. Notice the three parts every API test has: a request, a status check and a
    contract check (`matchesSchema`), plus the clean-up of everything the test created.
 2. Run it and open the report – every request and response is there:
 
@@ -127,9 +127,9 @@ Read: [Writing tests](./writing-tests), [Test data](./test-data).
    npx cova report -p demo
    ```
 
-3. Hybrid: read `projects/demo/spec/hybrid/prefilled-cart.spec.ts`. The task `OpenCartPreparedWith` logs in and
+3. Hybrid: read `projects/demo/spec/hybrid/shop/cart/prefilled-cart.spec.ts`. The task `OpenCartPreparedWith` logs in and
    fills the cart through a cookie and the browser storage, so the test starts right at the cart.
-4. Compare the run times of `spec/web/cart.spec.ts` and `spec/hybrid/prefilled-cart.spec.ts` in the report.
+4. Compare the run times of `spec/web/shop/cart/cart.spec.ts` and `spec/hybrid/shop/cart/prefilled-cart.spec.ts` in the report.
 
 5. Practise: exercises 5 (API) and 6 (hybrid) of the [exercises](./exercises).
 
@@ -154,7 +154,7 @@ below: cova then only prints the prompt, ready to paste into any AI chat opened 
    it writes to `qa/features/<feature>/plan.md`: are the test cases the ones you would write?
 3. Write: hand the plan to `/write-test` or `npx cova ai write -p demo qa/features/<feature>/plan.md`. Check the
    result against the rules of Day 3 – selectors from the real page, no `page.` in specs, tags, green run.
-4. Heal: break a test as on Day 2 and let `npx cova ai heal spec/web/cart.spec.ts -p demo` explain and fix it.
+4. Heal: break a test as on Day 2 and let `npx cova ai heal spec/web/shop/cart/cart.spec.ts -p demo` explain and fix it.
    It must never weaken the assertion to make it green.
 
 **You are done when** you have reviewed one plan and one generated spec, and found at least one thing you would have

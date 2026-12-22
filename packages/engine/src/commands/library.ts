@@ -14,11 +14,13 @@ import {
 
 /**
  * The test library of a project (docs/decisions/0004-test-library-in-git-octane-as-record.md): reusable regression
- * cases by business capability, manual and automated, reviewed in Git and published to Octane.
+ * cases by domain and business capability, manual and automated, reviewed in Git and published to Octane
+ * (docs/decisions/0009-domains.md).
  *
  * ```text
- * qa/library/capabilities.yml               id prefix, capability → Jira components/labels, Confluence pages
- * qa/library/<capability>/<PREFIX>-TC-<n>.md one test case
+ * requirements/domains.yml                            shared catalog: domain → capabilities, Jira, Confluence
+ * qa/library/capabilities.yml                         id prefix, and the catalog or the project's own domains
+ * qa/library/<domain>/<capability>/<PREFIX>-TC-<n>.md one test case
  * ```
  *
  * The string functions (`parse…`, `validate…`, `render…`, `nextTestCaseId`, `testCaseHash`) are pure and shared by
@@ -56,7 +58,7 @@ export type TestCaseStatus = (typeof TEST_CASE_STATUSES)[number];
 export type TestCaseKind = (typeof TEST_CASE_KINDS)[number];
 export type TestCasePriority = (typeof TEST_CASE_PRIORITIES)[number];
 
-/** `spec/web/cart.spec.ts#lets a customer …`: a spec file of the project and, optionally, the title of a test in it. */
+/** `spec/web/shop/cart/cart.spec.ts#lets a customer …`: a spec file of the project and, optionally, the title of a test in it. */
 export interface SpecLink {
   file: string;
   test?: string;
@@ -87,23 +89,44 @@ export interface TestCase extends TestCaseContent {
   jira: string[];
 }
 
-/** One capability of `capabilities.yml`. */
-export interface Capability {
+/** A business domain, e.g. `banking`: the first folder below `spec/<kind>/`, `src/screenplay/` and `qa/library/`. */
+export interface Domain {
   name: string;
   title: string;
+}
+
+/** One capability (use case) of a domain. Its name is unique across all domains. */
+export interface Capability {
+  name: string;
+  domain: string;
+  title: string;
+  /** What belongs to it, in a few words. */
+  scope?: string;
   jira: { components: string[]; labels: string[] };
   /** Confluence page ids of the business requirements. */
   confluence: string[];
 }
 
-export interface Capabilities {
+/** Domains and their capabilities, in the order of the file. */
+export interface DomainCatalog {
+  domains: Domain[];
+  capabilities: Capability[];
+}
+
+/** The content of a project's `capabilities.yml`. */
+export interface Capabilities extends DomainCatalog {
   /** Prefix of the case ids, e.g. `SAUCE` for `SAUCE-TC-0001`. */
   prefix?: string;
-  capabilities: Capability[];
+  /** Shared catalog the domains come from, relative to the repository. */
+  catalog?: string;
+  /** Names of the catalog's capabilities the project has; without it all of them. */
+  selection?: string[];
 }
 
 /** A test case file of a project, read by {@link scanLibrary}. */
 export interface LibraryCase extends TestCase {
+  /** The domain of its capability. */
+  domain: string;
   /** Relative to the project, forward slashes. */
   file: string;
   /** Content hash of the file now – differs from `octaneHash` when the case changed since its last publish. */
@@ -118,6 +141,7 @@ export interface LibraryScan {
   /** Whether `qa/library/` exists. */
   exists: boolean;
   prefix: string;
+  domains: Domain[];
   capabilities: Capability[];
   cases: LibraryCase[];
   problems: QaProblem[];
@@ -162,13 +186,113 @@ const asList = (value: YamlValue | undefined): string[] | undefined =>
           ? []
           : undefined;
 
-/** `capabilities.yml` with what is wrong in it (messages without file name). */
+const asMap = (value: YamlValue | undefined): YamlMap | undefined =>
+  value !== undefined && typeof value !== 'string' && !Array.isArray(value) ? value : undefined;
+
+/** One entry below `capabilities:` of a domain; what is wrong goes to `errors`. */
+function parseCapability(name: string, domain: string, raw: YamlValue, errors: string[]): Capability {
+  if (!KEBAB.test(name)) {
+    errors.push(
+      `capability "${name}" must be kebab-case, like the folder src/screenplay/${domain}/<capability>`,
+    );
+  }
+  const entry = asMap(raw) ?? {};
+  if (raw !== entry) {
+    errors.push(`capability "${name}" must be a map (title, scope, jira, confluence)`);
+  }
+  for (const key of Object.keys(entry)) {
+    if (!['title', 'scope', 'jira', 'confluence'].includes(key)) {
+      errors.push(`capability "${name}": unknown key "${key}" – only title, scope, jira, confluence`);
+    }
+  }
+  const jira = asMap(entry.jira) ?? {};
+  if (entry.jira !== undefined && entry.jira !== jira) {
+    errors.push(`capability "${name}": jira must be a map with components and labels`);
+  }
+  for (const key of Object.keys(jira)) {
+    if (!['components', 'labels'].includes(key)) {
+      errors.push(`capability "${name}": unknown jira key "${key}" – only components, labels`);
+    }
+  }
+  const components = asList(jira.components);
+  const labels = asList(jira.labels);
+  const confluence = asList(entry.confluence);
+  if (!components || !labels) {
+    errors.push(`capability "${name}": jira components and labels must be lists`);
+  }
+  if (!confluence || confluence.some((id) => !/^\d+$/.test(id))) {
+    errors.push(`capability "${name}": confluence must be a list of page ids (digits)`);
+  }
+  return {
+    name,
+    domain,
+    title: typeof entry.title === 'string' ? entry.title : name,
+    ...(typeof entry.scope === 'string' ? { scope: entry.scope } : {}),
+    jira: { components: components ?? [], labels: labels ?? [] },
+    confluence: (confluence ?? []).filter((id) => /^\d+$/.test(id)),
+  };
+}
+
+/** The map below `domains:`, of a project's `capabilities.yml` or of a shared catalog. */
+function parseDomains(value: YamlValue | undefined, errors: string[]): DomainCatalog {
+  const result: DomainCatalog = { domains: [], capabilities: [] };
+  const map = asMap(value);
+  if (!map) {
+    errors.push('domains: a map of domain name → { title, capabilities } is missing');
+    return result;
+  }
+  const domainOf = new Map<string, string>();
+  for (const [name, raw] of Object.entries(map)) {
+    if (!KEBAB.test(name)) {
+      errors.push(`domain "${name}" must be kebab-case, like the folder spec/<kind>/<domain>`);
+    }
+    const entry = asMap(raw) ?? {};
+    for (const key of Object.keys(entry)) {
+      if (!['title', 'capabilities'].includes(key)) {
+        errors.push(`domain "${name}": unknown key "${key}" – only title, capabilities`);
+      }
+    }
+    const capabilities = asMap(entry.capabilities);
+    if (!capabilities) {
+      errors.push(`domain "${name}": capabilities, a map of capability name → { title, … }, is missing`);
+    }
+    result.domains.push({ name, title: typeof entry.title === 'string' ? entry.title : name });
+    for (const [capability, content] of Object.entries(capabilities ?? {})) {
+      const other = domainOf.get(capability);
+      if (other) {
+        errors.push(
+          `capability "${capability}" is in the domains ${other} and ${name} – a name is used once`,
+        );
+        continue;
+      }
+      domainOf.set(capability, name);
+      result.capabilities.push(parseCapability(capability, name, content, errors));
+    }
+  }
+  return result;
+}
+
+/** A shared catalog (`requirements/domains.yml`) with what is wrong in it (messages without file name). */
+export function parseCatalog(text: string): { catalog: DomainCatalog; errors: string[] } {
+  const { data, errors } = parseSimpleYaml(text);
+  for (const key of Object.keys(data)) {
+    if (key !== 'domains') {
+      errors.push(`unknown key "${key}" – only domains`);
+    }
+  }
+  return { catalog: parseDomains(data.domains, errors), errors };
+}
+
+/**
+ * `capabilities.yml` with what is wrong in it (messages without file name). With `catalog`, the domains come from
+ * that file and `capabilities` lists the ones the project has; otherwise the project defines its own `domains`.
+ */
 export function parseCapabilities(text: string): { capabilities: Capabilities; errors: string[] } {
   const { data, errors } = parseSimpleYaml(text);
-  const result: Capabilities = { capabilities: [] };
+  const result: Capabilities = { domains: [], capabilities: [] };
   for (const key of Object.keys(data)) {
-    if (key !== 'prefix' && key !== 'capabilities') {
-      errors.push(`unknown key "${key}" – only prefix and capabilities`);
+    if (!['prefix', 'catalog', 'capabilities', 'domains'].includes(key)) {
+      errors.push(`unknown key "${key}" – only prefix, catalog, capabilities and domains`);
     }
   }
   if (data.prefix !== undefined) {
@@ -178,51 +302,71 @@ export function parseCapabilities(text: string): { capabilities: Capabilities; e
       errors.push('prefix must be upper-case letters and digits, e.g. SAUCE');
     }
   }
-  const map = data.capabilities;
-  if (map === undefined || typeof map === 'string' || Array.isArray(map)) {
-    errors.push('capabilities: a map of capability name → { title, jira, confluence } is missing');
+  if (data.catalog === undefined) {
+    if (data.capabilities !== undefined) {
+      errors.push('capabilities belong below a domain (domains: <domain>: capabilities:), or need a catalog');
+    }
+    Object.assign(result, parseDomains(data.domains, errors));
     return { capabilities: result, errors };
   }
-  for (const [name, raw] of Object.entries(map)) {
-    if (!KEBAB.test(name)) {
-      errors.push(`capability "${name}" must be kebab-case, like the folder src/screenplay/<capability>`);
+  if (typeof data.catalog !== 'string') {
+    errors.push('catalog must be a file of the repository, e.g. requirements/domains.yml');
+    return { capabilities: result, errors };
+  }
+  result.catalog = data.catalog;
+  if (data.domains !== undefined) {
+    errors.push('domains come from the catalog – remove them here or remove "catalog"');
+  }
+  if (data.capabilities !== undefined) {
+    if (Array.isArray(data.capabilities)) {
+      result.selection = data.capabilities;
+    } else {
+      errors.push('capabilities must be a list of names of the catalog (without it: all of them)');
     }
-    const entry: YamlMap = typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
-    if (raw !== entry) {
-      errors.push(`capability "${name}" must be a map (title, jira, confluence)`);
-    }
-    for (const key of Object.keys(entry)) {
-      if (!['title', 'jira', 'confluence'].includes(key)) {
-        errors.push(`capability "${name}": unknown key "${key}" – only title, jira, confluence`);
-      }
-    }
-    const jira: YamlMap =
-      entry.jira && typeof entry.jira === 'object' && !Array.isArray(entry.jira) ? entry.jira : {};
-    if (entry.jira !== undefined && entry.jira !== jira) {
-      errors.push(`capability "${name}": jira must be a map with components and labels`);
-    }
-    for (const key of Object.keys(jira)) {
-      if (!['components', 'labels'].includes(key)) {
-        errors.push(`capability "${name}": unknown jira key "${key}" – only components, labels`);
-      }
-    }
-    const components = asList(jira.components);
-    const labels = asList(jira.labels);
-    const confluence = asList(entry.confluence);
-    if (!components || !labels) {
-      errors.push(`capability "${name}": jira components and labels must be lists`);
-    }
-    if (!confluence || confluence.some((id) => !/^\d+$/.test(id))) {
-      errors.push(`capability "${name}": confluence must be a list of page ids (digits)`);
-    }
-    result.capabilities.push({
-      name,
-      title: typeof entry.title === 'string' ? entry.title : name,
-      jira: { components: components ?? [], labels: labels ?? [] },
-      confluence: (confluence ?? []).filter((id) => /^\d+$/.test(id)),
-    });
   }
   return { capabilities: result, errors };
+}
+
+/** A file of the repository, seen from a project: next to the project or in a folder above it. */
+function findAbove(root: string, file: string): string | undefined {
+  for (let dir = path.resolve(root); ; dir = path.dirname(dir)) {
+    const candidate = path.join(dir, file);
+    if (fs.existsSync(candidate)) {
+      return candidate;
+    }
+    if (dir === path.dirname(dir)) {
+      return undefined;
+    }
+  }
+}
+
+/** The domains and capabilities a project has: its own, or its selection of the shared catalog. */
+function resolveCatalog(
+  root: string,
+  { catalog, selection, domains, capabilities }: Capabilities,
+): DomainCatalog & { errors: string[] } {
+  if (!catalog) {
+    return { domains, capabilities, errors: [] };
+  }
+  const file = findAbove(root, catalog);
+  if (!file) {
+    return { domains: [], capabilities: [], errors: [`catalog ${catalog} does not exist`] };
+  }
+  const shared = parseCatalog(fs.readFileSync(file, 'utf8'));
+  const errors = shared.errors.map((message) => `${catalog}: ${message}`);
+  if (!selection) {
+    return { ...shared.catalog, errors };
+  }
+  const names = new Set(shared.catalog.capabilities.map((capability) => capability.name));
+  for (const name of selection.filter((name) => !names.has(name))) {
+    errors.push(`capability "${name}" is not in ${catalog}`);
+  }
+  const chosen = shared.catalog.capabilities.filter((capability) => selection.includes(capability.name));
+  return {
+    domains: shared.catalog.domains.filter((domain) => chosen.some((entry) => entry.domain === domain.name)),
+    capabilities: chosen,
+    errors,
+  };
 }
 
 /**
@@ -248,7 +392,7 @@ export function capabilitiesForTicket(
 // ---------------------------------------------------------------------------------------------------------------
 // test case files
 
-/** `spec/web/cart.spec.ts#lets a customer …` → file and test title. */
+/** `spec/web/shop/cart/cart.spec.ts#lets a customer …` → file and test title. */
 export function parseSpecLink(link: string): SpecLink {
   const hash = link.indexOf('#');
   if (hash < 0) {
@@ -368,7 +512,7 @@ export function parseTestCase(text: string): {
   }
   const capability = field('capability') ?? '';
   if (!KEBAB.test(capability)) {
-    error('front matter: capability must be kebab-case, as in src/screenplay/<capability>');
+    error('front matter: capability must be kebab-case, as in src/screenplay/<domain>/<capability>');
   }
   const kind = field('kind');
   if (!oneOf(TEST_CASE_KINDS, kind)) {
@@ -397,7 +541,9 @@ export function parseTestCase(text: string): {
   const specs = frontMatterList(data, 'specs').map(parseSpecLink);
   for (const spec of specs) {
     if (!/^spec\/.+\.spec\.ts$/.test(spec.file)) {
-      error(`front matter: spec ${formatSpecLink(spec)} must be spec/<kind>/<name>.spec.ts[#<test title>]`);
+      error(
+        `front matter: spec ${formatSpecLink(spec)} must be spec/<kind>/<domain>/<capability>/<name>.spec.ts[#<test title>]`,
+      );
     }
   }
   const sections = parseTestCaseBody(body);
@@ -526,12 +672,57 @@ function hasTestTitled(source: string, title: string): boolean {
   return new RegExp(`\\b(?:it|test)(?:\\.\\w+)?\\(\\s*(['"\`])${escaped}\\1`).test(source);
 }
 
+/** The folders `<domain>/<capability>` of a library; every other file is reported as stray. */
+function capabilityFolders(
+  dir: string,
+  stray: (file: string) => void,
+): Array<{ domain: string; folder: string }> {
+  const entries = (folder: string) =>
+    fs.readdirSync(folder, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
+  const folders: Array<{ domain: string; folder: string }> = [];
+  for (const domain of entries(dir)) {
+    if (!domain.isDirectory()) {
+      if (domain.name !== CAPABILITIES_FILE) {
+        stray(path.join(dir, domain.name));
+      }
+      continue;
+    }
+    for (const folder of entries(path.join(dir, domain.name))) {
+      if (folder.isDirectory()) {
+        folders.push({ domain: domain.name, folder: folder.name });
+      } else {
+        stray(path.join(dir, domain.name, folder.name));
+      }
+    }
+  }
+  return folders;
+}
+
+/** Why `<domain>/<capability>` is not a folder of the project's domains; without capability only the domain counts. */
+function folderProblem(
+  domainOf: Map<string, string>,
+  domain: string,
+  capability: string | undefined,
+): string | undefined {
+  if (![...domainOf.values()].includes(domain)) {
+    return `domain "${domain}" is not in ${CAPABILITIES_FILE} or its catalog`;
+  }
+  if (capability === undefined || domainOf.get(capability) === domain) {
+    return undefined;
+  }
+  const other = domainOf.get(capability);
+  return other
+    ? `capability "${capability}" belongs to the domain ${other}`
+    : `capability "${capability}" is not in ${CAPABILITIES_FILE} or its catalog`;
+}
+
 /** The test library of a project in `qa/library/`: capabilities, cases and every problem. */
 export function scanLibrary(root: string, project: string): LibraryScan {
   const dir = path.join(root, 'qa', LIBRARY_DIR);
   const scan: LibraryScan = {
     exists: fs.existsSync(dir),
     prefix: defaultPrefix(project),
+    domains: [],
     capabilities: [],
     cases: [],
     problems: [],
@@ -539,20 +730,22 @@ export function scanLibrary(root: string, project: string): LibraryScan {
   const problems = scan.problems;
   const relative = (file: string) => slash(path.relative(root, file));
   const capabilitiesFile = path.join(dir, CAPABILITIES_FILE);
-  let known: Set<string> | undefined;
+  let domainOf: Map<string, string> | undefined;
   if (fs.existsSync(capabilitiesFile)) {
     const { capabilities, errors } = parseCapabilities(fs.readFileSync(capabilitiesFile, 'utf8'));
     scan.prefix = capabilities.prefix ?? scan.prefix;
-    scan.capabilities = capabilities.capabilities;
-    known = new Set(capabilities.capabilities.map((capability) => capability.name));
-    for (const message of errors) {
+    const resolved = resolveCatalog(root, capabilities);
+    scan.domains = resolved.domains;
+    scan.capabilities = resolved.capabilities;
+    domainOf = new Map(scan.capabilities.map((capability) => [capability.name, capability.domain]));
+    for (const message of [...errors, ...resolved.errors]) {
       problems.push({ level: 'error', file: relative(capabilitiesFile), message });
     }
   } else if (scan.exists) {
     problems.push({
       level: 'error',
       file: relative(capabilitiesFile),
-      message: 'is missing – it maps every capability to Jira components/labels and Confluence pages',
+      message: 'is missing – it holds the id prefix and the domains of the project',
     });
   }
   if (!scan.exists) {
@@ -561,29 +754,19 @@ export function scanLibrary(root: string, project: string): LibraryScan {
 
   const ids = new Map<string, string>();
   const files = new Set<string>();
-  for (const entry of fs
-    .readdirSync(dir, { withFileTypes: true })
-    .sort((a, b) => a.name.localeCompare(b.name))) {
-    if (!entry.isDirectory()) {
-      if (entry.name !== CAPABILITIES_FILE) {
-        problems.push({
-          level: 'error',
-          file: relative(path.join(dir, entry.name)),
-          message: `does not belong here – qa/library/ holds ${CAPABILITIES_FILE} and one folder per capability`,
-        });
-      }
-      continue;
+  for (const { domain, folder } of capabilityFolders(dir, (file) => {
+    problems.push({
+      level: 'error',
+      file: relative(file),
+      message: `does not belong here – qa/library/ holds ${CAPABILITIES_FILE} and the folders <domain>/<capability>/`,
+    });
+  })) {
+    const folderFile = `qa/${LIBRARY_DIR}/${domain}/${folder}/`;
+    const problem = domainOf && folderProblem(domainOf, domain, folder);
+    if (problem) {
+      problems.push({ level: 'error', file: folderFile, message: problem });
     }
-    const folder = entry.name;
-    const folderFile = `qa/${LIBRARY_DIR}/${folder}/`;
-    if (known && !known.has(folder)) {
-      problems.push({
-        level: 'error',
-        file: folderFile,
-        message: `capability "${folder}" is not in ${CAPABILITIES_FILE}`,
-      });
-    }
-    for (const name of fs.readdirSync(path.join(dir, folder)).sort()) {
+    for (const name of fs.readdirSync(path.join(dir, domain, folder)).sort()) {
       const file = `${folderFile}${name}`;
       const base = name.replace(/\.md$/, '');
       if (!name.endsWith('.md') || !TEST_CASE_ID.test(base)) {
@@ -649,7 +832,7 @@ export function scanLibrary(root: string, project: string): LibraryScan {
         }
       }
       const content = { title: testCase.title, priority: testCase.priority, ...parseTestCaseBody(text) };
-      scan.cases.push({ ...testCase, file, hash: testCaseHash(content) });
+      scan.cases.push({ ...testCase, domain, file, hash: testCaseHash(content) });
     }
   }
 
@@ -658,6 +841,12 @@ export function scanLibrary(root: string, project: string): LibraryScan {
   const byId = new Map([...scan.cases].reverse().map((testCase) => [testCase.id, testCase]));
   for (const specPath of specFiles(path.join(root, 'spec'))) {
     const spec = relative(specPath);
+    // spec/<kind>/<domain>/<capability>/…; a spec directly in spec/<kind>/ belongs to no domain
+    const [domain, capability] = spec.split('/').slice(2, -1);
+    const problem = domainOf && domain !== undefined && folderProblem(domainOf, domain, capability);
+    if (problem) {
+      problems.push({ level: 'error', file: spec, message: problem });
+    }
     for (const id of new Set(testCaseIdsInSource(fs.readFileSync(specPath, 'utf8')))) {
       const testCase = byId.get(id);
       if (!testCase) {
@@ -688,22 +877,25 @@ const cell = (value: string) => value.replace(/\|/g, '\\|').replace(/\s+/g, ' ')
 export function renderLibrarySection(library: Pick<LibraryScan, 'cases'> | undefined): string[] {
   const lines = ['## Test library', ''];
   const cases = [...(library?.cases ?? [])].sort(
-    (a, b) => a.capability.localeCompare(b.capability) || a.id.localeCompare(b.id),
+    (a, b) =>
+      a.domain.localeCompare(b.domain) ||
+      a.capability.localeCompare(b.capability) ||
+      a.id.localeCompare(b.id),
   );
   if (cases.length === 0) {
     lines.push(
-      'None yet – one file per case in `qa/library/<capability>/<ID>.md`, see docs/guide/test-library.md.',
+      'None yet – one file per case in `qa/library/<domain>/<capability>/<ID>.md`, see docs/guide/test-library.md.',
     );
     return lines;
   }
   lines.push(
-    '| Capability | Id | Title | Kind | Priority | Regression | Status | Octane |',
-    '| --- | --- | --- | --- | --- | --- | --- | --- |',
+    '| Domain | Capability | Id | Title | Kind | Priority | Regression | Status | Octane |',
+    '| --- | --- | --- | --- | --- | --- | --- | --- | --- |',
   );
   for (const testCase of cases) {
     const link = testCase.file.replace(/^qa\//, '');
     lines.push(
-      `| ${testCase.capability} | [${testCase.id}](${link}) | ${cell(testCase.title)} | ${testCase.kind} | ` +
+      `| ${testCase.domain} | ${testCase.capability} | [${testCase.id}](${link}) | ${cell(testCase.title)} | ${testCase.kind} | ` +
         `${testCase.priority} | ${testCase.regression ? 'yes' : 'no'} | ${testCase.status} | ${testCase.octane ?? '–'} |`,
     );
   }

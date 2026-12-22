@@ -184,6 +184,10 @@ nav {
   margin-top: 12px;
 }
 
+.list-heading {
+  margin: 16px 10px 4px;
+}
+
 .nav-heading {
   padding: 6px 10px;
   font-size: 11px;

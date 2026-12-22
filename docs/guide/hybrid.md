@@ -9,7 +9,7 @@ The spec only says what the customer sees; how the cart gets filled is hidden in
 `projects/demo`:
 
 ```ts
-// projects/demo/spec/hybrid/prefilled-cart.spec.ts
+// projects/demo/spec/hybrid/shop/cart/prefilled-cart.spec.ts
 it('shows the products a customer put into the cart earlier', { tag: ['@regression'] }, async ({ actor }) => {
   await actor.attemptsTo(
     OpenCartPreparedWith('customer', 'Sauce Labs Backpack', 'Sauce Labs Bike Light'),
@@ -23,7 +23,7 @@ The shop keeps the login in the cookie `session-username` and the cart in the lo
 JSON list of product ids). The task writes both instead of clicking through the login form and the product list:
 
 ```ts
-// projects/demo/src/screenplay/cart/tasks.ts
+// projects/demo/src/screenplay/shop/cart/tasks.ts
 export const OpenCartPreparedWith = (role: string, ...products: string[]) =>
   Task.where(
     `#actor opens a cart prepared with ${products.join(', ')} as ${role}`,

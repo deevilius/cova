@@ -1,24 +1,30 @@
-# Test library of the demo project: id prefix and the business capabilities (= src/screenplay/<capability>).
-# jira: the components and labels of the tickets that touch a capability – a release scope suggests the cases of
-# every capability its tickets touch. confluence: page ids of the business requirements.
-# The Jira names are examples: SauceDemo is a public demo shop without a Jira project.
+# Test library of the demo project: id prefix, its own domains and their capabilities (docs/guide/domains.md).
+# jira: the components and labels of the tickets that touch a capability. confluence: page ids of the business
+# requirements. The Jira names are examples: SauceDemo is a public demo shop without a Jira project.
 prefix: SAUCE
-capabilities:
-  login:
-    title: Login
-    jira:
-      components: [Login]
-      labels: [login]
-    confluence: []
-  cart:
-    title: Cart
-    jira:
-      components: [Cart]
-      labels: [cart]
-    confluence: []
-  checkout:
-    title: Checkout
-    jira:
-      components: [Checkout]
-      labels: [checkout, payment]
-    confluence: []
+domains:
+  shop:
+    title: Shop
+    capabilities:
+      login:
+        title: Login
+        jira:
+          components: [Login]
+          labels: [login]
+      inventory:
+        title: Product overview
+      cart:
+        title: Cart
+        jira:
+          components: [Cart]
+          labels: [cart]
+      checkout:
+        title: Checkout
+        jira:
+          components: [Checkout]
+          labels: [checkout, payment]
+  booking:
+    title: Booking
+    capabilities:
+      bookings:
+        title: Bookings

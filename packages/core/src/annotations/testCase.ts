@@ -14,7 +14,7 @@ export interface TestCaseAnnotation {
 }
 
 /**
- * Links a test to a case of the project's test library (`qa/library/<capability>/<ID>.md`). The id shows up in the
+ * Links a test to a case of the project's test library (`qa/library/<domain>/<capability>/<ID>.md`). The id shows up in the
  * Playwright report and in the live events of `cova run`; `cova octane push` uses it to find the Octane test.
  *
  * ```ts

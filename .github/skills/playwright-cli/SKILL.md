@@ -135,7 +135,7 @@ npx cova browser attr e15 data-testid
 npx cova browser attr e15 id
 ```
 
-Translate into a Serenity/JS `PageElement` (in `src/screenplay/<capability>/<Name>.ts`), in this order of
+Translate into a Serenity/JS `PageElement` (in `src/screenplay/<domain>/<capability>/<Name>.ts`), in this order of
 preference (see `.github/copilot-instructions.md`, MUST 5):
 
 | Snapshot / attribute                                    | COVA selector                                         |

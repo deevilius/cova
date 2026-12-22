@@ -155,6 +155,7 @@ export function commandLine(projects: string[], options: RunOptions): string {
     options.env ? `--stage ${quote(options.env)}` : '',
     options.browsers ? `--browsers ${quote(options.browsers)}` : '',
     ...(options.tags ?? []).map((tag) => `--tag ${quote(tag)}`),
+    options.domains?.length ? `--domain ${options.domains.join(',')}` : '',
     options.lastFailed ? '--last-failed' : '',
     ...(options.extraArgs?.length ? ['--', ...options.extraArgs.map(quote)] : []),
   ]

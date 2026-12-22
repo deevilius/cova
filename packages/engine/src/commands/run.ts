@@ -6,6 +6,7 @@ import path from 'node:path';
 import { OUTPUT_DIR, stageOutput } from '@comdirect-qa/cova-core/config';
 import type { CovaRunEvent } from '@comdirect-qa/cova-core/reporting';
 
+import { domainPattern } from '../domains.js';
 import { CliError } from '../output.js';
 import { loadEnvironments, selectStages } from '../project.js';
 import { recordRun } from '../ui/history.js';
@@ -16,6 +17,8 @@ export interface RunOptions {
   browsers?: string;
   tags?: string[];
   excludeTags?: string[];
+  /** Only the specs of these domains (`spec/<kind>/<domain>/`). */
+  domains?: string[];
   /** Only the tests that failed in the last run. */
   lastFailed?: boolean;
   extraArgs?: string[];
@@ -40,6 +43,9 @@ export function playwrightInvocation(options: RunOptions): { args: string[]; env
   }
   if (options.lastFailed) {
     args.push('--last-failed');
+  }
+  if (options.domains?.length) {
+    args.push(domainPattern(options.domains));
   }
   args.push(...(options.extraArgs ?? []));
 

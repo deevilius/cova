@@ -101,6 +101,10 @@ export function CaseDetail({
         {(
           [
             [
+              'Domain',
+              library.domains.find((entry) => entry.name === testCase.domain)?.title ?? testCase.domain,
+            ],
+            [
               'Capability',
               library.capabilities.find((entry) => entry.name === testCase.capability)?.title ??
                 testCase.capability,

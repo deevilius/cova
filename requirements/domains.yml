@@ -1,0 +1,130 @@
+# Domains and use cases of the comdirect applications – shared by comdirect-web, comdirect-api and protrader.
+# The names are folders: spec/<kind>/<domain>/<use case>/, src/screenplay/<domain>/<use case>/ and
+# qa/library/<domain>/<use case>/. The name of a use case is unique across all domains. Each project selects its use
+# cases in qa/library/capabilities.yml. Format and rules: docs/guide/domains.md
+# TODO(work PC): add per use case the Jira components and labels of its tickets and the Confluence page ids:
+#   jira:
+#     components: [Name]
+#     labels: [name]
+#   confluence: ['123456']
+domains:
+  banking:
+    title: Banking
+    capabilities:
+      accounts:
+        title: Konto und Umsätze
+        scope: Salden, Umsätze, Finanzreport
+      transfers:
+        title: Überweisungen
+        scope: SEPA, Echtzeit, Termin, Dauerauftrag, Empfängerprüfung, Limit, Rückruf
+      cards:
+        title: Karten
+        scope: sperren, entsperren, aktivieren, PIN, Limit, mobiles Bezahlen
+      savings:
+        title: Tagesgeld und Festgeld
+        scope: Tagesgeld, Festgeld, Währungsanlagekonto
+      overdraft:
+        title: Dispo und 3-Raten-Service
+        scope: Dispositionskredit, Kartenzahlung in Raten
+      account-management:
+        title: Kontoverwaltung
+        scope: Kontoart ändern, Auszahlungskonto, kündigen
+  trading:
+    title: Trading
+    capabilities:
+      portfolio:
+        title: Depotübersicht
+        scope: Bestand, Entwicklung, Salden
+      orders:
+        title: Order erteilen
+        scope: unlimitiert, Limit, Stop Loss, Stop Buy, Trailing Stop, Fondsorder
+      combined-orders:
+        title: Komfortorders
+        scope: Next Order, One Cancels Other, Absicherungsorder
+      instant-trading:
+        title: Soforthandel
+        scope: direkte Preiszusage, LiveTrading
+      order-book:
+        title: Orderbuch
+        scope: anzeigen, ändern, streichen
+      quick-order:
+        title: Schnelle Freigabe
+        scope: One-Click-Order, Session-TAN, Ordervorlagen
+      cfd:
+        title: CFDs
+        scope: CFD Trader, CFD App
+      options-futures:
+        title: Optionen & Futures
+        scope: O&F-Trader, Handel an der Eurex
+      crypto:
+        title: Krypto
+        scope: Handel mit Kryptowerten
+  investing:
+    title: Investing
+    capabilities:
+      savings-plans:
+        title: Wertpapiersparplan
+        scope: ETF, Aktien, Fonds, Zertifikate; anlegen, ändern, aussetzen
+      cominvest:
+        title: cominvest
+        scope: Strategie finden, eröffnen, Entwicklung ansehen
+      portfolio-planner:
+        title: Portfolio-Planer
+        scope: Portfolio zusammenstellen und besparen
+      pension:
+        title: Altersvorsorgedepot
+        scope: Standard und Flexibel, startet erst 2027
+  application:
+    title: Antrag
+    capabilities:
+      giro:
+        title: Girokonto eröffnen
+        scope: Aktiv, Extra, Plus, Gemeinschaftskonto, Junior Giro
+      depot:
+        title: Depot eröffnen
+        scope: comdirect Depot, Pure, Junior, VL-Fonds
+      card:
+        title: Karte beantragen
+        scope: Visa-Kreditkarte nachträglich
+      loan:
+        title: Kredit beantragen
+        scope: Ratenkredit, Baufinanzierung, Wertpapierkredit
+      switching:
+        title: Konto- und Depotwechsel
+        scope: Kontowechselservice, Depotübertrag
+      identification:
+        title: Legitimation
+        scope: online oder bei der Post
+  communication:
+    title: Kundenkommunikation
+    capabilities:
+      postbox:
+        title: Postbox
+        scope: Dokumente abrufen, suchen, Archiv
+      personal-data:
+        title: Persönliche Daten
+        scope: Adresse, Name, Telefon, E-Mail, Vollmacht
+      taxes:
+        title: Steuern
+        scope: Freistellungsauftrag, Steuerbescheinigung
+      access:
+        title: Zugang
+        scope: PIN ändern, Zugang entsperren, photoTAN aktivieren
+      contact:
+        title: Kontakt
+        scope: Kontaktformular, Live-Chat, Newsletter, Widerruf
+  market-information:
+    title: Marktinformationen
+    capabilities:
+      security-search:
+        title: Wertpapiersuche
+        scope: Suche nach Name, WKN, ISIN, Finder
+      quotes:
+        title: Kurse und Charts
+        scope: Einzelwert, Indizes, Währungen, Rohstoffe
+      news:
+        title: News und Termine
+        scope: Nachrichten, Ad-hoc, Börsenkalender
+      watchlists:
+        title: Watchlisten und Musterdepot
+        scope: Watchlist, Kursalarm, Musterdepot

@@ -17,6 +17,7 @@ export type { EnvironmentSummary } from '@comdirect-qa/cova-engine/commands/env.
 export type { QaProblem } from '@comdirect-qa/cova-engine/commands/frontMatter.js';
 export type {
   Capability,
+  Domain,
   TestCaseKind,
   TestCasePriority,
   TestCaseStatus,

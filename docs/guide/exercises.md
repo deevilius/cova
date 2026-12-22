@@ -33,7 +33,7 @@ it – look into `projects/demo/environments/demo.ts`.
 **Hints:** `LogInAs(role)` works for every role. The login page already knows its error message.
 
 ::: details Solution
-The test exists: `projects/demo/spec/web/login.spec.ts`, "rejects a locked-out user with a clear message".
+The test exists: `projects/demo/spec/web/shop/login/login.spec.ts`, "rejects a locked-out user with a clear message".
 
 ```ts
 it('rejects a locked-out user with a clear message', { tag: ['@regression'] }, async ({ actor }) => {
@@ -52,11 +52,11 @@ it('rejects a locked-out user with a clear message', { tag: ['@regression'] }, a
 **Goal:** a customer fills in first name and postal code but no last name, continues, and sees which field is
 missing.
 
-**Hints:** look at "asks for the first name when it is missing" in `spec/web/checkout.spec.ts`.
+**Hints:** look at "asks for the first name when it is missing" in `spec/web/shop/checkout/checkout.spec.ts`.
 `EnterCustomerInformation` accepts an empty value.
 
 ::: details Solution
-No new building blocks – only a new combination in `spec/web/checkout.spec.ts`:
+No new building blocks – only a new combination in `spec/web/shop/checkout/checkout.spec.ts`:
 
 ```ts
 it('asks for the last name when it is missing', { tag: ['@regression'] }, async ({ actor }) => {
@@ -90,7 +90,7 @@ right name – look at `InventoryPage.addToCartButtonOf` for the same idea on th
 The selectors come from a snapshot of the cart page: each item is `[data-test="inventory-item"]` inside
 `[data-test="cart-list"]`, with its name in `[data-test="inventory-item-name"]` and a `button "Remove"`.
 
-Page elements (`src/screenplay/cart/CartPage.ts`, or as properties of `CartPage`):
+Page elements (`src/screenplay/shop/cart/CartPage.ts`, or as properties of `CartPage`):
 
 ```ts
 /** Products in the cart. */
@@ -113,7 +113,7 @@ export const removeButtonOf = (name: string) =>
     .describedAs(`"Remove" button of "${name}"`);
 ```
 
-Task (`src/screenplay/cart/tasks.ts`):
+Task (`src/screenplay/shop/cart/tasks.ts`):
 
 ```ts
 /** Removes the given products from the cart page. */
@@ -124,7 +124,7 @@ export const RemoveFromCart = (...names: string[]) =>
   );
 ```
 
-Spec (`spec/web/cart.spec.ts`):
+Spec (`spec/web/shop/cart/cart.spec.ts`):
 
 ```ts
 it('lets a customer remove a product from the cart', { tag: ['@regression'] }, async ({ actor }) => {
@@ -155,7 +155,7 @@ with `Select.option(…).from(…)`. Check the prices, not the names – two pro
 From the snapshot of the product list: the drop-down has `data-test="product-sort-container"`, every price
 `data-test="inventory-item-price"`.
 
-Page elements (`src/screenplay/inventory/InventoryPage.ts`, or as properties of `InventoryPage`):
+Page elements (`src/screenplay/shop/inventory/InventoryPage.ts`, or as properties of `InventoryPage`):
 
 ```ts
 /** Sort drop-down above the product list. */
@@ -169,7 +169,7 @@ export const productPrices = () =>
   );
 ```
 
-Task (`src/screenplay/inventory/tasks.ts`):
+Task (`src/screenplay/shop/inventory/tasks.ts`):
 
 ```ts
 /** Sorts the product list, e.g. `SortProductsBy('Price (low to high)')`. */
@@ -177,7 +177,7 @@ export const SortProductsBy = (option: string) =>
   Task.where(`#actor sorts the products by ${option}`, Select.option(option).from(sortSelect()));
 ```
 
-Spec (`spec/web/product-sort.spec.ts`):
+Spec (`spec/web/shop/inventory/product-sort.spec.ts`):
 
 ```ts
 it(
@@ -203,10 +203,10 @@ list is sorted, not which prices it contains.
 `PATCH booking/<id>`, then read the booking and check the new price.
 
 **Hints:** changing a booking needs the admin's token, like deleting it – look at `DeleteCreatedBooking` in
-`src/screenplay/bookings/tasks.ts`. The booking created by `CreateBooking` is deleted again after the test.
+`src/screenplay/booking/bookings/tasks.ts`. The booking created by `CreateBooking` is deleted again after the test.
 
 ::: details Solution
-Task (`src/screenplay/bookings/tasks.ts`):
+Task (`src/screenplay/booking/bookings/tasks.ts`):
 
 ```ts
 /** Changes the price of the booking remembered by `CreateBooking` – needs the token of an admin. */
@@ -231,7 +231,7 @@ export const ChangePriceOfCreatedBooking = (totalprice: number) =>
   );
 ```
 
-Spec (`spec/api/bookings.spec.ts`):
+Spec (`spec/api/booking/bookings/bookings.spec.ts`):
 
 ```ts
 it(
@@ -260,7 +260,7 @@ checkout and the overview shows the total including tax.
 cookie and browser storage (see [Hybrid](./hybrid)). Where does the spec belong: `spec/web` or `spec/hybrid`?
 
 ::: details Solution
-No new building blocks. Spec (`spec/hybrid/prefilled-cart.spec.ts`):
+No new building blocks. Spec (`spec/hybrid/shop/cart/prefilled-cart.spec.ts`):
 
 ```ts
 it('lets a customer check out a cart from an earlier visit', { tag: ['@regression'] }, async ({ actor }) => {

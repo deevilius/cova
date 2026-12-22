@@ -8,13 +8,13 @@ description: 'How to write COVA specs (test files)'
 A spec is a readable list of business steps. Everything technical lives in `src/screenplay/`.
 
 ```ts
-// projects/demo/spec/web/cart.spec.ts
+// projects/demo/spec/web/shop/cart/cart.spec.ts
 import { Ensure, equals } from '@serenity-js/assertions';
 import { describe, it } from '@comdirect-qa/cova-core';
 
-import { CartPage } from '../../src/screenplay/cart';
-import { AddToCart, InventoryPage, OpenCart } from '../../src/screenplay/inventory';
-import { LogInAs } from '../../src/screenplay/login';
+import { CartPage } from '../../../../src/screenplay/shop/cart';
+import { AddToCart, InventoryPage, OpenCart } from '../../../../src/screenplay/shop/inventory';
+import { LogInAs } from '../../../../src/screenplay/shop/login';
 
 describe('Cart', () => {
   it('lets a customer add products to the cart', { tag: ['@smoke'] }, async ({ actor }) => {
@@ -29,17 +29,17 @@ describe('Cart', () => {
 });
 ```
 
-Reference specs: `projects/demo/spec/web/` (`login.spec.ts`, `cart.spec.ts`, `checkout.spec.ts`,
-`accessibility.spec.ts`), hybrid: `projects/demo/spec/hybrid/prefilled-cart.spec.ts`; API and DB specs: the
+Reference specs: `projects/demo/spec/web/shop/` (`login/`, `inventory/`, `cart/`, `checkout/`), hybrid: `projects/demo/spec/hybrid/shop/cart/prefilled-cart.spec.ts`; API and DB specs: the
 guides `docs/guide/api.md`, `database.md`.
 
 ## Rules
 
-- File: `spec/<web|api|hybrid|db>/<kebab-name>.spec.ts`. `web` and `hybrid` run in browsers, `api` and `db`
-  without a browser. New files: `npx cova new spec <web|api|hybrid|db|a11y> <name> -p <project>`.
+- File: `spec/<web|api|hybrid|db>/<domain>/<capability>/<kebab-name>.spec.ts` (`docs/guide/domains.md`); a test of no
+  domain, e.g. of the home page, directly in `spec/<kind>/`. `web` and `hybrid` run in browsers, `api` and `db`
+  without a browser. New files: `npx cova new spec <web|api|hybrid|db|a11y> <domain>/<capability>/<name> -p <project>`.
 - Imports: test functions from `@comdirect-qa/cova-core` – in comdirect projects with personas from
-  `../../src/test` –, assertions from `@serenity-js/assertions`, project building blocks from
-  `../../src/screenplay/<capability>` (the barrel, not single files).
+  `src/test` –, assertions from `@serenity-js/assertions`, project building blocks from
+  `../../../../src/screenplay/<domain>/<capability>` (the barrel, not single files).
 - comdirect: a test that needs a customer uses a persona, `actorCalled('Paul')`, not the default `actor`. Database
   steps: `actorCalled(TestDataManager)`.
 - One `describe` per feature, titled with the feature name. `it` titles describe behaviour from the user's view.

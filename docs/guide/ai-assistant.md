@@ -106,7 +106,7 @@ cova**:
 | `cova ai explore [<area \| charter>]`   | `cova-explorer`  | the area to explore, or asks you for it                                   |
 
 ```sh
-npx cova ai heal spec/web/cart.spec.ts:12 -p demo
+npx cova ai heal spec/web/shop/cart/cart.spec.ts:12 -p demo
 ```
 
 What you see in the chat:
@@ -141,7 +141,7 @@ paths filled in – to paste into Copilot Chat (agent mode) in your IDE or any o
 root:
 
 ```sh
-npx cova ai heal spec/web/cart.spec.ts:12 -p demo --print | clip    # Windows; macOS: | pbcopy
+npx cova ai heal spec/web/shop/cart/cart.spec.ts:12 -p demo --print | clip    # Windows; macOS: | pbcopy
 ```
 
 The prompt starts with _"Act as the COVA agent cova-healer: read .github/agents/cova-healer.agent.md …"_, so the

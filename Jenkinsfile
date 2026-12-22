@@ -11,6 +11,7 @@ def projectList() { listOf(params.PROJECTS) }
 def stageList() { listOf(params.TEST_ENV) }
 def browserList() { listOf(params.BROWSERS) }
 def tagList() { listOf(params.TAGS) }
+def domainList() { listOf(params.DOMAINS) }
 
 def requireValid(String parameter, String value, boolean valid) {
   if (!valid) {
@@ -33,6 +34,9 @@ def validateParameters() {
   }
   for (tag in tagList()) {
     requireValid('TAGS', tag, tag ==~ /@?[A-Za-z0-9_-]+/)
+  }
+  for (domain in domainList()) {
+    requireValid('DOMAINS', domain, domain ==~ /[a-z0-9]+(-[a-z0-9]+)*/)
   }
   if (env.CHANGE_TARGET) {
     requireValid('CHANGE_TARGET', env.CHANGE_TARGET, (env.CHANGE_TARGET ==~ /[A-Za-z0-9._\/-]+/) && !env.CHANGE_TARGET.contains('..'))
@@ -86,6 +90,7 @@ pipeline {
     string(name: 'TEST_ENV', defaultValue: 'test', description: 'Stages: dev, feat, test (or a numbered test system like test00), prod (comma-separated)')
     string(name: 'BROWSERS', defaultValue: '', description: 'Browsers, e.g. chromium,firefox (empty: as configured per project)')
     string(name: 'TAGS', defaultValue: '', description: 'Only tests with these tags, e.g. @smoke (comma-separated, empty: all)')
+    string(name: 'DOMAINS', defaultValue: '', description: 'Only tests of these domains, e.g. trading,banking (requirements/domains.yml; empty: all)')
     booleanParam(name: 'RUN_E2E', defaultValue: true, description: 'Run the end-to-end tests')
     booleanParam(name: 'PUSH_OCTANE', defaultValue: false, description: 'Send the results of tests that name a library case (testCase) to Octane')
     string(name: 'AGENT_LABEL', defaultValue: 'linux', description: 'Jenkins agent label')
@@ -239,6 +244,7 @@ pipeline {
               "COVA_TEST_ENV=${stageList().join(',')}",
               "COVA_BROWSERS=${browserList().join(',')}",
               "COVA_TAGS=${tagList().join(',')}",
+              "COVA_DOMAINS=${domainList().join(',')}",
             ]
             def runs = projectList().collectEntries { project ->
               [(project): {
@@ -250,6 +256,7 @@ pipeline {
                       set -- --env "$COVA_TEST_ENV"
                       if [ -n "$COVA_BROWSERS" ]; then set -- "$@" --browsers "$COVA_BROWSERS"; fi
                       if [ -n "$COVA_TAGS" ]; then set -- "$@" --tag "$COVA_TAGS"; fi
+                      if [ -n "$COVA_DOMAINS" ]; then set -- "$@" --domain "$COVA_DOMAINS"; fi
                       npx cova run "$@"
                     '''
                   }

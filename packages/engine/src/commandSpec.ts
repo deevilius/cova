@@ -147,7 +147,7 @@ export const commandSpecs: CommandSpec[] = [
     group: 'core',
     summary: 'run tests, then a summary of the results',
     usage: [
-      '[-s <stages>] [-b <browsers>] [-t <tags>] [--exclude-tag <tags>] [--last-failed] [-- <playwright args>]',
+      '[-s <stages>] [-b <browsers>] [-t <tags>] [--exclude-tag <tags>] [--domain <domains>] [--last-failed] [-- <playwright args>]',
     ],
     options: [
       option.stage,
@@ -160,6 +160,13 @@ export const commandSpecs: CommandSpec[] = [
         value: '<tags>',
         description: 'skip tests with these tags',
       },
+      {
+        name: 'domain',
+        type: 'string',
+        multiple: true,
+        value: '<domains>',
+        description: 'only tests of these domains, e.g. trading (spec/<kind>/<domain>/)',
+      },
       { name: 'last-failed', type: 'boolean', description: 'only the tests that failed in the last run' },
       { name: 'dry-run', type: 'boolean', description: 'only show what would run, run nothing' },
       option.allowProduction,
@@ -167,6 +174,7 @@ export const commandSpecs: CommandSpec[] = [
     examples: [
       'cova run -p protrader -s test -t @smoke',
       'cova run -p all -s feat -b chromium --dry-run',
+      'cova run -p all -s test --domain trading',
       'cova run --last-failed',
       'cova run -- spec/web/home.spec.ts --headed',
     ],
@@ -254,7 +262,11 @@ export const commandSpecs: CommandSpec[] = [
     subcommands: [
       { name: 'project', usage: '<name>', summary: 'tests for another application, in projects/<name>' },
       { name: 'stage', usage: '<name> --base-url <url>', summary: 'environments/<name>.ts of the project' },
-      { name: 'spec', usage: `<${specKinds.join('|')}> <name>`, summary: 'a test file from a template' },
+      {
+        name: 'spec',
+        usage: `<${specKinds.join('|')}> <name>`,
+        summary: 'a test file from a template, name: <domain>/<capability>/<name>',
+      },
     ],
     options: [
       option.baseUrl,
@@ -266,7 +278,7 @@ export const commandSpecs: CommandSpec[] = [
     examples: [
       'cova new project onlinebanking --base-url https://app.example.com/',
       'cova new stage test --base-url https://app.test.example.com/',
-      'cova new spec web checkout',
+      'cova new spec web banking/transfers/standing-order',
     ],
   },
   {
@@ -314,7 +326,7 @@ export const commandSpecs: CommandSpec[] = [
     ],
     examples: [
       'cova ai plan',
-      'cova ai heal spec/web/cart.spec.ts:12 -p demo',
+      'cova ai heal spec/web/shop/cart/cart.spec.ts:12 -p demo',
       'cova ai check 123456',
       'cova ai audit',
       'cova ai commits main --strict',

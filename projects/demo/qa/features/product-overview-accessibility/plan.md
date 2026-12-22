@@ -4,7 +4,7 @@ id: demo/product-overview-accessibility
 status: implemented
 source: 'User request: "write a11y tests for SauceDemo the product overview"'
 environment: demo
-specs: [spec/web/product-overview-a11y.spec.ts]
+specs: [spec/web/shop/inventory/product-overview-a11y.spec.ts]
 sessions: []
 created: 2026-12-11
 ---
@@ -15,16 +15,16 @@ Base URL: https://www.saucedemo.com
 
 ## Scenarios
 
-| #   | Test title                                                       | Tags  | Spec file                              | Preconditions               | Steps (business language)                      | Expected result                                                                  |
-| --- | ---------------------------------------------------------------- | ----- | -------------------------------------- | --------------------------- | ---------------------------------------------- | -------------------------------------------------------------------------------- |
-| 1   | lets a customer view an accessible product overview              | @a11y | spec/web/product-overview-a11y.spec.ts | role `customer`; empty cart | log in and view the product overview           | the overview has no serious or critical axe-core accessibility violations        |
-| 2   | lets a customer view an accessible overview with an item in cart | @a11y | spec/web/product-overview-a11y.spec.ts | role `customer`             | log in, add Sauce Labs Backpack, view overview | the overview with the populated cart state has no serious or critical violations |
+| #   | Test title                                                       | Tags  | Spec file                                             | Preconditions               | Steps (business language)                      | Expected result                                                                  |
+| --- | ---------------------------------------------------------------- | ----- | ----------------------------------------------------- | --------------------------- | ---------------------------------------------- | -------------------------------------------------------------------------------- |
+| 1   | lets a customer view an accessible product overview              | @a11y | spec/web/shop/inventory/product-overview-a11y.spec.ts | role `customer`; empty cart | log in and view the product overview           | the overview has no serious or critical axe-core accessibility violations        |
+| 2   | lets a customer view an accessible overview with an item in cart | @a11y | spec/web/shop/inventory/product-overview-a11y.spec.ts | role `customer`             | log in, add Sauce Labs Backpack, view overview | the overview with the populated cart state has no serious or critical violations |
 
 ## Existing coverage
 
 - `spec/web/accessibility.spec.ts` checks the Saucedemo home/login page only.
-- `spec/web/cart.spec.ts` covers adding products to the cart.
-- `spec/web/cart-accessibility.spec.ts` checks the cart page in empty and populated states.
+- `spec/web/shop/cart/cart.spec.ts` covers adding products to the cart.
+- `spec/web/shop/cart/cart-accessibility.spec.ts` checks the cart page in empty and populated states.
 - The product overview/inventory page has no dedicated accessibility coverage.
 
 ## Exploration notes

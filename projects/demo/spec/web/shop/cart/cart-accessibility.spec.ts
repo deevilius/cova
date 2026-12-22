@@ -1,7 +1,7 @@
 import { describe, EnsureAccessible, it } from '@comdirect-qa/cova-core';
 
-import { AddToCart, OpenCart } from '../../src/screenplay/inventory';
-import { LogInAs } from '../../src/screenplay/login';
+import { AddToCart, OpenCart } from '../../../../src/screenplay/shop/inventory';
+import { LogInAs } from '../../../../src/screenplay/shop/login';
 
 describe('Cart accessibility', () => {
   it(

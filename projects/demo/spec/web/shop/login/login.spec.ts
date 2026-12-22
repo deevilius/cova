@@ -1,8 +1,8 @@
 import { Ensure, equals, includes } from '@serenity-js/assertions';
 import { describe, it, testCase } from '@comdirect-qa/cova-core';
 
-import { InventoryPage } from '../../src/screenplay/inventory';
-import { LoginPage, LogInAs } from '../../src/screenplay/login';
+import { InventoryPage } from '../../../../src/screenplay/shop/inventory';
+import { LoginPage, LogInAs } from '../../../../src/screenplay/shop/login';
 
 describe('Login', () => {
   it(

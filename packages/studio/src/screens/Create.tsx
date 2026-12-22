@@ -62,7 +62,8 @@ export function Create() {
           <>
             <p className="muted">
               A test file in project <strong>{project}</strong>:{' '}
-              <code>spec/&lt;kind&gt;/&lt;name&gt;.spec.ts</code>.
+              <code>spec/&lt;kind&gt;/&lt;name&gt;.spec.ts</code>. Start the name with domain and capability,
+              e.g. <code>banking/transfers/standing-order</code>.
             </p>
             <label className="field">
               <span>Kind</span>

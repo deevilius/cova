@@ -2,13 +2,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { api, type CaseBody, type LibraryInfo, plural } from '../api';
 import { bodyOf, emptyCase, emptyFilter, filterCases, KINDS, type LibraryFilter, STATUSES } from '../cases';
+import { CapabilityOptions } from '../components/CapabilityOptions';
 import { CaseBadges } from '../components/CaseBadges';
 import { DocTopic } from '../components/DocTopic';
 import { useSession } from '../session';
 import { CaseDetail } from './library/CaseDetail';
 import { CaseEditor } from './library/CaseEditor';
 
-/** Regression library: the reusable regression cases of the project by capability – edit, publish to Octane. */
+/** Regression library: the reusable regression cases of the project by domain and capability – edit, publish to Octane. */
 export function Library() {
   const { project, title, info } = useSession();
   const [library, setLibrary] = useState<LibraryInfo>();
@@ -60,7 +61,10 @@ export function Library() {
             className="primary"
             onClick={() => {
               setMessage(undefined);
-              setEditing(emptyCase(filter.capability || library.capabilities[0]?.name || ''));
+              const first = library.capabilities.find(
+                (entry) => !filter.domain || entry.domain === filter.domain,
+              );
+              setEditing(emptyCase(filter.capability || first?.name || ''));
             }}
           >
             New case
@@ -68,7 +72,7 @@ export function Library() {
         ) : null}
       </div>
       <p className="lead">
-        {title} · reusable regression cases by business capability. Written and reviewed in Git
+        {title} · reusable regression cases by domain and business capability. Written and reviewed in Git
         {library?.usesOctane === false
           ? '.'
           : ', published to Octane – the official record for every acceptance.'}
@@ -97,16 +101,24 @@ export function Library() {
               onChange={(event) => set('query', event.target.value)}
             />
             <select
+              aria-label="Domain"
+              value={filter.domain}
+              onChange={(event) => setFilter({ ...filter, domain: event.target.value, capability: '' })}
+            >
+              <option value="">All domains</option>
+              {library.domains.map((domain) => (
+                <option key={domain.name} value={domain.name}>
+                  {domain.title}
+                </option>
+              ))}
+            </select>
+            <select
               aria-label="Capability"
               value={filter.capability}
               onChange={(event) => set('capability', event.target.value)}
             >
               <option value="">All capabilities</option>
-              {library.capabilities.map((capability) => (
-                <option key={capability.name} value={capability.name}>
-                  {capability.title}
-                </option>
-              ))}
+              <CapabilityOptions library={library} domain={filter.domain} />
             </select>
             <select
               aria-label="Status"
@@ -155,8 +167,14 @@ export function Library() {
           <div className="split">
             <div className="test-list" aria-label="Test cases">
               {groups.length === 0 ? <p className="muted">No case matches.</p> : null}
-              {groups.map(([capability, cases]) => (
+              {groups.map(([capability, cases], index) => (
                 <section key={capability} aria-label={capability}>
+                  {cases[0]!.domain !== groups[index - 1]?.[1][0]?.domain ? (
+                    <h2 className="list-heading">
+                      {library.domains.find((entry) => entry.name === cases[0]!.domain)?.title ??
+                        cases[0]!.domain}
+                    </h2>
+                  ) : null}
                   <h3 className="nav-heading">
                     {library.capabilities.find((entry) => entry.name === capability)?.title ?? capability}
                   </h3>

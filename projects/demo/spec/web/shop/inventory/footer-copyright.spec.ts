@@ -1,8 +1,8 @@
 import { Ensure, equals } from '@serenity-js/assertions';
 import { describe, it } from '@comdirect-qa/cova-core';
 
-import { InventoryPage } from '../../src/screenplay/inventory';
-import { LogInAs } from '../../src/screenplay/login';
+import { InventoryPage } from '../../../../src/screenplay/shop/inventory';
+import { LogInAs } from '../../../../src/screenplay/shop/login';
 
 describe('Footer copyright', () => {
   it(

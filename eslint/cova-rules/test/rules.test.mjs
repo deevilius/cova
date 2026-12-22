@@ -250,17 +250,17 @@ const project = fs.mkdtempSync(path.join(os.tmpdir(), 'cova-rules-'));
 const libraryCase = (id, status) =>
   `---\ntype: test-case\nid: ${id} # stable\ntitle: x\nstatus: ${status}\n---\n# x\n`;
 fs.writeFileSync(path.join(project, 'package.json'), '{}');
-fs.mkdirSync(path.join(project, 'qa/library/cart'), { recursive: true });
+fs.mkdirSync(path.join(project, 'qa/library/shop/cart'), { recursive: true });
 fs.writeFileSync(path.join(project, 'qa/library/capabilities.yml'), 'capabilities: {}');
 fs.writeFileSync(
-  path.join(project, 'qa/library/cart/SHOP-TC-0001.md'),
+  path.join(project, 'qa/library/shop/cart/SHOP-TC-0001.md'),
   libraryCase('SHOP-TC-0001', 'reviewed'),
 );
 fs.writeFileSync(
-  path.join(project, 'qa/library/cart/SHOP-TC-0002.md'),
+  path.join(project, 'qa/library/shop/cart/SHOP-TC-0002.md'),
   libraryCase("'SHOP-TC-0002'", 'obsolete'),
 );
-fs.writeFileSync(path.join(project, 'qa/library/cart/notes.txt'), 'id: SHOP-TC-0003');
+fs.writeFileSync(path.join(project, 'qa/library/shop/cart/notes.txt'), 'id: SHOP-TC-0003');
 const librarySpec = path.join(project, 'spec', 'web', 'cart.spec.ts');
 const libraryScreenplay = path.join(project, 'src', 'screenplay', 'cart', 'tasks.ts');
 

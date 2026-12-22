@@ -13,7 +13,7 @@ export interface CaseResult {
   stage: string;
   /** When the report was written (ms epoch). */
   finished: number;
-  /** `spec/web/cart.spec.ts#lets a customer …` */
+  /** `spec/web/shop/cart/cart.spec.ts#lets a customer …` */
   test: string;
 }
 
@@ -42,7 +42,7 @@ const RANK: Record<CaseResultStatus, number> = { failed: 3, flaky: 2, passed: 1,
 
 export interface ReportTest {
   caseIds: string[];
-  /** The spec file relative to the project, e.g. `spec/web/cart.spec.ts`. */
+  /** The spec file relative to the project, e.g. `spec/web/shop/cart/cart.spec.ts`. */
   file: string;
   title: string;
   status: CaseResultStatus;

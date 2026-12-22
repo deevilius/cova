@@ -14,7 +14,7 @@ export interface RunRequest {
   tags: string[];
   excludeTags: string[];
   lastFailed: boolean;
-  /** One spec file or `file:line`, relative to the project (`spec/web/cart.spec.ts:12`). */
+  /** One spec file or `file:line`, relative to the project (`spec/web/shop/cart/cart.spec.ts:12`). */
   target?: string;
   /** Several spec files (the specs an agent wrote) – instead of `target`. */
   targets?: string[];
