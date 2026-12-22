@@ -3,6 +3,7 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { navigate, routeOf, type Section, sections } from '../routes';
 import { useSession } from '../session';
 import { useChat } from '../chat';
+import { useServerGone } from '../events';
 import { useTasks } from '../task';
 import { FilePanel } from './FilePanel';
 import { Logo } from './Logo';
@@ -27,6 +28,7 @@ export function Shell({
   const production = stage?.production ?? false;
   const { busy, snapshot } = useTasks();
   const chat = useChat();
+  const gone = useServerGone();
   const route = routeOf(path);
   const current = route?.parent ?? route?.path;
   // narrow windows only: the sidebar slides in over the page
@@ -145,10 +147,21 @@ export function Shell({
       </header>
 
       <main className="content">
+        {gone ? <ServerGone /> : null}
         <SyncBanner />
         {children}
       </main>
       <FilePanel />
+    </div>
+  );
+}
+
+/** The server of this page no longer answers: say so, instead of buttons that fail one by one. */
+function ServerGone() {
+  return (
+    <div className="sync-banner" role="alert">
+      <strong>COVA Studio was stopped.</strong> This page shows the last state. Start Studio again – with the
+      shortcut on your desktop or <code>npx cova</code> – and continue in the window it opens.
     </div>
   );
 }

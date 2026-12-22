@@ -118,6 +118,30 @@ export function whenWindowCloses(
 }
 
 /**
+ * Calls `stop` for Ctrl+C (SIGINT), a closed terminal (SIGHUP), the end of the session (SIGTERM) and Ctrl+Break on
+ * Windows (SIGBREAK). A second Ctrl+C ends the process at once – for a server that hangs while it closes.
+ */
+export function onStopSignals(
+  stop: () => void,
+  target: Pick<NodeJS.Process, 'on' | 'exit' | 'platform'> = process,
+): void {
+  let interrupted = false;
+  target.on('SIGINT', () => {
+    if (interrupted) {
+      target.exit(130);
+    }
+    interrupted = true;
+    stop();
+  });
+  for (const signal of ['SIGHUP', 'SIGTERM'] as const) {
+    target.on(signal, stop);
+  }
+  if (target.platform === 'win32') {
+    target.on('SIGBREAK', stop);
+  }
+}
+
+/**
  * Keeps the server running until Ctrl+C or – with an app window – until the user closes the window, then closes
  * the server (and the window, when Ctrl+C stopped it). Resolves with exit code 0.
  */
@@ -125,7 +149,7 @@ export function serveUntilStopped(
   server: { close(): Promise<void> },
   window: AppWindow | undefined,
   log: (message: string) => void,
-  onInterrupt: (stop: () => void) => void = (stop) => process.once('SIGINT', stop),
+  onInterrupt: (stop: () => void) => void = onStopSignals,
   timing?: { handoffMs?: number; now?: () => number },
 ): Promise<number> {
   return new Promise((resolve) => {
@@ -158,4 +182,11 @@ export function serveUntilStopped(
       );
     }
   });
+}
+
+/** Opens a window that this process does not wait for – for a COVA Studio that already runs. */
+export function openDetachedWindow(url: string, options: AppWindowOptions = {}): boolean {
+  const child = openAppWindow(url, options);
+  child?.unref();
+  return child !== undefined;
 }

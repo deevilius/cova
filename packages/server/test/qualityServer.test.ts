@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Connections } from '@comdirect-qa/cova-engine/quality/connections.js';
 import type { StudioServices } from '../src/api.js';
 import { type QualityServices, qualityServices } from '../src/quality.js';
+import { cookieName } from '../src/security.js';
 import { startStudioServer, type StudioServer } from '../src/server.js';
 import type { ProjectInfo, Workspace } from '@comdirect-qa/cova-engine/workspace.js';
 
@@ -317,7 +318,10 @@ describe('the quality API', () => {
   const call = async (urlPath: string, body?: unknown) => {
     const response = await fetch(new URL(urlPath, studio.url), {
       method: body ? 'POST' : 'GET',
-      headers: { cookie: 'cova_session=tok', ...(body ? { 'content-type': 'application/json' } : {}) },
+      headers: {
+        cookie: `${cookieName(studio.port)}=tok`,
+        ...(body ? { 'content-type': 'application/json' } : {}),
+      },
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
     return { status: response.status, body: (await response.json()) as Record<string, unknown> };

@@ -7,6 +7,7 @@ import { OUTPUT_DIR, stageOutput } from '@comdirect-qa/cova-core/config';
 import type { CovaRunEvent } from '@comdirect-qa/cova-core/reporting';
 
 import { domainPattern } from '../domains.js';
+import { killTree } from '../killTree.js';
 import { CliError } from '../output.js';
 import { loadEnvironments, selectStages } from '../project.js';
 import { recordRun } from '../ui/history.js';
@@ -140,7 +141,7 @@ export function spawnPlaywright(
       // COVA_EVENTS: defineCovaConfig adds the event reporter; FORCE_COLOR keeps the colours of the log
       env: { ...process.env, ...env, COVA_EVENTS: 'ipc', FORCE_COLOR: '1' },
     });
-    const stop = () => child.kill();
+    const stop = () => killTree(child);
     monitor.signal?.addEventListener('abort', stop, { once: true });
     child.stdout?.on('data', (chunk: Buffer) => monitor.onOutput(chunk.toString()));
     child.stderr?.on('data', (chunk: Buffer) => monitor.onOutput(chunk.toString()));

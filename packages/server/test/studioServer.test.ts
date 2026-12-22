@@ -3,7 +3,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { findStudio } from '../src/app.js';
 import type { StudioServices } from '../src/api.js';
@@ -13,14 +13,14 @@ import {
   checkRequest,
   readCookie,
   sameToken,
-  SESSION_COOKIE,
+  cookieName,
   sessionCookie,
 } from '../src/security.js';
 import { resolveAppFile, startStudioServer, type StudioServer } from '../src/server.js';
 
 const server = { port: 4310, token: 'secret-token' };
 const host = '127.0.0.1:4310';
-const cookie = `${SESSION_COOKIE}=secret-token`;
+const cookie = `${cookieName(4310)}=secret-token`;
 
 describe('checkRequest', () => {
   it('serves the API to the signed-in page of the server itself', () => {
@@ -66,7 +66,7 @@ describe('checkRequest', () => {
   it('refuses the API without the session cookie, but lets the page load', () => {
     expect(checkRequest({ method: 'GET', url: '/api/session', host }, server)).toMatchObject({ status: 401 });
     expect(
-      checkRequest({ method: 'GET', url: '/api/session', host, cookie: `${SESSION_COOKIE}=wrong` }, server),
+      checkRequest({ method: 'GET', url: '/api/session', host, cookie: `${cookieName(4310)}=wrong` }, server),
     ).toMatchObject({ status: 401 });
     expect(checkRequest({ method: 'GET', url: '/results', host }, server)).toEqual({ action: 'serve' });
     expect(checkRequest({ method: 'POST', url: '/results', host }, server)).toMatchObject({ status: 401 });
@@ -86,13 +86,13 @@ describe('checkRequest', () => {
 
 describe('security helpers', () => {
   it('reads cookies, compares tokens and builds a strict cookie', () => {
-    expect(readCookie('a=1; cova_session=abc=; b=2', SESSION_COOKIE)).toBe('abc=');
-    expect(readCookie(undefined, SESSION_COOKIE)).toBeUndefined();
+    expect(readCookie('a=1; cova_session_1=abc=; b=2', cookieName(1))).toBe('abc=');
+    expect(readCookie(undefined, cookieName(1))).toBeUndefined();
     expect(sameToken('abc', 'abc')).toBe(true);
     expect(sameToken('abd', 'abc')).toBe(false);
     expect(sameToken('ab', 'abc')).toBe(false);
     expect(sameToken(undefined, 'abc')).toBe(false);
-    expect(sessionCookie('t')).toBe('cova_session=t; HttpOnly; SameSite=Strict; Path=/');
+    expect(sessionCookie('t', 1)).toBe('cova_session_1=t; HttpOnly; SameSite=Strict; Path=/');
     expect(allowedHosts(1)).toEqual(['127.0.0.1:1', 'localhost:1']);
   });
 
@@ -174,6 +174,8 @@ function request(
   });
 }
 
+const signedInTo = (studio: StudioServer) => ({ cookie: `${cookieName(studio.port)}=tok` });
+
 const services: StudioServices = {
   session: async () => ({
     version: '9.9.9',
@@ -227,24 +229,16 @@ describe('startStudioServer', () => {
     expect(login.headers.location).toBe('/');
     expect(login.headers['set-cookie']?.[0]).toContain('HttpOnly');
 
-    const session = await request(studio, '/api/session', { cookie: 'cova_session=tok' });
+    const session = await request(studio, '/api/session', signedInTo(studio));
     expect(session.status).toBe(200);
     expect(JSON.parse(session.body)).toMatchObject({ version: '9.9.9' });
     expect(session.headers['content-security-policy']).toContain("default-src 'self'");
 
-    expect(
-      (await request(studio, '/api/projects/saucedemo/stages', { cookie: 'cova_session=tok' })).status,
-    ).toBe(200);
-    expect((await request(studio, '/api/projects/nope/stages', { cookie: 'cova_session=tok' })).status).toBe(
-      404,
-    );
-    expect(JSON.parse((await request(studio, '/api/results', { cookie: 'cova_session=tok' })).body)).toEqual(
-      [],
-    );
-    expect((await request(studio, '/api/unknown', { cookie: 'cova_session=tok' })).status).toBe(404);
-    expect((await request(studio, '/api/session', { cookie: 'cova_session=tok' }, 'DELETE')).status).toBe(
-      405,
-    );
+    expect((await request(studio, '/api/projects/saucedemo/stages', signedInTo(studio))).status).toBe(200);
+    expect((await request(studio, '/api/projects/nope/stages', signedInTo(studio))).status).toBe(404);
+    expect(JSON.parse((await request(studio, '/api/results', signedInTo(studio))).body)).toEqual([]);
+    expect((await request(studio, '/api/unknown', signedInTo(studio))).status).toBe(404);
+    expect((await request(studio, '/api/session', signedInTo(studio), 'DELETE')).status).toBe(405);
   });
 
   it('refuses the API without the cookie and foreign hosts', async () => {
@@ -263,7 +257,7 @@ describe('startStudioServer', () => {
   });
 
   it('streams events to the signed-in page', async () => {
-    const stream = await request(studio, '/api/events', { cookie: 'cova_session=tok' });
+    const stream = await request(studio, '/api/events', signedInTo(studio));
     expect(stream.headers['content-type']).toContain('text/event-stream');
     expect(stream.body).toContain('event: hello');
   });
@@ -275,12 +269,44 @@ describe('startStudioServer', () => {
       token: 'tok',
     });
     try {
-      const answer = await request(failing, '/api/results', { cookie: 'cova_session=tok' });
+      const answer = await request(failing, '/api/results', signedInTo(failing));
       expect(answer.status).toBe(500);
       expect(JSON.parse(answer.body)).toEqual({ error: 'boom' });
     } finally {
       await failing.close();
     }
+  });
+
+  it('names a port that is taken and creates no services then', async () => {
+    const create = vi.fn(() => services);
+    await expect(startStudioServer({ root: dir, services: create, port: studio.port })).rejects.toThrow(
+      `Port ${studio.port} is taken`,
+    );
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('reports bugs to the log and waits for running work, but not for ever', async () => {
+    const onError = vi.fn();
+    let ended = false;
+    const start = (dispose: () => Promise<void>, graceMs?: number) =>
+      startStudioServer({
+        root: dir,
+        services: { ...services, results: () => Promise.reject(new Error('boom')), dispose },
+        token: 'tok',
+        onError,
+        graceMs,
+      });
+    const patient = await start(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      ended = true;
+    });
+    await request(patient, '/api/results?token_like=1', signedInTo(patient));
+    expect(onError).toHaveBeenCalledWith(expect.objectContaining({ message: 'boom' }), 'GET /api/results');
+    await patient.close();
+    expect(ended).toBe(true);
+
+    const stuck = await start(() => new Promise(() => {}), 20);
+    await expect(stuck.close()).resolves.toBeUndefined();
   });
 });
 
@@ -345,7 +371,7 @@ describe('workspaceServices', () => {
 describe('the API of the cockpit', () => {
   let studio: StudioServer;
   let calls: Array<[string, unknown]>;
-  const signedIn = { cookie: 'cova_session=tok' };
+  let signedIn: Record<string, string>;
 
   const post = (urlPath: string, body: unknown, headers: Record<string, string> = {}) =>
     request(
@@ -404,9 +430,10 @@ describe('the API of the cockpit', () => {
           calls.push(['trace', body]);
         },
         create: async (body) => ({ created: [String(body.name)] }),
-        dispose: () => calls.push(['dispose', undefined]),
+        dispose: () => void calls.push(['dispose', undefined]),
       }),
     });
+    signedIn = signedInTo(studio);
   });
 
   afterEach(async () => {

@@ -1,7 +1,7 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
 
 import { api, ApiError, type RunBody, type TaskInfo, type TaskSnapshot } from './api';
-import { useServerEvent } from './events';
+import { useServerEvent, useStreamStart } from './events';
 import { navigate } from './routes';
 
 /** The running (or last) task, and how to start and stop one – shared by every screen. */
@@ -22,6 +22,7 @@ const TaskContext = createContext<Tasks | undefined>(undefined);
 function useTaskSnapshot(): TaskSnapshot | undefined {
   const [snapshot, setSnapshot] = useState<TaskSnapshot>();
   useServerEvent<TaskSnapshot>('task', setSnapshot);
+  useStreamStart(() => void api.task().then(setSnapshot, () => {}));
   useEffect(() => {
     let open = true;
     api.task().then(

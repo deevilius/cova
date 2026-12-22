@@ -54,6 +54,22 @@ jobs:
           path: docs/.vitepress/dist
           retention-days: 14
 
+  # testers work on Windows: the unit tests and the start of COVA Studio by start-studio.cmd
+  verify-windows:
+    name: Verify (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run test:unit
+      - run: node scripts/smoke-studio.mjs
+
   # early warning for the next Node.js LTS: informative only, until the engines in package.json include it
   verify-next-node:
     name: Verify (Node.js 26)

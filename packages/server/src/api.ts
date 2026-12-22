@@ -118,7 +118,7 @@ export interface StudioServices {
   /** Connections, test library, Jira tickets and Jenkins; missing in tests that do not need them. */
   quality?: QualityServices;
   /** Stops what the services started (runs, report servers, a chat) – when the server closes. */
-  dispose?(): void;
+  dispose?(): void | Promise<void>;
 }
 
 /** Files of the repository for the viewer and editor. */

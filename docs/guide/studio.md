@@ -20,6 +20,14 @@ browser profile of its own (`%USERPROFILE%\.cova\studio-window`), so your normal
 not touched. Without Edge or Chrome – and with `--no-window` – the app opens in a tab and stops only with
 <kbd>Ctrl</kbd>+<kbd>C</kbd>.
 
+**One Studio per repository folder.** Starting it again opens the one that already runs. Closing the terminal, logging
+off or <kbd>Ctrl</kbd>+<kbd>C</kbd> also stop a run that goes on, its browsers and the reports Studio opened; a sync
+gets up to five seconds to finish. A second <kbd>Ctrl</kbd>+<kbd>C</kbd> ends Studio at once. You can open as many tabs
+as you like; a page whose Studio was stopped says so.
+
+**Something went wrong?** `target/studio.log` in the repository folder notes starts, runs, syncs and errors, without
+credentials – attach it when you ask for help.
+
 ## What it shows today
 
 The sidebar follows the quality lifecycle at comdirect: requirement analysis with AI → manual test cases or Gherkin

@@ -20,6 +20,7 @@ import {
 } from '@comdirect-qa/cova-engine/commands/run.js';
 import { domainOfSpec } from '@comdirect-qa/cova-engine/domains.js';
 import { isJiraKey } from '@comdirect-qa/cova-engine/quality/jiraKeys.js';
+import { killTree } from '@comdirect-qa/cova-engine/killTree.js';
 import { loadEnvironments } from '@comdirect-qa/cova-engine/project.js';
 import { commandLine, runProjectsMonitored } from '@comdirect-qa/cova-engine/runProjects.js';
 import { collectRuns } from '@comdirect-qa/cova-engine/model/results.js';
@@ -435,13 +436,12 @@ export function workspaceServices(
 
     chatEnd: () => chat.end() ?? null,
 
-    dispose: () => {
+    dispose: async () => {
       chat.dispose();
-      tasks.dispose();
-      sync?.dispose();
       for (const child of children) {
-        child.kill();
+        killTree(child);
       }
+      await Promise.all([tasks.dispose(), sync?.dispose()]);
     },
   };
 }

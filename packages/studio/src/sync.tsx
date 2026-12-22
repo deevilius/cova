@@ -1,7 +1,7 @@
 import { createContext, type ReactNode, useContext, useEffect, useState } from 'react';
 
 import { syncApi, type SyncStatus } from './api';
-import { useServerEvent } from './events';
+import { useServerEvent, useStreamStart } from './events';
 
 const SyncContext = createContext<SyncStatus | undefined>(undefined);
 
@@ -9,6 +9,7 @@ const SyncContext = createContext<SyncStatus | undefined>(undefined);
 export function SyncProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<SyncStatus>();
   useServerEvent<SyncStatus>('sync', setStatus);
+  useStreamStart(() => void syncApi.status().then(setStatus, () => {}));
   useEffect(() => {
     let open = true;
     syncApi.status().then(

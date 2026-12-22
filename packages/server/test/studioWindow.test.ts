@@ -11,6 +11,7 @@ import {
   defaultWindowProfile,
   findAppBrowser,
   openAppWindow,
+  onStopSignals,
   serveUntilStopped,
   whenWindowCloses,
 } from '../src/window.js';
@@ -109,6 +110,22 @@ describe('the app window of COVA Studio', () => {
     time = 800;
     crashed.emit('exit', 1);
     expect(closed).toHaveBeenCalledTimes(2);
+  });
+
+  it('stops on every signal that ends a terminal; a second Ctrl+C ends the process', () => {
+    const target = Object.assign(new EventEmitter(), {
+      exit: vi.fn(),
+      platform: 'win32' as NodeJS.Platform,
+    });
+    const stop = vi.fn();
+    onStopSignals(stop, target as unknown as NodeJS.Process);
+    for (const signal of ['SIGHUP', 'SIGTERM', 'SIGBREAK', 'SIGINT']) {
+      target.emit(signal);
+    }
+    expect(stop).toHaveBeenCalledTimes(4);
+    expect(target.exit).not.toHaveBeenCalled();
+    target.emit('SIGINT');
+    expect(target.exit).toHaveBeenCalledWith(130);
   });
 
   describe('serveUntilStopped', () => {
