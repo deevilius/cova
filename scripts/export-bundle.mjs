@@ -8,7 +8,7 @@
 //   --all             bundle every local branch and tag
 //
 // On the target machine:
-//   git clone cova-<date>-<commit>.bundle cova
+//   git clone --branch main cova-<date>-<commit>.bundle cova
 //   cd cova && git remote set-url origin <bitbucket url> && git push -u origin --all && git push origin --tags
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -108,4 +108,5 @@ console.log(`\n✔ ${file}`);
 console.log(`  SHA-256 ${sha256}`);
 console.log(`  branches: ${branches.join(', ')}`);
 console.log(`  tags:     ${tags.join(', ') || '–'}`);
-console.log('\nNext steps: docs/contributing/workstation-setup.md');
+console.log(`\nOn the other computer: git clone --branch ${tip} ${path.basename(file)} cova`);
+console.log('Next steps: docs/contributing/workstation-setup.md');

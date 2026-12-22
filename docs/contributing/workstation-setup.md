@@ -23,7 +23,8 @@ The bundle contains no secrets: `.env*` files and `.npmrc` are git-ignored.
 # check the checksum (PowerShell: Get-FileHash cova-….bundle -Algorithm SHA256)
 sha256sum -c cova-….bundle.sha256
 
-git clone cova-….bundle cova
+# name the branch: without it, a Git whose default branch is "master" leaves the folder empty
+git clone --branch main cova-….bundle cova
 cd cova
 git remote set-url origin <bitbucket url of the new repository>
 git push -u origin --all
