@@ -13,9 +13,6 @@
       "path": "../core/tsconfig.build.json"
     },
     {
-      "path": "../confluence/tsconfig.build.json"
-    },
-    {
       "path": "../integrations/tsconfig.build.json"
     },
     {

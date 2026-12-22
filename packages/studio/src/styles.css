@@ -1313,7 +1313,7 @@ legend {
   color: var(--flaky);
 }
 
-/* quality: library, releases, traceability, connections */
+/* quality: library, connections */
 
 .form-row {
   display: grid;
@@ -1331,8 +1331,7 @@ legend {
   resize: vertical;
 }
 
-.case-editor,
-.scope-editor {
+.case-editor {
   max-width: none;
 }
 
@@ -1376,46 +1375,8 @@ legend {
   margin-top: 4px;
 }
 
-.verdict {
-  padding: 12px 16px;
-  border-radius: 10px;
-  font-weight: 700;
-  margin: 8px 0 12px;
-  border: 1px solid var(--border);
-}
-
-.verdict.go {
-  background: color-mix(in srgb, var(--passed) 14%, transparent);
-  color: var(--passed);
-}
-
-.verdict.no-go {
-  background: color-mix(in srgb, var(--danger) 14%, transparent);
-  color: var(--danger);
-}
-
-.verdict.incomplete {
-  background: var(--warn-soft);
-}
-
-.check-item.skip .check-icon {
-  color: var(--muted);
-}
-
-.table-scroll {
-  overflow-x: auto;
-}
-
-.table.trace td {
-  vertical-align: top;
-}
-
 .small {
   font-size: 12px;
-}
-
-fieldset.touched {
-  border-color: var(--flaky);
 }
 
 .connections {
@@ -1426,48 +1387,6 @@ fieldset.touched {
 
 .connection .form {
   max-width: none;
-}
-
-.scope-editor .check {
-  display: flex;
-  align-items: baseline;
-  padding: 2px 0;
-}
-
-.scope-editor .check .mono {
-  white-space: nowrap;
-}
-
-/* manual testing */
-
-.case-toggle {
-  background: none;
-  border: none;
-  padding: 0;
-  font: inherit;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.case-toggle:hover {
-  color: var(--accent);
-}
-
-.table.manual td {
-  vertical-align: top;
-}
-
-.manual-detail td {
-  background: var(--surface-2);
-}
-
-.manual-steps h4 {
-  margin: 10px 0 4px;
-}
-
-.manual-steps h4:first-child {
-  margin-top: 0;
 }
 
 /* welcome on Home */

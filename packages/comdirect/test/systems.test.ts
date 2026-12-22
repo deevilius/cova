@@ -15,6 +15,11 @@ describe('systemUrl', () => {
     }
   });
 
+  it('knows environments that only some systems have', () => {
+    expect(systemUrl('comdirect-web', 'test00')).toBe(systems['comdirect-web'].test00);
+    expect(() => systemUrl('protrader', 'test00' as never)).toThrow(/protrader has no address for "test00"/);
+  });
+
   it('names the known systems for an unknown one', () => {
     expect(() => systemUrl('unknown' as never, 'test')).toThrow(
       /Known: comdirect-web, comdirect-api, protrader/,
