@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { LibraryCase, TicketDetail } from '../src/api';
+import type { TicketDetail } from '../src/api';
 import { App } from '../src/App';
 import { navigate } from '../src/routes';
 import { ticketKey } from '../src/screens/Ticket';
@@ -11,7 +11,7 @@ function answer(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 }
 
-const baseCase: LibraryCase & { project: string } = {
+const baseCase: TicketDetail['cases'][number] = {
   id: 'SAUCE-TC-0001',
   title: 'A customer can pay by invoice',
   capability: 'checkout',
@@ -29,6 +29,7 @@ const baseCase: LibraryCase & { project: string } = {
   hash: 'h1',
   drift: false,
   project: 'saucedemo',
+  usesOctane: true,
 };
 
 const detail: TicketDetail = {
@@ -42,7 +43,7 @@ const detail: TicketDetail = {
     fixVersions: ['2026.12'],
     epic: 'SHOP-90',
     requirements: [{ title: 'FA Checkout', url: 'https://wiki.placeholder.invalid/pages/1' }],
-    progress: { cases: 3, inOctane: 1, automated: 0 },
+    progress: { cases: 3, inOctane: 1, forOctane: 3, automated: 0 },
   },
   description: 'h2. Goal\nPay later.',
   cases: [
@@ -231,6 +232,20 @@ describe('ticket workspace', () => {
     expect(
       screen.getAllByRole('link', { name: 'SAUCE-TC-0003' }).map((link) => link.getAttribute('href')),
     ).toContain('https://octane.placeholder.invalid/test?id=4711');
+  });
+
+  it('skips the Octane step when no case of the ticket belongs in Octane', async () => {
+    mockApi(() =>
+      answer(200, {
+        ...detail,
+        ticket: { ...detail.ticket, progress: { cases: 3, inOctane: 0, forOctane: 0, automated: 1 } },
+        cases: detail.cases.map((testCase) => ({ ...testCase, usesOctane: false })),
+      }),
+    );
+    render(<App />);
+    expect(await screen.findByRole('heading', { name: '3 Automate a selection' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: '4 Verify' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: /Publish/ })).toBeNull();
   });
 
   it('suggests cases to automate, lets the tester choose and plans them', async () => {

@@ -5,7 +5,7 @@ npm install
 npx playwright install chromium
 npm run build && npm run test:unit   # unit tests of every package
 npm run test:coverage                # the same with coverage (packages/*/coverage/index.html)
-npm test                             # end-to-end tests of the saucedemo project
+npm test                             # end-to-end tests of the demo project
 npm run docs                         # documentation with live reload
 ```
 
@@ -57,4 +57,4 @@ When you change a convention, change these together so they stay in sync:
 
 - the rulebook `.github/copilot-instructions.md` and the matching `.github/instructions/*.instructions.md`
 - the ESLint rule that enforces it (if it can be checked mechanically)
-- the reference code in `projects/saucedemo`
+- the reference code in `projects/demo`

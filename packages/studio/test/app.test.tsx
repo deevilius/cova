@@ -163,6 +163,23 @@ describe('COVA Studio', () => {
     expect(window.localStorage.getItem('cova-studio:selection')).toContain('prod');
   });
 
+  it('shows the title of a project and keeps its folder name for the API', async () => {
+    const fetchMock = mockApi({
+      '/api/session': () =>
+        answer(200, {
+          version: '0.5.0',
+          workspace: 'cova',
+          root: '/cova',
+          projects: [{ name: 'comdirect-web', title: 'Comdirect Webseite' }],
+          last: { project: 'comdirect-web' },
+        }),
+    });
+    render(<App />);
+    expect(await screen.findByRole('heading', { name: 'Comdirect Webseite', level: 1 })).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'Comdirect Webseite' })).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledWith('/api/projects/comdirect-web/stages', expect.anything());
+  });
+
   it('switches the project', async () => {
     const fetchMock = mockApi();
     render(<App />);
@@ -289,7 +306,7 @@ describe('COVA Studio', () => {
       fixVersions: ['2026.12'],
       epic: 'SHOP-90',
       requirements: [{ title: 'FA Checkout', url: 'https://wiki.placeholder.invalid/pages/1' }],
-      progress: { cases: 3, inOctane: 3, automated: 0 },
+      progress: { cases: 3, inOctane: 3, forOctane: 3, automated: 0 },
     };
     const fetchMock = mockApi({
       '/api/connections': () =>
@@ -316,7 +333,7 @@ describe('COVA Studio', () => {
               key: 'SHOP-102',
               epic: undefined,
               requirements: [],
-              progress: { cases: 0, inOctane: 0, automated: 0 },
+              progress: { cases: 0, inOctane: 0, forOctane: 0, automated: 0 },
             },
           ],
         }),

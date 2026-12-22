@@ -4,8 +4,8 @@ import { useSession } from '../../session';
 import { useSelection, useStartChat } from './hooks';
 import { automationRequest } from './prompts';
 
-/** Step 4: COVA suggests which cases to automate, the tester decides, the planner plans. */
-export function Automate({ detail }: { detail: TicketDetail }) {
+/** COVA suggests which cases to automate, the tester decides, the planner plans. */
+export function Automate({ detail, number }: { detail: TicketDetail; number: number }) {
   const { project } = useSession();
   const chat = useStartChat();
   const { chosen, toggle } = useSelection(() =>
@@ -14,7 +14,7 @@ export function Automate({ detail }: { detail: TicketDetail }) {
   const byId = new Map(detail.cases.map((testCase) => [testCase.id, testCase]));
   return (
     <section className="panel" aria-labelledby="step-automate">
-      <h2 id="step-automate">4 Automate a selection</h2>
+      <h2 id="step-automate">{number} Automate a selection</h2>
       <p className="muted">
         COVA suggests cases by the{' '}
         <a

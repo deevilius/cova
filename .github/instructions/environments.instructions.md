@@ -7,7 +7,7 @@ description: 'How to define COVA environments'
 
 One file per environment, `export default defineEnvironment({...})`; `environments/index.ts` exports the list, the
 first entry is the default. New environment: `npx cova new stage <name> --base-url <url> -p <project>`.
-Reference: `projects/saucedemo/environments/*.ts`, `projects/protrader/environments/*.ts` (comdirect stages), guide:
+Reference: `projects/demo/environments/*.ts`, `projects/protrader/environments/*.ts` (comdirect stages), guide:
 `docs/guide/environments.md`.
 
 - `ai` (required): `'auto'` for local/dev/feat/test, `'ask'` for shared stages, `'blocked'` for

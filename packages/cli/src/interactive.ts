@@ -343,8 +343,8 @@ export async function chooseProjects(
   const p = await loadPrompts();
   const options = selection.candidates.map((project) => ({
     value: project.name,
-    label: project.name,
-    hint: project.description,
+    label: project.title ?? project.name,
+    hint: project.title ? project.name : project.description,
   }));
   const remembered = (initial ?? []).filter((name) => options.some((option) => option.value === name));
   const names = multiple

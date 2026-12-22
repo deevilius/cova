@@ -221,7 +221,7 @@ export function nextStep(progress: MyTicket['progress']): 'Design' | 'Publish' |
   if (progress.cases === 0) {
     return 'Design';
   }
-  if (progress.inOctane < progress.cases) {
+  if (progress.inOctane < progress.forOctane) {
     return 'Publish';
   }
   return progress.automated === 0 ? 'Automate' : 'Verify';

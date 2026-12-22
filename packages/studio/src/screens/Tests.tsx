@@ -22,7 +22,7 @@ export function groupTests(tests: TestCase[], query: string, tag: string): Array
 
 /** Test explorer: spec files and their tests – run, debug or open any of them in VS Code. */
 export function Tests() {
-  const { project, stage } = useSession();
+  const { project, title, stage } = useSession();
   const { overview, error, loading, refresh } = useOverview(project);
   const tasks = useTasks();
   const [query, setQuery] = useState('');
@@ -42,7 +42,7 @@ export function Tests() {
         </button>
       </div>
       <p className="lead">
-        {project} · run and debug on stage <strong>{stage?.name}</strong>
+        {title} · run and debug on stage <strong>{stage?.name}</strong>
       </p>
       <RunViews current="/tests" />
 
@@ -74,7 +74,7 @@ export function Tests() {
 
       {error ? <p className="error">{error}</p> : null}
       {tasks.error ? <p className="error">{tasks.error}</p> : null}
-      {loading && !overview ? <p className="muted">Listing the tests of {project}…</p> : null}
+      {loading && !overview ? <p className="muted">Listing the tests of {title}…</p> : null}
 
       <ul className="tree" aria-label="Spec files">
         {groups.map(([file, tests]) => {

@@ -6,6 +6,8 @@ import { api, ApiError, type SessionInfo, type StageInfo } from './api';
 export interface Session {
   info: SessionInfo;
   project: string | undefined;
+  /** What people read for the project: its `cova.title`, else its folder name. */
+  title: string | undefined;
   stage: StageInfo | undefined;
   stages: StageInfo[];
   selectProject(name: string): void;
@@ -95,9 +97,10 @@ export function useSessionState(): SessionState {
     if (!info) {
       return { status: 'loading' };
     }
+    const title = info.projects.find((p) => p.name === project)?.title ?? project;
     return {
       status: 'ready',
-      session: { info, project, stage, stages, selectProject, selectStage: setStageName },
+      session: { info, project, title, stage, stages, selectProject, selectStage: setStageName },
     };
   }, [failure, info, project, stage, stages, selectProject]);
 }

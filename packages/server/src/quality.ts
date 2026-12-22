@@ -34,8 +34,8 @@ import {
   screenplayCapabilities,
   suggestAutomation,
 } from '@comdirect-qa/cova-engine/quality/automation.js';
-import { type MyTicket, myTicket } from '@comdirect-qa/cova-engine/quality/tickets.js';
-import type { ProjectInfo, Workspace } from '@comdirect-qa/cova-engine/workspace.js';
+import { type MyTicket, myTicket, type TicketCase } from '@comdirect-qa/cova-engine/quality/tickets.js';
+import { type ProjectInfo, usesOctane, type Workspace } from '@comdirect-qa/cova-engine/workspace.js';
 import { HttpError, optionalString, requiredString, stringList } from './http.js';
 
 /** A library case for the browser: its fields, whether it changed since its publish and its last local result. */
@@ -52,6 +52,8 @@ export interface LibraryInfo {
   capabilities: Capability[];
   cases: LibraryCaseInfo[];
   problems: QaProblem[];
+  /** `false`: the project is not connected to Octane, nothing is published. */
+  usesOctane: boolean;
   /** Link to an Octane test: replace `{id}`; undefined while Octane is not set up. */
   octaneLink?: string;
 }
@@ -79,7 +81,7 @@ export interface TicketDetail {
   ticket: MyTicket;
   /** The description in Jira wiki markup. */
   description: string;
-  cases: Array<LibraryCase & { project: string; drift: boolean; local?: CaseResult }>;
+  cases: Array<TicketCase & { project: string; drift: boolean; local?: CaseResult }>;
   /** Which cases to automate – scored by requirements/automation-criteria.md; the tester decides. */
   automation: AutomationSuggestion[];
   /** Link to an Octane test: replace `{id}`; undefined while Octane is not set up. */
@@ -190,7 +192,7 @@ export function qualityServices(options: {
       const project = find(name);
       const library = scanLibrary(project.root, project.name);
       const results = caseResults(project.root);
-      const link = await octaneLink();
+      const link = usesOctane(project) ? await octaneLink() : undefined;
       return {
         project: project.name,
         exists: library.exists,
@@ -206,6 +208,7 @@ export function qualityServices(options: {
           ...(results.get(testCase.id) ? { local: results.get(testCase.id) } : {}),
         })),
         problems: library.problems,
+        usesOctane: usesOctane(project),
         ...(link ? { octaneLink: link } : {}),
       };
     },
@@ -241,6 +244,9 @@ export function qualityServices(options: {
 
     async publishCase(name, body) {
       const project = find(name);
+      if (!usesOctane(project)) {
+        throw new HttpError(409, `${project.name} is not connected to Octane (package.json: cova.octane).`);
+      }
       const id = requiredString(body, 'id');
       const testCase = scanLibrary(project.root, project.name).cases.find((entry) => entry.id === id);
       if (!testCase) {
@@ -285,7 +291,9 @@ export function qualityServices(options: {
           failed.push(epic);
         }
       });
-      const cases = libraries().flatMap(({ library }) => library.cases);
+      const cases = libraries().flatMap(({ library, info }) =>
+        library.cases.map((testCase) => ({ ...testCase, usesOctane: usesOctane(info) })),
+      );
       return {
         field,
         ...(project ? { project } : {}),
@@ -313,8 +321,8 @@ export function qualityServices(options: {
         }
       }
       const projects = libraries();
-      const all = projects.flatMap(({ project, library }) =>
-        library.cases.map((testCase) => ({ ...testCase, project })),
+      const all = projects.flatMap(({ project, library, info }) =>
+        library.cases.map((testCase) => ({ ...testCase, project, usesOctane: usesOctane(info) })),
       );
       const mine = all.filter((testCase) => testCase.jira.includes(key) && testCase.status !== 'obsolete');
       const criteria = loadAutomationCriteria(root);

@@ -114,7 +114,7 @@ code; "Publish to Octane" in the [test library](./test-library.md) takes them to
 
 ## Reading and editing files
 
-A path of the repository in the chat – `projects/saucedemo/qa/sessions/2026-12-18-menu/report.md`, also in
+A path of the repository in the chat – `projects/demo/qa/sessions/2026-12-18-menu/report.md`, also in
 backticks or as a link – opens the file in a **side panel**, next to the chat. Markdown is rendered with its front
 matter, tables and screenshots; links to other files open in the panel too. ⤢ opens the file as its own page
 (`/files?path=…`), **VS Code** opens it there.

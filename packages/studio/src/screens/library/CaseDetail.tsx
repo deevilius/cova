@@ -150,7 +150,7 @@ export function CaseDetail({
           </ul>
         </section>
       ) : null}
-      {testCase.drift ? (
+      {library.usesOctane && testCase.drift ? (
         <p className="notice">
           The case changed since it was published – publish it again so Octane says the same.
         </p>
@@ -160,21 +160,23 @@ export function CaseDetail({
         <button type="button" className="primary" onClick={onEdit}>
           Edit
         </button>
-        <button
-          type="button"
-          className="ghost"
-          disabled={!publishable || !library.octaneLink || busy}
-          title={
-            !publishable
-              ? 'Only a reviewed case goes to Octane'
-              : !library.octaneLink
-                ? 'Connect Octane first (Connections)'
-                : undefined
-          }
-          onClick={() => setAsking(true)}
-        >
-          {busy ? 'Publishing…' : 'Publish to Octane'}
-        </button>
+        {library.usesOctane ? (
+          <button
+            type="button"
+            className="ghost"
+            disabled={!publishable || !library.octaneLink || busy}
+            title={
+              !publishable
+                ? 'Only a reviewed case goes to Octane'
+                : !library.octaneLink
+                  ? 'Connect Octane first (Connections)'
+                  : undefined
+            }
+            onClick={() => setAsking(true)}
+          >
+            {busy ? 'Publishing…' : 'Publish to Octane'}
+          </button>
+        ) : null}
         {testCase.octane && library.octaneLink ? (
           <a
             className="ghost"

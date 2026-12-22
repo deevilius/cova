@@ -6,10 +6,10 @@ the UI, or the other way round. Since every actor has both abilities, this needs
 ## Example: a prefilled cart
 
 The spec only says what the customer sees; how the cart gets filled is hidden in a task. This test is real and runs in
-`projects/saucedemo`:
+`projects/demo`:
 
 ```ts
-// projects/saucedemo/spec/hybrid/prefilled-cart.spec.ts
+// projects/demo/spec/hybrid/prefilled-cart.spec.ts
 it('shows the products a customer put into the cart earlier', { tag: ['@regression'] }, async ({ actor }) => {
   await actor.attemptsTo(
     OpenCartPreparedWith('customer', 'Sauce Labs Backpack', 'Sauce Labs Bike Light'),
@@ -23,7 +23,7 @@ The shop keeps the login in the cookie `session-username` and the cart in the lo
 JSON list of product ids). The task writes both instead of clicking through the login form and the product list:
 
 ```ts
-// projects/saucedemo/src/screenplay/cart/tasks.ts
+// projects/demo/src/screenplay/cart/tasks.ts
 export const OpenCartPreparedWith = (role: string, ...products: string[]) =>
   Task.where(
     `#actor opens a cart prepared with ${products.join(', ')} as ${role}`,

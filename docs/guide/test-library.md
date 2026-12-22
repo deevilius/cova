@@ -6,7 +6,7 @@ reviewed in Git like code and published to ALM Octane, which is the official rec
 acceptance. Why: [decision 0004](../decisions/0004-test-library-in-git-octane-as-record.md).
 
 ```text
-projects/saucedemo/qa/library/
+projects/demo/qa/library/
   capabilities.yml               id prefix + capability → Jira components/labels, Confluence pages
   login/SAUCE-TC-0001.md         one test case
   login/SAUCE-TC-0002.md
@@ -127,8 +127,8 @@ rename its file and `id`.
 ## Checking
 
 ```sh
-npx cova qa index -p saucedemo   # the library table in qa/README.md
-npx cova qa check -p saucedemo
+npx cova qa index -p demo   # the library table in qa/README.md
+npx cova qa check -p demo
 ```
 
 | Problem                                                                        | Level   |

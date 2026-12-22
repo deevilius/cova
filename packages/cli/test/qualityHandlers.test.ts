@@ -46,12 +46,12 @@ function writeReleaseFile(root: string, name: string, text: string): void {
 }
 
 describe('cova octane push', () => {
-  const run = async (values: Record<string, unknown>) => {
+  const run = async (values: Record<string, unknown>, octane?: false) => {
     const { octaneCommand } = await import('../src/handlers/octane.js');
     const context = {
       values,
       firstStage: 'local',
-      project: async () => ({ name: 'shop', root: dir }),
+      project: async () => ({ name: 'shop', root: dir, octane }),
     } as unknown as Parameters<typeof octaneCommand>[0];
     return octaneCommand(context);
   };
@@ -64,6 +64,12 @@ describe('cova octane push', () => {
 
   it('needs the results of the stage', async () => {
     await expect(run({})).rejects.toThrow(/target\/local\/results.json is missing/);
+  });
+
+  it('sends nothing of a project without Octane, even without results', async () => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    expect(await run({}, false)).toBe(0);
+    expect(log.mock.calls.flat().join(' ')).toContain('shop is not connected to Octane');
   });
 
   it('sends nothing when no test names a case, and only from Jenkins', async () => {

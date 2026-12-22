@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 
 import { api, nextStep, type TicketDetail } from '../api';
 import { navigate } from '../routes';
+import { useSession } from '../session';
 import { Analyze } from './ticket/Analyze';
 import { Automate } from './ticket/Automate';
 import { Design } from './ticket/Design';
@@ -9,7 +10,8 @@ import { Publish } from './ticket/Publish';
 import { TicketBranch } from './ticket/TicketBranch';
 import { Verify } from './ticket/Verify';
 
-const steps = ['Analyze', 'Design', 'Publish', 'Automate', 'Verify'] as const;
+const allSteps = ['Analyze', 'Design', 'Publish', 'Automate', 'Verify'] as const;
+type Step = (typeof allSteps)[number];
 
 /** The key of /tickets/<key>, or undefined on /tickets. */
 export function ticketKey(path: string): string | undefined {
@@ -74,12 +76,19 @@ export function Ticket({ path }: { path: string }) {
 
 function Workspace({ detail, reload }: { detail: TicketDetail; reload: () => void }) {
   const { ticket } = detail;
+  const { info, project } = useSession();
+  // without cases yet, the chosen project decides – that is where the new cases go
+  const octane = detail.cases.length
+    ? detail.cases.some((testCase) => testCase.usesOctane)
+    : info.projects.find((candidate) => candidate.name === project)?.octane !== false;
+  const steps = allSteps.filter((step) => step !== 'Publish' || octane);
+  const numberOf = (step: Step) => steps.indexOf(step) + 1;
   const next = nextStep(ticket.progress);
-  const done = (step: (typeof steps)[number]) =>
+  const done = (step: Step) =>
     step === 'Design'
       ? ticket.progress.cases > 0
       : step === 'Publish'
-        ? ticket.progress.cases > 0 && ticket.progress.inOctane === ticket.progress.cases
+        ? ticket.progress.forOctane > 0 && ticket.progress.inOctane === ticket.progress.forOctane
         : step === 'Automate'
           ? ticket.progress.automated > 0
           : false;
@@ -114,10 +123,10 @@ function Workspace({ detail, reload }: { detail: TicketDetail; reload: () => voi
 
       <Analyze detail={detail} />
       <Design detail={detail} reload={reload} />
-      <Publish detail={detail} reload={reload} />
+      {octane ? <Publish detail={detail} number={numberOf('Publish')} reload={reload} /> : null}
 
-      <Automate detail={detail} />
-      <Verify detail={detail} />
+      <Automate detail={detail} number={numberOf('Automate')} />
+      <Verify detail={detail} number={numberOf('Verify')} />
     </div>
   );
 }

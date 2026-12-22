@@ -19,7 +19,7 @@ apply to you; everything else in it does.
    package `src/index.ts` with TSDoc.
 4. **Test**: every change gets unit tests (vitest) next to the existing ones in `packages/<p>/test/`.
 5. **Verify**: `npm run verify` (lint, format check, build, typecheck, unit tests with coverage), then `npm test`
-   (saucedemo project). Report what passed, what failed and what you did not check.
+   (demo project). Report what passed, what failed and what you did not check.
 6. **Document**: update `docs/guide/` when behaviour changes, and propose a conventional commit message
    (`feat(core): …`, `fix(cli): …`, `!` or `BREAKING CHANGE:` for breaking changes).
 

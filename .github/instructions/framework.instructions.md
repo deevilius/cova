@@ -17,5 +17,5 @@ Only the `cova-framework` agent changes files here. Any other agent or mode: do 
 - Keep the public API backwards compatible; breaking changes need `!` after the type (`feat(core)!: …`)
   or a `BREAKING CHANGE:` footer, and a note in the guide.
 - Update `docs/guide/` when behaviour changes.
-- Verify: `npm run verify` (lint, format check, build, typecheck, unit tests with coverage), then `npm test` (saucedemo
+- Verify: `npm run verify` (lint, format check, build, typecheck, unit tests with coverage), then `npm test` (demo
   project).

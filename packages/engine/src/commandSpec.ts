@@ -178,7 +178,7 @@ export const commandSpecs: CommandSpec[] = [
     summary: 'find tests by file, title and tag – with the location to run each',
     usage: ['[<words…>] [-t <tags>]'],
     options: [option.tag],
-    examples: ['cova browse cart', 'cova browse -p saucedemo login -t @smoke'],
+    examples: ['cova browse cart', 'cova browse -p demo login -t @smoke'],
   },
   {
     name: 'debug',
@@ -215,7 +215,7 @@ export const commandSpecs: CommandSpec[] = [
     summary: 'last runs with their failed and flaky tests, and how to re-run them',
     usage: ['[--json]'],
     options: [option.json],
-    examples: ['cova results', 'cova results -p saucedemo'],
+    examples: ['cova results', 'cova results -p demo'],
   },
   {
     name: 'list',
@@ -314,7 +314,7 @@ export const commandSpecs: CommandSpec[] = [
     ],
     examples: [
       'cova ai plan',
-      'cova ai heal spec/web/cart.spec.ts:12 -p saucedemo',
+      'cova ai heal spec/web/cart.spec.ts:12 -p demo',
       'cova ai check 123456',
       'cova ai audit',
       'cova ai commits main --strict',
@@ -349,7 +349,7 @@ export const commandSpecs: CommandSpec[] = [
         summary: 'write qa/README.md from the plans, sessions, page snapshots and library cases',
       },
     ],
-    examples: ['cova qa check -p all', 'cova qa index -p saucedemo'],
+    examples: ['cova qa check -p all', 'cova qa index -p demo'],
   },
   {
     name: 'octane',
@@ -369,8 +369,8 @@ export const commandSpecs: CommandSpec[] = [
       { name: 'dry-run', type: 'boolean', description: 'show what would be sent, send nothing' },
     ],
     examples: [
-      'cova octane push -p saucedemo -s test --dry-run',
-      'cova octane push -p saucedemo -s abn --release 2026.12',
+      'cova octane push -p protrader -s test --dry-run',
+      'cova octane push -p protrader -s test --release 2026.12',
     ],
   },
   {

@@ -3,8 +3,8 @@ import { navigate } from '../../routes';
 import { useSession } from '../../session';
 import { useTasks } from '../../task';
 
-/** Step 5: runs the automated cases of the ticket. */
-export function Verify({ detail }: { detail: TicketDetail }) {
+/** The last step: runs the automated cases of the ticket. */
+export function Verify({ detail, number }: { detail: TicketDetail; number: number }) {
   const { project, stage } = useSession();
   const tasks = useTasks();
   const automated = detail.cases.filter((testCase) => testCase.specs.length > 0);
@@ -18,7 +18,7 @@ export function Verify({ detail }: { detail: TicketDetail }) {
 
   return (
     <section className="panel" aria-labelledby="step-verify">
-      <h2 id="step-verify">5 Verify</h2>
+      <h2 id="step-verify">{number} Verify</h2>
       {automated.length === 0 ? (
         <p className="muted">No case of {detail.ticket.key} is automated yet.</p>
       ) : (

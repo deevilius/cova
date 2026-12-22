@@ -23,8 +23,7 @@ packages/core/          @comdirect-qa/cova-core – the framework, independent o
 packages/engine/        @comdirect-qa/cova-engine – the command layer behind cova and COVA Studio
 packages/server/        @comdirect-qa/cova-server – the local server of COVA Studio
 packages/cli/           @comdirect-qa/cova-cli  – the cova command
-projects/saucedemo/     reference project against a public demo shop (web, accessibility)
-projects/restful-booker/ API reference project against a public demo API
+projects/demo/          reference project against public demo applications (web, accessibility, API)
 docs/                   this documentation
 ```
 
@@ -39,11 +38,11 @@ npx playwright install chromium
 npm test
 ```
 
-`npm test` builds the packages and runs the saucedemo project against its default environment.
+`npm test` builds the packages and runs the demo project against its default environment.
 Open the report with:
 
 ```sh
-cd projects/saucedemo
+cd projects/demo
 npx cova report
 ```
 
@@ -66,5 +65,22 @@ The generated project contains:
 | `spec/web`, `spec/api`  | example specs; add more with `cova new spec`                         |
 | `src/screenplay/`       | your page elements, tasks and questions                              |
 | `.env.example`          | names of the secrets the environments need                           |
+
+### Title and Octane
+
+The `cova` entry in the project's `package.json` says how COVA Studio shows the project and whether it belongs to
+Octane. The folder name stays the name for the CLI (`-p`), paths and Jenkins.
+
+```json
+"cova": {
+  "title": "Demoprojekt",
+  "octane": false
+}
+```
+
+| Field    | Meaning                                                                                                                                                                                                         |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `title`  | display name in COVA Studio and the menus of the CLI; without it the folder name                                                                                                                                |
+| `octane` | `false`: the project is not connected to Octane – Studio hides publishing and the Octane filter, a ticket has no Publish step, and `cova octane push` sends nothing. Leave it out for every project of the bank |
 
 Next, read about [environments](./environments) and [writing tests](./writing-tests).

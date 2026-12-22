@@ -53,19 +53,19 @@ Rules for this repository:
 ## 1. Get the base URL
 
 ```bash
-npx cova list --stages -p saucedemo --json            # all environments of the project
-npx cova list --stages -p saucedemo --stage test --json # one environment
+npx cova list --stages -p demo --json            # all environments of the project
+npx cova list --stages -p demo --stage demo --json # one environment
 ```
 
 ```json
 [
   {
-    "project": "saucedemo",
-    "name": "local",
+    "project": "demo",
+    "name": "demo",
     "default": true,
     "baseUrl": "https://www.saucedemo.com",
-    "apiUrl": "https://www.saucedemo.com",
-    "roles": ["customer", "lockedOut"],
+    "apiUrl": "https://restful-booker.herokuapp.com/",
+    "roles": ["customer", "lockedOut", "admin"],
     "onlyTags": [],
     "excludeTags": [],
     "production": false,

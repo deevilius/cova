@@ -8,7 +8,7 @@ description: 'How to write COVA specs (test files)'
 A spec is a readable list of business steps. Everything technical lives in `src/screenplay/`.
 
 ```ts
-// projects/saucedemo/spec/web/cart.spec.ts
+// projects/demo/spec/web/cart.spec.ts
 import { Ensure, equals } from '@serenity-js/assertions';
 import { describe, it } from '@comdirect-qa/cova-core';
 
@@ -29,8 +29,8 @@ describe('Cart', () => {
 });
 ```
 
-Reference specs: `projects/saucedemo/spec/web/` (`login.spec.ts`, `cart.spec.ts`, `checkout.spec.ts`,
-`accessibility.spec.ts`), hybrid: `projects/saucedemo/spec/hybrid/prefilled-cart.spec.ts`; API and DB specs: the
+Reference specs: `projects/demo/spec/web/` (`login.spec.ts`, `cart.spec.ts`, `checkout.spec.ts`,
+`accessibility.spec.ts`), hybrid: `projects/demo/spec/hybrid/prefilled-cart.spec.ts`; API and DB specs: the
 guides `docs/guide/api.md`, `database.md`.
 
 ## Rules

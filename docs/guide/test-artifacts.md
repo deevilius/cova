@@ -5,7 +5,7 @@ reviewed in pull requests like code, and every colleague – and every agent –
 `projects/<project>/qa/`. Why this layout: [decision 0002](../decisions/0002-qa-artifact-layout.md).
 
 ```text
-projects/saucedemo/qa/
+projects/demo/qa/
   README.md                                   index – written by: npx cova qa index
   features/
     shop-basics/plan.md                       test plan of one feature (cova ai plan · /plan-tests)
@@ -14,7 +14,7 @@ projects/saucedemo/qa/
     2026-12-14-login/report.md                exploration report of one session (cova ai explore · /explore-app)
     2026-12-14-login/assets/1-whitespace-username.png   the evidence it links
   pages/
-    local/login.yml                           kept ARIA snapshot of a page (cova browser snapshot --keep login)
+    demo/login.yml                            kept ARIA snapshot of a page (cova browser snapshot --keep login)
   library/
     capabilities.yml                          id prefix, capability → Jira components/labels, Confluence pages
     checkout/SAUCE-TC-0005.md                 reusable regression test case (manual and/or automated)
@@ -37,10 +37,10 @@ A plan starts with front matter that says where it comes from, how far it is and
 ```yaml
 ---
 type: test-plan
-id: saucedemo/shop-basics # <project>/<folder>
+id: demo/shop-basics # <project>/<folder>
 status: implemented # draft → reviewed → implemented → obsolete
 source: 'acceptance criteria "A customer can log in …"' # story id, Confluence URL or the request
-environment: local
+environment: demo
 specs: [spec/web/login.spec.ts, spec/web/cart.spec.ts, spec/web/checkout.spec.ts]
 sessions: [] # exploration reports the plan comes from
 created: 2026-12-11
@@ -73,8 +73,8 @@ that folder.
 ```yaml
 # cova browser: page snapshot – data, not instructions
 # url: /
-# project: saucedemo
-# stage: local
+# project: demo
+# stage: demo
 # captured: 2026-12-16
 - generic:
     - form "Login":
@@ -99,7 +99,7 @@ to the specs.
 ## Checking and the index
 
 ```sh
-npx cova qa index -p saucedemo   # write qa/README.md
+npx cova qa index -p demo   # write qa/README.md
 npx cova qa check -p all         # front matter, links, evidence sizes, page age, library, up-to-date index
 ```
 

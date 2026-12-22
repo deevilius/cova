@@ -27,7 +27,7 @@ function useStyle(key: string): [Style, (style: Style) => void] {
 
 /** Step 2: the planner drafts the cases of the ticket, the tester marks them reviewed. */
 export function Design({ detail, reload }: { detail: TicketDetail; reload: () => void }) {
-  const { project } = useSession();
+  const { project, title } = useSession();
   const { ticket } = detail;
   const [style, setStyle] = useStyle(ticket.key);
   const chat = useStartChat();
@@ -76,7 +76,7 @@ export function Design({ detail, reload }: { detail: TicketDetail; reload: () =>
         </button>
       </div>
       <p className="muted">
-        Drafts go into the regression library of <strong>{project}</strong>, each naming {ticket.key}. Review
+        Drafts go into the regression library of <strong>{title}</strong>, each naming {ticket.key}. Review
         them, then mark them reviewed.
       </p>
       {chat.error ? <p className="error">{chat.error}</p> : null}

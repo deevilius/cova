@@ -18,6 +18,7 @@ import type { ProjectInfo, Workspace } from '@comdirect-qa/cova-engine/workspace
 
 let dir: string;
 let quality: QualityServices;
+let project: ProjectInfo;
 
 const CAPABILITIES = `prefix: SHOP
 capabilities:
@@ -47,7 +48,7 @@ const caseBody = {
 
 beforeEach(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cova-quality-server-'));
-  const project: ProjectInfo = { name: 'shop', root: path.join(dir, 'projects', 'shop') };
+  project = { name: 'shop', root: path.join(dir, 'projects', 'shop') };
   fs.mkdirSync(path.join(project.root, 'qa', 'library'), { recursive: true });
   fs.writeFileSync(path.join(project.root, 'qa', 'library', 'capabilities.yml'), CAPABILITIES);
   const workspace: Workspace = { root: dir, projects: [project] };
@@ -166,10 +167,7 @@ describe('my tickets', () => {
       store: new MemoryCredentialStore(),
     });
     vi.spyOn(connections, 'jira').mockResolvedValue(jira as JiraClient);
-    const workspace: Workspace = {
-      root: dir,
-      projects: [{ name: 'shop', root: path.join(dir, 'projects', 'shop') }],
-    };
+    const workspace: Workspace = { root: dir, projects: [project] };
     return qualityServices({
       root: dir,
       workspace: () => workspace,
@@ -206,11 +204,22 @@ describe('my tickets', () => {
       warning: 'Could not read the Confluence links of SHOP-91.',
     });
     expect(info.tickets.map((ticket) => [ticket.key, ticket.requirements.length, ticket.progress])).toEqual([
-      ['SHOP-101', 1, { cases: 2, inOctane: 0, automated: 1 }],
-      ['SHOP-102', 0, { cases: 0, inOctane: 0, automated: 0 }],
-      ['SHOP-103', 0, { cases: 0, inOctane: 0, automated: 0 }],
+      ['SHOP-101', 1, { cases: 2, inOctane: 0, forOctane: 2, automated: 1 }],
+      ['SHOP-102', 0, { cases: 0, inOctane: 0, forOctane: 0, automated: 0 }],
+      ['SHOP-103', 0, { cases: 0, inOctane: 0, forOctane: 0, automated: 0 }],
     ]);
     expect(info.tickets[0]).toMatchObject({ epic: 'SHOP-90', done: false, type: 'Story' });
+  });
+
+  it('publishes nothing of a project without Octane and does not wait for it', async () => {
+    project.octane = false;
+    await quality.saveCase('shop', caseBody);
+    expect(await quality.library('shop')).toMatchObject({ usesOctane: false });
+    await expect(quality.publishCase('shop', { id: 'SHOP-TC-0001' })).rejects.toMatchObject({ status: 409 });
+    const ticket = vi.fn().mockResolvedValue({ ...issue('SHOP-101'), description: '' });
+    const detail = await withJira({}, { ticket }).ticket('SHOP-101');
+    expect(detail.ticket.progress).toEqual({ cases: 1, inOctane: 0, forOctane: 0, automated: 1 });
+    expect(detail.cases[0]?.usesOctane).toBe(false);
   });
 
   it('opens one ticket with its description, FA and cases', async () => {

@@ -11,5 +11,5 @@ export const ruleTester = new RuleTester({
   languageOptions: { parser: tseslint.parser, ecmaVersion: 'latest', sourceType: 'module' },
 });
 
-export const SPEC = 'projects/saucedemo/spec/web/cart.spec.ts';
-export const SCREENPLAY = 'projects/saucedemo/src/screenplay/cart/tasks.ts';
+export const SPEC = 'projects/demo/spec/web/cart.spec.ts';
+export const SCREENPLAY = 'projects/demo/src/screenplay/cart/tasks.ts';

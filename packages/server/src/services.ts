@@ -173,9 +173,11 @@ export function workspaceServices(
         version,
         workspace: path.basename(current.root),
         root: current.root,
-        projects: current.projects.map(({ name, description }) => ({
+        projects: current.projects.map(({ name, title, description, octane }) => ({
           name,
+          ...(title ? { title } : {}),
           ...(description ? { description } : {}),
+          ...(octane === false ? { octane } : {}),
         })),
         last: {
           ...memory.session,

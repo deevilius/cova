@@ -15,6 +15,10 @@ export interface ProjectInfo {
   /** npm package name, e.g. `@comdirect-qa/cova-protrader`. */
   packageName?: string;
   description?: string;
+  /** Display name in COVA Studio and the menus (`cova.title` in package.json), e.g. `Comdirect Webseite`. */
+  title?: string;
+  /** `false`: the project has nothing to do with Octane (`cova.octane` in package.json), e.g. the demo project. */
+  octane?: false;
   root: string;
 }
 
@@ -50,15 +54,7 @@ function listProjects(root: string, patterns: string[]): ProjectInfo[] {
 
   return directories
     .filter((directory) => fs.existsSync(path.join(directory, CONFIG_FILE)))
-    .map((directory) => {
-      const manifest = readJson(path.join(directory, 'package.json'));
-      return {
-        name: path.basename(directory),
-        packageName: typeof manifest?.name === 'string' ? manifest.name : undefined,
-        description: typeof manifest?.description === 'string' ? manifest.description : undefined,
-        root: directory,
-      };
-    })
+    .map(projectInfo)
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
@@ -120,12 +116,18 @@ export function selectProjects(cwd: string, options: { dir?: string; project?: s
   }
 }
 
+/** Whether the cases and results of a project go to Octane – yes, unless its package.json says `"octane": false`. */
+export const usesOctane = (project: Pick<ProjectInfo, 'octane'>): boolean => project.octane !== false;
+
 function projectInfo(root: string): ProjectInfo {
   const manifest = readJson(path.join(root, 'package.json'));
+  const cova = (manifest?.cova ?? {}) as { title?: unknown; octane?: unknown };
   return {
     name: path.basename(root),
     packageName: typeof manifest?.name === 'string' ? manifest.name : undefined,
     description: typeof manifest?.description === 'string' ? manifest.description : undefined,
+    ...(typeof cova.title === 'string' && cova.title.trim() ? { title: cova.title.trim() } : {}),
+    ...(cova.octane === false ? { octane: false as const } : {}),
     root,
   };
 }

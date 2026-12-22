@@ -37,7 +37,7 @@ export function commandFor(
 
 /** Run tests: browsers and tags for the session's project and stage, a preview, then the live run. */
 export function Run() {
-  const { info, project, stage } = useSession();
+  const { info, project, title, stage } = useSession();
   const { overview, error, loading } = useOverview(project);
   const tasks = useTasks();
   const [browsers, setBrowsers] = useState<string[]>([]);
@@ -95,7 +95,7 @@ export function Run() {
     <div className="screen">
       <h1>Run tests</h1>
       <p className="lead">
-        {project} on stage <strong>{stage.name}</strong>
+        {title} on stage <strong>{stage.name}</strong>
         {stage.production ? <span className="badge danger">production</span> : null}
       </p>
       <RunViews current="/run" />
@@ -108,7 +108,7 @@ export function Run() {
         }}
       >
         {error ? <p className="error">{error}</p> : null}
-        {loading && !overview ? <p className="muted">Listing the tests of {project}…</p> : null}
+        {loading && !overview ? <p className="muted">Listing the tests of {title}…</p> : null}
         {overview ? (
           <>
             <fieldset>

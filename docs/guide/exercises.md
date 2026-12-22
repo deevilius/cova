@@ -16,24 +16,24 @@ Small tasks to practise COVA on the reference projects, with a solution to compa
 
 Every solution below was run green against the demo sites; your titles and names may differ.
 
-| #   | Exercise                                   | Project        | New code needed      | Level |
-| --- | ------------------------------------------ | -------------- | -------------------- | ----- |
-| 1   | A locked-out user cannot log in            | saucedemo      | none                 | ●○○   |
-| 2   | The checkout asks for the last name        | saucedemo      | none                 | ●○○   |
-| 3   | A customer removes a product from the cart | saucedemo      | page element, task   | ●●○   |
-| 4   | A customer sorts the products by price     | saucedemo      | page elements, task  | ●●○   |
-| 5   | An admin changes the price of a booking    | restful-booker | API task             | ●●●   |
-| 6   | A customer checks out a cart from earlier  | saucedemo      | none (hybrid set-up) | ●●○   |
+| #   | Exercise                                   | Project | New code needed      | Level |
+| --- | ------------------------------------------ | ------- | -------------------- | ----- |
+| 1   | A locked-out user cannot log in            | demo    | none                 | ●○○   |
+| 2   | The checkout asks for the last name        | demo    | none                 | ●○○   |
+| 3   | A customer removes a product from the cart | demo    | page element, task   | ●●○   |
+| 4   | A customer sorts the products by price     | demo    | page elements, task  | ●●○   |
+| 5   | An admin changes the price of a booking    | demo    | API task             | ●●●   |
+| 6   | A customer checks out a cart from earlier  | demo    | none (hybrid set-up) | ●●○   |
 
 ## 1. A locked-out user cannot log in
 
 **Goal:** the user `locked_out_user` tries to log in and sees an error message. The environment already has a role for
-it – look into `projects/saucedemo/environments/local.ts`.
+it – look into `projects/demo/environments/demo.ts`.
 
 **Hints:** `LogInAs(role)` works for every role. The login page already knows its error message.
 
 ::: details Solution
-The test exists: `projects/saucedemo/spec/web/login.spec.ts`, "rejects a locked-out user with a clear message".
+The test exists: `projects/demo/spec/web/login.spec.ts`, "rejects a locked-out user with a clear message".
 
 ```ts
 it('rejects a locked-out user with a clear message', { tag: ['@regression'] }, async ({ actor }) => {
@@ -199,7 +199,7 @@ list is sorted, not which prices it contains.
 
 ## 5. An admin changes the price of a booking
 
-**Goal:** in `projects/restful-booker`, create a booking with a price of 100, change the price to 250 with
+**Goal:** in `projects/demo`, create a booking with a price of 100, change the price to 250 with
 `PATCH booking/<id>`, then read the booking and check the new price.
 
 **Hints:** changing a booking needs the admin's token, like deleting it – look at `DeleteCreatedBooking` in
