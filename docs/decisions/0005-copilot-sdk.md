@@ -1,6 +1,6 @@
 # 0005 – AI sessions through the GitHub Copilot SDK
 
-- Status: accepted (pending Nexus approval of the SDK packages)
+- Status: accepted
 - Date: 2026-12-18
 - Deciders: COVA QA
 
@@ -53,8 +53,7 @@ ACP stays until the SDK path is proven, then `acp/connection.ts` is removed.
   them. `COPILOT_CLI_PATH` points the SDK at another runtime instead; it must speak the SDK's protocol version:
   Copilot CLI 1.0.128 (protocol 4) does not work with SDK 1.0.34 (protocol 3). Where neither is possible,
   there is no chat inside cova or Studio.
-- **Open:** Nexus and security approval of `@github/copilot-sdk` and its platform package – since ACP is gone, the
-  chats on work laptops depend on it.
+- **Approval (done, 2026-12-22):** the Copilot SDK is approved and available through Nexus.
 
 ## Consequences
 

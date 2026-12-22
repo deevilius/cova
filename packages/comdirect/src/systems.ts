@@ -12,14 +12,14 @@ export const systems = {
     dev: 'https://comdirect-web.dev.placeholder.invalid/',
     feat: 'https://comdirect-web.feat.placeholder.invalid/',
     test: 'https://comdirect-web.test.placeholder.invalid/',
-    test00: 'https://www-00.test.comdirect.de',
+    test00: 'https://comdirect-web.test00.placeholder.invalid/',
     prod: 'https://www.comdirect.de/',
   },
   'comdirect-api': {
     dev: 'https://comdirect-api.dev.placeholder.invalid/',
     feat: 'https://comdirect-api.feat.placeholder.invalid/',
     test: 'https://comdirect-api.test.placeholder.invalid/',
-    test00: 'https://api-00.test.comdirect.de',
+    test00: 'https://comdirect-api.test00.placeholder.invalid/',
     prod: 'https://comdirect-api.prod.placeholder.invalid/',
   },
   protrader: {
