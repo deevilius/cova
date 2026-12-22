@@ -17,7 +17,7 @@ npx cova app --demo        # practice mode: invented tickets, simulated Jira, Co
 ```
 
 No access to Jira or Octane yet, or something to show? The [practice mode](practice.md) has invented tickets, recorded
-agents and exercises.
+agents and exercises. You can also start it from Studio, under **Getting started**.
 
 **Close the window** to stop COVA Studio, or press <kbd>Ctrl</kbd>+<kbd>C</kbd> in the terminal. The window has a
 browser profile of its own (`%USERPROFILE%\.cova\studio-window`), so your normal browser, its tabs and extensions are

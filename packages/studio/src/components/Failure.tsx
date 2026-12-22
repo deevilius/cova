@@ -1,5 +1,6 @@
 import { missingConnection } from '../api';
 import { navigate } from '../routes';
+import { StartPractice } from './PracticeMode';
 
 const TITLES: Record<string, string> = {
   jira: 'Jira',
@@ -23,7 +24,7 @@ export function Failure({ error }: { error: Error }) {
   return service ? (
     <div className="notice">
       <p>{error.message}</p>
-      <ConnectButton service={service} />
+      <ConnectButton service={service} /> <StartPractice />
     </div>
   ) : (
     <p className="error">{error.message}</p>

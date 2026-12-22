@@ -121,8 +121,16 @@ export interface StudioServices {
   sync?: SyncServices;
   /** Connections, test library, Jira tickets and Jenkins; missing in tests that do not need them. */
   quality?: QualityServices;
+  /** The practice mode: `start` in the real Studio, `end` in the practice mode itself. */
+  practice?: PracticeControl;
   /** Stops what the services started (runs, report servers, a chat) – when the server closes. */
   dispose?(): void | Promise<void>;
+}
+
+export interface PracticeControl {
+  /** Opens the practice mode in a window of its own; `loginUrl` when Studio opens nothing (`--no-open`). */
+  start?(): Promise<{ loginUrl?: string }>;
+  end?(): void;
 }
 
 /** Files of the repository for the viewer and editor. */
@@ -181,6 +189,7 @@ type Handler = (match: string[], request: IncomingMessage, url: URL) => Promise<
  * | `GET /api/files/raw`                     | a picture of a report (`?path=`)                         |
  * | `GET /api/sync`, `POST /api/sync`        | sync state; sync now, on/off, start work on a ticket     |
  * | `GET /api/sync/report`                   | what a developer needs to help with a paused sync        |
+ * | `POST /api/practice/start`, `…/end`      | open the practice mode; end it (only in the mode itself) |
  */
 function routes(services: StudioServices): Array<[string, RegExp, Handler]> {
   const project = (match: string[]) => decodeURIComponent(match[1]!);
@@ -295,6 +304,7 @@ function routes(services: StudioServices): Array<[string, RegExp, Handler]> {
     ['POST', /^\/api\/create$/, async (_m, r) => services.create(await readJson(r))],
     ...(services.files ? fileRoutes(services.files) : []),
     ...(services.sync ? syncRoutes(services.sync) : []),
+    ...(services.practice ? practiceRoutes(services.practice) : []),
     ...(services.quality ? qualityRoutes(services.quality) : []),
   ];
 }
@@ -315,6 +325,32 @@ function syncRoutes(sync: SyncServices): Array<[string, RegExp, Handler]> {
     ['POST', /^\/api\/sync$/, async (_m, r) => sync.act(await readJson(r))],
     ['GET', /^\/api\/sync\/report$/, () => sync.report()],
   ];
+}
+
+function practiceRoutes({ start, end }: PracticeControl): Array<[string, RegExp, Handler]> {
+  const routes: Array<[string, RegExp, Handler]> = [];
+  if (start) {
+    routes.push([
+      'POST',
+      /^\/api\/practice\/start$/,
+      async (_m, r) => {
+        await readJson(r);
+        return start();
+      },
+    ]);
+  }
+  if (end) {
+    routes.push([
+      'POST',
+      /^\/api\/practice\/end$/,
+      async (_m, r) => {
+        await readJson(r);
+        end();
+        return { ended: true };
+      },
+    ]);
+  }
+  return routes;
 }
 
 /** Sends a picture of the repository, e.g. a screenshot of an exploration report. */

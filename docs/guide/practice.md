@@ -6,12 +6,16 @@ Try COVA Studio without Jira, Confluence, Octane, Jenkins and without a GitHub C
 npx cova app --demo
 ```
 
+Or choose **Start practice mode** in Studio: under **Getting started**, and wherever a connection is missing.
+
 Studio opens as always, with a yellow **Practice data** badge in the header. The tickets, requirement pages, builds
 and results are invented. Jira, Confluence, ALM Octane and Jenkins are simulated on your machine, and the agents answer
 from a recording. **Nothing real is touched:** COVA works on a copy of the demo project in `target/practice/`, your own
 connections and tokens are neither read nor changed, and Git sync is off. Every start begins again with fresh data.
 
-The practice mode has a Studio of its own: it can be open next to the real one.
+The practice mode has a Studio and a window of its own: it can be open next to the real one. **End practice** next to the
+badge, or closing its window, ends it. A practice mode started from Studio also ends when that Studio does. Starting it
+while it runs opens the running one.
 
 ## What is there
 

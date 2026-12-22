@@ -24,6 +24,9 @@ Git; connections live in a separate settings file and a credential store in memo
 the same guard rails, approvals and audit log as the real ones. The browser tests of Studio (`npm run test:studio`)
 use the same mode.
 
+Studio can start the practice mode itself. It is still a process of its own with its own window, not a switch inside
+Studio: real and invented data never share a server, and a page cannot show both.
+
 ## Consequences
 
 - Good: demos, training and browser tests need neither network nor licence, and all three see the same data.

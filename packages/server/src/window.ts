@@ -50,6 +50,11 @@ export function defaultWindowProfile(home = os.homedir()): string {
   return path.join(home, '.cova', 'studio-window');
 }
 
+/** The profile of the practice mode, which can be open next to the real Studio. */
+export function practiceWindowProfile(home = os.homedir()): string {
+  return path.join(home, '.cova', 'practice-window');
+}
+
 /** The arguments that open `url` as an app window: no tabs, no address bar, like a desktop app. */
 export function appWindowArgs(url: string, profile: string): string[] {
   return [

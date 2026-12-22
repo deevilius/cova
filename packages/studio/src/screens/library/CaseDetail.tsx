@@ -4,6 +4,7 @@ import { useAction } from '../../action';
 import { ago, api, editorLink, type LibraryCase, type LibraryInfo } from '../../api';
 import { CaseBadges } from '../../components/CaseBadges';
 import { ConnectButton } from '../../components/Failure';
+import { StartPractice } from '../../components/PracticeMode';
 
 function Lines({ title, values, numbered = false }: { title: string; values: string[]; numbered?: boolean }) {
   if (values.length === 0) {
@@ -181,7 +182,7 @@ export function CaseDetail({
       {library.usesOctane && publishable && !library.octaneLink ? (
         <p className="notice">
           Octane is not connected yet, so the case cannot be published.{' '}
-          <ConnectButton service="octane" className="link" />
+          <ConnectButton service="octane" className="link" /> <StartPractice className="link" />
         </p>
       ) : null}
       <div className="actions start">

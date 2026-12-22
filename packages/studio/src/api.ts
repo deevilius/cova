@@ -261,6 +261,12 @@ export const fileApi = {
     post<SavedFile>('/api/files', { path, content, hash }),
 };
 
+export const practiceApi = {
+  /** Opens the practice mode in a window of its own; `loginUrl` when Studio was told to open nothing. */
+  start: () => post<{ loginUrl?: string }>('/api/practice/start', {}),
+  end: () => post<{ ended: boolean }>('/api/practice/end', {}),
+};
+
 export const syncApi = {
   status: () => get<SyncStatus>('/api/sync'),
   act: (action: 'sync' | 'enable' | 'disable') => post<SyncStatus>('/api/sync', { action }),
