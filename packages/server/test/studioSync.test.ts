@@ -5,16 +5,10 @@ import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import {
-  branchSlug,
-  gitEnv,
-  changedPaths,
-  commitMessage,
-  pullRequestUrl,
-  SyncManager,
-  ticketOf,
-  type SyncStatus,
-} from '../src/sync.js';
+import { branchSlug, commitMessage, ticketOf } from '../src/branches.js';
+import { changedPaths, gitEnv } from '../src/git.js';
+import { pullRequestUrl } from '../src/pullRequest.js';
+import { SyncManager, type SyncStatus } from '../src/sync.js';
 
 // git hooks (e.g. pre-push in a worktree) export GIT_DIR and friends: without this, the git calls of the tests
 // would work on the repository of the hook instead of the temporary ones

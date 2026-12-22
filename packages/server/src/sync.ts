@@ -1,10 +1,12 @@
-import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
 import { isJiraKey } from '@comdirect-qa/cova-engine/quality/jiraKeys.js';
 import { redactUrlCredentials } from '@comdirect-qa/cova-engine/commands/setup.js';
+import { branchSlug, commitMessage, isWorkBranch, ticketOf } from './branches.js';
+import { changedPaths, explainFailure, type Git, gitIn, lastLines } from './git.js';
+import { pullRequestUrl } from './pullRequest.js';
 
 /**
  * Keeps a tester's work in Git without Git. On `main` without own changes Studio just keeps `main` up to date. Work
@@ -14,7 +16,7 @@ import { redactUrlCredentials } from '@comdirect-qa/cova-engine/commands/setup.j
  * in the editor. Once the branch is merged and deleted on Bitbucket, Studio switches back to `main` and removes it.
  * A conflict is never resolved automatically: the merge is aborted, nothing is lost and Studio asks the tester to get
  * help. Opt-in per clone (`git config cova.sync true`); developers keep their own Git.
- * Decisions: docs/decisions/0006-tester-sync.md, docs/decisions/0007-branching.md.
+ * Decisions: docs/decisions/0006-tester-sync.md, docs/decisions/0008-branching.md.
  */
 
 /** Where sync stands, as the badge in the header shows it. */
@@ -45,184 +47,6 @@ export interface SyncStatus {
   lastSync?: number;
   /** Bitbucket (or GitHub) page that creates the pull request of the branch. */
   prUrl?: string;
-}
-
-/** Runs git in a folder; never throws – `code` tells. */
-export type Git = (args: string[], options?: { timeout?: number }) => Promise<GitResult>;
-
-export interface GitResult {
-  code: number;
-  stdout: string;
-  stderr: string;
-}
-
-/**
- * The environment for git without the variables that point it at another repository (git hooks export them) –
- * sync works on `cwd` and nothing else.
- */
-export function gitEnv(env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
-  const clean = { ...env };
-  for (const name of [
-    'GIT_DIR',
-    'GIT_WORK_TREE',
-    'GIT_INDEX_FILE',
-    'GIT_COMMON_DIR',
-    'GIT_OBJECT_DIRECTORY',
-    'GIT_PREFIX',
-  ]) {
-    delete clean[name];
-  }
-  return clean;
-}
-
-/** Git through `execFile` (no shell), with a timeout so a hanging network or hook can't block sync forever. */
-export function gitIn(cwd: string): Git {
-  return (args, { timeout = 60_000 } = {}) =>
-    new Promise((resolve) => {
-      execFile(
-        'git',
-        args,
-        { cwd, env: gitEnv(), timeout, windowsHide: true, maxBuffer: 16 * 1024 * 1024, encoding: 'utf8' },
-        (error, stdout, stderr) => {
-          const code = error ? (typeof error.code === 'number' ? error.code : 1) : 0;
-          resolve({ code, stdout, stderr: stderr || (error && !stdout ? error.message : '') });
-        },
-      );
-    });
-}
-
-/** `Jäne Doe` → `jane-doe`: the name part of the personal branch. */
-export function branchSlug(name: string): string {
-  return (
-    name
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '')
-      .slice(0, 40) || 'tester'
-  );
-}
-
-/**
- * The page that opens a pull request from `branch` into `base`: Bitbucket Cloud, Bitbucket Data Center (the
- * `/scm/` clone URLs and SSH on port 7999) and GitHub. `undefined` for a host it doesn't know.
- */
-export function pullRequestUrl(remote: string, branch: string, base: string): string | undefined {
-  const parsed = parseRemote(remote);
-  if (!parsed) {
-    return undefined;
-  }
-  const { host, segments } = parsed;
-  const [owner, repo] = segments.slice(-2);
-  if (!owner || !repo) {
-    return undefined;
-  }
-  if (host === 'bitbucket.org') {
-    return `https://bitbucket.org/${owner}/${repo}/pull-requests/new?${new URLSearchParams({ source: branch, dest: base })}`;
-  }
-  if (host === 'github.com') {
-    return `https://github.com/${owner}/${repo}/compare/${encodeURIComponent(base)}...${encodeURIComponent(branch)}?expand=1`;
-  }
-  // Bitbucket Data Center: https://host[/context]/scm/PROJ/repo.git or ssh://git@host:7999/proj/repo.git
-  const scm = segments.indexOf('scm');
-  const context = scm > 0 ? `/${segments.slice(0, scm).join('/')}` : '';
-  if (scm >= 0 || parsed.ssh) {
-    const query = `create&sourceBranch=${encodeURIComponent(`refs/heads/${branch}`)}&targetBranch=${encodeURIComponent(`refs/heads/${base}`)}`;
-    return `https://${host}${context}/projects/${encodeURIComponent(owner.toUpperCase())}/repos/${encodeURIComponent(repo)}/pull-requests?${query}`;
-  }
-  return undefined;
-}
-
-function parseRemote(remote: string): { host: string; segments: string[]; ssh: boolean } | undefined {
-  const trimmed = remote.trim().replace(/\.git$/, '');
-  // scp-like: git@bitbucket.org:team/repo
-  const scp = /^(?:[^@/]+@)?([^:/]+):(?!\/)(.+)$/.exec(trimmed);
-  if (scp && !/^[a-z]+:\/\//i.test(trimmed)) {
-    return { host: scp[1]!.toLowerCase(), segments: scp[2]!.split('/').filter(Boolean), ssh: true };
-  }
-  try {
-    const url = new URL(trimmed);
-    return {
-      host: url.hostname.toLowerCase(),
-      segments: url.pathname.split('/').filter(Boolean).map(decodeURIComponent),
-      ssh: url.protocol === 'ssh:',
-    };
-  } catch {
-    return undefined;
-  }
-}
-
-/** The paths of `git status --porcelain -z` (for a rename: the new path). */
-export function changedPaths(porcelain: string): string[] {
-  const entries = porcelain.split('\0');
-  const paths: string[] = [];
-  for (let i = 0; i < entries.length; i++) {
-    const entry = entries[i]!;
-    if (entry.length < 4) {
-      continue;
-    }
-    paths.push(entry.slice(3));
-    if (entry[0] === 'R' || entry[0] === 'C') {
-      i++; // the old path follows
-    }
-  }
-  return paths;
-}
-
-/** Conventional commit message of a sync: `docs(qa): …` for test artefacts, `test(<project>): …` otherwise. */
-export function commitMessage(files: string[], reason?: string): string {
-  const projects = [...new Set(files.map((file) => file.split('/')[1]).filter(Boolean))];
-  const artefactsOnly = files.every((file) => /^projects\/[^/]+\/qa\//.test(file));
-  const scope = artefactsOnly
-    ? 'qa'
-    : projects.length === 1
-      ? projects[0]!.replace(/[^\w./,-]/g, '-')
-      : 'tests';
-  const subject = `${artefactsOnly ? 'docs' : 'test'}(${scope}): update ${projects.join(', ') || 'projects'} (${files.length} ${files.length === 1 ? 'file' : 'files'})`;
-  const body = [
-    ...(reason ? [`Synced by COVA Studio ${reason}.`, ''] : []),
-    ...files.map((file) => `- ${file}`),
-  ];
-  return `${subject}\n\n${body.join('\n')}\n`;
-}
-
-const NETWORK =
-  /could not resolve host|unable to access|connection (timed out|refused)|network is unreachable|could not read from remote|timed out/i;
-const AUTH = /authentication failed|permission denied|403|401|invalid credentials|could not read username/i;
-
-/** One line that explains a failed git command to a tester. */
-function explain(result: GitResult, what: string): { state: SyncState; message: string } {
-  const output = `${result.stderr}\n${result.stdout}`;
-  if (AUTH.test(output)) {
-    return {
-      state: 'error',
-      message: `Bitbucket did not accept your sign-in while trying to ${what}. Sign in to Git again (or ask a developer).`,
-    };
-  }
-  if (NETWORK.test(output)) {
-    return {
-      state: 'offline',
-      message: `Bitbucket is not reachable – your work is saved locally and syncs later.`,
-    };
-  }
-  const last = output
-    .split('\n')
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .slice(-3)
-    .join(' · ');
-  return { state: 'error', message: `Could not ${what}: ${last || 'git failed'}` };
-}
-
-/** `ticket/QA-123` → `QA-123`; undefined for any other branch. */
-export function ticketOf(branch: string | undefined): string | undefined {
-  return branch?.startsWith('ticket/') ? branch.slice('ticket/'.length) : undefined;
-}
-
-/** Whether sync may work on `branch`: the tester's ticket branches and the personal fallback branch. */
-function isWorkBranch(branch: string): boolean {
-  return branch.startsWith('ticket/') || branch.startsWith('tester/');
 }
 
 export interface SyncOptions {
@@ -457,25 +281,15 @@ export class SyncManager {
     this.set({ branch, state: 'syncing', pending: changes.projects.length, outside: changes.outside });
 
     if (changes.projects.length) {
-      await git(['add', '-A', '--', 'projects']);
-      const commit = await git(
-        ['commit', '-m', commitMessage(changes.projects, this.reason), '--', 'projects'],
-        {
-          timeout: 180_000,
-        },
-      );
-      if (commit.code !== 0) {
-        return this.set({
-          state: 'error',
-          message: `Could not save your changes in Git: ${lastLines(commit)}`,
-        });
+      const failed = await this.commit(changes.projects);
+      if (failed) {
+        return failed;
       }
-      this.reason = undefined;
     }
 
     const fetch = await git(['fetch', '--prune', 'origin'], { timeout: 120_000 });
     if (fetch.code !== 0) {
-      return this.set({ ...explain(fetch, 'download the latest changes'), pending: 0 });
+      return this.set({ ...explainFailure(fetch, 'download the latest changes'), pending: 0 });
     }
 
     const done = await this.whenGone(branch, base);
@@ -490,16 +304,38 @@ export class SyncManager {
       });
     }
 
+    return (await this.mergeLatest(branch, base)) ?? this.upload(branch, base);
+  }
+
+  /** Commits the changes in `projects/`; the status to stop with when that fails. */
+  private async commit(files: string[]): Promise<SyncStatus | undefined> {
+    await this.git(['add', '-A', '--', 'projects']);
+    const commit = await this.git(['commit', '-m', commitMessage(files, this.reason), '--', 'projects'], {
+      timeout: 180_000,
+    });
+    if (commit.code !== 0) {
+      return this.set({
+        state: 'error',
+        message: `Could not save your changes in Git: ${lastLines(commit)}`,
+      });
+    }
+    this.reason = undefined;
+    return undefined;
+  }
+
+  /**
+   * Merges what others pushed to the branch and to `main`. A conflict aborts the merge; the status to stop with names
+   * the files.
+   */
+  private async mergeLatest(branch: string, base: string): Promise<SyncStatus | undefined> {
     for (const upstream of [`origin/${branch}`, `origin/${base}`]) {
-      if ((await git(['rev-parse', '--verify', '-q', upstream])).code !== 0) {
+      if (!(await this.has(upstream))) {
         continue;
       }
-      const merge = await git(['merge', '--no-edit', upstream], { timeout: 120_000 });
+      const merge = await this.git(['merge', '--no-edit', upstream], { timeout: 120_000 });
       if (merge.code !== 0) {
-        const conflicts = (await git(['diff', '--name-only', '--diff-filter=U'])).stdout
-          .split('\n')
-          .filter(Boolean);
-        await git(['merge', '--abort']);
+        const conflicts = await this.changedFiles('--diff-filter=U');
+        await this.git(['merge', '--abort']);
         return this.set({
           state: 'paused',
           pending: 0,
@@ -510,17 +346,20 @@ export class SyncManager {
         });
       }
     }
+    return undefined;
+  }
 
+  /** Pushes the branch, remembers what was pushed (for {@link whenGone}) and offers the pull request. */
+  private async upload(branch: string, base: string): Promise<SyncStatus> {
+    const git = this.git;
     const push = await git(['push', '-u', 'origin', `HEAD:refs/heads/${branch}`], { timeout: 600_000 });
     if (push.code !== 0) {
-      return this.set({ ...explain(push, 'upload your work'), pending: 0 });
+      return this.set({ ...explainFailure(push, 'upload your work'), pending: 0 });
     }
     const head = (await git(['rev-parse', 'HEAD'])).stdout.trim();
     await git(['config', '--local', `branch.${branch}.covaPushed`, head]);
 
-    const ahead = (await git(['diff', '--name-only', `origin/${base}...HEAD`])).stdout
-      .split('\n')
-      .filter(Boolean);
+    const ahead = await this.changedFiles(`origin/${base}...HEAD`);
     const remote = (await git(['remote', 'get-url', 'origin'])).stdout.trim();
     return this.set({
       state: 'synced',
@@ -533,6 +372,16 @@ export class SyncManager {
     });
   }
 
+  /** Whether git knows a ref, e.g. `origin/main`. */
+  private async has(ref: string): Promise<boolean> {
+    return (await this.git(['rev-parse', '--verify', '-q', ref])).code === 0;
+  }
+
+  /** The files `git diff --name-only` lists for these arguments. */
+  private async changedFiles(...args: string[]): Promise<string[]> {
+    return (await this.git(['diff', '--name-only', ...args])).stdout.split('\n').filter(Boolean);
+  }
+
   /**
    * Whether the branch is done on Bitbucket: sync pushed it, nothing was committed since, and now it is gone from
    * the remote (Bitbucket deletes the source branch on merge). `merged` when `main` has every file the branch changed
@@ -541,17 +390,17 @@ export class SyncManager {
   private async whenGone(branch: string, base: string): Promise<'merged' | 'removed' | undefined> {
     const git = this.git;
     const pushed = (await git(['config', '--get', `branch.${branch}.covaPushed`])).stdout.trim();
-    if (!pushed || (await git(['rev-parse', '--verify', '-q', `refs/remotes/origin/${branch}`])).code === 0) {
+    if (!pushed || (await this.has(`refs/remotes/origin/${branch}`))) {
       return undefined;
     }
     if ((await git(['rev-parse', 'HEAD'])).stdout.trim() !== pushed) {
       return undefined; // new work after the merge: it goes up again as a follow-up
     }
-    if ((await git(['rev-parse', '--verify', '-q', `refs/remotes/origin/${base}`])).code !== 0) {
+    if (!(await this.has(`refs/remotes/origin/${base}`))) {
       return undefined;
     }
     const mergeBase = (await git(['merge-base', 'HEAD', `origin/${base}`])).stdout.trim();
-    const files = (await git(['diff', '--name-only', mergeBase, 'HEAD'])).stdout.split('\n').filter(Boolean);
+    const files = await this.changedFiles(mergeBase, 'HEAD');
     if (!files.length) {
       return 'merged';
     }
@@ -584,10 +433,10 @@ export class SyncManager {
     if (fetchFirst) {
       const fetch = await git(['fetch', '--prune', 'origin'], { timeout: 120_000 });
       if (fetch.code !== 0) {
-        return this.set({ ...explain(fetch, 'download the latest changes'), pending: 0 });
+        return this.set({ ...explainFailure(fetch, 'download the latest changes'), pending: 0 });
       }
     }
-    if ((await git(['rev-parse', '--verify', '-q', `origin/${base}`])).code === 0) {
+    if (await this.has(`origin/${base}`)) {
       const merge = await git(['merge', '--ff-only', `origin/${base}`], { timeout: 120_000 });
       if (merge.code !== 0) {
         return this.set({
@@ -635,12 +484,11 @@ export class SyncManager {
     }
 
     await git(['fetch', '--prune', 'origin'], { timeout: 120_000 }); // offline: start from what we have
-    const has = async (ref: string) => (await git(['rev-parse', '--verify', '-q', ref])).code === 0;
-    const start = (await has(`refs/heads/${branch}`))
+    const start = (await this.has(`refs/heads/${branch}`))
       ? ['switch', branch]
-      : (await has(`refs/remotes/origin/${branch}`))
+      : (await this.has(`refs/remotes/origin/${branch}`))
         ? ['switch', '-c', branch, `origin/${branch}`]
-        : ['switch', '-c', branch, (await has(`refs/remotes/origin/${base}`)) ? `origin/${base}` : base];
+        : ['switch', '-c', branch, (await this.has(`refs/remotes/origin/${base}`)) ? `origin/${base}` : base];
     const switched = await git(start);
     if (switched.code !== 0) {
       return this.set({
@@ -668,7 +516,7 @@ export class SyncManager {
   private async personalBranch(): Promise<string | Partial<SyncStatus>> {
     const name = (await this.git(['config', 'user.name'])).stdout.trim() || os.userInfo().username;
     const branch = `tester/${branchSlug(name)}`;
-    const exists = (await this.git(['rev-parse', '--verify', '-q', `refs/heads/${branch}`])).code === 0;
+    const exists = await this.has(`refs/heads/${branch}`);
     const switched = await this.git(exists ? ['switch', branch] : ['switch', '-c', branch]);
     if (switched.code !== 0) {
       return {
@@ -687,13 +535,4 @@ export class SyncManager {
       outside: paths.filter((file) => !file.startsWith('projects/')),
     };
   }
-}
-
-function lastLines(result: GitResult): string {
-  return `${result.stderr}\n${result.stdout}`
-    .split('\n')
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .slice(-3)
-    .join(' · ');
 }
