@@ -34,8 +34,7 @@ export const sections: Section[] = [
         path: '/',
         title: 'My tickets',
         key: 'h',
-        summary:
-          'Your Jira tickets with their business requirement and next step, the last run of the project',
+        summary: 'Your Jira tickets with their business requirement and next step, the last run on the stage',
       },
     ],
   },
@@ -78,6 +77,12 @@ export const sections: Section[] = [
     title: 'Settings & help',
     collapsible: true,
     routes: [
+      {
+        path: '/start',
+        title: 'Getting started',
+        key: 's',
+        summary: 'What COVA Studio is, the first steps with their state, and where to read more',
+      },
       {
         path: '/connections',
         title: 'Connections',

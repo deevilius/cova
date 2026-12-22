@@ -1,6 +1,6 @@
 # COVA
 
-> **COVA** – the comdirect validation engine. Think of it as the onboard computer that checks every system before launch.
+> **COVA** – Comdirect Validation Engine. Think of it as the onboard computer that checks every system before launch.
 
 Internal test automation framework of the comdirect QA – built on [Serenity/JS](https://serenity-js.org)
 (Screenplay Pattern) and [Playwright Test](https://playwright.dev). Web, API, Oracle database, hybrid and

@@ -127,30 +127,76 @@ describe('COVA Studio', () => {
     mockApi();
     render(<App />);
     expect(await screen.findByRole('heading', { name: 'saucedemo', level: 1 })).toBeTruthy();
-    expect(screen.getByText('Reference shop')).toBeTruthy();
     await screen.findByText('https://www.saucedemo.com/');
-    expect(await screen.findByText(/10 tests · 6.2 s · stage local/)).toBeTruthy();
-    expect(screen.getByText('lets a customer log in')).toBeTruthy();
+    expect(await screen.findByText(/10 tests · 6.2 s/)).toBeTruthy();
+    const failed = screen.getByRole('region', { name: 'Failed tests' });
+    expect(within(failed).getByText('lets a customer add products to the cart')).toBeTruthy();
+    const unstable = screen.getByRole('region', { name: 'Unstable tests' });
+    expect(within(unstable).getByText('lets a customer log in')).toBeTruthy();
+    expect(screen.getByText(/Comdirect Validation Engine/)).toBeTruthy();
   });
 
-  it('greets with the onboard-computer hero and the state of the last run', async () => {
+  it('shows the last run in the core and leads to its failures', async () => {
     mockApi();
     render(<App />);
-    const hero = await screen.findByRole('region', { name: 'Overview' });
-    const status = within(hero).getByRole('status');
-    await waitFor(() => expect(status.textContent).toContain('Last run'));
-    expect(status.textContent).toMatch(/10 tests · stage local/);
-    expect(hero.className).toContain('hero-failed');
-    expect(hero.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+    const deck = await screen.findByRole('region', { name: 'Overview' });
+    const core = within(deck).getByRole('status');
+    await waitFor(() => expect(core.textContent).toBe('1 failed'));
+    expect(deck.className).toContain('core-failed');
+    expect(deck.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+    expect(within(deck).getByRole('button', { name: 'Run tests on local' })).toBeTruthy();
+    fireEvent.click(within(deck).getByRole('button', { name: 'See the 1 failure' }));
+    expect(window.location.pathname + window.location.search).toBe('/results?run=saucedemo%2Flocal');
+  });
 
-    fireEvent.change(screen.getByRole('combobox', { name: 'Project' }), {
-      target: { value: 'restful-booker' },
-    });
-    await screen.findByRole('heading', { name: 'restful-booker', level: 1 });
-    await waitFor(() =>
-      expect(screen.getByRole('region', { name: 'Overview' }).textContent).toContain('No run yet'),
-    );
-    expect(screen.getByRole('region', { name: 'Overview' }).className).toContain('hero-idle');
+  it('opens the error of a failed test in the results', async () => {
+    mockApi();
+    render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: /^Show error: lets a customer add/ }));
+    expect(await screen.findByText(/Received 1/)).toBeTruthy();
+  });
+
+  it.each([
+    [{ passed: 9, failed: 0, flaky: 1 }, 'core-flaky', '1 flaky', 'Check advised'],
+    [{ passed: 10, failed: 0, flaky: 0 }, 'core-passed', '10 passed', 'All systems go'],
+  ])('colours the core by the outcome %o', async (counts, className, value, caption) => {
+    const summary = { ...results[0]!.summary, ...counts, failures: [], flakes: [] };
+    mockApi({ '/api/results': () => answer(200, [{ ...results[0], summary }]) });
+    render(<App />);
+    expect(await screen.findByText(caption)).toBeTruthy();
+    const deck = screen.getByRole('region', { name: 'Overview' });
+    expect(deck.className).toContain(className);
+    expect(within(deck).getByRole('status').textContent).toBe(value);
+    expect(screen.queryByRole('region', { name: 'Failed tests' })).toBeNull();
+  });
+
+  it('never shows the run of another stage as the result of the chosen one', async () => {
+    mockApi();
+    render(<App />);
+    const stage = await screen.findByRole('combobox', { name: 'Stage' });
+    await waitFor(() => expect((stage as HTMLSelectElement).options.length).toBe(2));
+    fireEvent.change(stage, { target: { value: 'prod' } });
+    const deck = screen.getByRole('region', { name: 'Overview' });
+    await waitFor(() => expect(deck.className).toContain('core-idle'));
+    expect(await within(deck).findByText(/The last run of this project was on local/)).toBeTruthy();
+    expect(within(deck).getByRole('status').textContent).toBe('0 runs');
+    expect(screen.queryByRole('region', { name: 'Failed tests' })).toBeNull();
+    fireEvent.click(within(deck).getByRole('button', { name: 'Results of local' }));
+    expect(window.location.pathname).toBe('/results');
+  });
+
+  it('opens and closes the menu of a narrow window', async () => {
+    mockApi();
+    const { container } = render(<App />);
+    const menu = await screen.findByRole('button', { name: 'Menu' });
+    const shell = container.querySelector('.shell')!;
+    fireEvent.click(menu);
+    expect(shell.className).toContain('menu-open');
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(shell.className).not.toContain('menu-open');
+    fireEvent.click(menu);
+    fireEvent.click(screen.getByRole('link', { name: /Results/ }));
+    await waitFor(() => expect(shell.className).not.toContain('menu-open'));
   });
 
   it('warns on a production stage', async () => {
@@ -217,7 +263,7 @@ describe('COVA Studio', () => {
     await waitFor(() =>
       expect(fetchMock).toHaveBeenCalledWith('/api/projects/restful-booker/stages', expect.anything()),
     );
-    expect(await screen.findByText('No run yet in this project.')).toBeTruthy();
+    expect(await screen.findByText('No run yet')).toBeTruthy();
   });
 
   it('shows results with failed and flaky tests and their errors', async () => {
@@ -377,8 +423,12 @@ describe('COVA Studio', () => {
     );
     expect(within(table).getByRole('link', { name: 'FA Checkout' })).toBeTruthy();
     expect(within(table).getByText('3 cases · 3 in Octane · 0 automated')).toBeTruthy();
-    expect(within(table).getByText('Automate')).toBeTruthy();
-    expect(within(table).getByText('Design')).toBeTruthy();
+    expect(within(table).getByRole('button', { name: 'Choose automation: SHOP-101' })).toBeTruthy();
+    expect(within(table).getByRole('button', { name: 'Design test cases: SHOP-102' })).toBeTruthy();
+    const next = screen.getByRole('region', { name: 'Next ticket' });
+    expect(within(next).getByText('SHOP-101 Pay by invoice')).toBeTruthy();
+    expect(within(next).getByText('3 test cases, none automated yet')).toBeTruthy();
+    expect(within(next).getByText('Automate').getAttribute('aria-current')).toBe('step');
     expect(within(table).getByText('none')).toBeTruthy();
 
     const filter = screen.getByRole('combobox', { name: 'Fix version' });
@@ -390,6 +440,11 @@ describe('COVA Studio', () => {
       ),
     ).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledWith('/api/tickets?fixVersion=2026.12', expect.anything());
+    expect(within(next).getByText('No open ticket')).toBeTruthy();
+
+    fireEvent.change(filter, { target: { value: '' } });
+    fireEvent.click(await within(next).findByRole('button', { name: 'Choose automation: SHOP-101' }));
+    expect(window.location.pathname + window.location.search).toBe('/tickets/SHOP-101?step=automate');
   });
 
   it('asks to connect Jira before it lists tickets', async () => {
@@ -402,7 +457,7 @@ describe('COVA Studio', () => {
         }),
     });
     render(<App />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Set up Jira →' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Set up Jira' }));
     expect(window.location.pathname).toBe('/connections');
   });
 

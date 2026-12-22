@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { api, type DoctorCheck, type DoctorReport } from '../api';
 import { DocTopic } from '../components/DocTopic';
 import { useSession } from '../session';
+import { forgetSetupChecks } from '../useFirstSteps';
 
 const icons = { ok: '✔', warn: '!', fail: '✘' } as const;
 
@@ -42,6 +43,7 @@ export function Setup() {
     }
     setRunning(true);
     setError(undefined);
+    forgetSetupChecks(); // Getting started and Home read the new state
     try {
       setReport(await api.doctor(project, stage?.name, machine));
     } catch (failure) {

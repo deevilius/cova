@@ -2,17 +2,23 @@ import { useEffect, useState } from 'react';
 
 import { ago, api, duration, type FailedTest, type JenkinsInfo, type RunInfo, total } from '../api';
 import { OutcomeBar, OutcomeCounts } from '../components/Outcome';
+import { useSearch } from '../routes';
 import { useSession } from '../session';
 import { useTasks } from '../task';
 import { useResults } from '../useResults';
 
+/** Names a failed or flaky test of a run, also in the address: `/results?run=demo/test&test=…`. */
+export const testId = (status: 'failed' | 'flaky', test: FailedTest) =>
+  `${status}-${test.location}-${test.project}`;
+
 /** The last run per project × stage – the selected one with its failed and flaky tests and their errors. */
 export function Results() {
   const { project } = useSession();
+  const search = useSearch();
   const tasks = useTasks();
   const { runs, error } = useResults(tasks.snapshot?.task?.endedAt);
-  const [selected, setSelected] = useState<string>();
-  const [openTest, setOpenTest] = useState<string>();
+  const [selected, setSelected] = useState(search.get('run') ?? undefined);
+  const [openTest, setOpenTest] = useState(search.get('test') ?? undefined);
   const [notice, setNotice] = useState<string>();
 
   const act = async (work: () => Promise<unknown>, done: string) => {
@@ -170,7 +176,7 @@ export function Results() {
               {tests.length === 0 ? <p className="muted">All tests passed.</p> : null}
               <ul className="test-list">
                 {tests.map(({ test, status }) => {
-                  const id = `${status}-${test.location}-${test.project}`;
+                  const id = testId(status, test);
                   return (
                     <li key={id}>
                       <button

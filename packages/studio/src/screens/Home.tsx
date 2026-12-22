@@ -1,102 +1,120 @@
-import { ago, duration, total } from '../api';
-import { Hero } from '../components/Hero';
+import type { FailedTest, RunInfo, StageInfo } from '../api';
+import { Deck, resultsPath } from '../components/Deck';
 import { MyTickets } from '../components/MyTickets';
-import { OutcomeBar, OutcomeCounts } from '../components/Outcome';
-import { Welcome } from '../components/Welcome';
+import { SetupHint } from '../components/SetupHint';
 import { navigate } from '../routes';
 import { useSession } from '../session';
 import { useTasks } from '../task';
+import { useMyTickets } from '../useMyTickets';
 import { useResults } from '../useResults';
+import { testId } from './Results';
 
-/** Start screen: my Jira tickets along the lifecycle, the project and stage of the session and its last run. */
+/** Start screen: the last run and the next ticket around the core, my Jira tickets, what failed or is unstable. */
 export function Home() {
-  const { info, project, title, stage } = useSession();
+  const { project, title, stage } = useSession();
   const tasks = useTasks();
+  const tickets = useMyTickets();
   const { runs, error } = useResults(tasks.snapshot?.task?.endedAt);
-  const description = info.projects.find((p) => p.name === project)?.description;
-  const projectRuns = (runs ?? []).filter((run) => run.project === project);
-  const last = projectRuns.find((run) => run.stage === stage?.name) ?? projectRuns[0];
+  const projectRuns = (runs ?? [])
+    .filter((run) => run.project === project)
+    .sort((a, b) => b.finished - a.finished);
+  // only the chosen stage counts: a failure on test21 says nothing about test00
+  const last = projectRuns.find((run) => run.stage === stage?.name);
+  const failed = last?.summary.failures.map((test) => ({ run: last, test })) ?? [];
   const unstable = projectRuns.flatMap((run) => run.summary.flakes.map((test) => ({ run, test })));
 
   return (
-    <div className="screen">
-      <Hero project={title ?? project} description={description} stage={stage} last={last} />
-
-      <MyTickets />
-
-      <Welcome project={project} stage={stage?.name} />
-
-      <div className="tiles">
-        <section className="tile" aria-labelledby="last-run">
-          <h2 id="last-run">Last run</h2>
-          {error ? <p className="error">{error}</p> : null}
-          {runs === undefined && !error ? <p className="muted">Loading…</p> : null}
-          {runs && !last ? <p className="muted">No run yet in this project.</p> : null}
-          {last ? (
-            <>
-              <p className="big">
-                <OutcomeCounts counts={last.summary} />
-              </p>
-              <OutcomeBar counts={last.summary} />
-              <p className="muted">
-                {total(last.summary)} tests · {duration(last.summary.duration)} · stage {last.stage} ·{' '}
-                {ago(last.finished)}
-              </p>
-              <button type="button" className="link" onClick={() => navigate('/results')}>
-                Open results →
-              </button>
-            </>
-          ) : null}
-        </section>
-
-        <section className="tile" aria-labelledby="stage">
-          <h2 id="stage">Stage</h2>
-          {stage ? (
-            <dl className="facts">
-              <dt>Name</dt>
-              <dd>
-                {stage.name}
-                {stage.production ? <span className="badge danger">production</span> : null}
-              </dd>
-              <dt>Base URL</dt>
-              <dd className="mono">
-                {stage.baseUrl}
-                {stage.placeholder ? <span className="badge warn">placeholder</span> : null}
-              </dd>
-              <dt>Roles</dt>
-              <dd>{stage.roles.length ? stage.roles.join(', ') : '–'}</dd>
-              <dt>AI agents</dt>
-              <dd>{stage.ai}</dd>
-              {stage.onlyTags.length ? (
-                <>
-                  <dt>Only tags</dt>
-                  <dd>{stage.onlyTags.join(', ')}</dd>
-                </>
-              ) : null}
-            </dl>
-          ) : (
-            <p className="muted">Loading…</p>
-          )}
-        </section>
-
-        <section className="tile" aria-labelledby="unstable">
-          <h2 id="unstable">Unstable tests</h2>
-          {unstable.length === 0 ? (
-            <p className="muted">No flaky test in the last runs.</p>
-          ) : (
-            <ul className="plain">
-              {unstable.slice(0, 5).map(({ run, test }) => (
-                <li key={`${run.stage}-${test.location}-${test.project}`}>
-                  <span className="flaky">◐</span> {test.title}{' '}
-                  <span className="muted">
-                    · {run.stage} · {test.project}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      </div>
+    <div className="screen home">
+      <h1 className="visually-hidden">{title ?? project ?? 'No project'}</h1>
+      <SetupHint />
+      <Deck
+        stage={stage}
+        last={last}
+        elsewhere={last ? undefined : projectRuns[0]}
+        loading={runs === undefined}
+        error={error}
+        tickets={tickets}
+      />
+      <MyTickets tickets={tickets} />
+      {failed.length || unstable.length ? (
+        <div className="tiles">
+          <TestTile title="Failed tests" status="failed" tests={failed} />
+          <TestTile title="Unstable tests" status="flaky" tests={unstable} />
+        </div>
+      ) : null}
+      {stage ? <StageFacts stage={stage} /> : null}
     </div>
+  );
+}
+
+const SHOWN = 5;
+
+function TestTile({
+  title,
+  status,
+  tests,
+}: {
+  title: string;
+  status: 'failed' | 'flaky';
+  tests: Array<{ run: RunInfo; test: FailedTest }>;
+}) {
+  if (tests.length === 0) {
+    return null;
+  }
+  return (
+    <section className="tile" aria-label={title}>
+      <h2>{title}</h2>
+      <ul className="tile-tests">
+        {tests.slice(0, SHOWN).map(({ run, test }) => (
+          <li key={`${run.stage}-${testId(status, test)}`}>
+            <span className={status} aria-hidden="true">
+              {status === 'failed' ? '✘' : '◐'}
+            </span>
+            <span className="tile-test">
+              {test.title}
+              <span className="muted">
+                {run.stage} · {test.project}
+              </span>
+            </span>
+            <button
+              type="button"
+              className="link"
+              aria-label={`Show error: ${test.title}`}
+              onClick={() => navigate(resultsPath(run, testId(status, test)))}
+            >
+              Show error
+            </button>
+          </li>
+        ))}
+      </ul>
+      {tests.length > SHOWN ? <p className="muted">and {tests.length - SHOWN} more in Results</p> : null}
+    </section>
+  );
+}
+
+/** Addresses and roles of the stage – folded, most people need them only when something is wrong. */
+function StageFacts({ stage }: { stage: StageInfo }) {
+  return (
+    <details className="panel stage-facts">
+      <summary>
+        Stage {stage.name}
+        {stage.production ? <span className="badge danger">production</span> : null}
+        {stage.placeholder ? <span className="badge warn">placeholder address</span> : null}
+      </summary>
+      <dl className="facts">
+        <dt>Base URL</dt>
+        <dd className="mono">{stage.baseUrl}</dd>
+        <dt>Roles</dt>
+        <dd>{stage.roles.length ? stage.roles.join(', ') : '–'}</dd>
+        <dt>AI agents</dt>
+        <dd>{stage.ai}</dd>
+        {stage.onlyTags.length ? (
+          <>
+            <dt>Only tags</dt>
+            <dd>{stage.onlyTags.join(', ')}</dd>
+          </>
+        ) : null}
+      </dl>
+    </details>
   );
 }

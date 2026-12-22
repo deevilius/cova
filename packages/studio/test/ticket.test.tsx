@@ -307,6 +307,17 @@ describe('ticket workspace', () => {
     expect(posted(fetchMock, '/api/chat')).toEqual([{ agent: 'check', input: 'SHOP-101' }]);
   });
 
+  it('scrolls to the step of the address', async () => {
+    const scrolled = vi.fn();
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled(this.getAttribute('aria-labelledby'));
+    };
+    mockApi();
+    window.history.replaceState(null, '', '/tickets/SHOP-101?step=automate');
+    render(<App />);
+    await waitFor(() => expect(scrolled).toHaveBeenCalledWith('step-automate'));
+  });
+
   it('shows what Jira answered and asks for a ticket on /tickets', async () => {
     mockApi(() => answer(502, { error: 'Jira answered 404' }));
     render(<App />);
