@@ -31,4 +31,5 @@ The projects have no `prod` environment; the production guard rails stay in the 
 - Good: a new environment needs credentials only, no change in the repository.
 - Good: website and Protrader always use the API of the same number.
 - Bad: a wrong number such as `test77` is noticed only when its credentials or the server are missing.
-- Follow-up: Studio lets everybody choose their own team and developer number.
+- Good: Studio stays short – it offers the shared environments and those of the own team and developer number, which
+  everybody enters once; any other one is typed in.

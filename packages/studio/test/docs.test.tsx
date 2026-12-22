@@ -45,21 +45,23 @@ function mockApi(doctor: unknown, connections: unknown) {
       });
     }
     if (url === '/api/projects/saucedemo/stages') {
-      return answer(200, [
-        {
-          project: 'saucedemo',
-          name: 'local',
-          default: true,
-          baseUrl: 'https://www.saucedemo.com/',
-          apiUrl: 'https://www.saucedemo.com/',
-          roles: [],
-          onlyTags: [],
-          excludeTags: [],
-          production: false,
-          ai: 'auto',
-          placeholder: false,
-        },
-      ]);
+      return answer(200, {
+        stages: [
+          {
+            project: 'saucedemo',
+            name: 'local',
+            default: true,
+            baseUrl: 'https://www.saucedemo.com/',
+            apiUrl: 'https://www.saucedemo.com/',
+            roles: [],
+            onlyTags: [],
+            excludeTags: [],
+            production: false,
+            ai: 'auto',
+            placeholder: false,
+          },
+        ],
+      });
     }
     if (url.startsWith('/api/projects/saucedemo/doctor')) {
       return answer(200, doctor);
@@ -328,8 +330,11 @@ async function fallback(url: string): Promise<Response> {
       last: { project: 'saucedemo' },
     });
   }
-  if (url === '/api/results' || url.endsWith('/stages')) {
+  if (url === '/api/results') {
     return answer(200, []);
+  }
+  if (url.endsWith('/stages')) {
+    return answer(200, { stages: [] });
   }
   return answer(404, { error: 'nope' });
 }

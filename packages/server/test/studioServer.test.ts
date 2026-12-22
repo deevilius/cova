@@ -182,9 +182,9 @@ const services: StudioServices = {
     projects: [{ name: 'saucedemo' }],
     last: {},
   }),
-  stages: async (name) => (name === 'saucedemo' ? [] : undefined),
+  stages: async (name) => (name === 'saucedemo' ? { stages: [] } : undefined),
   results: async () => [],
-  overview: async (project) => ({ project, root: '/x', browsers: [], tags: [], tests: [] }),
+  overview: async (project) => ({ project, root: '/x', browsers: [], tags: [], domains: [], tests: [] }),
   preview: async () => [],
   doctor: async () => ({ items: [], problems: 0, warnings: 0 }),
   task: () => ({ dashboard: { runs: [], log: [], partial: '', finished: false } }),
@@ -312,7 +312,13 @@ describe('workspaceServices', () => {
     });
 
     const stages = await live.stages('demo');
-    expect(stages?.map((stage) => stage.name)).toContain('demo');
+    expect(stages?.stages.map((stage) => stage.name)).toContain('demo');
+    expect(stages).not.toHaveProperty('others');
+    expect(await live.stages('protrader', 'test77')).toMatchObject({
+      stages: [{ name: 'test77', ai: 'auto' }],
+      others: 'devxx, featxx, testxx',
+    });
+    await expect(live.stages('protrader', 'test7')).rejects.toMatchObject({ status: 404 });
     expect(JSON.stringify(stages)).not.toMatch(/password/i);
     expect(await live.stages('no-such-project')).toBeUndefined();
 
@@ -370,7 +376,7 @@ describe('the API of the cockpit', () => {
         ...services,
         overview: async (project, refresh) => {
           calls.push(['overview', { project, refresh }]);
-          return { project, root: '/x', browsers: [], tags: [], tests: [] };
+          return { project, root: '/x', browsers: [], tags: [], domains: [], tests: [] };
         },
         preview: async (project, query) => {
           calls.push(['preview', { project, ...query }]);
@@ -412,13 +418,22 @@ describe('the API of the cockpit', () => {
     expect((await request(studio, '/api/projects/saucedemo/overview?refresh=1', signedIn)).status).toBe(200);
     await request(
       studio,
-      '/api/projects/saucedemo/preview?stage=local&browsers=chromium&tags=@smoke,@a11y',
+      '/api/projects/saucedemo/preview?stage=local&browsers=chromium&tags=@smoke,@a11y&domains=trading',
       signedIn,
     );
     await request(studio, '/api/projects/saucedemo/doctor?stage=local&setup=1', signedIn);
     expect(calls).toEqual([
       ['overview', { project: 'saucedemo', refresh: true }],
-      ['preview', { project: 'saucedemo', stage: 'local', browsers: 'chromium', tags: ['@smoke', '@a11y'] }],
+      [
+        'preview',
+        {
+          project: 'saucedemo',
+          stage: 'local',
+          browsers: 'chromium',
+          tags: ['@smoke', '@a11y'],
+          domains: ['trading'],
+        },
+      ],
       ['doctor', { project: 'saucedemo', stage: 'local', setup: true }],
     ]);
     expect(JSON.parse((await request(studio, '/api/task', signedIn)).body)).toHaveProperty('dashboard');

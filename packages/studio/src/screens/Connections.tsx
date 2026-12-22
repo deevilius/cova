@@ -1,6 +1,7 @@
 import { type FormEvent, useEffect, useState } from 'react';
 
 import { useAction } from '../action';
+import { useSession } from '../session';
 import { api, type ConnectionsInfo, type ServiceState } from '../api';
 
 const SOURCE: Record<string, string> = {
@@ -19,6 +20,7 @@ function ServiceCard({ state, onSaved }: { state: ServiceState; onSaved: (info: 
   const [secret, setSecret] = useState('');
   const [message, setMessage] = useState<string>();
   const { busy, error, run } = useAction();
+  const { reloadStages } = useSession();
 
   const act = (work: () => Promise<void>) => {
     setMessage(undefined);
@@ -30,6 +32,9 @@ function ServiceCard({ state, onSaved }: { state: ServiceState; onSaved: (info: 
     void act(async () => {
       onSaved(await api.saveConnection(state.service, values, secret || undefined));
       setSecret('');
+      if (state.service === 'environments') {
+        reloadStages();
+      }
       setMessage('Saved.');
     });
   };

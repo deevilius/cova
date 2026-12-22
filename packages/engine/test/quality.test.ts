@@ -343,8 +343,10 @@ describe('Connections', () => {
 
     const save = (values: Record<string, string>) => subject.save('environments', values, 'ignored');
     await expect(save({ PROTRADER_URL: 'https://trader.example.com/' })).rejects.toThrow(/\{env\}/);
+    await expect(save({ COVA_TEAM: '7' })).rejects.toThrow(/Team number: two digits like 21/);
     await expect(save({ COMDIRECT_URL_EXCEPTIONS: 'test19' })).rejects.toThrow(/Exceptions: entry 1/);
     await save({
+      COVA_TEAM: '21',
       COMDIRECT_WEB_URL: 'https://web.{env}.example.com/',
       COMDIRECT_API_URL: 'https://api.{env}.example.com/',
       PROTRADER_URL: 'https://trader.{env}.example.com/',

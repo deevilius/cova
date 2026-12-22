@@ -13,6 +13,8 @@ export interface RunRequest {
   browsers: string[];
   tags: string[];
   excludeTags: string[];
+  /** Only the specs of these domains; not together with `target` or `targets`. */
+  domains: string[];
   lastFailed: boolean;
   /** One spec file or `file:line`, relative to the project (`spec/web/shop/cart/cart.spec.ts:12`). */
   target?: string;
@@ -21,6 +23,7 @@ export interface RunRequest {
 }
 
 const BROWSER = /^[a-z][a-z0-9-]*$/;
+const DOMAIN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const TAG = /^@?[\w-]+$/;
 const TARGET = /^spec\/[\w\-./]+\.spec\.ts(:\d+)?$/;
 
@@ -60,6 +63,11 @@ export function parseRunRequest(
   if (badTag) {
     throw new HttpError(400, `"${badTag}" is not a tag.`);
   }
+  const domains = stringList(body, 'domains');
+  const badDomain = domains.find((domain) => !DOMAIN.test(domain));
+  if (badDomain) {
+    throw new HttpError(400, `"${badDomain}" is not a domain.`);
+  }
   const checkTarget = (value: string) => {
     const target = value.replaceAll('\\', '/');
     if (!TARGET.test(target) || target.split('/').includes('..')) {
@@ -73,12 +81,16 @@ export function parseRunRequest(
   if (targets.length > 50) {
     throw new HttpError(400, 'At most 50 specs at once.');
   }
+  if (domains.length && (target || targets.length)) {
+    throw new HttpError(400, 'Choose either domains or specs, not both.');
+  }
   return {
     project,
     stage,
     browsers,
     tags: tags.map(normalizeTag),
     excludeTags: excludeTags.map(normalizeTag),
+    domains,
     lastFailed: body.lastFailed === true,
     ...(target ? { target } : {}),
     ...(targets.length ? { targets } : {}),

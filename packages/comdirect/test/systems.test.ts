@@ -3,6 +3,7 @@ import {
   environmentNames,
   everyEnvironment,
   findEnvironment,
+  suggestedEnvironments,
   listSecrets,
 } from '@comdirect-qa/cova-core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -58,7 +59,7 @@ describe('comdirectEnvironments', () => {
     system: 'protrader',
     roles: ['investor'],
     settings: ({ stage }) => (stage === 'dev' ? { ai: 'ask', retries: 2 } : {}),
-    addresses: book(),
+    setting: (name) => ({ COVA_TEAM: '21', COVA_DEVELOPER: '07' })[name],
   });
 
   it('lists the shared environments, where agents ask before they click', () => {
@@ -67,6 +68,29 @@ describe('comdirectEnvironments', () => {
       ['test19', 'ask'],
     ]);
     expect(describeEnvironments(environments)).toBe('test00, test19, devxx, featxx, testxx, all');
+  });
+
+  it('suggests the environments of the own team and developer', () => {
+    const suggested = (setting?: (name: string) => string | undefined) =>
+      suggestedEnvironments(
+        comdirectEnvironments({ system: 'protrader', roles: [], setting: setting ?? (() => undefined) }),
+      ).map(({ name }) => name);
+    expect(suggestedEnvironments(environments).map(({ name }) => name)).toEqual([
+      'feat07',
+      'dev21',
+      'test21',
+      'test00',
+      'test19',
+    ]);
+    expect(suggested()).toEqual(['test00', 'test19']);
+    expect(suggested((name) => (name === 'COVA_TEAM' ? '19' : undefined))).toEqual([
+      'dev19',
+      'test00',
+      'test19',
+    ]);
+    expect(() => suggested((name) => (name === 'COVA_TEAM' ? '7' : undefined))).toThrow(
+      'COVA_TEAM must be two digits, e.g. 21',
+    );
   });
 
   it('creates any other environment with its own customers and the API of the same number', () => {

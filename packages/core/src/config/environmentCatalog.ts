@@ -6,6 +6,8 @@ export interface EnvironmentPattern {
   names: readonly string[];
   /** The pattern in messages, e.g. `testxx`. */
   label: string;
+  /** Names worth offering besides the listed ones, e.g. the environments of the own team. `all` leaves them out. */
+  suggested?: readonly string[];
   /** Creates the environment with this name (one of {@link names}). */
   create(name: string): EnvironmentDefinition;
 }
@@ -41,6 +43,20 @@ export function findEnvironment(
   const listed = environments.find((environment) => environment.name === name);
   const pattern = patternOf(environments);
   return listed ?? (pattern?.names.includes(name) ? pattern.create(name) : undefined);
+}
+
+/** The environments to choose from: the suggested ones of the pattern, then the listed ones. */
+export function suggestedEnvironments(
+  environments: readonly EnvironmentDefinition[],
+): EnvironmentDefinition[] {
+  const listed = new Set(environments.map((environment) => environment.name));
+  const own = (patternOf(environments)?.suggested ?? []).filter((name) => !listed.has(name));
+  return [...own.flatMap((name) => findEnvironment(environments, name) ?? []), ...environments];
+}
+
+/** The label of the pattern, e.g. `testxx`; undefined when the list is all there is. */
+export function environmentPatternLabel(environments: readonly EnvironmentDefinition[]): string | undefined {
+  return patternOf(environments)?.label;
 }
 
 /** Every name {@link findEnvironment} knows: the listed environments first, then those of the pattern. */

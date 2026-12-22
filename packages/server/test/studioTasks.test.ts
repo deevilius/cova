@@ -41,6 +41,7 @@ describe('parseRunRequest', () => {
       browsers: ['chromium'],
       tags: ['@smoke', '@a11y'],
       excludeTags: [],
+      domains: [],
       lastFailed: true,
       target: 'spec/web/cart.spec.ts:12',
     });
@@ -101,10 +102,25 @@ describe('parseRunRequest', () => {
         browsers: [],
         tags: [],
         excludeTags: [],
+        domains: [],
         lastFailed: false,
         targets: ['spec/a.spec.ts', 'spec/b.spec.ts'],
       }).extraArgs,
     ).toEqual(['spec/a.spec.ts', 'spec/b.spec.ts']);
+  });
+
+  it('reads domains, but not together with specs', () => {
+    const request = parseRunRequest({ stage: 'local', domains: ['trading'] }, 'p', environments);
+    expect(runOptionsOf(request)).toEqual({ env: 'local', domains: ['trading'] });
+    for (const body of [
+      { domains: ['a|b'] },
+      { domains: ['trading'], target: 'spec/web/a.spec.ts' },
+      { domains: ['trading'], targets: ['spec/web/a.spec.ts'] },
+    ]) {
+      expect(() => parseRunRequest({ stage: 'local', ...body }, 'p', environments)).toThrow(
+        expect.objectContaining({ status: 400 }),
+      );
+    }
   });
 
   it('normalizes tags', () => {
@@ -189,6 +205,7 @@ describe('runOptionsOf', () => {
         browsers: ['chromium', 'firefox'],
         tags: ['@smoke'],
         excludeTags: ['@slow'],
+        domains: [],
         lastFailed: true,
         target: 'spec/web/a.spec.ts:3',
       }),
@@ -207,14 +224,22 @@ describe('runOptionsOf', () => {
         browsers: [],
         tags: [],
         excludeTags: [],
+        domains: [],
         lastFailed: false,
       }),
     ).toEqual({ env: 'local' });
   });
 
   it('describes the tests of a project for the browser', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cova-overview-'));
+    fs.mkdirSync(path.join(root, 'qa/library'), { recursive: true });
+    fs.writeFileSync(
+      path.join(root, 'qa/library/capabilities.yml'),
+      'prefix: P\ndomains:\n  banking:\n    capabilities:\n      cards:\n        title: Karten\n' +
+        '  trading:\n    title: Handel\n    capabilities:\n      orders:\n        title: Orders\n',
+    );
     const test = {
-      file: 'web/a.spec.ts',
+      file: 'web/trading/a.spec.ts',
       line: 3,
       title: 'A',
       tags: ['@smoke'],
@@ -222,15 +247,16 @@ describe('runOptionsOf', () => {
     };
     expect(
       overviewInfo({
-        project: { name: 'p', root: '/p' },
+        project: { name: 'p', root },
         browsers: ['chromium'],
         catalog: { tests: [test, { ...test, line: 9 }] },
       } as never),
     ).toEqual({
       project: 'p',
-      root: '/p',
+      root,
       browsers: ['chromium'],
       tags: [{ tag: '@smoke', count: 2 }],
+      domains: [{ name: 'trading', title: 'Handel', count: 2 }],
       tests: [test, { ...test, line: 9 }],
     });
   });

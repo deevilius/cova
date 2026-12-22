@@ -3,7 +3,7 @@
  * imports its types from here (types only, nothing of the server ends up in the browser), so a change that Studio does
  * not expect fails its type check. The types stay where the code that fills them lives; this is the one list of them.
  */
-export type { AgentInfo, DoctorReport, OverviewInfo, RunInfo, SessionInfo } from './api.js';
+export type { AgentInfo, DoctorReport, OverviewInfo, RunInfo, SessionInfo, StagesInfo } from './api.js';
 export type { ChatItem, ChatState, ChatTool } from './chat.js';
 export type { RepoFile, SavedFile } from './files.js';
 export type { JenkinsInfo, LibraryCaseInfo, LibraryInfo, MyTicketsInfo, TicketDetail } from './quality.js';

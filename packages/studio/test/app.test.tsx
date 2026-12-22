@@ -86,10 +86,10 @@ function mockApi(overrides: Record<string, () => Response> = {}) {
       });
     }
     if (url === '/api/projects/saucedemo/stages') {
-      return answer(200, stages);
+      return answer(200, { stages });
     }
     if (url.startsWith('/api/projects/')) {
-      return answer(200, []);
+      return answer(200, url.endsWith('/stages') ? { stages: [] } : []);
     }
     if (url === '/api/results') {
       return answer(200, results);
@@ -161,6 +161,32 @@ describe('COVA Studio', () => {
     fireEvent.change(stage, { target: { value: 'prod' } });
     expect((await screen.findByRole('alert')).textContent).toContain('Production stage');
     expect(window.localStorage.getItem('cova-studio:selection')).toContain('prod');
+  });
+
+  it('opens a stage that is not in the list by its name and remembers it', async () => {
+    const [local] = stages;
+    const routes = {
+      '/api/projects/saucedemo/stages': () => answer(200, { stages, others: 'testxx' }),
+      '/api/projects/saucedemo/stages?stage=test77': () =>
+        answer(200, { stages: [{ ...local, name: 'test77', default: false }], others: 'testxx' }),
+      '/api/projects/saucedemo/stages?stage=test7': () => answer(404, { error: 'No stage "test7".' }),
+    };
+    mockApi(routes);
+    const first = render(<App />);
+    const picker = () => screen.findByRole('combobox', { name: 'Stage' });
+    await screen.findByRole('option', { name: 'Other…' });
+    fireEvent.change(await picker(), { target: { value: '…' } });
+    const input = await screen.findByRole('textbox', { name: 'Stage' });
+    fireEvent.change(input, { target: { value: 'test7' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Use' }));
+    expect(await screen.findByText('No stage "test7".')).toBeTruthy();
+    fireEvent.change(input, { target: { value: ' Test77 ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Use' }));
+    await waitFor(async () => expect(((await picker()) as HTMLSelectElement).value).toBe('test77'));
+
+    first.unmount();
+    render(<App />);
+    await waitFor(async () => expect(((await picker()) as HTMLSelectElement).value).toBe('test77'));
   });
 
   it('shows the title of a project and keeps its folder name for the API', async () => {

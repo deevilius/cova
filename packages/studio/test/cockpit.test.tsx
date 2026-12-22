@@ -53,6 +53,7 @@ const overview = {
     { tag: '@smoke', count: 2 },
     { tag: '@api', count: 1 },
   ],
+  domains: [{ name: 'trading', title: 'Trading', count: 2 }],
   tests: testCases,
 };
 
@@ -168,7 +169,7 @@ function mockApi(routes: Record<string, (call: Call) => Response> = {}) {
             last: { project: 'saucedemo', stage: 'local', browsers: 'chromium', tags: ['@smoke', '@gone'] },
           });
         case 'GET /api/projects/saucedemo/stages':
-          return answer(200, [stage('local'), stage('prod', true)]);
+          return answer(200, { stages: [stage('local'), stage('prod', true)] });
         case 'GET /api/projects/saucedemo/overview':
           return answer(200, overview);
         case 'GET /api/projects/saucedemo/preview':
@@ -261,6 +262,18 @@ describe('run screen', () => {
       tags: ['@smoke'],
       lastFailed: true,
     });
+  });
+
+  it('runs only the chosen domains', async () => {
+    const calls = mockApi();
+    open('/run');
+    fireEvent.click(await screen.findByRole('checkbox', { name: /Trading/ }));
+    expect(await screen.findByText(/--domain trading/)).toBeTruthy();
+    await waitFor(() => expect(calls.some((call) => call.url.includes('domains=trading'))).toBe(true));
+    fireEvent.click(await screen.findByRole('button', { name: 'Start 2 tests' }));
+    await waitFor(() =>
+      expect(calls.find((call) => call.method === 'POST')?.body).toMatchObject({ domains: ['trading'] }),
+    );
   });
 
   it('asks to type the name of a production stage, then sends it along', async () => {

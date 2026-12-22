@@ -88,21 +88,23 @@ function mockApi(ticket: () => Response = () => answer(200, detail)) {
       });
     }
     if (url === '/api/projects/saucedemo/stages') {
-      return answer(200, [
-        {
-          project: 'saucedemo',
-          name: 'test02',
-          default: true,
-          baseUrl: 'https://test02.placeholder.invalid/',
-          apiUrl: 'https://test02.placeholder.invalid/',
-          roles: [],
-          onlyTags: [],
-          excludeTags: [],
-          production: false,
-          ai: 'auto',
-          placeholder: false,
-        },
-      ]);
+      return answer(200, {
+        stages: [
+          {
+            project: 'saucedemo',
+            name: 'test02',
+            default: true,
+            baseUrl: 'https://test02.placeholder.invalid/',
+            apiUrl: 'https://test02.placeholder.invalid/',
+            roles: [],
+            onlyTags: [],
+            excludeTags: [],
+            production: false,
+            ai: 'auto',
+            placeholder: false,
+          },
+        ],
+      });
     }
     if (url === '/api/projects/saucedemo/runs' && method === 'POST') {
       return answer(200, {

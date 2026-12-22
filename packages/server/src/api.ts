@@ -64,7 +64,16 @@ export interface OverviewInfo {
   root: string;
   browsers: string[];
   tags: Array<{ tag: string; count: number }>;
+  /** The domains that have tests (docs/guide/domains.md). */
+  domains: Array<{ name: string; title: string; count: number }>;
   tests: TestCase[];
+}
+
+/** The stages to choose from, without secrets. */
+export interface StagesInfo {
+  stages: EnvironmentSummary[];
+  /** The project knows more stages by their name, e.g. `devxx, featxx, testxx`. */
+  others?: string;
 }
 
 /** The checks of `cova doctor` and their verdict. */
@@ -77,13 +86,13 @@ export interface DoctorReport {
 /** What the API reads and does – injectable, so the server can be tested without a workspace. */
 export interface StudioServices {
   session(): Promise<SessionInfo>;
-  /** The stages of a project, or `undefined` for an unknown project. */
-  stages(project: string): Promise<EnvironmentSummary[] | undefined>;
+  /** The stages of a project to choose from, or only `stage`; `undefined` for an unknown project. */
+  stages(project: string, stage?: string): Promise<StagesInfo | undefined>;
   results(): Promise<RunInfo[]>;
   overview(project: string, refresh?: boolean): Promise<OverviewInfo>;
   preview(
     project: string,
-    query: { stage?: string; browsers?: string; tags?: string[] },
+    query: { stage?: string; browsers?: string; tags?: string[]; domains?: string[] },
   ): Promise<PreviewRow[]>;
   doctor(project: string, stage?: string, setup?: boolean): Promise<DoctorReport>;
   task(): TaskSnapshot;
@@ -138,9 +147,9 @@ type Handler = (match: string[], request: IncomingMessage, url: URL) => Promise<
  * | `GET /api/results`                       | last run per project × stage with its trend              |
  * | `GET /api/events`                        | server-sent events: the live state of the running task   |
  * | `GET /api/task`                          | the running (or last) task and its dashboard             |
- * | `GET /api/projects/<p>/stages`           | stages without secrets                                   |
+ * | `GET /api/projects/<p>/stages`           | stages without secrets (`?stage=` one by its name)       |
  * | `GET /api/projects/<p>/overview`         | tests, browsers, tags (`?refresh=1` lists them again)    |
- * | `GET /api/projects/<p>/preview`          | how many tests a run would start (`?stage&browsers&tags`) |
+ * | `GET /api/projects/<p>/preview`          | how many tests a run would start (`?stage&browsers&tags&domains`) |
  * | `GET /api/projects/<p>/doctor`           | the checks of `cova doctor` (`?stage&setup=1`)           |
  * | `POST /api/projects/<p>/runs`            | start a run                                              |
  * | `POST /api/projects/<p>/debug`           | debug a test: headed browser, Playwright Inspector       |
@@ -212,8 +221,8 @@ function routes(services: StudioServices): Array<[string, RegExp, Handler]> {
     [
       'GET',
       /^\/api\/projects\/([^/]+)\/stages$/,
-      async (match) => {
-        const stages = await services.stages(project(match));
+      async (match, _request, url) => {
+        const stages = await services.stages(project(match), url.searchParams.get('stage') ?? undefined);
         if (!stages) {
           throw new HttpError(404, `Unknown project "${project(match)}".`);
         }
@@ -233,6 +242,7 @@ function routes(services: StudioServices): Array<[string, RegExp, Handler]> {
           stage: url.searchParams.get('stage') ?? undefined,
           browsers: url.searchParams.get('browsers') || undefined,
           tags: (url.searchParams.get('tags') ?? '').split(',').filter(Boolean),
+          domains: (url.searchParams.get('domains') ?? '').split(',').filter(Boolean),
         }),
     ],
     [

@@ -1,4 +1,8 @@
-import type { AiAccessLevel, EnvironmentDefinition } from '@comdirect-qa/cova-core';
+import {
+  type AiAccessLevel,
+  type EnvironmentDefinition,
+  suggestedEnvironments,
+} from '@comdirect-qa/cova-core';
 
 import { loadEnvironments, selectStages } from '../project.js';
 import { heading, style, table } from '../ui/theme.js';
@@ -50,13 +54,15 @@ export function environmentSummary(
   };
 }
 
-/** The environments of a project matching `selector` (comma-separated names or `all`; default: all). */
+/** The environments of a project matching `selector` (comma-separated names or `all`); default: those to choose from. */
 export function summarizeEnvironments(
   project: string,
   environments: EnvironmentDefinition[],
   selector?: string,
 ): EnvironmentSummary[] {
-  const selected = selectStages(environments, selector, { fallback: 'all', project });
+  const selected = selector
+    ? selectStages(environments, selector, { project })
+    : suggestedEnvironments(environments);
   return selected.map((environment) =>
     environmentSummary(project, environment, environment.name === environments[0]?.name),
   );
