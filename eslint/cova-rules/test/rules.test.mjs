@@ -136,6 +136,7 @@ ruleTester.run('require-test-tag', requireTestTag, {
     { code: "it('a', { tag: ['@custom', '@prod-safe'] }, async () => {});", filename: SPEC },
     { code: "it('a', { tag: [Tags.smoke, Tags.prodSafe] }, async () => {});", filename: SPEC },
     { code: "it.fixme('a', { tag: [Tags.regression, Tags.destructive] }, async () => {});", filename: SPEC },
+    { code: "it('a', { tag: [Tags.regression, Tags.next] }, async () => {});", filename: SPEC },
     { code: "it(`a ${x}`, { tag: ['@smoke'] }, async () => {});", filename: SPEC },
     { code: "it.fixme(); it.skip(browserName === 'webkit', 'kaputt');", filename: SPEC },
     { code: "it('a', async () => {});", filename: SCREENPLAY },
@@ -152,6 +153,16 @@ ruleTester.run('require-test-tag', requireTestTag, {
       code: "it('a', { timeout: 5000 }, async () => {});",
       filename: SPEC,
       errors: [{ messageId: 'missingTag' }],
+    },
+    {
+      code: "it('a', { tag: [Tags.next] }, async () => {});",
+      filename: SPEC,
+      errors: [{ messageId: 'noKnownTag' }],
+    },
+    {
+      code: "it('a', { tag: ['@outgoing'] }, async () => {});",
+      filename: SPEC,
+      errors: [{ messageId: 'noKnownTag' }],
     },
     { code: "it('a', { tag: [] }, async () => {});", filename: SPEC, errors: [{ messageId: 'noKnownTag' }] },
     {

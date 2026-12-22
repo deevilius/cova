@@ -8,7 +8,7 @@ screenplay: 2
 acceptance: 1
 clarified: 1
 # Words that keep a case manual (case-insensitive; a word start, words up to 4 letters as whole words).
-outsideBrowser: [TAN, SMS, letter, postal, mail, second person, four-eyes, Brief, Zweitperson]
+outsideBrowser: [SMS, letter, postal, mail, second person, four-eyes, Brief, Zweitperson]
 judgement: [layout, looks, readab, understandab, explor, visual, appearance]
 ---
 
@@ -26,7 +26,7 @@ applied. **The tester decides** – the suggestion only preselects.
 | runs in every acceptance (tag `@regression` or `@smoke`)              | `acceptance` | `tags` of the case                                                                         |
 | the requirement review has no open questions                          | `clarified`  | drafts in `target/requirements-review/` of the ticket and its FA pages say "No questions." |
 | only confirms a bug fix (ticket type Bug, case not `regression`)      | excluded     | Jira ticket type                                                                           |
-| needs something outside the browser (TAN, letter, second person …)    | excluded     | words of `outsideBrowser` in preconditions and steps                                       |
+| needs something outside the browser (SMS, letter, second person …)    | excluded     | words of `outsideBrowser` in preconditions and steps                                       |
 | a judgement, not a check (layout, readability, exploratory …)         | excluded     | words of `judgement` in title and steps                                                    |
 | already automated                                                     | excluded     | `specs` of the case                                                                        |
 

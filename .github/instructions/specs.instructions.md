@@ -45,6 +45,9 @@ guides `docs/guide/api.md`, `database.md`.
 - One `describe` per feature, titled with the feature name. `it` titles describe behaviour from the user's view.
 - Tags on every `it` (`{ tag: ['@smoke'] }`, comdirect: `{ tag: [Tags.smoke] }`). Data-changing tests also get
   `@destructive`. Only read-only tests with dedicated test customers get `@prod-safe`.
+- comdirect: tests for behaviour of the coming release also get `Tags.next`. When existing behaviour changes, keep the
+  old test, add `Tags.outgoing` to it and write a new one with `Tags.next`.
+- comdirect: a TAN is always `Tan.mocked()` from `@comdirect-qa/cova-comdirect`, never a literal.
 - The test body is `await actor.attemptsTo(...)` with tasks and `Ensure.that(...)`. Use `actorCalled('Name')`
   for a second actor. No `page`, no selectors, no loops or `if` logic in specs.
 - Assert the outcome the user cares about (texts, counts, status codes, schema) – not implementation details.

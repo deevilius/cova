@@ -66,7 +66,7 @@ const detail: TicketDetail = {
       id: 'SAUCE-TC-0002',
       score: 5,
       reasons: ['regression +3', 'priority high +2'],
-      excluded: 'needs something outside the browser ("TAN")',
+      excluded: 'needs something outside the browser ("SMS")',
       suggested: false,
     },
     { id: 'SAUCE-TC-0003', score: 5, reasons: [], excluded: 'already automated', suggested: false },
@@ -262,7 +262,7 @@ describe('ticket workspace', () => {
     const third = within(table).getByRole('checkbox', { name: 'Automate SAUCE-TC-0003' }) as HTMLInputElement;
     expect([first.checked, second.checked, third.checked]).toEqual([true, false, false]);
     expect(third.disabled).toBe(true);
-    expect(within(table).getByText('needs something outside the browser ("TAN")')).toBeTruthy();
+    expect(within(table).getByText('needs something outside the browser ("SMS")')).toBeTruthy();
     expect(within(table).getAllByText('regression +3 · priority high +2')).toHaveLength(1);
     fireEvent.click(second); // the tester decides
     fireEvent.click(screen.getByRole('button', { name: 'Plan the automation of 2 cases' }));

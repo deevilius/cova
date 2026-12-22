@@ -55,7 +55,7 @@ TEST00_ADMIN_USERNAME=...
 TEST00_ADMIN_PASSWORD=...
 ```
 
-A second one, `cova-addresses-env`, holds the address patterns of the systems
+A second one, `cova-addresses-env`, holds the address patterns of the systems and the pattern of the mocked TANs
 ([variables](./comdirect#addresses)). The pipeline copies it to `.env` in the repository root.
 
 The pipeline copies the credentials to `projects/<project>/.env.<stage>` for the run and deletes it afterwards. Jenkins masks the

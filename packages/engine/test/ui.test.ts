@@ -336,7 +336,7 @@ describe('completion', () => {
   };
 
   it('completes commands, options and values', async () => {
-    expect(await complete(['r'], context)).toEqual(['run', 'report', 'results', 'record']);
+    expect(await complete(['r'], context)).toEqual(['run', 'report', 'results', 'release', 'record']);
     expect(await complete(['run', '--e'], context)).toEqual(['--exclude-tag']);
     expect(await complete(['run', '-s', 'i'], context)).toEqual(['int']);
     expect(await complete(['run', '-p', 'pro'], context)).toEqual(['protrader']);

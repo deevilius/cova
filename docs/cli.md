@@ -19,6 +19,7 @@ cova ai       audit [<log file>]  |  commits [<base>] [--strict]
 cova docs     [<topic>]
 
 cova qa       check | index
+cova release  finish [--dry-run]
 cova ui       [-s <stages>] [-b <browsers>]
 cova record   [<path>] [-s <stage>] [-b <browser>]
 cova browser  [-s=<session>] <playwright-cli command> [args] [--confirmed]
@@ -322,6 +323,17 @@ publish to Octane and a spec that does not name its case are warnings. It also c
 ```sh
 npx cova qa check -p all
 npx cova qa index -p demo
+```
+
+## release
+
+After a release of the bank: `finish` removes the tag `@next` from the specs of the chosen projects and lists the
+`@outgoing` tests, which you then delete – see [Releases](./guide/releases.md#after-a-release). It changes files only in
+your working copy; the result goes through a pull request. `--dry-run` shows what would change.
+
+```sh
+npx cova release finish -p all --dry-run
+npx cova release finish -p protrader
 ```
 
 ## octane

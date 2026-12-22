@@ -78,12 +78,46 @@ ever be added – they can be extended but not switched off:
 | `@prod-safe`   | read-only, no side effects, test customers only – the only tests run in `prod` |
 | `@destructive` | places orders, transfers money or changes master data – never in `prod`        |
 | `@a11y`        | accessibility (BFSG / WCAG 2.1 AA)                                             |
+| `@next`        | for the coming release – not on `test19`                                       |
+| `@outgoing`    | behaviour the coming release changes – only on `test19`                        |
 
 ```ts
 import { Tags } from '@comdirect-qa/cova-comdirect';
 
 it('shows the securities account overview', { tag: [Tags.smoke, Tags.prodSafe] }, async ({ actor }) => { ... });
 ```
+
+### Tests for the coming release
+
+`test19` has the release in production, all other environments the coming one. One set of tests serves both:
+
+- A test for something **new** gets `Tags.next` beside its other tags. It is merged as usual and does not run on
+  `test19` until the release.
+- When existing behaviour **changes**, the old test gets `Tags.outgoing` and from then on runs only on `test19`. The
+  new behaviour gets a test of its own with `Tags.next`.
+
+```ts
+it('shows the new order fee', { tag: [Tags.regression, Tags.next] }, async ({ actorCalled }) => { ... });
+it('shows the old order fee', { tag: [Tags.regression, Tags.outgoing] }, async ({ actorCalled }) => { ... });
+```
+
+COVA skips a test in the wrong environment, also when it is started directly. After the release,
+[`cova release finish`](../cli.md#release) clears the tags – see [Releases](./releases.md#after-a-release). Only one
+coming release is in work at a time.
+
+## Mocked TANs
+
+The test environments accept TANs of a fixed pattern. `Tan.mocked()` is one, for all applications:
+
+```ts
+import { Tan } from '@comdirect-qa/cova-comdirect';
+
+Enter.theValue(Tan.mocked()).into(TransferForm.tan());
+```
+
+The pattern stays out of the repository: enter it once in Studio under **Connections › Test environments** (or as
+`COVA_TAN_PATTERN`; in Jenkins it belongs to the credential `cova-addresses-env`). `#` stands for any digit, everything
+else is used as it is, e.g. `12####`. Reports never show the TAN, and in production `Tan.mocked()` fails.
 
 ## Test customers
 

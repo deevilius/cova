@@ -50,7 +50,7 @@ A click on a ticket in **My tickets** opens its **workspace** (`/tickets/<key>`)
    cases in Octane.
 4. **Automate** – every case of the ticket gets points by `requirements/automation-criteria.md` (regression,
    priority, Screenplay blocks of the capability, runs in every acceptance, requirement without open questions);
-   exclusions such as a TAN, a letter or a layout judgement keep a case manual. From the threshold on a case is
+   exclusions such as an SMS, a letter or a layout judgement keep a case manual. From the threshold on a case is
    suggested and preselected – you decide, then _Plan the automation_ starts the planner with the chosen cases.
 5. **Verify** – the automated cases with their last local result, _Run … on `<stage>`_ for the ticket's specs, and a
    link to the nightly Jenkins job on test00 under Results.

@@ -74,16 +74,18 @@ describe('suggestAutomation', () => {
     });
     expect(excluded({ regression: false }, { ticketType: 'Bug' }).excluded).toBe('only confirms a bug fix');
     expect(excluded({}, { ticketType: 'Bug' }).excluded).toBeUndefined(); // a regression case stays
-    expect(excluded({ steps: ['Enter the TAN from the SMS'] }).excluded).toBe(
-      'needs something outside the browser ("TAN")',
+    expect(excluded({ steps: ['Enter the code from the SMS'] }).excluded).toBe(
+      'needs something outside the browser ("SMS")',
     );
     expect(excluded({ preconditions: ['a second person approves'] }).excluded).toContain('second person');
     expect(excluded({ title: 'The page layout is clear' }).excluded).toBe(
       'a judgement, not a check ("layout")',
     );
     expect(excluded({ steps: ['Check the readability'] }).excluded).toContain('readab');
+    // TANs are mocked, so they do not keep a case manual
+    expect(excluded({ steps: ['Confirm with the TAN'] }).excluded).toBeUndefined();
     // short words only as whole words, long ones at a word start
-    expect(excluded({ steps: ['A tangible email and a mailbox'] }).excluded).toBeUndefined();
+    expect(excluded({ steps: ['An email and a mailbox'] }).excluded).toBeUndefined();
   });
 
   it('follows the threshold of the criteria', () => {
@@ -114,7 +116,7 @@ describe('criteria file and context', () => {
   it('reads the criteria file of the repository', () => {
     const criteria = loadAutomationCriteria(path.resolve(__dirname, '..', '..', '..'));
     expect(criteria.threshold).toBe(5);
-    expect(criteria.outsideBrowser).toContain('TAN');
+    expect(criteria.outsideBrowser).not.toContain('TAN');
   });
 
   it('finds Screenplay capabilities and clarified reviews', () => {

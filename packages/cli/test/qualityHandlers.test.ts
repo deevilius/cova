@@ -85,6 +85,36 @@ describe('cova octane push', () => {
   });
 });
 
+describe('cova release finish', () => {
+  it('shows a dry run, then removes @next and names the tests to delete', async () => {
+    const { releaseCommand } = await import('../src/handlers/release.js');
+    const output: string[] = [];
+    const collect = (...args: unknown[]) => void output.push(args.join(' '));
+    vi.spyOn(console, 'log').mockImplementation(collect);
+    vi.spyOn(console, 'warn').mockImplementation(collect);
+    const spec = path.join(dir, 'spec', 'web', 'orders.spec.ts');
+    fs.mkdirSync(path.dirname(spec), { recursive: true });
+    const text =
+      "it('new', { tag: ['@smoke', '@next'] }, f);\nit('old', { tag: ['@smoke', '@outgoing'] }, f);\n";
+    fs.writeFileSync(spec, text);
+    const run = (values: Record<string, unknown>) =>
+      releaseCommand({
+        values,
+        projects: async () => [{ name: 'shop', root: dir }],
+      } as unknown as Parameters<typeof releaseCommand>[0]);
+
+    expect(await run({ 'dry-run': true })).toBe(0);
+    expect(fs.readFileSync(spec, 'utf8')).toBe(text);
+    expect(output.join('\n')).toContain('nothing written');
+
+    output.length = 0;
+    expect(await run({})).toBe(0);
+    expect(fs.readFileSync(spec, 'utf8')).toBe(text.replace(", '@next'", ''));
+    expect(output.join('\n')).toContain('spec/web/orders.spec.ts:2 old – @outgoing, please delete');
+    expect(output.join('\n')).toContain('pull request');
+  });
+});
+
 describe('cova qa check of releases', () => {
   it('checks release files and the cases of their scope', async () => {
     const { checkReleases } = await import('../src/handlers/qa.js');

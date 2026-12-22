@@ -364,6 +364,21 @@ export const commandSpecs: CommandSpec[] = [
     examples: ['cova qa check -p all', 'cova qa index -p demo'],
   },
   {
+    name: 'release',
+    group: 'more',
+    summary: 'clear the release tags of the specs after a release of the bank',
+    usage: ['finish [--dry-run]'],
+    subcommands: [
+      {
+        name: 'finish',
+        usage: 'finish',
+        summary: 'remove every @next tag and list the @outgoing tests to delete',
+      },
+    ],
+    options: [{ name: 'dry-run', type: 'boolean', description: 'show what would change, write nothing' }],
+    examples: ['cova release finish -p all --dry-run', 'cova release finish -p protrader'],
+  },
+  {
     name: 'octane',
     group: 'more',
     summary: 'results of library cases to Octane – only on Jenkins',

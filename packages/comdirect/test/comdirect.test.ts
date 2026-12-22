@@ -45,13 +45,13 @@ describe('comdirectEnvironment', () => {
     });
     expect(prod.name).toBe('prod');
     expect(prod.onlyTags).toEqual(['@prod-safe']);
-    expect(prod.excludeTags).toEqual(['@destructive', '@slow']);
+    expect(prod.excludeTags).toEqual(['@destructive', '@next', '@slow']);
     expect(prod.databases.main?.readOnly).toBe(true);
     expect(prod.production).toBe(true);
     expect(prod.accessibility.standard).toBe('wcag21aa');
   });
 
-  it('leaves test stages unrestricted and applies stage timeouts', () => {
+  it('leaves test stages without production guard rails and applies stage timeouts', () => {
     const testStage = comdirectEnvironment({
       stage: 'test',
       baseUrl: 'https://web.test.placeholder.invalid/',
@@ -59,9 +59,26 @@ describe('comdirectEnvironment', () => {
       databases: { main: database },
     });
     expect(testStage.onlyTags).toEqual([]);
-    expect(testStage.excludeTags).toEqual([]);
+    expect(testStage.excludeTags).toEqual(['@outgoing']);
     expect(testStage.databases.main?.readOnly).toBe(false);
     expect(testStage.timeouts).toMatchObject({ test: 90_000, navigation: 30_000 });
+  });
+});
+
+describe('release tags', () => {
+  const excluded = (stage: 'dev' | 'feat' | 'test', name: string) =>
+    comdirectEnvironment({ stage, name, baseUrl: 'https://web.placeholder.invalid/' }).excludeTags;
+
+  it('keeps tests of the coming release away from test19, and outgoing ones from everywhere else', () => {
+    expect(excluded('test', 'test19')).toEqual(['@next']);
+    for (const [stage, name] of [
+      ['test', 'test00'],
+      ['test', 'test21'],
+      ['dev', 'dev19'],
+      ['feat', 'feat19'],
+    ] as const) {
+      expect(excluded(stage, name)).toEqual(['@outgoing']);
+    }
   });
 });
 

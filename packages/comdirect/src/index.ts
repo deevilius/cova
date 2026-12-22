@@ -6,4 +6,5 @@ export * from './numberedEnvironments';
 export * from './roles';
 export * from './systems';
 export * from './tags';
+export * from './tan';
 export * from './web';

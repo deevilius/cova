@@ -27,7 +27,6 @@ export const DEFAULT_AUTOMATION_CRITERIA: AutomationCriteria = {
   acceptance: 1,
   clarified: 1,
   outsideBrowser: [
-    'TAN',
     'SMS',
     'letter',
     'postal',
@@ -91,7 +90,7 @@ export interface AutomationSuggestion {
 
 /**
  * The first word of `words` in `text`, case-insensitive: at a word start (`readab` finds "readability"), and a short
- * word of up to four letters only as a whole word (`TAN` does not find "tangible").
+ * word of up to four letters only as a whole word (`mail` does not find "mailbox").
  */
 function firstWord(text: string, words: string[]): string | undefined {
   return words.find((word) => {

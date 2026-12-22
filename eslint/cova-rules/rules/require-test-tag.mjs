@@ -1,6 +1,8 @@
 import { isSpecFile, keyName, memberName, staticString } from '../utils.mjs';
 
 export const KNOWN_TAGS = ['@smoke', '@regression', '@destructive', '@a11y', '@prod-safe'];
+/** `Tags.next` and `Tags.outgoing` go away after a release, so they need another tag beside them. */
+const RELEASE_TAGS = new Set(['next', 'outgoing']);
 const TEST_MODIFIERS = new Set(['fixme', 'skip', 'fail', 'slow', 'only']);
 
 /** Returns the call name for `it(...)`, `it.fixme(...)` etc., otherwise `undefined`. */
@@ -41,7 +43,7 @@ export default {
       noKnownTag:
         "{{call}}('{{title}}', …) has no known tag. Use at least one of {{known}} " +
         "or Tags.* from '@comdirect-qa/cova-comdirect' – only then does the test end up in the right runs " +
-        '(e.g. @prod-safe for production, @destructive never in production).',
+        '(e.g. @prod-safe for production, @destructive never in production). @next and @outgoing are only additions.',
     },
   },
   create(context) {
@@ -57,7 +59,8 @@ export default {
       return (
         element.type === 'MemberExpression' &&
         element.object.type === 'Identifier' &&
-        element.object.name === 'Tags'
+        element.object.name === 'Tags' &&
+        !RELEASE_TAGS.has(memberName(element))
       );
     };
 

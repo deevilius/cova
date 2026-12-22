@@ -56,6 +56,8 @@ Every test has at least one tag. Tags decide what runs where.
 | `@destructive` | the test creates, changes or deletes data – never runs in production      |
 | `@a11y`        | accessibility check (BFSG, WCAG)                                          |
 | `@prod-safe`   | read-only, with dedicated test customers – the only tests allowed in prod |
+| `@next`        | comdirect: for the coming release – not on `test19`                       |
+| `@outgoing`    | comdirect: replaced by the coming release – only on `test19`              |
 
 ## Tools and results
 

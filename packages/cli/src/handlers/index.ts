@@ -16,6 +16,7 @@ import { newCommand } from './new.js';
 import { octaneCommand } from './octane.js';
 import { qaCommand } from './qa.js';
 import { recordCommand } from './record.js';
+import { releaseCommand } from './release.js';
 import { reportCommand } from './report.js';
 import { resultsCommand } from './results.js';
 import { runCommand } from './run.js';
@@ -59,6 +60,7 @@ export const commands: Record<string, CommandDefinition> = {
   ai: { handler: aiCommand, wizardWithoutSubcommand: true },
   docs: { handler: docsCommand },
   qa: { handler: qaCommand },
+  release: { handler: releaseCommand },
   octane: { handler: octaneCommand },
   confluence: { handler: confluenceCommand },
   jira: { handler: jiraCommand },

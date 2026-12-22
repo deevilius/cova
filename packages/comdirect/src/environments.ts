@@ -47,6 +47,9 @@ export const sharedEnvironments: Readonly<Record<string, { description: string; 
   test19: { description: 'The release currently in production, all teams', ai: 'ask' },
 };
 
+/** The shared environment that has the release in production; all others have the coming one. */
+const productionReleaseEnvironment = 'test19';
+
 export type ComdirectEnvironmentInput = Omit<EnvironmentInput, 'name' | 'ai'> & {
   /** Stage of the environment; also the environment name unless `name` is given. */
   stage: Stage;
@@ -60,6 +63,8 @@ export type ComdirectEnvironmentInput = Omit<EnvironmentInput, 'name' | 'ai'> & 
  * - timeouts per stage, accessibility checks against WCAG 2.1 AA (BFSG),
  * - **production guard rails:** only `@prod-safe` tests, never `@destructive` ones, all databases read-only.
  *   They can be extended but not switched off.
+ * - **release:** test19 and production have the current release and never run `@next` tests, all other environments
+ *   have the coming one and never run `@outgoing` tests,
  * - **AI access** per stage ({@link stageAiAccess}): `auto` on dev/feat/test, `ask` on the shared test00 and test19,
  *   `blocked` on prod; an environment can be made stricter (`ai: 'ask'`).
  */
@@ -68,6 +73,7 @@ export function comdirectEnvironment(input: ComdirectEnvironmentInput): Environm
   const stageDefaults = defaults[stage];
   const shared = name === undefined ? undefined : sharedEnvironments[name];
   const isProd = stage === 'prod';
+  const otherRelease = isProd || name === productionReleaseEnvironment ? Tags.next : Tags.outgoing;
 
   // `production: true` makes all databases read-only – enforced once, in the environment schema of cova-core
   return defineEnvironment({
@@ -78,7 +84,7 @@ export function comdirectEnvironment(input: ComdirectEnvironmentInput): Environm
     timeouts: { ...stageDefaults.timeouts, ...rest.timeouts },
     accessibility: { standard: 'wcag21aa', ...rest.accessibility },
     onlyTags: isProd ? unique([Tags.prodSafe, ...(rest.onlyTags ?? [])]) : rest.onlyTags,
-    excludeTags: isProd ? unique([Tags.destructive, ...(rest.excludeTags ?? [])]) : rest.excludeTags,
+    excludeTags: unique([...(isProd ? [Tags.destructive] : []), otherRelease, ...(rest.excludeTags ?? [])]),
     production: isProd || rest.production,
     ai: rest.ai ?? shared?.ai ?? stageAiAccess[stage],
   });

@@ -59,6 +59,16 @@ Tests that name no case, cases not yet published and cases whose Octane test is 
 `Jenkinsfile` the step runs when the build parameter `PUSH_OCTANE` is on; it reads the `OCTANE_*` variables from the
 "Secret file" credential `cova-octane-env`.
 
+## After a release
+
+Tests for the coming release carry `@next`, tests of behaviour it changes `@outgoing`
+([Tags](./comdirect.md#tests-for-the-coming-release)). When the release is in production and on `test19`:
+
+1. `npx cova release finish -p all --dry-run` shows what will change.
+2. `npx cova release finish -p all` removes every `@next` and lists the `@outgoing` tests with file and line.
+3. Delete the `@outgoing` tests and set library cases that only they covered to `obsolete`.
+4. Open a pull request with the changes.
+
 ## Release files
 
 Older versions of Studio had a release screen with a go/no-go gate, a traceability table and a manual-testing

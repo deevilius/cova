@@ -57,7 +57,7 @@ export const SERVICE_SPECS: Record<Service, ServiceSpec> = {
   environments: {
     title: 'Test environments',
     purpose:
-      'your own environments in the stage list, and the addresses: {env} stands for the name of the environment',
+      'your own environments in the stage list, the addresses ({env} stands for the name of the environment) and the pattern of mocked TANs (# is any digit)',
     fields: [
       { variable: 'COVA_TEAM', label: 'Team number', placeholder: '21', kind: 'number', optional: true },
       {
@@ -90,6 +90,13 @@ export const SERVICE_SPECS: Record<Service, ServiceSpec> = {
         label: 'Exceptions',
         placeholder: 'protrader:test19=https://trader.example.com/',
         kind: 'address-exceptions',
+        optional: true,
+      },
+      {
+        variable: 'COVA_TAN_PATTERN',
+        label: 'TAN pattern',
+        placeholder: '12####',
+        kind: 'text',
         optional: true,
       },
     ],

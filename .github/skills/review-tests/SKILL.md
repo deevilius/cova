@@ -20,6 +20,7 @@ Input: what the user wrote after `/review-tests` – base branch or files to rev
 3. Check each changed file against the rulebook, in particular:
    - imports from `@comdirect-qa/cova-core`, no `@playwright/test`
    - every `it` tagged; `@destructive` where data changes; `@prod-safe` only for read-only tests
+   - comdirect: new behaviour of the coming release has `Tags.next`, the test it replaces `Tags.outgoing`; no literal TANs
    - no selectors or `page` in specs; elements are functions with `.describedAs`; no XPath; selector order
    - no hard-coded credentials, no real customer data, no internal hosts
    - no weakened assertions, no `waitForTimeout`, no new timeouts/retries without reason

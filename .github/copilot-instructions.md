@@ -36,6 +36,7 @@ identifiers, test titles, comments, documentation, QA artefacts and generated te
 2. **Test shape**: `it('<behaviour in plain English>', { tag: [...] }, async ({ actor }) => { await actor.attemptsTo(...) })`.
    Every test has at least one tag: `@smoke`, `@regression`, `@destructive`, `@a11y`, `@prod-safe`
    (comdirect projects use `Tags.*` from `@comdirect-qa/cova-comdirect`). Tags go on `it`, not on `describe`.
+   `Tags.next` (coming release, not on test19) and `Tags.outgoing` (only on test19) are additions to these.
 3. **Spec location**: `projects/<p>/spec/<web|api|hybrid|db>/<kebab-name>.spec.ts`. Accessibility specs live in `web/`.
 4. **UI access only through Screenplay**: page elements are `PageElement`/`PageElements` factories in
    `src/screenplay/<domain>/<capability>/<Name>.ts`, actions are `Task.where('#actor …', …)` factories in `tasks.ts`, exported
