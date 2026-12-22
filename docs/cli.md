@@ -5,14 +5,14 @@ with `npx cova` – or set up [tab completion](#completion), which also makes `c
 
 ```
 cova                     COVA Studio, the web app on 127.0.0.1 (same as cova app)
-cova app      [--no-window] [--no-open] [--port <port>]
-cova run      [-s <stages>] [-b <browsers>] [-t <tags>] [--exclude-tag <tags>] [--domain <domains>] [--last-failed] [--dry-run] [-- <playwright args>]
+cova app      [--demo] [--no-window] [--no-open] [--port <port>]
+cova run      [-s <stages>] [-b <browsers>] [-t <tags>] [--exclude-tag <tags>] [--domain <domains>] [--last-failed] [--quarantined] [--dry-run] [-- <playwright args>]
 cova browse   [<words…>] [-t <tags>]
 cova debug    [<spec>[:line]] [-s <stage>] [-b <browser>]
 cova report   [-s <stage>] [--playwright]  |  --collect <dir>
 cova results  [--json]
 cova list     [--tests] [--json]  |  --stages [-s <stages>] [--json]
-cova doctor   [-s <stages>] [--setup]
+cova doctor   [-s <stages>] [--setup] | --work
 cova new      project <name> | stage <name> --base-url <url> | spec <web|api|hybrid|db|a11y> <name>
 cova ai       plan | write | heal | review | check | explore  [<text>] [--print | --handover | --maintain]
 cova ai       audit [<log file>]  |  commits [<base>] [--strict]
@@ -117,6 +117,7 @@ npx cova run -s feat07,test21 -b chromium,firefox -t @smoke
 npx cova run -s test21 --exclude-tag @destructive -- --headed --workers 1
 npx cova run -p protrader,comdirect-web -s test21 --domain trading    # only spec/<kind>/trading/, see guide/domains.md
 npx cova run --last-failed          # only the tests that failed last time
+npx cova run --quarantined          # only the unstable tests in quarantine (guide/insights)
 npx cova run -p protrader,comdirect-web -s test21 --dry-run  # only show what would run
 ```
 
@@ -302,11 +303,17 @@ CI jobs.
 ```sh
 npx cova doctor -s staging
 npx cova doctor --setup
+npx cova doctor --work
 ```
 
 `--setup` additionally checks the machine – useful on a new workstation or CI agent: npm registry (Nexus instead of
 the public registry), registry of the `@comdirect-qa` scope, proxy variables, `NODE_EXTRA_CA_CERTS`, installed
 Playwright browsers and the Git remote.
+
+`--work` checks what COVA assumes about the systems of the company, one by one, with the connections of COVA Studio: Does
+the Jira field of the test lead exist? Is the business requirement found through the epic, and can it be read? Do tests in
+Octane have the fields COVA writes, and do they demand others? Does the Jenkins job publish results? It also lists the
+files that still have a `TODO(work PC)`. It only reads; nothing is created or changed.
 
 ## qa
 

@@ -1,4 +1,7 @@
 import type {
+  BugDraft,
+  FailedTest as ContractFailedTest,
+  Insights,
   AgentInfo,
   ChatState,
   ConnectionsInfo,
@@ -41,7 +44,9 @@ export type {
   DoctorItem,
   DoctorReport,
   EnvironmentSummary as StageInfo,
-  FailedTest,
+  BugDraft,
+  FailureKind,
+  Insights,
   FixVersion,
   FormField,
   JenkinsInfo,
@@ -73,6 +78,9 @@ export type {
   TestCaseStatus as CaseStatus,
   TicketDetail,
 } from '@comdirect-qa/cova-server/contract.js';
+
+/** A failed or flaky test; the server drafts a bug ticket for a failed one. */
+export type FailedTest = ContractFailedTest & { draft?: BugDraft };
 
 /** What starting a chat sends. */
 export interface ChatStart {
@@ -128,6 +136,12 @@ export class ApiError extends Error {
     super(message);
   }
 }
+
+/** The service to connect first, when that is why a request failed. */
+export const missingConnection = (error: unknown): Service | undefined =>
+  error instanceof ApiError && typeof error.extra.connect === 'string'
+    ? (error.extra.connect as Service)
+    : undefined;
 
 async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(path, {
@@ -211,10 +225,15 @@ export const api = {
   saveCase: (project: string, body: CaseBody) =>
     post<{ id: string; file: string }>(projectPath(project, 'library/cases'), body),
   publishCase: (project: string, id: string) =>
-    post<{ id: string; created: boolean; url: string; file: string }>(
+    post<{ id: string; created: boolean; replaced?: string; url: string; file: string }>(
       projectPath(project, 'library/publish'),
       { id },
     ),
+  insights: (project: string) => get<Insights>(projectPath(project, 'insights')),
+  quarantine: (
+    project: string,
+    body: { test: string; release: true } | { test: string; reason: string; days: number; jira?: string },
+  ) => post<Insights>(projectPath(project, 'quarantine'), body),
   fixVersions: (project?: string) =>
     get<{ project: string; versions: FixVersion[] }>(
       `/api/jira/versions${project ? `?${new URLSearchParams({ project })}` : ''}`,
@@ -225,9 +244,9 @@ export const api = {
   jenkins: () => get<JenkinsInfo>('/api/jenkins'),
 };
 
-/** The next lifecycle step of a ticket: design cases, publish them to Octane, automate a selection – or done. */
+/** The next lifecycle step of a ticket: design and review cases, publish them, automate a selection – or done. */
 export function nextStep(progress: MyTicket['progress']): 'Design' | 'Publish' | 'Automate' | 'Verify' {
-  if (progress.cases === 0) {
+  if (progress.cases === 0 || progress.drafts > 0) {
     return 'Design';
   }
   if (progress.inOctane < progress.forOctane) {

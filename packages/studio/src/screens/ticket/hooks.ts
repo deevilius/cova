@@ -4,12 +4,12 @@ import { useAction } from '../../action';
 import { api } from '../../api';
 import { navigate } from '../../routes';
 
-/** Starts a chat with an agent and goes to it. */
-export function useStartChat() {
+/** Starts a chat about the ticket with an agent and goes to it. */
+export function useStartChat(ticket: string) {
   const { busy, error, run } = useAction();
   const start = (body: Parameters<typeof api.startChat>[0]) =>
     run(async () => {
-      await api.startChat(body);
+      await api.startChat({ ...body, ticket });
       navigate('/ai');
     });
   return { busy, error, start };

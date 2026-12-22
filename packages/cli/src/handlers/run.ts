@@ -13,6 +13,9 @@ export const runCommand: CommandHandler = async ({ values, extraArgs, projects, 
   if (domains.length > 0 && extraArgs.some((arg) => arg.includes('.spec.ts'))) {
     throw new CliError('Use either --domain or spec files after --, not both.');
   }
+  if (values.quarantined && (values.tag?.length || values['last-failed'])) {
+    throw new CliError('--quarantined runs all tests in quarantine; leave out --tag and --last-failed.');
+  }
   const { projects: selected, skipped } = fitDomains(await projects(true), domains);
   for (const project of skipped) {
     info(`${project.name} has no tests of ${domains.join(', ')} – skipped.`);
@@ -27,6 +30,7 @@ export const runCommand: CommandHandler = async ({ values, extraArgs, projects, 
     excludeTags: values['exclude-tag'],
     domains,
     lastFailed: values['last-failed'],
+    quarantined: values.quarantined,
     extraArgs,
   };
   if (values['dry-run']) {

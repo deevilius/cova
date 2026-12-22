@@ -16,16 +16,16 @@
   "dependencies": {
     "@comdirect-qa/cova-comdirect": "*",
     "@comdirect-qa/cova-core": "*",
-    "@serenity-js/assertions": "^3.49.1",
-    "@serenity-js/core": "^3.49.1",
-    "@serenity-js/playwright-test": "^3.49.1",
-    "@serenity-js/rest": "^3.49.1",
-    "@serenity-js/web": "^3.49.1",
+    "@serenity-js/assertions": "^3.50.0",
+    "@serenity-js/core": "^3.50.0",
+    "@serenity-js/playwright-test": "^3.50.0",
+    "@serenity-js/rest": "^3.50.0",
+    "@serenity-js/web": "^3.50.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@comdirect-qa/cova-cli": "*",
-    "@playwright/test": "~1.65.2",
+    "@playwright/test": "~1.66.1",
     "@types/node": "^24.0.0"
   }
 }

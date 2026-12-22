@@ -520,4 +520,22 @@ describe('OctaneClient', () => {
       /not processed .* within 0 s \(still queued\)/,
     );
   });
+
+  it('names the fields tests have in this workspace', async () => {
+    const { octane, calls } = client({
+      [`GET ${WS}/metadata/fields?query=${encodeURIComponent(`"entity_name EQ 'test_manual'"`)}`]: {
+        body: {
+          data: [
+            { name: 'name', label: 'Name', required: true, editable: true },
+            { name: 'id', editable: false },
+          ],
+        },
+      },
+    });
+    expect(await octane.testFields('manual')).toEqual([
+      { name: 'name', label: 'Name', required: true, editable: true },
+      { name: 'id', label: 'id', required: false, editable: false },
+    ]);
+    expect(calls.at(-1)!.method).toBe('GET');
+  });
 });

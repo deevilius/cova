@@ -83,7 +83,11 @@ export function collectTests(root: string): Promise<TestCatalog> {
     execFile(
       process.execPath,
       [cli, 'test', '--list', '--reporter=json'],
-      { cwd: root, env: { ...process.env, TEST_ENV: 'all', CI: '' }, maxBuffer: 64 * 1024 * 1024 },
+      {
+        cwd: root,
+        env: { ...process.env, TEST_ENV: 'all', CI: '', COVA_QUARANTINE: 'off' },
+        maxBuffer: 64 * 1024 * 1024,
+      },
       (error, stdout, stderr) => {
         try {
           const report = JSON.parse(stdout) as JsonReport;

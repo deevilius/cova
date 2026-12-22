@@ -11,7 +11,8 @@ import type { SerenityFixtures, SerenityWorkerFixtures } from '@serenity-js/play
 import { config as loadDotenv } from 'dotenv';
 
 import { isRunningOnCI } from '../config/ci';
-import { DEFAULT_TRACE, OUTPUT_DIR, stageOutput } from '../config/output';
+import { DEFAULT_TRACE, isProtected, OUTPUT_DIR, stageOutput } from '../config/output';
+import { COVA_QUARANTINE, isQuarantined, quarantinePattern, readQuarantine } from '../config/quarantine';
 import type { EnvironmentDefinition } from '../config/schema';
 import { listPlaintextValues, listSecrets } from '../config/secrets';
 import { selectEnvironments } from '../config/selectEnvironments';
@@ -90,8 +91,14 @@ export function defineCovaConfig(options: CovaConfigOptions): PlaywrightTestConf
   const browserTestMatch = options.browserTestMatch ?? ['web/**/*.spec.ts', 'hybrid/**/*.spec.ts'];
   const apiTestMatch = options.apiTestMatch ?? ['api/**/*.spec.ts', 'db/**/*.spec.ts'];
 
+  // unstable tests stay out of the run until their quarantine ends (qa/quarantine.json)
+  const quarantine =
+    process.env[COVA_QUARANTINE] === 'off'
+      ? undefined
+      : quarantinePattern(readQuarantine(rootDir).filter((entry) => isQuarantined(entry)));
+
   const projects: Project[] = environments.flatMap((environment) => {
-    const common = projectSettings(environment, isCI);
+    const common = projectSettings(environment, isCI, quarantine);
 
     return [
       ...browsers.map((browser) => ({
@@ -117,12 +124,11 @@ export function defineCovaConfig(options: CovaConfigOptions): PlaywrightTestConf
     ];
   });
 
-  // only the NAMES of the secret variables: the reporter options end up in files such as results.json, so the
-  // values are looked up by the reporters themselves
+  // only the NAMES of variables: the reporter options end up in files such as results.json, so the values are looked
+  // up by the reporters themselves
   const redact = {
     keys: options.report?.redactKeys ?? [],
-    variables: secretVariables(environments),
-    values: plaintextValues(environments),
+    variables: [...secretVariables(environments), ...plaintextVariables(environments)],
   };
 
   const reporter: ReporterDescription[] = [
@@ -154,17 +160,16 @@ export function defineCovaConfig(options: CovaConfigOptions): PlaywrightTestConf
     ],
   ];
 
+  // same extension as this file: .js when built, .ts when run from source (unit tests)
+  const ownReporter = (name: string) =>
+    path.join(__dirname, '..', 'reporting', `${name}${path.extname(__filename)}`);
+
   // live progress for the dashboard of `cova run`, only when it asks for it and listens on an IPC channel
   if (process.env[COVA_EVENTS] === 'ipc' && typeof process.send === 'function') {
-    // same extension as this file: .js when built, .ts when run from source (unit tests)
-    const eventReporter = path.join(
-      __dirname,
-      '..',
-      'reporting',
-      `CovaEventReporter${path.extname(__filename)}`,
-    );
-    reporter.push([eventReporter, { redact }]);
+    reporter.push([ownReporter('CovaEventReporter'), { redact }]);
   }
+  // last: takes secrets out of the results before the files above are written at the end of the run
+  reporter.push([ownReporter('ResultRedactor'), { redact, resultsFile: output.results }]);
 
   return defineConfig({
     testDir: path.resolve(rootDir, options.testDir ?? 'spec'),
@@ -200,25 +205,41 @@ function secretVariables(environments: EnvironmentDefinition[]): string[] {
   ];
 }
 
-/** Plaintext passwords of the given environments. Public by definition, but still kept out of reports. */
-function plaintextValues(environments: EnvironmentDefinition[]): string[] {
-  return environments.flatMap((environment) => listPlaintextValues(environment).map((usage) => usage.value));
+/**
+ * Plaintext passwords of the given environments. Public by definition, but still kept out of reports: they are passed on
+ * as variables of this process, whose names go into the options of the reporters.
+ */
+function plaintextVariables(environments: EnvironmentDefinition[]): string[] {
+  const values = environments.flatMap((environment) =>
+    listPlaintextValues(environment).map((usage) => usage.value),
+  );
+  return [...new Set(values)].map((value, index) => {
+    const name = `COVA_PLAINTEXT_${index + 1}`;
+    process.env[name] = value;
+    return name;
+  });
 }
 
-function projectSettings(environment: EnvironmentDefinition, isCI: boolean) {
+function projectSettings(environment: EnvironmentDefinition, isCI: boolean, quarantine?: RegExp) {
   const { timeouts } = environment;
+  const excluded = [
+    ...(environment.excludeTags.length > 0 ? [tagsPattern(environment.excludeTags)] : []),
+    ...(quarantine ? [quarantine] : []),
+  ];
 
   return {
     timeout: timeouts.test,
     retries: environment.retries ?? (isCI ? 2 : 0),
     expect: timeouts.expect ? { timeout: timeouts.expect } : undefined,
     grep: environment.onlyTags.length > 0 ? tagsPattern(environment.onlyTags) : undefined,
-    grepInvert: environment.excludeTags.length > 0 ? tagsPattern(environment.excludeTags) : undefined,
+    grepInvert: excluded.length > 1 ? excluded : excluded[0],
     metadata: { environment: environment.name },
     use: {
       environment,
       actionTimeout: timeouts.action,
       navigationTimeout: timeouts.navigation,
+      // a trace or video shows typed passwords and customer data: none from shared stages and production
+      ...(isProtected(environment) ? { trace: 'off', video: 'off' } : {}),
       ...(timeouts.expect ? { cueTimeout: timeouts.expect } : {}),
     } as Record<string, unknown>,
   };

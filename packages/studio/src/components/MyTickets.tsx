@@ -1,5 +1,6 @@
 import { type MyTicket, nextStep, plural } from '../api';
 import { navigate } from '../routes';
+import { ConnectButton } from './Failure';
 import type { MyTicketsState } from '../useMyTickets';
 
 /** What the button of a ticket's next step says. */
@@ -13,14 +14,15 @@ const stepLabel: Record<ReturnType<typeof nextStep>, string> = {
 /** Opens the ticket's workspace at its next lifecycle step. */
 export function NextStepButton({ ticket, className }: { ticket: MyTicket; className: string }) {
   const step = nextStep(ticket.progress);
+  const label = step === 'Design' && ticket.progress.cases > 0 ? 'Review test cases' : stepLabel[step];
   return (
     <button
       type="button"
       className={className}
-      aria-label={`${stepLabel[step]}: ${ticket.key}`}
+      aria-label={`${label}: ${ticket.key}`}
       onClick={() => navigate(`/tickets/${ticket.key}?step=${step.toLowerCase()}`)}
     >
-      {stepLabel[step]}
+      {label}
     </button>
   );
 }
@@ -49,10 +51,13 @@ export function MyTickets({ tickets }: { tickets: MyTicketsState }) {
         ) : null}
       </div>
       {jira === 'missing' ? (
-        <p className="muted">
-          The tickets assigned to you or with you as test lead appear here once Jira is connected. You can
-          already run tests and use the regression library.
-        </p>
+        <>
+          <p className="muted">
+            The tickets assigned to you or with you as test lead appear here once Jira is connected. You can
+            already run tests and use the regression library.
+          </p>
+          <ConnectButton service="jira" className="ghost" />
+        </>
       ) : null}
       {error ? <p className="error">{error}</p> : null}
       {loading && !info ? <p className="muted">Asking Jira…</p> : null}

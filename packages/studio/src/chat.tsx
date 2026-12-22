@@ -1,7 +1,7 @@
 import { createContext, type ReactNode, useContext, useEffect, useState } from 'react';
 
 import { api, type ChatState } from './api';
-import { useServerEvent } from './events';
+import { useServerEvent, useStreamStart } from './events';
 
 const ChatContext = createContext<{ chat: ChatState | undefined } | undefined>(undefined);
 
@@ -9,6 +9,13 @@ const ChatContext = createContext<{ chat: ChatState | undefined } | undefined>(u
 export function ChatProvider({ children }: { children: ReactNode }) {
   const [chat, setChat] = useState<ChatState>();
   useServerEvent<ChatState | null>('chat', (next) => setChat(next ?? undefined));
+  useStreamStart(
+    () =>
+      void api.chat().then(
+        ({ chat: loaded }) => setChat(loaded ?? undefined),
+        () => {},
+      ),
+  );
   useEffect(() => {
     let open = true;
     api.chat().then(

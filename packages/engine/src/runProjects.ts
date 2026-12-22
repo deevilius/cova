@@ -157,6 +157,7 @@ export function commandLine(projects: string[], options: RunOptions): string {
     ...(options.tags ?? []).map((tag) => `--tag ${quote(tag)}`),
     options.domains?.length ? `--domain ${options.domains.join(',')}` : '',
     options.lastFailed ? '--last-failed' : '',
+    options.quarantined ? '--quarantined' : '',
     ...(options.extraArgs?.length ? ['--', ...options.extraArgs.map(quote)] : []),
   ]
     .filter(Boolean)

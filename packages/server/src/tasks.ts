@@ -53,6 +53,7 @@ export class TaskRunner {
   private dashboard: DashboardState = initialState();
   private controller: AbortController | undefined;
   private timer: NodeJS.Timeout | undefined;
+  private work: Promise<void> = Promise.resolve();
   private nextId = 1;
 
   constructor(
@@ -94,7 +95,7 @@ export class TaskRunner {
     };
 
     this.flush();
-    void work(board, controller.signal).then(
+    this.work = work(board, controller.signal).then(
       (exitCode) =>
         this.end(task, {
           exitCode,
@@ -114,9 +115,10 @@ export class TaskRunner {
     return true;
   }
 
-  /** Stops the running task and the timer – when the server closes. */
-  dispose(): void {
+  /** Stops the running task and the timer – when the server closes; resolves when the task has ended. */
+  async dispose(): Promise<void> {
     this.controller?.abort();
+    await this.work;
     clearTimeout(this.timer);
   }
 

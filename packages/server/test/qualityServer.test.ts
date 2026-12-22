@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Connections } from '@comdirect-qa/cova-engine/quality/connections.js';
 import type { StudioServices } from '../src/api.js';
 import { type QualityServices, qualityServices } from '../src/quality.js';
+import { cookieName } from '../src/security.js';
 import { startStudioServer, type StudioServer } from '../src/server.js';
 import type { ProjectInfo, Workspace } from '@comdirect-qa/cova-engine/workspace.js';
 
@@ -116,7 +117,7 @@ describe('qualityServices', () => {
     );
     const { definition } = await quality.library('shop');
     expect(definition.fields).toEqual([
-      { key: 'risk', label: 'Risk class', list: false, values: ['A', 'B'] },
+      { key: 'risk', label: 'Risk class', list: false, values: ['A', 'B'], required: true },
     ]);
     expect(definition.sections.filter(({ own }) => own)).toEqual([
       { key: 'cleanup', heading: 'Clean-up', numbered: false, own: true },
@@ -239,9 +240,9 @@ describe('my tickets', () => {
       warning: 'Could not read the Confluence links of SHOP-91.',
     });
     expect(info.tickets.map((ticket) => [ticket.key, ticket.requirements.length, ticket.progress])).toEqual([
-      ['SHOP-101', 1, { cases: 2, inOctane: 0, forOctane: 2, automated: 1 }],
-      ['SHOP-102', 0, { cases: 0, inOctane: 0, forOctane: 0, automated: 0 }],
-      ['SHOP-103', 0, { cases: 0, inOctane: 0, forOctane: 0, automated: 0 }],
+      ['SHOP-101', 1, { cases: 2, drafts: 0, inOctane: 0, forOctane: 2, automated: 1 }],
+      ['SHOP-102', 0, { cases: 0, drafts: 0, inOctane: 0, forOctane: 0, automated: 0 }],
+      ['SHOP-103', 0, { cases: 0, drafts: 0, inOctane: 0, forOctane: 0, automated: 0 }],
     ]);
     expect(info.tickets[0]).toMatchObject({ epic: 'SHOP-90', done: false, type: 'Story' });
   });
@@ -253,7 +254,7 @@ describe('my tickets', () => {
     await expect(quality.publishCase('shop', { id: 'SHOP-TC-0001' })).rejects.toMatchObject({ status: 409 });
     const ticket = vi.fn().mockResolvedValue({ ...issue('SHOP-101'), description: '' });
     const detail = await withJira({}, { ticket }).ticket('SHOP-101');
-    expect(detail.ticket.progress).toEqual({ cases: 1, inOctane: 0, forOctane: 0, automated: 1 });
+    expect(detail.ticket.progress).toEqual({ cases: 1, drafts: 0, inOctane: 0, forOctane: 0, automated: 1 });
     expect(detail.cases[0]?.usesOctane).toBe(false);
   });
 
@@ -317,7 +318,10 @@ describe('the quality API', () => {
   const call = async (urlPath: string, body?: unknown) => {
     const response = await fetch(new URL(urlPath, studio.url), {
       method: body ? 'POST' : 'GET',
-      headers: { cookie: 'cova_session=tok', ...(body ? { 'content-type': 'application/json' } : {}) },
+      headers: {
+        cookie: `${cookieName(studio.port)}=tok`,
+        ...(body ? { 'content-type': 'application/json' } : {}),
+      },
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
     return { status: response.status, body: (await response.json()) as Record<string, unknown> };

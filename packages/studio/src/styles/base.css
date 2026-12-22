@@ -1,0 +1,138 @@
+/*
+ * COVA Studio – one stylesheet, CSS variables for light and dark. No external fonts or resources (offline, CSP).
+ * Look and feel follow the comdirect web design: lemon yellow (--brand) for primary actions and the active place,
+ * dark petrol (--ink) for text and the navigation, pill-shaped buttons and the yellow-to-green "Impuls" gradient.
+ */
+:root {
+  --brand: #fff500;
+  --brand-hover: #ebe200;
+  --on-brand: #0b1e25;
+  --ink: #0b1e25;
+  --ink-2: #133039;
+  --impuls: linear-gradient(90deg, #fff500 0%, #b4dc19 55%, #147823 100%);
+  --bg: #f3f4f4;
+  --surface: #ffffff;
+  --surface-2: #e7e9e9;
+  --border: #dadddf;
+  --text: #0b1e25;
+  --muted: #55626a;
+  --accent: #0b1e25;
+  --accent-soft: #fffcb3;
+  --passed: #147823;
+  --failed: #c2410c;
+  --flaky: #854d0e;
+  --skipped: #64748b;
+  --danger: #b91c1c;
+  --danger-soft: #fee2e2;
+  --warn-soft: #fef3c7;
+  --shadow: 0 1px 2px rgb(16 24 40 / 6%), 0 1px 3px rgb(16 24 40 / 8%);
+  --radius: 8px;
+  --font: 'Mark Pro', Mark, 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  --mono: 'Cascadia Code', Consolas, 'SFMono-Regular', monospace;
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --bg: #061318;
+  --surface: #0b1e25;
+  --surface-2: #133039;
+  --border: #21414c;
+  --text: #ffffff;
+  --muted: #aab0b3;
+  --accent: #fff500;
+  --accent-soft: rgb(255 245 0 / 14%);
+  --passed: #5cc46a;
+  --failed: #fb923c;
+  --flaky: #facc15;
+  --skipped: #94a3b8;
+  --danger: #f87171;
+  --danger-soft: #450a0a;
+  --warn-soft: #422006;
+  --shadow: none;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+a {
+  color: var(--accent);
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.5 var(--font);
+}
+
+h1 {
+  font-size: 24px;
+  margin: 0 0 4px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+h2 {
+  font-size: 15px;
+  margin: 0 0 12px;
+}
+
+h3 {
+  font-size: 14px;
+  margin: 24px 0 8px;
+}
+
+code,
+.mono {
+  font-family: var(--mono);
+  font-size: 12.5px;
+}
+
+kbd {
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 1px 5px;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  color: var(--muted);
+  background: var(--surface);
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.error {
+  color: var(--danger);
+}
+
+.passed {
+  color: var(--passed);
+}
+
+.failed {
+  color: var(--failed);
+}
+
+.flaky {
+  color: var(--flaky);
+}
+
+.skipped {
+  color: var(--skipped);
+}

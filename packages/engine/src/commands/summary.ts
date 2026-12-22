@@ -3,6 +3,7 @@ import path from 'node:path';
 
 import { OUTPUT_DIR } from '@comdirect-qa/cova-core/config';
 
+import { classifyFailure, type Verdict } from '../quality/failures.js';
 import { box, formatDuration, stripAnsi, style, symbols } from '../ui/theme.js';
 
 export interface FailedTest {
@@ -13,6 +14,10 @@ export interface FailedTest {
   error: string;
   /** The error message as Playwright wrote it, without colours (at most `ERROR_LINES` lines). */
   details?: string;
+  /** Whether the product, the test or the environment is the likely reason, and why. */
+  verdict: Verdict;
+  /** Library cases the test proves. */
+  caseIds?: string[];
   /** Absolute path of the trace of the last attempt, if one was recorded. */
   trace?: string;
 }
@@ -43,6 +48,7 @@ export interface JsonResultSuite {
     tests: Array<{
       projectName: string;
       status: 'expected' | 'unexpected' | 'flaky' | 'skipped';
+      annotations?: Array<{ type: string; description?: string }>;
       results: Array<{
         status: string;
         retry?: number;
@@ -93,6 +99,9 @@ export function summarize(results: JsonResults): RunSummary {
             .flatMap((result) => result.attachments ?? [])
             .filter((attachment) => attachment.name === 'trace' && attachment.path)
             .at(-1)?.path;
+          const caseIds = (test.annotations ?? [])
+            .filter(({ type, description }) => type === 'test-case' && description)
+            .map(({ description }) => description!);
           const entry: FailedTest = {
             title: [...path, spec.title].join(' › '),
             location: `${spec.file.replaceAll('\\', '/')}:${spec.line}`,
@@ -103,6 +112,8 @@ export function summarize(results: JsonResults): RunSummary {
                 .map((line) => line.trim())
                 .find(Boolean) ?? '',
             ...(message ? { details: message.trimEnd().split('\n').slice(0, ERROR_LINES).join('\n') } : {}),
+            verdict: classifyFailure(message),
+            ...(caseIds.length ? { caseIds: [...new Set(caseIds)] } : {}),
             ...(trace ? { trace } : {}),
           };
           (test.status === 'unexpected' ? summary.failures : summary.flakes).push(entry);

@@ -5,6 +5,55 @@ Versions of the COVA framework – all packages in `packages/`, from `@comdirect
 commits that touch `packages/*`; see [Releasing](docs/contributing/releasing.md). Nothing is published – a release is
 a commit and a Git tag `vX.Y.Z` in this repository.
 
+## 0.7.0 (2026-12-22)
+
+### Breaking changes
+
+- domains and use cases for tests, test cases and runs (b52fbb0)
+- **engine:** run the AI chats on the Copilot SDK only and keep the guard rails in one protected folder (87a23dd)
+- **cli:** split the CLI into cova-engine, cova-server and cova-cli (a331e43)
+- **core:** make oracledb an optional peer dependency and add the cova-core/oracle entry point (f9b582c)
+- **studio:** remove the releases, traceability and manual testing screens (8427664)
+
+### Features
+
+- **engine:** cova doctor --work checks the company systems (e2593a8)
+- **core:** keep passwords out of test results (e778132)
+- **studio:** insights, failure analysis and quarantine for unstable tests (add8d0e)
+- **studio:** practice mode with simulated systems, and a lifecycle without dead ends (2c76390)
+- **engine:** a case that was automated gets an automated test in Octane (8d8db7a)
+- **studio:** one Studio per workspace, clean stop, any number of tabs (a3823d3)
+- rules as modules, configured in cova.rules.ts (d29b17a)
+- **studio:** core cockpit on Home, first steps on Getting started (1742cf5)
+- **studio:** own test environments, any other by name, and domains for a run (616f4df)
+- **comdirect:** numbered test environments from one address pattern (b816f97)
+- project titles, a project without Octane and one demo project (16a9237)
+- **studio:** open COVA Studio in its own app window and start it by double-click (656f3c9)
+- **studio:** give COVA Studio the comdirect look (e3af2a8)
+- **core:** deprecate WaitForNetworkIdle in favour of waiting for what the user sees (221b118)
+- **cli:** a branch per ticket and clones that follow main (4584b55)
+- **studio:** suggest cases to automate and verify a ticket (0c08802)
+- **cli:** check a Jira ticket without business requirement (0bf4bae)
+- **studio:** a workspace per ticket along the lifecycle (9d2f60b)
+- **studio:** my Jira tickets on the start page (ca268c0)
+- **studio:** order the sidebar along the quality lifecycle (004ab96)
+- **studio:** open and edit agent files in Studio, sync testers' work (3426bfe)
+- **studio:** split the AI assistant into test analysis and test automation (9387cea)
+- **studio:** core logo and onboard-computer hero on Home (749c703)
+- **studio:** welcome on Home and the docs inside the app (997a31f)
+
+### Bug fixes
+
+- **core:** redact the raw events of the Serenity/JS reporter, too (5c64f51)
+- **studio:** open a file that is requested right after the first render (55b8dd1)
+- **comdirect:** replace the internal host names of test00 with placeholders (8dfb1e8)
+- **cli:** find vite through its package.json when cova rebuilds the web app (c9a942d)
+- **cli:** keep Studio sync and its tests off the repository of a git hook (3653a78)
+
+### Performance
+
+- **studio:** load the screens, the file viewer and the bundled docs when they are first opened (752bce6)
+
 ## 0.6.0 (2026-12-18)
 
 ### Breaking changes

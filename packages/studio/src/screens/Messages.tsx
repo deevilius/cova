@@ -1,21 +1,3 @@
-import type { Route } from '../routes';
-
-/** A screen that is announced but not built yet: what it will do and what to use until then. */
-export function Planned({ route }: { route: Route }) {
-  return (
-    <div className="screen">
-      <h1>
-        {route.title} <span className="badge">{route.phase}</span>
-      </h1>
-      <p className="lead">{route.summary}.</p>
-      <p className="muted">
-        This screen comes with {route.phase} of COVA Studio. Until then, the terminal app (
-        <code>cova tui</code>) and the <code>cova</code> commands do it.
-      </p>
-    </div>
-  );
-}
-
 /** For a path that is no screen. */
 export function NotFound({ path }: { path: string }) {
   return (

@@ -82,7 +82,6 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
             >
               <span className="palette-title">{route.title}</span>
               <span className="palette-summary">{route.summary}</span>
-              {route.phase ? <span className="badge">{route.phase}</span> : null}
             </li>
           ))}
           {matches.length === 0 ? <li className="palette-empty">Nothing found.</li> : null}

@@ -4,7 +4,7 @@ import path from 'node:path';
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { defineEnvironment, type EnvironmentDefinition, tagRestriction } from '../src/config';
+import { defineEnvironment, type EnvironmentDefinition, plaintext, tagRestriction } from '../src/config';
 import { browserDevices, defineCovaConfig } from '../src/playwright/defineCovaConfig';
 
 const int = defineEnvironment({ ai: 'auto', name: 'int', baseUrl: 'https://int.example.com' });
@@ -27,7 +27,7 @@ const prod = defineEnvironment({
 const environments = [int, abn, prod];
 
 /** Variables read by defineCovaConfig; restored after every test so the tests don't leak into each other. */
-const CONTROLLED = ['TEST_ENV', 'TEST_BROWSERS', 'CI'] as const;
+const CONTROLLED = ['TEST_ENV', 'TEST_BROWSERS', 'CI', 'COVA_PLAINTEXT_1'] as const;
 let saved: Record<string, string | undefined>;
 beforeEach(() => {
   saved = Object.fromEntries(CONTROLLED.map((name) => [name, process.env[name]]));
@@ -394,5 +394,33 @@ describe('defineCovaConfig – .env files', () => {
     } finally {
       fs.rmSync(empty, { recursive: true, force: true });
     }
+  });
+});
+
+describe('defineCovaConfig – secrets', () => {
+  it('records no traces and videos on shared stages and production', () => {
+    process.env.TEST_ENV = 'shared,prod,int';
+    const shared = defineEnvironment({ ai: 'ask', name: 'shared', baseUrl: 'https://shared.example.com' });
+    const config = configFor({ environments: [shared, prod, int] });
+    expect(use(config, 'shared-chromium')).toMatchObject({ trace: 'off', video: 'off' });
+    expect(use(config, 'prod-api')).toMatchObject({ trace: 'off', video: 'off' });
+    expect(use(config, 'int-chromium').trace).toBeUndefined();
+    expect(config.use).toMatchObject({ trace: 'on-first-retry' });
+  });
+
+  it('never writes a password into the options of a reporter, only the name of a variable', () => {
+    const open = defineEnvironment({
+      ai: 'auto',
+      name: 'open',
+      baseUrl: 'https://open.example.com',
+      credentials: {
+        pat: { username: 'pat', password: plaintext('sesame-open', { reason: 'public demo password' }) },
+      },
+    });
+    const config = configFor({ environments: [open] });
+    expect(JSON.stringify(config.reporter)).not.toContain('sesame-open');
+    expect(process.env.COVA_PLAINTEXT_1).toBe('sesame-open');
+    expect(JSON.stringify(config.reporter!.at(-1))).toContain('ResultRedactor');
+    expect(JSON.stringify(config.reporter!.at(-1))).toContain('COVA_PLAINTEXT_1');
   });
 });

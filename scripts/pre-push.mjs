@@ -12,7 +12,10 @@ const ZERO = /^0+$/;
 
 /** Whether a file is a test artefact that needs no build: Markdown, YAML or a picture in qa/ of a project. */
 export function isTestArtefact(file) {
-  return /^projects\/[^/]+\/qa\/.+\.(md|ya?ml|png|jpe?g|gif|webp)$/i.test(file);
+  return (
+    /^projects\/[^/]+\/qa\/.+\.(md|ya?ml|png|jpe?g|gif|webp)$/i.test(file) ||
+    /^projects\/[^/]+\/qa\/quarantine\.json$/.test(file)
+  );
 }
 
 /** Whether the changed files of a push need the full verification. An empty push needs nothing. */

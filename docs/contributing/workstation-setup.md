@@ -23,7 +23,8 @@ The bundle contains no secrets: `.env*` files and `.npmrc` are git-ignored.
 # check the checksum (PowerShell: Get-FileHash cova-….bundle -Algorithm SHA256)
 sha256sum -c cova-….bundle.sha256
 
-git clone cova-….bundle cova
+# name the branch: without it, a Git whose default branch is "master" leaves the folder empty
+git clone --branch main cova-….bundle cova
 cd cova
 git remote set-url origin <bitbucket url of the new repository>
 git push -u origin --all
@@ -51,6 +52,13 @@ git push origin --tags
    ```sh
    npm run build && npm run test:unit
    npx cova doctor --setup --dir projects/protrader
+   ```
+
+   Then start `npx cova app`, enter address and token of every system under **Connections**, and tick off what COVA
+   assumes about them:
+
+   ```sh
+   npx cova doctor --work
    ```
 
 7. Git hooks: `npm ci` / `npm install` activates them through Husky (`git config core.hooksPath` shows

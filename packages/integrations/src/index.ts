@@ -52,7 +52,9 @@ export {
 export {
   formatScript,
   htmlToText,
+  OCTANE_TEST_FIELDS,
   OCTANE_VARIABLES,
+  type OctaneField,
   OctaneClient,
   type OctaneClientOptions,
   type OctaneDefect,

@@ -9,6 +9,8 @@ import { bold, dim, fail, ok, warn } from '../output.js';
 import { findWorkspace } from '../workspace.js';
 import { box, heading, style, symbols, voice } from '../ui/theme.js';
 import { loadDotenvFiles, loadEnvironments, selectStages } from '../project.js';
+import { Connections } from '../quality/connections.js';
+import { workChecks } from '../quality/workCheck.js';
 import { gatherWorkstationFacts, printChecks, workstationChecks } from './setup.js';
 
 export interface DoctorResult {
@@ -238,6 +240,31 @@ const printCheck = (check: DoctorCheck, indent: number) =>
     `${check.message}${check.detail ? ` ${dim(`(${check.detail})`)}` : ''}`,
     indent,
   );
+
+/** `cova doctor --work` – checks what COVA assumes about Jira, Confluence, Octane and Jenkins, one by one. */
+export async function doctorWork(
+  root: string,
+  connections = new Connections({ root }),
+): Promise<DoctorResult> {
+  const items: DoctorItem[] = [];
+  for await (const item of workChecks(root, connections)) {
+    items.push(item);
+    console.log(`\n${heading(item.title)}`);
+    for (const check of item.checks) {
+      printCheck(check, 0);
+      if (check.hint) {
+        console.log(dim(`    ${check.hint}`));
+      }
+    }
+  }
+  const { problems, warnings } = doctorVerdict(items);
+  console.log(
+    dim(
+      `\n${problems} ${problems === 1 ? 'problem' : 'problems'}, ${warnings} ${warnings === 1 ? 'warning' : 'warnings'}. Nothing was changed. The last proof for Octane is to publish one case.`,
+    ),
+  );
+  return { problems, warnings };
+}
 
 /**
  * `cova doctor` – validates all environment definitions and checks that the secrets of the selected

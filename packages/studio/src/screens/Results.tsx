@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 
 import { ago, api, duration, type FailedTest, type JenkinsInfo, type RunInfo, total } from '../api';
 import { OutcomeBar, OutcomeCounts } from '../components/Outcome';
-import { useSearch } from '../routes';
+import { FailureAnalysis, VerdictBadge } from '../components/FailureAnalysis';
+import { navigate, useSearch } from '../routes';
 import { useSession } from '../session';
 import { useTasks } from '../task';
 import { useResults } from '../useResults';
@@ -186,13 +187,17 @@ export function Results() {
                         onClick={() => setOpenTest(openTest === id ? undefined : id)}
                       >
                         <span className={status}>{status === 'failed' ? '✘' : '◐'}</span>
-                        <span>{test.title}</span>
+                        <span>
+                          {test.title}{' '}
+                          {status === 'failed' ? <VerdictBadge kind={test.verdict.kind} /> : null}
+                        </span>
                         <span className="muted mono">
                           {test.location} · {test.project}
                         </span>
                       </button>
                       {openTest === id ? (
                         <>
+                          {status === 'failed' ? <FailureAnalysis test={test} /> : null}
                           <pre className="error-details">{test.details ?? test.error}</pre>
                           <div className="actions start">
                             {test.trace ? (
@@ -222,6 +227,11 @@ export function Results() {
                             >
                               Debug
                             </button>
+                            {status === 'flaky' ? (
+                              <button type="button" className="mini" onClick={() => navigate('/insights')}>
+                                How unstable is it?
+                              </button>
+                            ) : null}
                           </div>
                         </>
                       ) : null}

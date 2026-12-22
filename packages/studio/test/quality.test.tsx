@@ -267,6 +267,78 @@ describe('test library', () => {
     });
   });
 
+  it('writes a new case with everything the form offers, and marks what is mandatory', async () => {
+    const definition: LibraryInfo['definition'] = {
+      ...standardDefinition,
+      fields: [
+        { key: 'channel', label: 'Channel', list: true, values: ['web', 'app', 'branch'], required: true },
+        { key: 'owner', label: 'Owner', list: false, required: ['reviewed'] },
+      ],
+    };
+    const calls = mockApi({
+      'GET /api/projects/saucedemo/library': () => answer(200, { ...library, definition }),
+      'POST /api/projects/saucedemo/library/cases': () => answer(202, { id: 'SHOP-TC-0003', file: 'f' }),
+    });
+    open('/library');
+    fireEvent.click(await screen.findByRole('button', { name: 'New case' }));
+    const form = screen.getByRole('form', { name: 'Edit test case' });
+    const change = (name: RegExp, value: string) =>
+      fireEvent.change(within(form).getByLabelText(name), { target: { value } });
+    change(/^Title/, 'A customer can empty the cart');
+    change(/^Capability/, 'checkout');
+    change(/^Kind/, 'both');
+    change(/^Priority/, 'critical');
+    change(/^Preconditions/, 'logged in');
+    change(/^Expected results/, 'the cart is empty');
+    change(/^Automated by/, 'spec/web/cart.spec.ts');
+    change(/^Jira tickets/, 'SHOP-7');
+    change(/^Tags/, 'a, b');
+    const owner = within(form).getByLabelText<HTMLInputElement>(/^Owner/);
+    expect(owner.required).toBe(false);
+    change(/^Status/, 'reviewed');
+    expect(owner.required).toBe(true);
+    change(/^Owner/, 'Team Cart');
+    fireEvent.click(within(form).getByLabelText('Part of the regression set'));
+    for (const channel of ['web', 'app', 'web']) {
+      fireEvent.click(within(form).getByRole('checkbox', { name: channel }));
+    }
+    fireEvent.click(within(form).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(calls.some((call) => call.url.endsWith('/library/cases'))).toBe(true));
+    expect(calls.find((call) => call.url.endsWith('/library/cases'))?.body).toMatchObject({
+      title: 'A customer can empty the cart',
+      capability: 'checkout',
+      kind: 'both',
+      priority: 'critical',
+      status: 'reviewed',
+      tags: ['a', 'b'],
+      jira: ['SHOP-7'],
+      fields: { channel: ['app'], owner: 'Team Cart' },
+    });
+  });
+
+  it('narrows the list with the filters and opens the case of a link', async () => {
+    mockApi();
+    open('/library?case=SHOP-TC-0002');
+    expect(await screen.findByRole('article')).toBeTruthy();
+    const list = screen.getByLabelText('Test cases');
+    const shown = () => within(list).queryAllByText(/^SHOP-TC-/).length;
+    const choose = (name: string, value: string) =>
+      fireEvent.change(screen.getByRole('combobox', { name }), { target: { value } });
+    expect(shown()).toBe(2);
+    choose('Domain', 'shop');
+    expect(shown()).toBe(1);
+    choose('Domain', '');
+    choose('Capability', 'checkout');
+    choose('Status', 'published');
+    choose('Kind', 'manual');
+    choose('Octane', 'changed');
+    expect(shown()).toBe(1);
+    fireEvent.click(screen.getByLabelText('Regression only'));
+    expect(shown()).toBe(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Clear the filter' }));
+    expect(shown()).toBe(2);
+  });
+
   it('leaves Octane out of a project that is not connected to it', async () => {
     mockApi({
       'GET /api/projects/saucedemo/library': () => answer(200, { ...library, usesOctane: false }),

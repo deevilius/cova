@@ -41,6 +41,7 @@ const failure = {
   project: 'local-chromium',
   error: 'Expected 2 items',
   details: 'Expected 2 items\nReceived 1',
+  verdict: { kind: 'product', reason: 'The application shows another result than the test expects.' },
 };
 
 const results = [
@@ -327,7 +328,7 @@ describe('COVA Studio', () => {
     expect(window.location.pathname).toBe('/tests');
     expect(screen.queryByRole('dialog')).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Open command palette' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Search/ }));
     const again = await screen.findByRole('textbox', { name: 'Search screens' });
     fireEvent.keyDown(again, { key: 'ArrowDown' });
     fireEvent.keyDown(again, { key: 'ArrowUp' });
@@ -382,7 +383,7 @@ describe('COVA Studio', () => {
       fixVersions: ['2026.12'],
       epic: 'SHOP-90',
       requirements: [{ title: 'FA Checkout', url: 'https://wiki.placeholder.invalid/pages/1' }],
-      progress: { cases: 3, inOctane: 3, forOctane: 3, automated: 0 },
+      progress: { cases: 3, drafts: 0, inOctane: 3, forOctane: 3, automated: 0 },
     };
     const fetchMock = mockApi({
       '/api/connections': () =>
@@ -409,7 +410,7 @@ describe('COVA Studio', () => {
               key: 'SHOP-102',
               epic: undefined,
               requirements: [],
-              progress: { cases: 0, inOctane: 0, forOctane: 0, automated: 0 },
+              progress: { cases: 0, drafts: 0, inOctane: 0, forOctane: 0, automated: 0 },
             },
           ],
         }),

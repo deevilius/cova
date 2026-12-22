@@ -120,8 +120,14 @@ export const commandSpecs: CommandSpec[] = [
     group: 'core',
     summary:
       'COVA Studio: the web app in its own browser window, served on 127.0.0.1 (also: cova without a command)',
-    usage: ['[--no-window] [--no-open] [--port <port>]'],
+    usage: ['[--demo] [--no-window] [--no-open] [--port <port>]'],
     options: [
+      {
+        name: 'demo',
+        type: 'boolean',
+        description:
+          'practice mode: invented tickets, simulated Jira, Confluence, Octane and Jenkins, recorded agents – nothing real is touched',
+      },
       {
         name: 'open',
         type: 'boolean',
@@ -140,14 +146,14 @@ export const commandSpecs: CommandSpec[] = [
         description: 'port on 127.0.0.1 (default: a free one)',
       },
     ],
-    examples: ['cova app', 'cova app --no-window', 'cova app --no-open'],
+    examples: ['cova app', 'cova app --demo', 'cova app --no-window', 'cova app --no-open'],
   },
   {
     name: 'run',
     group: 'core',
     summary: 'run tests, then a summary of the results',
     usage: [
-      '[-s <stages>] [-b <browsers>] [-t <tags>] [--exclude-tag <tags>] [--domain <domains>] [--last-failed] [-- <playwright args>]',
+      '[-s <stages>] [-b <browsers>] [-t <tags>] [--exclude-tag <tags>] [--domain <domains>] [--last-failed] [--quarantined] [-- <playwright args>]',
     ],
     options: [
       option.stage,
@@ -168,6 +174,11 @@ export const commandSpecs: CommandSpec[] = [
         description: 'only tests of these domains, e.g. trading (spec/<kind>/<domain>/)',
       },
       { name: 'last-failed', type: 'boolean', description: 'only the tests that failed in the last run' },
+      {
+        name: 'quarantined',
+        type: 'boolean',
+        description: 'only the unstable tests in quarantine (qa/quarantine.json)',
+      },
       { name: 'dry-run', type: 'boolean', description: 'only show what would run, run nothing' },
       option.allowProduction,
     ],
@@ -246,9 +257,17 @@ export const commandSpecs: CommandSpec[] = [
     name: 'doctor',
     group: 'core',
     summary: 'check stages, secrets and placeholders (and the machine)',
-    usage: ['[-s <stages>] [--setup]'],
-    options: [option.stage, { name: 'setup', type: 'boolean', description: 'also check this machine' }],
-    examples: ['cova doctor --setup'],
+    usage: ['[-s <stages>] [--setup]', '--work'],
+    options: [
+      option.stage,
+      { name: 'setup', type: 'boolean', description: 'also check this machine' },
+      {
+        name: 'work',
+        type: 'boolean',
+        description: 'check Jira, Confluence, Octane and Jenkins instead (reads only)',
+      },
+    ],
+    examples: ['cova doctor --setup', 'cova doctor --work'],
   },
   {
     name: 'new',

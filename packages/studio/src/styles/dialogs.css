@@ -1,0 +1,95 @@
+/* create */
+
+.tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 9px;
+  background: var(--surface-2);
+}
+
+.tabs button {
+  border: 0;
+  background: none;
+  padding: 6px 16px;
+  border-radius: 6px;
+}
+
+.run-views {
+  margin-bottom: 16px;
+}
+
+.tabs button.active {
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  font-weight: 600;
+}
+
+.form {
+  display: grid;
+  gap: 14px;
+  max-width: 640px;
+}
+
+.field {
+  display: grid;
+  gap: 4px;
+}
+
+.field > span {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* dialog */
+
+.dialog {
+  width: min(480px, 92vw);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 20px 50px rgb(0 0 0 / 25%);
+  padding: 22px 24px;
+  display: grid;
+  gap: 12px;
+}
+
+.dialog.danger {
+  border-top: 4px solid var(--danger);
+}
+
+.dialog h2 {
+  margin: 0;
+}
+
+/* trend */
+
+.trend {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin: 4px 0 8px;
+}
+
+.trend .muted {
+  margin-right: 6px;
+  font-size: 12px;
+}
+
+.cell {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.cell.passed {
+  background: var(--passed);
+}
+
+.cell.flaky {
+  background: var(--flaky);
+}
+
+.cell.failed {
+  background: var(--failed);
+}

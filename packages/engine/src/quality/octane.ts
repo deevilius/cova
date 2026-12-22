@@ -14,7 +14,7 @@ import {
   textToHtml,
 } from '@comdirect-qa/cova-integrations';
 
-import { type LibraryCase, renderTestCase, testCaseHash } from '../commands/library.js';
+import { type LibraryCase, octaneKindOf, renderTestCase, testCaseHash } from '../commands/library.js';
 import { CliError } from '../output.js';
 import { loadRules } from '../rules.js';
 import type { ReportTest } from './results.js';
@@ -36,10 +36,6 @@ const NAME_LIMIT = 255;
 /** The Octane test name of a case: `SAUCE-TC-0005 A customer can order a product`. */
 export function octaneName(testCase: Pick<LibraryCase, 'id' | 'title'>): string {
   return `${testCase.id} ${testCase.title}`.slice(0, NAME_LIMIT);
-}
-
-export function octaneKindOf(testCase: Pick<LibraryCase, 'kind'>): OctaneTestKind {
-  return testCase.kind === 'manual' ? 'manual' : 'automated';
 }
 
 /** The description text of a case in Octane. */
@@ -99,6 +95,8 @@ export function octaneInputOf(
 export interface PublishResult {
   id: string;
   created: boolean;
+  /** The Octane test the case had before, of the other kind: Octane cannot change a manual into an automated test. */
+  replaced?: string;
   url: string;
   /** The case file, relative to the project. */
   file: string;
@@ -106,7 +104,8 @@ export interface PublishResult {
 
 /**
  * Creates or updates the Octane test of a reviewed case and writes `octane`, `octaneHash` and `status: published`
- * into its file. Draft and obsolete cases are refused: only a reviewed case becomes official.
+ * into its file. Draft and obsolete cases are refused: only a reviewed case becomes official. A case that was
+ * automated since then gets a new, automated test; its manual test stays in Octane with its runs.
  */
 export async function publishCase(
   octane: OctaneClient,
@@ -121,28 +120,32 @@ export async function publishCase(
   }
   const definition = loadRules(projectRoot).testCase;
   const { kind, input } = octaneInputOf(project, testCase, definition);
-  let test: OctaneTest;
-  if (testCase.octane) {
-    const current = await octane.getTest(testCase.octane);
-    if (current.kind !== kind) {
-      throw new CliError(
-        `Octane test ${testCase.octane} is ${current.kind}, the case is ${testCase.kind} – ` +
-          `remove "octane: ${testCase.octane}" from the case to create a new ${kind} test.`,
-      );
-    }
-    test = await octane.updateTest(testCase.octane, input);
-  } else {
-    test = await octane.createTest(kind, input);
-  }
+  const current = testCase.octane ? await octane.getTest(testCase.octane) : undefined;
+  const test: OctaneTest =
+    current?.kind === kind
+      ? await octane.updateTest(current.id, input)
+      : await octane.createTest(kind, input);
   const file = path.join(projectRoot, testCase.file);
   fs.writeFileSync(
     file,
     renderTestCase(
-      { ...testCase, octane: test.id, octaneHash: testCaseHash(testCase), status: 'published' },
+      {
+        ...testCase,
+        octane: test.id,
+        octaneHash: testCaseHash(testCase),
+        octaneKind: kind,
+        status: 'published',
+      },
       definition,
     ),
   );
-  return { id: test.id, created: !testCase.octane, url: test.url, file: testCase.file };
+  return {
+    id: test.id,
+    created: test.id !== current?.id,
+    ...(current && test.id !== current.id ? { replaced: current.id } : {}),
+    url: test.url,
+    file: testCase.file,
+  };
 }
 
 // ---------------------------------------------------------------------------------------------------------------

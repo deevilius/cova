@@ -2,6 +2,7 @@ import {
   BUILT_IN_SECTIONS,
   type CaseKind,
   type CasePriority,
+  type Required,
   type TestCaseDefinition,
 } from '@comdirect-qa/cova-core/rules';
 import type { Build, FixVersion, RequirementPage, TestSummary } from '@comdirect-qa/cova-integrations';
@@ -41,6 +42,9 @@ import {
   screenplayCapabilities,
   suggestAutomation,
 } from '@comdirect-qa/cova-engine/quality/automation.js';
+import { type Insights, insights } from '@comdirect-qa/cova-engine/quality/insights.js';
+import { DEFAULT_TEST_LEAD_FIELD } from '@comdirect-qa/cova-engine/quality/workCheck.js';
+import { quarantine, release } from '@comdirect-qa/cova-engine/quality/quarantine.js';
 import { type MyTicket, myTicket, type TicketCase } from '@comdirect-qa/cova-engine/quality/tickets.js';
 import { type ProjectInfo, usesOctane, type Workspace } from '@comdirect-qa/cova-engine/workspace.js';
 import { HttpError, optionalString, requiredString, stringList } from './http.js';
@@ -62,27 +66,37 @@ export interface CaseDefinitionInfo {
     description?: string;
     list: boolean;
     values?: string[];
+    required?: Required;
   }>;
   /** All sections in their order; the project's own ones have `own: true`. */
-  sections: Array<{ key: string; heading: string; description?: string; numbered: boolean; own: boolean }>;
+  sections: Array<{
+    key: string;
+    heading: string;
+    description?: string;
+    numbered: boolean;
+    own: boolean;
+    required?: Required;
+  }>;
 }
 
 function definitionInfo({ kinds, priorities, fields, sections }: TestCaseDefinition): CaseDefinitionInfo {
   return {
     kinds,
     priorities,
-    fields: fields.map(({ key, label, description, list, values }) => ({
+    fields: fields.map(({ key, label, description, list, values, required }) => ({
       key,
       label: label ?? key,
       ...(description ? { description } : {}),
       list: list === true,
       ...(values ? { values } : {}),
+      ...(required ? { required } : {}),
     })),
-    sections: sections.map(({ key, heading, description, numbered }) => ({
+    sections: sections.map(({ key, heading, description, numbered, required }) => ({
       key,
       heading,
       ...(description ? { description } : {}),
       numbered: numbered === true,
+      ...(required ? { required } : {}),
       own: !(BUILT_IN_SECTIONS as readonly string[]).includes(key),
     })),
   };
@@ -149,6 +163,8 @@ export interface TicketDetail {
   ticket: MyTicket;
   /** The description in Jira wiki markup. */
   description: string;
+  /** The requirement review ended without open questions. */
+  clarified: boolean;
   cases: Array<TicketCase & { project: string; drift: boolean; local?: CaseResult }>;
   /** Which cases to automate – scored by requirements/automation-criteria.md and cova.rules.ts; the tester decides. */
   automation: AutomationSuggestion[];
@@ -156,9 +172,6 @@ export interface TicketDetail {
   octaneLink?: string;
   warning?: string;
 }
-
-/** Name of the Jira user field of the test lead when the connection names none. */
-export const DEFAULT_TEST_LEAD_FIELD = 'Test-Verantwortlicher';
 
 /** The services behind the quality screens: connections, test library, Jira tickets, Jenkins. */
 export interface QualityServices {
@@ -169,6 +182,10 @@ export interface QualityServices {
   library(project: string): Promise<LibraryInfo>;
   saveCase(project: string, body: Record<string, unknown>): Promise<{ id: string; file: string }>;
   publishCase(project: string, body: Record<string, unknown>): Promise<PublishResult>;
+  /** Metrics, unstable tests and what the library needs. */
+  insights(project: string): Promise<Insights>;
+  /** Takes an unstable test out of the runs (`days`, `reason`), or back in (`release: true`). */
+  quarantine(project: string, body: Record<string, unknown>): Promise<Insights>;
   fixVersions(jiraProject?: string): Promise<{ project: string; versions: FixVersion[] }>;
   jenkins(): Promise<JenkinsInfo>;
   myTickets(query: { fixVersion?: string }): Promise<MyTicketsInfo>;
@@ -340,6 +357,27 @@ export function qualityServices(options: {
       }
     },
 
+    async insights(name) {
+      return insights(find(name));
+    },
+
+    async quarantine(name, body) {
+      const project = find(name);
+      const test = requiredString(body, 'test');
+      if (body.release === true) {
+        release(project.root, test);
+      } else {
+        const jira = optionalString(body, 'jira');
+        quarantine(project.root, {
+          test,
+          reason: requiredString(body, 'reason'),
+          days: Number(body.days),
+          ...(jira ? { jira } : {}),
+        });
+      }
+      return insights(project);
+    },
+
     async fixVersions(jiraProject) {
       const project = jiraProject?.trim() || connections.value('JIRA_PROJECT');
       if (!project || !isJiraProject(project)) {
@@ -423,6 +461,7 @@ export function qualityServices(options: {
       return {
         ticket: myTicket(issue, requirements, all),
         description: issue.description,
+        clarified,
         cases: mine.map((testCase) => {
           const local = perProject.get(testCase.project)?.results.get(testCase.id);
           return {

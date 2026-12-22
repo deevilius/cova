@@ -4,8 +4,8 @@ import { renderIndex } from './commands/qa.js';
 import { version } from './version.js';
 import { secretPrefix } from './project.js';
 
-const SERENITY_VERSION = '^3.49.1';
-const PLAYWRIGHT_VERSION = '~1.65.2';
+const SERENITY_VERSION = '^3.50.0';
+const PLAYWRIGHT_VERSION = '~1.66.1';
 
 export interface ProjectOptions {
   packageName: string;

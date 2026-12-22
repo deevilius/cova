@@ -30,7 +30,11 @@ export function Publish({
     for (const testCase of candidates.filter((candidate) => chosen.has(candidate.id))) {
       try {
         const result = await api.publishCase(testCase.project, testCase.id);
-        lines.push(`${testCase.id}: ${result.created ? 'created' : 'updated'} in Octane`);
+        lines.push(
+          result.replaced
+            ? `${testCase.id}: created in Octane as automated test ${result.id}; its former test ${result.replaced} stays there with its runs`
+            : `${testCase.id}: ${result.created ? 'created' : 'updated'} in Octane`,
+        );
       } catch (failure) {
         lines.push(`${testCase.id}: ${(failure as Error).message}`);
       }
@@ -75,12 +79,16 @@ export function Publish({
             disabled={busy || chosen.size === 0 || !detail.octaneLink}
             onClick={() => void publish()}
           >
-            {busy ? 'Publishing…' : `Publish ${plural(chosen.size, 'case')} to Octane`}
+            {busy
+              ? 'Publishing…'
+              : chosen.size === 0
+                ? 'Choose the cases to publish'
+                : `Publish ${plural(chosen.size, 'case')} to Octane`}
           </button>
           {!detail.octaneLink ? (
             <p className="muted">
               Octane is not set up –{' '}
-              <button type="button" className="link" onClick={() => navigate('/connections')}>
+              <button type="button" className="link" onClick={() => navigate('/connections?service=octane')}>
                 connect it
               </button>
               .

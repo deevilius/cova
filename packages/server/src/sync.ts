@@ -74,6 +74,7 @@ export class SyncManager {
   };
   private running: Promise<SyncStatus> | undefined;
   private again = false;
+  private disposed = false;
   private interval: NodeJS.Timeout | undefined;
   private timer: NodeJS.Timeout | undefined;
   private reason: string | undefined;
@@ -100,6 +101,9 @@ export class SyncManager {
 
   /** Asks for a sync in `delayMs` (a later request moves it); `reason` goes into the commit message. */
   request(reason?: string, delayMs = 0): void {
+    if (this.disposed) {
+      return;
+    }
     this.reason = reason ?? this.reason;
     clearTimeout(this.timer);
     this.timer = setTimeout(() => void this.sync().catch(() => {}), delayMs);
@@ -183,9 +187,12 @@ export class SyncManager {
     ].join('\n');
   }
 
-  dispose(): void {
+  /** Stops the timers and waits for a sync that runs – ended half-way, Git would leave a lock file behind. */
+  async dispose(): Promise<void> {
+    this.disposed = true;
     clearInterval(this.interval);
     clearTimeout(this.timer);
+    await this.running?.catch(() => {});
   }
 
   /** Runs `task` as the only git work of this clone; a sync asked for meanwhile follows right after it. */

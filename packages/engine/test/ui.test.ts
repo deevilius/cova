@@ -265,6 +265,7 @@ describe('summary', () => {
         project: 'int-firefox',
         error: 'Error: expected 2',
         details: 'Error: expected 2\n  at …',
+        verdict: expect.objectContaining({ kind: 'unclear' }) as unknown,
       },
     ]);
   });
@@ -277,6 +278,7 @@ describe('summary', () => {
         project: 'int-chromium',
         error: 'Timeout',
         details: 'Timeout',
+        verdict: expect.objectContaining({ kind: 'unclear' }) as unknown,
         trace: '/t/trace-1.zip',
       },
     ]);

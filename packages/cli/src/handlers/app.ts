@@ -9,5 +9,10 @@ export const appCommand: CommandHandler = async ({ values }) => {
   if (port !== undefined && !(Number.isInteger(port) && port > 0 && port < 65536)) {
     throw new CliError(`--port must be a number between 1 and 65535, not "${values.port}".`, 2);
   }
-  return app(version, { open: values.open ?? !process.env.CI, port, window: values.window ?? true });
+  return app(version, {
+    open: values.open ?? !process.env.CI,
+    port,
+    window: values.window ?? true,
+    demo: values.demo ?? false,
+  });
 };

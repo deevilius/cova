@@ -9,3 +9,4 @@ export * from './aiAccess';
 export * from './environmentCatalog';
 export * from './localSettings';
 export * from './addressPattern';
+export * from './quarantine';

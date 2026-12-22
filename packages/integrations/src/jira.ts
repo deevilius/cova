@@ -316,11 +316,20 @@ export class JiraClient {
 
   private epicField?: Promise<string | undefined>;
 
+  private fields(): Promise<RawField[]> {
+    return this.http.json<RawField[]>('GET', '/rest/api/2/field', { what: 'Jira fields' });
+  }
+
+  /** The names of all fields, own ones of the company included. */
+  async fieldNames(): Promise<string[]> {
+    return (await this.fields()).map(({ name }) => name);
+  }
+
   /** Id of the "Epic Link" field (Jira Software), once per client; undefined without Jira Software. */
   private epicLinkField(): Promise<string | undefined> {
-    this.epicField ??= this.http
-      .json<RawField[]>('GET', '/rest/api/2/field', { what: 'Jira fields' })
-      .then((fields) => fields.find((field) => field.schema?.custom === EPIC_LINK)?.id);
+    this.epicField ??= this.fields().then(
+      (fields) => fields.find((field) => field.schema?.custom === EPIC_LINK)?.id,
+    );
     return this.epicField;
   }
 

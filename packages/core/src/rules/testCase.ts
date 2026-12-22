@@ -86,6 +86,7 @@ export const TEST_CASE_FIELDS = [
   'regression',
   'octane',
   'octaneHash',
+  'octaneKind',
   'specs',
   'status',
   'tags',

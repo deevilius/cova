@@ -1,8 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { QUARANTINE_FILE } from '@comdirect-qa/cova-core/config';
 import { type ResolvedRules, type RuleScope, runRules } from '@comdirect-qa/cova-core/rules';
 
+import { quarantineProblems } from '../quality/quarantine.js';
 import { loadRules } from '../rules.js';
 import {
   type FrontMatter,
@@ -25,6 +27,7 @@ export { type FrontMatter, type FrontMatterValue, parseFrontMatter, type QaProbl
  * qa/<…>/assets/                            pictures the Markdown file links
  * qa/pages/<stage>/<page>.yml               ARIA snapshot kept with `cova browser snapshot --keep <page>`
  * qa/library/<domain>/<capability>/<ID>.md  test case of the regression library (docs/decisions/0004, library.ts)
+ * qa/quarantine.json                        unstable tests out of the runs until a date (docs/decisions/0013)
  * ```
  *
  * `cova qa check` finds what breaks these rules, `cova qa index` writes the index. Pure file work, no browser.
@@ -373,12 +376,13 @@ export function scanQa(
     for (const entry of fs.readdirSync(qa, { withFileTypes: true })) {
       const known = entry.isDirectory()
         ? ['features', 'sessions', 'pages', 'library'].includes(entry.name)
-        : entry.name === INDEX_FILE;
+        : [INDEX_FILE, path.basename(QUARANTINE_FILE)].includes(entry.name);
       if (!known) {
         problems.push({
           level: 'error',
           file: `${QA_DIR}/${entry.name}`,
-          message: 'does not belong here – qa/ holds features/, sessions/, pages/, library/ and README.md',
+          message:
+            'does not belong here – qa/ holds features/, sessions/, pages/, library/, quarantine.json and README.md',
         });
       }
     }
@@ -388,7 +392,7 @@ export function scanQa(
   const sessions = scanSessions(root, project, problems, rules);
   const pages = scanPages(root, options.stages, options.now ?? new Date(), problems, rules);
   const library = scanLibrary(root, project);
-  problems.push(...library.problems);
+  problems.push(...library.problems, ...quarantineProblems(root, options.now));
   return { plans, sessions, pages, library, problems };
 }
 

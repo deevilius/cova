@@ -17,6 +17,8 @@ supersedes it and both stay.
 | [0009](./0009-domains.md)                              | One catalog of domains and use cases, folders that follow it | accepted                  |
 | [0010](./0010-numbered-environments.md)                | Numbered test environments from a pattern                    | accepted                  |
 | [0011](./0011-rules-as-code.md)                        | Rules as modules, configured in code                         | accepted                  |
+| [0012](./0012-practice-mode.md)                        | A practice mode with simulated systems                       | accepted                  |
+| [0013](./0013-test-history-and-quarantine.md)          | Test history, failure analysis and quarantine                | accepted                  |
 
 ## New decision
 

@@ -49,14 +49,15 @@ status: reviewed # draft → reviewed → published → obsolete
 - the confirmation says "Thank you for your order!"
 ```
 
-| Field        | Meaning                                                                                                         |
-| ------------ | --------------------------------------------------------------------------------------------------------------- |
-| `id`         | `<PREFIX>-TC-<nnnn>`, the prefix from `capabilities.yml`; the file is called `<id>.md`                          |
-| `kind`       | `manual` needs steps and expected results, `automated` needs `specs`, `both` needs both (once reviewed)         |
-| `specs`      | `spec/<kind>/<domain>/<capability>/<file>.spec.ts#<test title>` – the file and the exact title of the `it(...)` |
-| `octane`     | id of the test in Octane, written by "Publish to Octane" in COVA Studio – never by hand                         |
-| `octaneHash` | content hash at the last publish; when the case changes afterwards, `cova qa check` warns to publish again      |
-| `tags`       | optional extra tags; `jira`: optional ticket keys the case came from                                            |
+| Field        | Meaning                                                                                                                                                        |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`         | `<PREFIX>-TC-<nnnn>`, the prefix from `capabilities.yml`; the file is called `<id>.md`                                                                         |
+| `kind`       | `manual` needs steps and expected results, `automated` needs `specs`, `both` needs both (once reviewed)                                                        |
+| `specs`      | `spec/<kind>/<domain>/<capability>/<file>.spec.ts#<test title>` – the file and the exact title of the `it(...)`                                                |
+| `octane`     | id of the test in Octane, written by "Publish to Octane" in COVA Studio – never by hand                                                                        |
+| `octaneHash` | content hash at the last publish; when the case changes afterwards, `cova qa check` warns to publish again                                                     |
+| `octaneKind` | `manual` or `automated`: the kind of the test in Octane, set by the publish; when the case was automated since then, publish it again to get an automated test |
+| `tags`       | optional extra tags; `jira`: optional ticket keys the case came from                                                                                           |
 
 The body has the sections `## Preconditions`, `## Steps` (numbered), `## Expected results` and optionally
 `## Gherkin` with a fenced `gherkin` block. Write steps in business language, like a spec title: what the user does,

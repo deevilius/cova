@@ -1,7 +1,12 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 
-/** Name of the cookie that carries the session token of COVA Studio. */
-export const SESSION_COOKIE = 'cova_session';
+/**
+ * Name of the cookie that carries the session token of COVA Studio. Browsers share cookies between all ports of a
+ * host, so the port is part of the name – two workspaces open at once don't sign each other out.
+ */
+export function cookieName(port: number): string {
+  return `cova_session_${port}`;
+}
 
 /** Query parameter of the one-time login URL the CLI opens in the browser. */
 export const TOKEN_PARAMETER = 'token';
@@ -82,7 +87,7 @@ export function checkRequest(request: RequestFacts, server: { port: number; toke
     return { action: 'login', location: `${url.pathname}${url.search}` };
   }
 
-  const authenticated = sameToken(readCookie(request.cookie, SESSION_COOKIE), server.token);
+  const authenticated = sameToken(readCookie(request.cookie, cookieName(server.port)), server.token);
   if (url.pathname.startsWith('/api/') && !authenticated) {
     return { action: 'reject', status: 401, reason: 'Not signed in. Open the link "cova app" printed.' };
   }
@@ -93,8 +98,8 @@ export function checkRequest(request: RequestFacts, server: { port: number; toke
 }
 
 /** The `Set-Cookie` header of the session: only for this server, not readable by scripts, never sent cross-site. */
-export function sessionCookie(token: string): string {
-  return `${SESSION_COOKIE}=${token}; HttpOnly; SameSite=Strict; Path=/`;
+export function sessionCookie(token: string, port: number): string {
+  return `${cookieName(port)}=${token}; HttpOnly; SameSite=Strict; Path=/`;
 }
 
 /** Headers every response carries: no framing, no sniffing, no referrer, only the app's own resources. */

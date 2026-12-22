@@ -44,8 +44,9 @@ const detail: TicketDetail = {
     fixVersions: ['2026.12'],
     epic: 'SHOP-90',
     requirements: [{ title: 'FA Checkout', url: 'https://wiki.placeholder.invalid/pages/1' }],
-    progress: { cases: 3, inOctane: 1, forOctane: 3, automated: 0 },
+    progress: { cases: 3, drafts: 0, inOctane: 1, forOctane: 3, automated: 0 },
   },
+  clarified: false,
   description: 'h2. Goal\nPay later.',
   cases: [
     baseCase,
@@ -188,7 +189,7 @@ describe('ticket workspace', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Check with the analyst' }));
     await waitFor(() => expect(window.location.pathname).toBe('/ai'));
     expect(posted(fetchMock, '/api/chat')).toEqual([
-      { agent: 'check', input: 'https://wiki.placeholder.invalid/pages/1' },
+      { agent: 'check', input: 'https://wiki.placeholder.invalid/pages/1', ticket: 'SHOP-101' },
     ]);
   });
 
@@ -226,7 +227,7 @@ describe('ticket workspace', () => {
     render(<App />);
     const list = await screen.findByRole('list', { name: 'Cases to publish' });
     expect(within(list).getAllByRole('checkbox')).toHaveLength(1); // only the reviewed one
-    const publish = screen.getByRole('button', { name: 'Publish 0 cases to Octane' });
+    const publish = screen.getByRole('button', { name: 'Choose the cases to publish' });
     expect((publish as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(within(list).getByRole('checkbox'));
     fireEvent.click(screen.getByRole('button', { name: 'Publish 1 case to Octane' }));
@@ -241,7 +242,10 @@ describe('ticket workspace', () => {
     mockApi(() =>
       answer(200, {
         ...detail,
-        ticket: { ...detail.ticket, progress: { cases: 3, inOctane: 0, forOctane: 0, automated: 1 } },
+        ticket: {
+          ...detail.ticket,
+          progress: { cases: 3, drafts: 0, inOctane: 0, forOctane: 0, automated: 1 },
+        },
         cases: detail.cases.map((testCase) => ({ ...testCase, usesOctane: false })),
       }),
     );
@@ -304,7 +308,16 @@ describe('ticket workspace', () => {
     expect(screen.getByText(/Octane is not set up/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Check the ticket with the analyst' }));
     await waitFor(() => expect(window.location.pathname).toBe('/ai'));
-    expect(posted(fetchMock, '/api/chat')).toEqual([{ agent: 'check', input: 'SHOP-101' }]);
+    expect(posted(fetchMock, '/api/chat')).toEqual([
+      { agent: 'check', input: 'SHOP-101', ticket: 'SHOP-101' },
+    ]);
+  });
+
+  it('leads to the connection when Jira is not connected yet', async () => {
+    mockApi(() => answer(409, { error: 'Jira is not connected yet: Address is missing.', connect: 'jira' }));
+    render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Connect Jira' }));
+    expect(window.location.pathname + window.location.search).toBe('/connections?service=jira');
   });
 
   it('scrolls to the step of the address', async () => {

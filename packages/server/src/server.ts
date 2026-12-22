@@ -2,6 +2,8 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 
+import { CliError } from '@comdirect-qa/cova-engine/output.js';
+
 import { handleApi, sendJson, type StudioServices } from './api.js';
 import { EventHub } from './events.js';
 import {
@@ -32,6 +34,9 @@ export interface StudioServer {
   loginUrl: string;
   /** Pushes events to every open page. */
   hub: EventHub;
+  token: string;
+  port: number;
+  /** Stops the server and what it started; waits up to {@link GRACE_MS} for a run or a sync to end. */
   close(): Promise<void>;
 }
 
@@ -44,7 +49,14 @@ export interface StudioServerOptions {
   port?: number;
   /** Fixed token, for tests; default: a random one. */
   token?: string;
+  /** Called for a request that failed with a bug (status 500), for the log. */
+  onError?: (error: Error, request: string) => void;
+  /** How long `close` waits for running work, for tests. */
+  graceMs?: number;
 }
+
+/** How long closing waits for a run or a sync to end. */
+export const GRACE_MS = 5_000;
 
 /**
  * The file for a URL path of the single-page app: an existing file below `root`, else `index.html` for client-side
@@ -73,11 +85,11 @@ export function resolveAppFile(root: string, urlPath: string): string | undefine
 export async function startStudioServer(options: StudioServerOptions): Promise<StudioServer> {
   const token = options.token ?? createSessionToken();
   const hub = new EventHub();
-  const services = typeof options.services === 'function' ? options.services(hub) : options.services;
   let port = options.port ?? 0;
 
   const server = http.createServer((request, response) => {
     void respond(request, response).catch((error: unknown) => {
+      options.onError?.(error as Error, `${request.method} ${request.url?.split('?')[0]}`);
       if (!response.headersSent) {
         sendJson(response, 500, { error: (error as Error).message }, SECURITY_HEADERS);
       } else {
@@ -104,7 +116,7 @@ export async function startStudioServer(options: StudioServerOptions): Promise<S
     if (verdict.action === 'login') {
       response.writeHead(303, {
         ...SECURITY_HEADERS,
-        'Set-Cookie': sessionCookie(token),
+        'Set-Cookie': sessionCookie(token, port),
         Location: verdict.location,
         'Cache-Control': 'no-store',
       });
@@ -136,22 +148,39 @@ export async function startStudioServer(options: StudioServerOptions): Promise<S
   }
 
   await new Promise<void>((resolve, reject) => {
-    server.once('error', reject);
+    server.once('error', (error: NodeJS.ErrnoException) =>
+      reject(
+        error.code === 'EADDRINUSE'
+          ? new CliError(
+              `Port ${port} is taken by another program. Choose another one with --port, or leave the option out.`,
+            )
+          : error,
+      ),
+    );
     server.listen(port, '127.0.0.1', () => resolve());
   });
   port = (server.address() as { port: number }).port;
+  // created once the server listens: a port that is taken must not leave a sync or a chat behind
+  const services = typeof options.services === 'function' ? options.services(hub) : options.services;
   const url = `http://127.0.0.1:${port}`;
 
   return {
     url,
     loginUrl: `${url}/?${TOKEN_PARAMETER}=${token}`,
     hub,
-    close: () =>
-      new Promise<void>((resolve) => {
-        hub.close();
-        services.dispose?.();
-        server.closeAllConnections();
-        server.close(() => resolve());
-      }),
+    token,
+    port,
+    close: async () => {
+      hub.close();
+      const closed = new Promise<void>((resolve) => server.close(() => resolve()));
+      server.closeAllConnections();
+      let timer: NodeJS.Timeout | undefined;
+      await Promise.race([
+        services.dispose?.(),
+        new Promise((resolve) => (timer = setTimeout(resolve, options.graceMs ?? GRACE_MS))),
+      ]);
+      clearTimeout(timer);
+      await closed;
+    },
   };
 }

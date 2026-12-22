@@ -38,7 +38,7 @@ await actor.attemptsTo(
 ```
 
 To wait for the page, wait for what the user sees: `Wait.until(CartPage.checkoutButton(), isVisible())`.
-`WaitForNetworkIdle.now()` is deprecated – Playwright discourages waiting for an idle network, because pages with
+Do not wait for an idle network (`networkidle`): pages with
 polling or analytics never become idle and an idle network does not mean the page is ready.
 
 ## Browsers

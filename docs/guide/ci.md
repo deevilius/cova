@@ -59,7 +59,7 @@ A second one, `cova-addresses-env`, holds the address patterns of the systems
 ([variables](./comdirect#addresses)). The pipeline copies it to `.env` in the repository root.
 
 The pipeline copies the credentials to `projects/<project>/.env.<stage>` for the run and deletes it afterwards. Jenkins masks the
-values in the console log; COVA redacts them in the Serenity/JS report ([Reports](./reports#sensitive-data)).
+values in the console log; COVA redacts them in the reports and results ([Reports](./reports#sensitive-data)).
 `npx cova doctor --stage <stage>` lists all variables a project needs.
 
 ## Reports and history
@@ -73,8 +73,9 @@ values in the console log; COVA redacts them in the Serenity/JS report ([Reports
   degraded and recovered tests, failures grouped by cause. Also archived as build artifacts
   (`projects/<project>/target/<stage>/serenity-report`).
 - **JUnit** results – test trend and failures on the build page.
-- **Playwright report** with traces – build artifacts. **Not redacted**: traces contain passwords, tokens and
-  cookies in clear text ([Reports](./reports#sensitive-data)), so restrict who can read the job's artifacts.
+- **Playwright report** – build artifacts. Its texts are redacted, its traces and videos are not: they contain
+  passwords, tokens and cookies in clear text ([Reports](./reports#sensitive-data)). COVA records none on shared stages
+  and production; still restrict who can read the job's artifacts.
 
 ### How the history survives every build
 

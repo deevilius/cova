@@ -40,7 +40,7 @@ it through a pull request. A project with `"octane": false` in its `package.json
 updates the same Octane test. A `draft` or `obsolete` case is refused.
 
 ::: warning Check on your Octane
-Required fields, user-defined fields and the test types of your workspace may need more than COVA sends today. Try
+`npx cova doctor --work` compares the fields COVA writes with the ones your workspace has and demands. Then try
 the first publish against a sandbox workspace and tell the framework team what Octane asks for.
 :::
 

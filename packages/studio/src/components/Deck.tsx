@@ -181,7 +181,9 @@ function Lifecycle({ ticket: { progress } }: { ticket: MyTicket }) {
 function progressOf({ progress }: MyTicket): string {
   switch (nextStep(progress)) {
     case 'Design':
-      return 'No test cases yet';
+      return progress.cases === 0
+        ? 'No test cases yet'
+        : `${progress.drafts} of ${plural(progress.cases, 'test case')} not reviewed yet`;
     case 'Publish':
       return `${progress.forOctane - progress.inOctane} of ${plural(progress.forOctane, 'test case')} not in Octane yet`;
     case 'Automate':

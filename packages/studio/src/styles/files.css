@@ -1,0 +1,256 @@
+/* files: paths that open in Studio, the side panel, the viewer and editor */
+
+.file-link {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  word-break: break-all;
+}
+
+.file-link code {
+  color: inherit;
+}
+
+.file-panel {
+  position: fixed;
+  top: 56px;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  width: min(720px, 55vw);
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  box-shadow: -8px 0 24px rgb(16 24 40 / 12%);
+}
+
+.file-view {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+
+.file-view.page {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  min-height: calc(100vh - 140px);
+}
+
+.file-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.file-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  direction: rtl;
+  text-align: left;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.file-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.file-actions a.ghost {
+  text-decoration: none;
+}
+
+.file-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 16px 22px 28px;
+  display: flex;
+  flex-direction: column;
+}
+
+.file-body img {
+  max-width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.file-front {
+  margin: 0 0 18px;
+  padding: 10px 12px;
+  background: var(--surface-2);
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.file-editor {
+  flex: 1;
+  min-height: 60vh;
+  width: 100%;
+  resize: none;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.file-text {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  white-space: pre-wrap;
+}
+
+.file-banner {
+  margin: 10px 14px 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 13.5px;
+}
+
+.file-banner.ok {
+  background: var(--accent-soft);
+}
+
+.file-banner.warn {
+  background: var(--warn-soft);
+}
+
+.file-banner ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+
+.file-foot {
+  margin: 0;
+  padding: 6px 14px 10px;
+}
+
+/* sync of a tester's work */
+
+.sync {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.sync-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.sync-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--skipped);
+}
+
+.sync-badge.synced .sync-dot {
+  background: var(--passed);
+}
+
+.sync-badge.pending .sync-dot,
+.sync-badge.syncing .sync-dot,
+.sync-badge.offline .sync-dot {
+  background: var(--flaky);
+}
+
+.sync-badge.paused,
+.sync-badge.error {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+.sync-badge.paused .sync-dot,
+.sync-badge.error .sync-dot {
+  background: var(--danger);
+}
+
+.sync-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 30;
+  width: 360px;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px rgb(16 24 40 / 16%);
+  font-size: 13.5px;
+  white-space: normal;
+}
+
+.sync-popover p {
+  margin: 0 0 10px;
+}
+
+.sync-popover .actions {
+  margin-top: 10px;
+}
+
+.sync-popover a.ghost {
+  text-decoration: none;
+}
+
+.sync-note {
+  margin-top: 8px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.sync-popover .link {
+  margin-top: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.sync-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 16px 32px 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--danger-soft);
+  color: var(--text);
+  font-size: 14px;
+}
+
+.small {
+  font-size: 12.5px;
+}

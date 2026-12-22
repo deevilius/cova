@@ -321,4 +321,16 @@ describe('comments', () => {
     });
     expect(JSON.parse(calls.at(-1)!.body!)).toEqual({ body: 'h2. Review' });
   });
+
+  it('names the fields, own ones of the company included', async () => {
+    const { jira } = client({
+      [`GET ${BASE}/rest/api/2/field`]: {
+        body: [
+          { id: 'summary', name: 'Summary' },
+          { id: 'customfield_10200', name: 'Test-Verantwortlicher' },
+        ],
+      },
+    });
+    expect(await jira.fieldNames()).toEqual(['Summary', 'Test-Verantwortlicher']);
+  });
 });

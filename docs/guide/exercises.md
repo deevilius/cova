@@ -3,6 +3,9 @@
 Small tasks to practise COVA on the reference projects, with a solution to compare at the end of each. They fit
 [Your first week](./learning-path): exercises 1–4 belong to day 3, 5 and 6 to day 4.
 
+These exercises are about writing tests. To practise COVA Studio – from a ticket to its published and automated cases –
+see the [practice mode](./practice#exercises).
+
 **How to work:**
 
 - Work on a branch of your own and delete your practice files afterwards – the solutions are not part of the

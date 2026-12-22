@@ -77,6 +77,8 @@ export interface ChatState {
   /** e.g. `Write tests` */
   title: string;
   project?: string;
+  /** The Jira ticket the chat was started from. */
+  ticket?: string;
   status: 'starting' | 'working' | 'waiting' | 'idle' | 'ended' | 'failed';
   items: ChatItem[];
   /** Set when the session ended: the files the agent changed and what to do next. */
@@ -209,7 +211,7 @@ export interface ChatStart {
   libraryCases?: boolean;
   /** With {@link libraryCases}: also a `## Gherkin` scenario per case. */
   gherkin?: boolean;
-  /** With {@link libraryCases}: the Jira ticket every case names in `jira`. */
+  /** The Jira ticket the chat is about, to go back to; with {@link libraryCases} every case names it in `jira`. */
   ticket?: string;
 }
 
@@ -290,6 +292,7 @@ export class ChatManager {
       agent: request.agent,
       title: request.libraryCases ? 'Generate test cases' : definition.title,
       ...(request.project ? { project: request.project.name } : {}),
+      ...(request.ticket ? { ticket: request.ticket } : {}),
       status: 'starting',
       items: [],
     };

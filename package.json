@@ -22,6 +22,7 @@
     "qa:index": "cova qa index -p all --no-interactive",
     "test:unit": "npm test -w @comdirect-qa/cova-core -w @comdirect-qa/cova-comdirect -w @comdirect-qa/cova-confluence -w @comdirect-qa/cova-integrations -w @comdirect-qa/cova-engine -w @comdirect-qa/cova-server -w @comdirect-qa/cova-cli -w @comdirect-qa/cova-studio && vitest run --config eslint/cova-rules/vitest.config.mjs",
     "test:coverage": "npm run test:coverage -w @comdirect-qa/cova-core -w @comdirect-qa/cova-comdirect -w @comdirect-qa/cova-confluence -w @comdirect-qa/cova-integrations -w @comdirect-qa/cova-engine -w @comdirect-qa/cova-server -w @comdirect-qa/cova-cli -w @comdirect-qa/cova-studio && vitest run --config eslint/cova-rules/vitest.config.mjs",
+    "test:studio": "playwright test -c packages/studio/e2e/studio.config.ts",
     "test": "npm run build && npm test -w projects/demo",
     "report": "npm run report -w projects/demo",
     "doctor": "npm run doctor -w projects/demo",
@@ -37,7 +38,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.0",
-    "@playwright/cli": "0.1.23",
+    "@playwright/cli": "0.1.27",
     "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.16.0",
     "husky": "^9.1.7",
@@ -49,8 +50,8 @@
   },
   "overrides": {
     "@playwright/cli": {
-      "playwright": "1.65.2",
-      "playwright-core": "1.65.2"
+      "playwright": "1.66.1",
+      "playwright-core": "1.66.1"
     },
     "vite@^5": "^6.4.6"
   },

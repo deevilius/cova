@@ -4,7 +4,7 @@ import { CommandPalette } from './components/CommandPalette';
 import { Shell } from './components/Shell';
 import { navigate, routeOf, routes, usePath, useSearch } from './routes';
 import { Home } from './screens/Home';
-import { NotFound, Planned, SignedOut } from './screens/Planned';
+import { NotFound, SignedOut } from './screens/Messages';
 import { ChatProvider } from './chat';
 import { FileView } from './components/FilePanel';
 import { FilesProvider } from './files';
@@ -19,6 +19,7 @@ const Connections = lazy(() =>
 );
 const Create = lazy(() => import('./screens/Create').then((module) => ({ default: module.Create })));
 const Docs = lazy(() => import('./screens/Docs').then((module) => ({ default: module.Docs })));
+const Insights = lazy(() => import('./screens/Insights').then((module) => ({ default: module.Insights })));
 const Library = lazy(() => import('./screens/Library').then((module) => ({ default: module.Library })));
 const Results = lazy(() => import('./screens/Results').then((module) => ({ default: module.Results })));
 const Run = lazy(() => import('./screens/Run').then((module) => ({ default: module.Run })));
@@ -103,9 +104,6 @@ function ScreenOf({ path }: { path: string }) {
   if (!route) {
     return <NotFound path={path} />;
   }
-  if (route.phase) {
-    return <Planned route={route} />;
-  }
   switch (route.path) {
     case '/docs':
       return <Docs path={path} />;
@@ -125,6 +123,8 @@ function ScreenOf({ path }: { path: string }) {
       return <Assistant />;
     case '/library':
       return <Library />;
+    case '/insights':
+      return <Insights />;
     case '/connections':
       return <Connections />;
     case '/tickets':

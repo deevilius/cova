@@ -6,7 +6,7 @@ import { environmentPatternLabel, findEnvironment } from '@comdirect-qa/cova-cor
 import { agentByName, agentNames, agents, agentsByGroup } from '@comdirect-qa/cova-engine/commands/agent.js';
 import { debugInvocation } from '@comdirect-qa/cova-engine/commands/debug.js';
 import { doctorItems, doctorVerdict } from '@comdirect-qa/cova-engine/commands/doctor.js';
-import { scanLibrary } from '@comdirect-qa/cova-engine/commands/library.js';
+import { type LibraryCase, scanLibrary } from '@comdirect-qa/cova-engine/commands/library.js';
 import { summarizeEnvironments } from '@comdirect-qa/cova-engine/commands/env.js';
 import { init } from '@comdirect-qa/cova-engine/commands/init.js';
 import { projectOverview, type ProjectOverview, tagCounts } from '@comdirect-qa/cova-engine/commands/list.js';
@@ -18,11 +18,14 @@ import {
   type RunOptions,
   spawnPlaywright,
 } from '@comdirect-qa/cova-engine/commands/run.js';
+import type { FailedTest } from '@comdirect-qa/cova-engine/commands/summary.js';
+import { bugDraft } from '@comdirect-qa/cova-engine/quality/failures.js';
 import { domainOfSpec } from '@comdirect-qa/cova-engine/domains.js';
 import { isJiraKey } from '@comdirect-qa/cova-engine/quality/jiraKeys.js';
+import { killTree } from '@comdirect-qa/cova-engine/killTree.js';
 import { loadEnvironments } from '@comdirect-qa/cova-engine/project.js';
 import { commandLine, runProjectsMonitored } from '@comdirect-qa/cova-engine/runProjects.js';
-import { collectRuns } from '@comdirect-qa/cova-engine/model/results.js';
+import { collectRuns, type RunRecord } from '@comdirect-qa/cova-engine/model/results.js';
 import { historyOf, readHistory } from '@comdirect-qa/cova-engine/ui/history.js';
 import { readMemory, writeMemory } from '@comdirect-qa/cova-engine/ui/memory.js';
 import { previewRun } from '@comdirect-qa/cova-engine/ui/preview.js';
@@ -33,6 +36,7 @@ import { rawRepoFile, readRepoFile, saveRepoFile } from './files.js';
 import { HttpError, optionalString, requiredString } from './http.js';
 import { parseCreateRequest, parseRunRequest, parseTracePath, type RunRequest } from './requests.js';
 import { qualityServices } from './quality.js';
+import type { Connections } from '@comdirect-qa/cova-engine/quality/connections.js';
 import { SyncManager } from './sync.js';
 import { TaskRunner } from './tasks.js';
 
@@ -91,7 +95,7 @@ export function workspaceServices(
   version: string,
   publish: (type: string, data: unknown) => void = () => {},
   chatBackend?: ChatBackend,
-  options: { sync?: SyncManager | boolean } = {},
+  options: { sync?: SyncManager | boolean; connections?: Connections; practice?: boolean } = {},
 ): StudioServices {
   const root = initial.root;
   // re-read on every call, so a project created from the app shows up at once
@@ -145,7 +149,12 @@ export function workspaceServices(
   };
 
   return {
-    quality: qualityServices({ root, workspace, find }),
+    quality: qualityServices({
+      root,
+      workspace,
+      find,
+      ...(options.connections ? { connections: options.connections } : {}),
+    }),
     files: {
       read: (file) => readRepoFile(root, file),
       raw: (file) => rawRepoFile(root, file),
@@ -192,6 +201,7 @@ export function workspaceServices(
         version,
         workspace: path.basename(current.root),
         root: current.root,
+        ...(options.practice ? { practice: true as const } : {}),
         projects: current.projects.map(({ name, title, description, octane }) => ({
           name,
           ...(title ? { title } : {}),
@@ -225,11 +235,36 @@ export function workspaceServices(
 
     results: async () => {
       const history = readHistory(root);
+      const libraries = new Map<string, LibraryCase[]>();
+      const caseOf = (project: ProjectInfo, ids: string[] = []) => {
+        if (ids.length > 0 && !libraries.has(project.name)) {
+          libraries.set(project.name, scanLibrary(project.root, project.name).cases);
+        }
+        return libraries.get(project.name)?.find(({ id }) => ids.includes(id));
+      };
+      const withDraft = (run: RunRecord, test: FailedTest) => {
+        const testCase = caseOf(run.project, test.caseIds);
+        return {
+          ...test,
+          draft: bugDraft({
+            title: test.title,
+            location: `spec/${test.location}`,
+            project: test.project,
+            stage: run.stage,
+            finished: run.finished,
+            error: test.details ?? test.error,
+            ...(testCase ? { testCase } : {}),
+          }),
+        };
+      };
       return collectRuns(workspace().projects).map((run) => ({
         project: run.project.name,
         stage: run.stage,
         finished: run.finished,
-        summary: run.summary,
+        summary: {
+          ...run.summary,
+          failures: run.summary.failures.map((test) => withDraft(run, test)),
+        },
         reports: run.reports,
         history: historyOf(history, run.project.name, run.stage),
       }));
@@ -435,13 +470,12 @@ export function workspaceServices(
 
     chatEnd: () => chat.end() ?? null,
 
-    dispose: () => {
+    dispose: async () => {
       chat.dispose();
-      tasks.dispose();
-      sync?.dispose();
       for (const child of children) {
-        child.kill();
+        killTree(child);
       }
+      await Promise.all([tasks.dispose(), sync?.dispose()]);
     },
   };
 }

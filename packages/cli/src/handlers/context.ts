@@ -21,6 +21,7 @@ export interface CliValues {
   'exclude-tag'?: string[];
   domain?: string[];
   'last-failed'?: boolean;
+  quarantined?: boolean;
   'dry-run'?: boolean;
   'allow-production'?: boolean;
   playwright?: boolean;
@@ -29,6 +30,7 @@ export interface CliValues {
   stages?: boolean;
   json?: boolean;
   setup?: boolean;
+  work?: boolean;
   'base-url'?: string;
   'api-url'?: string;
   'with-db'?: boolean;
@@ -43,6 +45,7 @@ export interface CliValues {
   open?: boolean;
   window?: boolean;
   port?: string;
+  demo?: boolean;
   release?: string;
 }
 

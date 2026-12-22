@@ -39,7 +39,7 @@ export interface FieldSpec {
   label: string;
   placeholder: string;
   /** What a value must look like. */
-  kind: 'url' | 'id' | 'text' | 'address-pattern' | 'address-exceptions' | 'number';
+  kind: 'url' | 'id' | 'text' | 'name' | 'address-pattern' | 'address-exceptions' | 'number';
   optional?: boolean;
 }
 
@@ -104,7 +104,7 @@ export const SERVICE_SPECS: Record<Service, ServiceSpec> = {
         variable: 'JIRA_TEST_LEAD_FIELD',
         label: 'Test lead field',
         placeholder: 'Test-Verantwortlicher',
-        kind: 'text',
+        kind: 'name',
         optional: true,
       },
     ],
@@ -202,6 +202,8 @@ export interface ConnectionsInfo {
 const URL_VALUE = /^https?:\/\/[^\s/?#]+[^\s]*$/i;
 const ID_VALUE = /^\d+$/;
 const TEXT_VALUE = /^[^\s"'`<>\\]{1,200}$/;
+/** Names people chose, e.g. of a Jira field: words with spaces, but no quotes or line breaks. */
+const NAME_VALUE = /^[^\t\r\n"'`<>\\]{1,200}$/;
 
 /** A value of a field, or an error message for it. */
 export function checkFieldValue(field: FieldSpec, value: string): string | undefined {
@@ -220,6 +222,9 @@ export function checkFieldValue(field: FieldSpec, value: string): string | undef
       return `${field.label}: ${(error as Error).message}`;
     }
   }
+  if (field.kind === 'name') {
+    return NAME_VALUE.test(value) ? undefined : `${field.label}: a name without quotes`;
+  }
   const pattern = field.kind === 'url' ? URL_VALUE : field.kind === 'id' ? ID_VALUE : TEXT_VALUE;
   if (!pattern.test(value)) {
     return field.kind === 'url'
@@ -229,6 +234,20 @@ export function checkFieldValue(field: FieldSpec, value: string): string | undef
         : `${field.label}: one word without spaces or quotes`;
   }
   return undefined;
+}
+
+/** A service whose address or token is missing – Studio leads to its card, the message says what to set. */
+export class NotConnectedError extends CliError {
+  constructor(
+    readonly service: Service,
+    missing: string[],
+  ) {
+    const { title } = SERVICE_SPECS[service];
+    super(
+      `${title} is not connected yet: ${missing.join(' and ')} ${missing.length === 1 ? 'is' : 'are'} missing. ` +
+        `Add ${missing.length === 1 ? 'it' : 'them'} in COVA Studio under Connections.`,
+    );
+  }
 }
 
 export interface ConnectionsOptions {
@@ -378,20 +397,47 @@ export class Connections {
     return this.store.delete(service);
   }
 
+  /** The variables of a service that is set up; {@link NotConnectedError} names what is missing. */
+  private async connected(service: Service): Promise<NodeJS.ProcessEnv> {
+    const spec = SERVICE_SPECS[service];
+    const values = await this.variables(service);
+    const missing = [
+      ...spec.fields.filter((field) => !field.optional),
+      ...(spec.secret ? [spec.secret] : []),
+    ].filter(({ variable }) => !values[variable]);
+    if (missing.length > 0) {
+      throw new NotConnectedError(
+        service,
+        missing.map(({ label, variable }) => `${label} (${variable})`),
+      );
+    }
+    return values;
+  }
+
   async jira(): Promise<JiraClient> {
-    return new JiraClient(jiraSettings(await this.variables('jira')));
+    return new JiraClient(jiraSettings(await this.connected('jira')));
+  }
+
+  /** A browser address of Octane (`…?p=1001/1002`) already names the shared space and the workspace. */
+  private async octaneVariables(): Promise<NodeJS.ProcessEnv> {
+    const values = await this.variables('octane');
+    return /[?&]p=\d+\/\d+/.test(values.OCTANE_URL ?? '') &&
+      values.OCTANE_CLIENT_ID &&
+      values.OCTANE_CLIENT_SECRET
+      ? values
+      : this.connected('octane');
   }
 
   async octane(): Promise<OctaneClient> {
-    return new OctaneClient(octaneSettings(await this.variables('octane')));
+    return new OctaneClient(octaneSettings(await this.octaneVariables()));
   }
 
   async jenkins(): Promise<JenkinsClient> {
-    return new JenkinsClient(jenkinsSettings(await this.variables('jenkins')));
+    return new JenkinsClient(jenkinsSettings(await this.connected('jenkins')));
   }
 
   async confluence(): Promise<ConfluenceClient> {
-    return createClient(confluenceSettings(await this.variables('confluence')));
+    return createClient(confluenceSettings(await this.connected('confluence')));
   }
 
   /** A value of a field, e.g. the default Jira project or the Jenkins job. */

@@ -1,5 +1,6 @@
 import {
   DEFAULT_TRACE,
+  isProtected,
   type EnvironmentDefinition,
   isSecretRef,
   selectEnvironments,
@@ -58,7 +59,7 @@ export function runReadout({ environments, extraArgs = [], headed = false }: Run
     ]),
     readout([
       ['mode', headed || extraArgs.includes('--headed') ? 'headed' : 'headless'],
-      ['trace', traceOf(extraArgs) ?? DEFAULT_TRACE],
+      ['trace', traceOf(extraArgs) ?? (environments.some(isProtected) ? 'off' : DEFAULT_TRACE)],
     ]),
   ];
 }

@@ -10,7 +10,7 @@ plan. You never write test code – the only files you create or change are the 
 (with its `assets/`), the page snapshots you keep in `qa/pages/` and the index `qa/README.md` – and, when you are
 asked for test library cases, draft cases `qa/library/<domain>/<capability>/<id>.md` exactly as
 [the test library guide](../../docs/guide/test-library.md) describes (`status: draft`, ids as you are told, never
-`octane` or `octaneHash`).
+`octane`, `octaneKind` or `octaneHash`).
 
 Always follow [the rulebook](../copilot-instructions.md). Work exactly as described in the
 [plan-tests skill](../skills/plan-tests/SKILL.md). Explore the application only with `cova browser`

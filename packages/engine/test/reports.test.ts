@@ -38,6 +38,8 @@ function fakeReport(root: string, stage: string, time: number, totals = { passed
   fs.utimesSync(path.join(report, 'index.html'), time / 1000, time / 1000);
 }
 
+const verdict = { kind: 'unclear', reason: 'read the trace' } as const;
+
 describe('stage reports', () => {
   it('lists the reports of a project per stage, most recent first', () => {
     fakeReport(dir, 'int', 1_000_000);
@@ -74,7 +76,9 @@ describe('stage reports', () => {
           skipped: 0,
           duration: 1,
           projects: {},
-          failures: [{ title: 't', location: 'spec/a.spec.ts:1', project: 'int-chromium', error: 'boom' }],
+          failures: [
+            { title: 't', location: 'spec/a.spec.ts:1', project: 'int-chromium', error: 'boom', verdict },
+          ],
           flakes: [],
         },
         { stage: 'int' },
@@ -97,7 +101,9 @@ describe('stage reports', () => {
           skipped: 0,
           duration: 1,
           projects: {},
-          failures: [{ title: 't', location: 'spec/a.spec.ts:1', project: 'local-chromium', error: 'boom' }],
+          failures: [
+            { title: 't', location: 'spec/a.spec.ts:1', project: 'local-chromium', error: 'boom', verdict },
+          ],
           flakes: [],
         },
         { stage: 'local', project: 'saucedemo' },
