@@ -1,6 +1,7 @@
 import { type MyTicket, nextStep, plural } from '../api';
 import { navigate } from '../routes';
 import { ConnectButton } from './Failure';
+import { StartPractice } from './PracticeMode';
 import type { MyTicketsState } from '../useMyTickets';
 
 /** What the button of a ticket's next step says. */
@@ -56,7 +57,7 @@ export function MyTickets({ tickets }: { tickets: MyTicketsState }) {
             The tickets assigned to you or with you as test lead appear here once Jira is connected. You can
             already run tests and use the regression library.
           </p>
-          <ConnectButton service="jira" className="ghost" />
+          <ConnectButton service="jira" className="ghost" /> <StartPractice />
         </>
       ) : null}
       {error ? <p className="error">{error}</p> : null}

@@ -36,6 +36,18 @@ input[type='radio'] {
   flex-shrink: 0;
 }
 
+.practice-end {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.practice-start {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
 .practice-hint {
   margin-bottom: 16px;
 }

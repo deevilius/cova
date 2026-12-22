@@ -7,6 +7,7 @@ import { useServerGone } from '../events';
 import { useTasks } from '../task';
 import { FilePanel } from './FilePanel';
 import { Logo } from './Logo';
+import { EndPractice } from './PracticeMode';
 import { StagePicker } from './StagePicker';
 import { SyncBadge, SyncBanner } from './SyncBadge';
 
@@ -97,12 +98,15 @@ export function Shell({
         </label>
         <StagePicker />
         {info.practice ? (
-          <span
-            className="badge warn practice-badge"
-            title="Invented tickets, simulated Jira, Confluence, Octane and Jenkins, recorded agents. Nothing you do here changes a real system or the repository."
-          >
-            Practice data
-          </span>
+          <>
+            <span
+              className="badge warn practice-badge"
+              title="Invented tickets, simulated Jira, Confluence, Octane and Jenkins, recorded agents. Nothing you do here changes a real system or the repository."
+            >
+              Practice data
+            </span>
+            <EndPractice />
+          </>
         ) : null}
         {production ? (
           <div
@@ -155,7 +159,7 @@ export function Shell({
       </header>
 
       <main className="content">
-        {gone ? <ServerGone /> : null}
+        {gone ? <ServerGone practice={info.practice === true} /> : null}
         <SyncBanner />
         {children}
       </main>
@@ -165,7 +169,15 @@ export function Shell({
 }
 
 /** The server of this page no longer answers: say so, instead of buttons that fail one by one. */
-function ServerGone() {
+function ServerGone({ practice }: { practice: boolean }) {
+  if (practice) {
+    return (
+      <div className="sync-banner" role="alert">
+        <strong>The practice mode has ended.</strong> You can close this window. Start it again under Getting
+        started in COVA Studio.
+      </div>
+    );
+  }
   return (
     <div className="sync-banner" role="alert">
       <strong>COVA Studio was stopped.</strong> This page shows the last state. Start Studio again – with the

@@ -3,8 +3,10 @@ import type { ReactNode } from 'react';
 import { useAction } from '../action';
 import { syncApi } from '../api';
 import { Core } from '../components/Core';
+import { StartPractice } from '../components/PracticeMode';
 import { docPath } from '../docs/paths';
 import { navigate } from '../routes';
+import { useSession } from '../session';
 import { type FirstStep, useFirstSteps } from '../useFirstSteps';
 
 const docLinks = [
@@ -16,6 +18,7 @@ const docLinks = [
 
 /** Getting started: what COVA is, the first steps with their real state, and where to read more. */
 export function Start() {
+  const { info } = useSession();
   const steps = useFirstSteps();
   const { busy, error, run } = useAction();
   const done = steps.filter((step) => step.done).length;
@@ -95,6 +98,17 @@ export function Start() {
           </ol>
           {error ? <p className="error">{error}</p> : null}
         </section>
+
+        {info.practice ? null : (
+          <section className="panel" aria-labelledby="practise">
+            <h2 id="practise">Practise first</h2>
+            <p>
+              Try the whole way from a ticket to an automated test with invented data. Jira, Confluence,
+              Octane and Jenkins are simulated, so nothing real is touched.
+            </p>
+            <StartPractice />
+          </section>
+        )}
 
         <section className="panel" aria-labelledby="read-more">
           <h2 id="read-more">Read more</h2>
