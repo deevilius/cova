@@ -1,6 +1,14 @@
 import fs from 'node:fs';
+import path from 'node:path';
 
-import type { Reporter, TestCase, TestError, TestResult, TestStep } from '@playwright/test/reporter';
+import type {
+  FullConfig,
+  Reporter,
+  TestCase,
+  TestError,
+  TestResult,
+  TestStep,
+} from '@playwright/test/reporter';
 
 import { createRedactor, type Redactor } from './redact';
 import { type RedactingHtmlReporterConfig, resolveRedaction } from './RedactingHtmlReporter';
@@ -23,10 +31,15 @@ export interface ResultRedactorOptions {
 export default class ResultRedactor implements Reporter {
   private readonly redact: Redactor;
   private readonly resultsFile?: string;
+  private outputDirs: string[] = [];
 
   constructor(options: ResultRedactorOptions = {}) {
     this.redact = createRedactor(resolveRedaction(options.redact));
     this.resultsFile = options.resultsFile;
+  }
+
+  onBegin(config: FullConfig): void {
+    this.outputDirs = [...new Set(config.projects.map(({ outputDir }) => outputDir))];
   }
 
   printsToStdio(): boolean {
@@ -63,6 +76,7 @@ export default class ResultRedactor implements Reporter {
 
   /** Playwright has written `results.json` by now: the reporters end one after another, this one last. */
   onEnd(): void {
+    this.outputDirs.forEach((dir) => this.cleanEvents(path.join(dir, 'serenity')));
     if (!this.resultsFile || !fs.existsSync(this.resultsFile)) {
       return;
     }
@@ -83,6 +97,16 @@ export default class ResultRedactor implements Reporter {
 
   private text(value: string): string {
     return String(this.redact(value));
+  }
+
+  /** What the workers told the Serenity/JS reporter; its report is written by now, and nothing reads them again. */
+  private cleanEvents(dir: string): void {
+    if (!fs.existsSync(dir)) {
+      return;
+    }
+    for (const test of fs.readdirSync(dir)) {
+      this.cleanFile(path.join(dir, test, 'events.ndjson'));
+    }
   }
 
   private cleanFile(file: string): void {

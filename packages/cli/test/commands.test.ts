@@ -94,7 +94,8 @@ async function workspace(): Promise<string> {
   return path.join(dir, 'projects', 'shop');
 }
 
-describe('the demo project', () => {
+// starts Playwright to list the tests, which takes seconds on a busy computer
+describe('the demo project', { timeout: 60_000 }, () => {
   it('is listed with its tests and stages', async () => {
     expect(await cova('list -p demo')).toBe(0);
     expect(text()).toContain('demo');

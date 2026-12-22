@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import type { TestCase, TestResult } from '@playwright/test/reporter';
+import type { FullConfig, TestCase, TestResult } from '@playwright/test/reporter';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ResultRedactor } from '../src/reporting';
@@ -98,5 +98,15 @@ describe('ResultRedactor', () => {
       suites: [],
     });
     new ResultRedactor().onEnd();
+  });
+
+  it('cleans the raw events of the Serenity/JS reporter at the end of the run', () => {
+    const file = path.join(dir, 'serenity', 'test-1', 'events.ndjson');
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, '{"name":"starts"}\n{"name":"equals open sesame"}\n');
+    const redactor = reporter();
+    redactor.onBegin({ projects: [{ outputDir: dir }, { outputDir: path.join(dir, 'none') }] } as FullConfig);
+    redactor.onEnd();
+    expect(fs.readFileSync(file, 'utf8')).toBe('{"name":"starts"}\n{"name":"equals ***"}\n');
   });
 });
