@@ -81,7 +81,7 @@ Logins and passwords never go into the repository. Put them into `projects/<proj
 `cova doctor` lists exactly which variables are needed:
 
 ```sh
-npx cova doctor -p protrader --stage test
+npx cova doctor -p protrader --stage test21
 ```
 
 ![Secrets flow](./images/secrets-flow.svg)
@@ -93,14 +93,14 @@ In Jenkins the same variables come from a credential – see [Jenkins](./ci).
 | I want to …                          | Command                                                 |
 | ------------------------------------ | ------------------------------------------------------- |
 | be guided through everything         | `npx cova`                                              |
-| run the smoke tests on test          | `npx cova run -p <project> --stage test --tag smoke`    |
-| run on two stages                    | `npx cova run -p <project> --stage feat,test`           |
-| re-run only the failed tests         | `npx cova run --stage test --last-failed`               |
+| run the smoke tests on test21        | `npx cova run -p <project> --stage test21 --tag smoke`  |
+| run on two stages                    | `npx cova run -p <project> --stage feat07,test21`       |
+| re-run only the failed tests         | `npx cova run --stage test21 --last-failed`             |
 | step through one test in the browser | `npx cova debug spec/web/shop/login/login.spec.ts:12`   |
-| record selectors                     | `npx cova record --stage test`                          |
-| open the report of a stage           | `npx cova report --stage test`                          |
+| record selectors                     | `npx cova record --stage test21`                        |
+| open the report of a stage           | `npx cova report --stage test21`                        |
 | see projects, stages and tags        | `npx cova list`                                         |
-| check secrets and setup              | `npx cova doctor --stage test`                          |
+| check secrets and setup              | `npx cova doctor --stage test21`                        |
 | read the docs (offline)              | `npx cova docs` · `npx cova docs reports`               |
 | let an AI agent fix a red test       | `npx cova ai heal spec/web/shop/login/login.spec.ts:12` |
 

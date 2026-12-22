@@ -61,15 +61,15 @@ git push origin --tags
 
 Search for `placeholder.invalid` and `TODO(work PC)`:
 
-- `packages/comdirect/src/systems.ts` – the real addresses of all systems and stages, in one table (`cova doctor`
-  fails until done),
+- the addresses: enter the pattern of each system in Studio under **Connections › Test environments**, never in the
+  repository ([comdirect](../guide/comdirect#addresses); `cova doctor` fails until done),
 - `CookieConsent.selector` in `packages/comdirect`, `LoginPage` of Protrader and the other selectors,
 - the health endpoint of the API in `projects/comdirect-api/spec/api/health.spec.ts`,
 - the test data procedures in `comdirectCustomerProcedures` (`packages/comdirect/src/customers/procedures.ts`):
   names, parameters and result columns for searching, creating and – if available – reserving customers; then add
-  the database `testdata` to the environments of the test stages (never to `prod`).
+  the database `testdata` in `settings` of `comdirectEnvironments`.
 
-Create `.env.<stage>` files with the credentials of **test** customers (see `.env.example` of each project); they are
+Create one `.env.<environment>` file per environment you use, e.g. `.env.test21`, with the credentials of **test** customers (see `.env.example` of each project); they are
 git-ignored.
 
 ## Jenkins
@@ -103,12 +103,12 @@ history of `main` – no other job can copy its artifacts.
 
 ### Credentials
 
-| Id              | Type                        | Used for                                                              |
-| --------------- | --------------------------- | --------------------------------------------------------------------- |
-| `cova-dev-env`  | Secret file (`.env` format) | test customer credentials of stage `dev`                              |
-| `cova-feat-env` | Secret file                 | … stage `feat`                                                        |
-| `cova-test-env` | Secret file                 | … stage `test` (one per numbered test system, e.g. `cova-test00-env`) |
-| `cova-prod-env` | Secret file                 | … stage `prod` (test customers in production only)                    |
+| Id                   | Type                        | Used for                                                                    |
+| -------------------- | --------------------------- | --------------------------------------------------------------------------- |
+| `cova-addresses-env` | Secret file (`.env` format) | address patterns of the systems ([variables](../guide/comdirect#addresses)) |
+| `cova-test00-env`    | Secret file                 | test customer credentials of `test00`, needed for the nightly regression    |
+| `cova-test19-env`    | Secret file                 | … of `test19`                                                               |
+| `cova-<name>-env`    | Secret file                 | … of every other environment a team runs in Jenkins, e.g. `cova-test21-env` |
 
 ### Job
 

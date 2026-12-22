@@ -9,7 +9,7 @@ Every run produces three reports – **one set per stage** in `target/<stage>/`,
 | Playwright HTML report  | `target/<stage>/playwright-report` | `npx cova report --stage <stage> --playwright` |
 | JUnit XML               | `target/<stage>/junit/results.xml` | your CI system                                 |
 
-`npx cova run --stage feat,test` runs the stages one after another, each as its own run. Without `--stage`,
+`npx cova run --stage feat07,test21` runs the stages one after another, each as its own run. Without `--stage`,
 `cova report` opens the most recent report (or asks, at a terminal, when there are several).
 
 ![What cova run does](./images/run-flow.svg)

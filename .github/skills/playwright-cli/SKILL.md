@@ -15,11 +15,11 @@ command prints the page URL, title and an **ARIA snapshot**: the accessibility t
 `cova browser` checks every command against the `ai` level of the environment the page belongs to
 (`npx cova list --stages --json` shows it):
 
-| `ai`      | Stages                   | What runs                                                                    |
-| --------- | ------------------------ | ---------------------------------------------------------------------------- |
-| `auto`    | local, dev, feat-…, test | everything below, without asking                                             |
-| `ask`     | shared, unknown sites    | reading and navigating; `click`, `fill`, `press` … stop with **exit code 3** |
-| `blocked` | production               | nothing (**exit code 4**) – only `goto` to another stage or `close`          |
+| `ai`      | Stages                        | What runs                                                                    |
+| --------- | ----------------------------- | ---------------------------------------------------------------------------- |
+| `auto`    | local, devxx, featxx, testxx  | everything below, without asking                                             |
+| `ask`     | test00, test19, unknown sites | reading and navigating; `click`, `fill`, `press` … stop with **exit code 3** |
+| `blocked` | production                    | nothing (**exit code 4**) – only `goto` to another stage or `close`          |
 
 - **Exit code 3** (`ask`): tell the tester what you want to do and why, wait for their OK, then run the **same
   command again with `--confirmed`**. That command is never auto-approved – the tester clicks for it. Never add

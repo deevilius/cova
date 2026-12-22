@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import type { EnvironmentDefinition } from '@comdirect-qa/cova-core';
+import { type EnvironmentDefinition, findEnvironment } from '@comdirect-qa/cova-core';
 
 import { specKinds } from '@comdirect-qa/cova-engine/templates.js';
 import { HttpError, optionalString, requiredString, stringList } from './http.js';
@@ -40,7 +40,7 @@ export function parseRunRequest(
   environments: EnvironmentDefinition[],
 ): RunRequest {
   const stage = requiredString(body, 'stage');
-  const environment = environments.find((candidate) => candidate.name === stage);
+  const environment = findEnvironment(environments, stage);
   if (!environment) {
     throw new HttpError(404, `Project "${project}" has no stage "${stage}".`);
   }

@@ -46,6 +46,24 @@ export const environments = [local, staging, prod];
 
 `cova new stage <name> --base-url <url>` creates the file and registers it for you.
 
+### Many environments of the same kind
+
+When environments differ only by their name, one pattern replaces a file for each. `withEnvironmentPattern` returns a
+list that shows a few environments and creates the others when somebody asks for them (`--stage test21`):
+
+```ts
+import { withEnvironmentPattern } from '@comdirect-qa/cova-core';
+
+export const environments = withEnvironmentPattern([create('test00')], {
+  names: ['test00', 'test01', 'test02'],
+  label: 'testxx', // in messages
+  create, // (name) => defineEnvironment({ name, … })
+});
+```
+
+`--stage all` and the overviews use the listed ones only. The comdirect projects use `comdirectEnvironments`, which is
+built on this – see [comdirect](./comdirect#test-environments).
+
 ## Production guard rails
 
 `excludeTags` (denylist) and `onlyTags` (allowlist) restrict what runs in an environment:
@@ -85,7 +103,8 @@ the decision is explicit and visible in review:
 | `blocked` | production (`production: true` requires) | nothing – no agent access to the whole host                          |
 
 A URL that belongs to no environment is treated like `ask`. `cova new stage` suggests the level from the name;
-`comdirectEnvironment` sets it per stage (dev/feat/test `auto`, prod `blocked`) and can only make it stricter.
+`comdirectEnvironment` sets it itself: `auto` on devxx, featxx and testxx, `ask` on the shared test00 and test19,
+`blocked` on production.
 `cova list --stages --json` shows the level of each environment.
 
 ## Validation

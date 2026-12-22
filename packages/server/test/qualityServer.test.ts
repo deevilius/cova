@@ -145,7 +145,7 @@ describe('qualityServices', () => {
       status: 400,
     });
     const forgotten = await quality.forgetConnection({ service: 'jenkins' });
-    expect(forgotten.services.find((service) => service.service === 'jenkins')?.secret.set).toBe(false);
+    expect(forgotten.services.find((service) => service.service === 'jenkins')?.secret?.set).toBe(false);
   });
 });
 

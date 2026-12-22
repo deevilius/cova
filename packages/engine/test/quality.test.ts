@@ -334,6 +334,29 @@ describe('Connections', () => {
     expect(checkFieldValue({ ...url!, kind: 'text' }, 'two words')).toMatch(/one word/);
   });
 
+  it('keeps the address patterns of the test environments, which need no token', async () => {
+    const { connections: subject } = connections();
+    const state = async () =>
+      (await subject.info()).services.find((service) => service.service === 'environments')!;
+    expect(await state()).toMatchObject({ configured: false });
+    expect(await state()).not.toHaveProperty('secret');
+
+    const save = (values: Record<string, string>) => subject.save('environments', values, 'ignored');
+    await expect(save({ PROTRADER_URL: 'https://trader.example.com/' })).rejects.toThrow(/\{env\}/);
+    await expect(save({ COMDIRECT_URL_EXCEPTIONS: 'test19' })).rejects.toThrow(/Exceptions: entry 1/);
+    await save({
+      COMDIRECT_WEB_URL: 'https://web.{env}.example.com/',
+      COMDIRECT_API_URL: 'https://api.{env}.example.com/',
+      PROTRADER_URL: 'https://trader.{env}.example.com/',
+      COMDIRECT_URL_EXCEPTIONS: 'protrader:test19=https://old.example.com/',
+    });
+    expect(await state()).toMatchObject({ configured: true });
+    expect(await subject.variables('environments')).toMatchObject({
+      PROTRADER_URL: 'https://trader.{env}.example.com/',
+    });
+    await expect(subject.test('environments')).rejects.toThrow(/cova doctor/);
+  });
+
   it('saves settings and tokens, and never returns a token', async () => {
     const { connections: subject, store } = connections();
     expect((await subject.info()).services.every((service) => !service.configured)).toBe(true);

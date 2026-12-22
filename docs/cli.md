@@ -102,8 +102,8 @@ Inside a project folder, commands work on that project. From the repository root
 `--project` (`-p`): folder names, comma-separated, or `all`. `--dir <path>` points to a project directory directly.
 
 ```sh
-npx cova run -p protrader -s test -t @smoke
-npx cova run -p all -s feat -b chromium
+npx cova run -p protrader -s test21 -t @smoke
+npx cova run -p protrader,comdirect-web -s feat07 -b chromium
 ```
 
 ## run
@@ -113,11 +113,11 @@ after `--` is passed to Playwright. Several projects run one after another, and 
 its own Playwright run with its own reports and history in `target/<stage>/`, and gets its own result box.
 
 ```sh
-npx cova run -s feat,test -b chromium,firefox -t @smoke
-npx cova run -s test --exclude-tag @destructive -- --headed --workers 1
-npx cova run -p all -s test --domain trading    # only spec/<kind>/trading/, see guide/domains.md
+npx cova run -s feat07,test21 -b chromium,firefox -t @smoke
+npx cova run -s test21 --exclude-tag @destructive -- --headed --workers 1
+npx cova run -p protrader,comdirect-web -s test21 --domain trading    # only spec/<kind>/trading/, see guide/domains.md
 npx cova run --last-failed          # only the tests that failed last time
-npx cova run -p all -s test --dry-run  # only show what would run
+npx cova run -p protrader,comdirect-web -s test21 --dry-run  # only show what would run
 ```
 
 Playwright's own line output is shown – at a terminal the same as in Jenkins. To watch a run live with a progress bar
@@ -139,8 +139,8 @@ the reports:
 │   api/bookings.spec.ts:39                                      │
 │   AssertionError: Expected 404 to equal 200                    │
 │                                                                │
-│ Reports: cova report --stage test  ·  … --playwright (traces) │
-│ Re-run failures: cova run --stage test --last-failed          │
+│ Reports: cova report --stage test21  ·  … --playwright (traces) │
+│ Re-run failures: cova run --stage test21 --last-failed          │
 │ Step through a test: cova debug <spec>:<line> · cova ai heal │
 ╰────────────────────────────────────────────────────────────────╯
 ```
@@ -170,7 +170,7 @@ Runs tests in one headed browser with one worker, no retries and no timeout, and
 step through them. Without a spec, all tests of the stage run.
 
 ```sh
-npx cova debug spec/web/home.spec.ts:7 -s test
+npx cova debug spec/web/home.spec.ts:7 -s test21
 npx cova debug -t @smoke -b firefox
 ```
 
@@ -179,7 +179,7 @@ npx cova debug -t @smoke -b firefox
 Opens Playwright's UI mode: pick tests, watch them run, time-travel through every step, re-run on file changes.
 
 ```sh
-npx cova ui -s test
+npx cova ui -s test21
 ```
 
 ## record
@@ -188,7 +188,7 @@ Opens a browser on a page of the stage and records interactions as code – the 
 Prefer `data-testid` attributes and roles over CSS classes.
 
 ```sh
-npx cova record /login -s test
+npx cova record /login -s test21
 ```
 
 ## list
@@ -332,8 +332,8 @@ with `CI` set (Jenkins); `--dry-run` shows what would be sent, also on a worksta
 variables in the environment or the root `.env`.
 
 ```sh
-npx cova octane push -p protrader -s test --release 2026.12
-npx cova octane push -p protrader -s test --dry-run
+npx cova octane push -p protrader -s test21 --release 2026.12
+npx cova octane push -p protrader -s test21 --dry-run
 ```
 
 ## results
@@ -357,8 +357,8 @@ Serves the Serenity/JS HTML report of a stage on `127.0.0.1` and opens it; `--pl
 instead. Without `--stage` it opens the most recent stage – at a terminal it asks when there are several.
 
 ```sh
-npx cova report -s test
-npx cova report -s feat --playwright
+npx cova report -s test21
+npx cova report -s feat07 --playwright
 npx cova report --collect target/cova-reports -p all
 ```
 

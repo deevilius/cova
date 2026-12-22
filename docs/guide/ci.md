@@ -13,7 +13,7 @@ Setting up the jobs, plugins and credentials: [Workstation & Jenkins setup](../c
 | Parameter     | Default                                 | Meaning                                          |
 | ------------- | --------------------------------------- | ------------------------------------------------ |
 | `PROJECTS`    | `comdirect-web,comdirect-api,protrader` | test projects under `projects/`, run in parallel |
-| `TEST_ENV`    | `test`                                  | stages, e.g. `test` or `feat,test`               |
+| `TEST_ENV`    | `test00`                                | environments, e.g. `test21` or `test00,test19`   |
 | `BROWSERS`    | as configured per project               | e.g. `chromium` for a quick run                  |
 | `TAGS`        | all                                     | e.g. `@smoke`                                    |
 | `DOMAINS`     | all                                     | e.g. `trading,banking` ([domains](./domains.md)) |
@@ -21,14 +21,21 @@ Setting up the jobs, plugins and credentials: [Workstation & Jenkins setup](../c
 | `AGENT_LABEL` | `linux`                                 | label of the Linux agents                        |
 
 Pushes and pull requests use the defaults; `main` additionally runs a nightly regression (Mon–Fri, 2 am).
-For a production smoke test after a deployment, start the job with `TEST_ENV=prod` – only `@prod-safe` tests run there.
+
+| Environment | When                                                                            |
+| ----------- | ------------------------------------------------------------------------------- |
+| `test00`    | every night: the full regression of all three comdirect projects                |
+| `test19`    | on demand, e.g. before a hotfix: `TEST_ENV=test19`                              |
+| `testxx`    | on demand per team, optionally one domain: `TEST_ENV=test21`, `DOMAINS=trading` |
+
+COVA does not run against production; the pipeline accepts only `devxx`, `featxx` and `testxx`.
 
 Projects run in parallel; within a project the stages run one after another, each with its own reports. Per project
 the pipeline runs
 
 ```sh
-npx cova doctor --stage test     # fails fast on placeholders and missing secrets
-npx cova run --stage test [--browsers ...] [--tag ...]
+npx cova doctor --stage test21     # fails fast on placeholders and missing secrets
+npx cova run --stage test21 [--browsers ...] [--tag ...]
 ```
 
 With `CI=true` (set by the pipeline) COVA uses the `dot` reporter, forbids `test.only`, uses 4 workers and retries
@@ -36,19 +43,22 @@ failed tests twice (unless the environment says otherwise).
 
 ## Secrets
 
-One Jenkins credential of type **Secret file** per stage, id `cova-<stage>-env` (e.g. `cova-test-env`), holds the
+One Jenkins credential of type **Secret file** per environment, id `cova-<environment>-env` (e.g. `cova-test00-env`), holds the
 variables of all projects in `.env` format:
 
 ```sh
-TEST_CUSTOMER_USERNAME=...
-TEST_CUSTOMER_PASSWORD=...
-TEST_INVESTOR_USERNAME=...
-TEST_INVESTOR_PASSWORD=...
-TEST_ADMIN_USERNAME=...
-TEST_ADMIN_PASSWORD=...
+TEST00_CUSTOMER_USERNAME=...
+TEST00_CUSTOMER_PASSWORD=...
+TEST00_INVESTOR_USERNAME=...
+TEST00_INVESTOR_PASSWORD=...
+TEST00_ADMIN_USERNAME=...
+TEST00_ADMIN_PASSWORD=...
 ```
 
-The pipeline copies it to `projects/<project>/.env.<stage>` for the run and deletes it afterwards. Jenkins masks the
+A second one, `cova-addresses-env`, holds the address patterns of the systems
+([variables](./comdirect#addresses)). The pipeline copies it to `.env` in the repository root.
+
+The pipeline copies the credentials to `projects/<project>/.env.<stage>` for the run and deletes it afterwards. Jenkins masks the
 values in the console log; COVA redacts them in the Serenity/JS report ([Reports](./reports#sensitive-data)).
 `npx cova doctor --stage <stage>` lists all variables a project needs.
 
@@ -74,7 +84,7 @@ The history of all projects and stages travels from build to build in one artifa
    has `serenity-history.tar.gz` (_Copy Artifact_ plugin) and unpacks it. A branch or pull request without history of
    its own starts from the history of `main` – its report shows the trend of `main` plus its own runs, `main` stays
    untouched.
-2. **End-to-end**: `cova run --stage feat,test` runs each stage on its own and adds one run to the history of each
+2. **End-to-end**: `cova run --stage feat07,test21` runs each stage on its own and adds one run to the history of each
    project and stage that ran. The history keeps the last 30 runs (`report.maxHistory`).
 3. **post › always**: the pipeline packs the history of _every_ project and stage in the workspace – also those not
    run in this build – and archives it again. So a quick build with `PROJECTS=protrader`, `RUN_E2E=false` or an

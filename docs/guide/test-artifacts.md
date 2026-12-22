@@ -92,7 +92,7 @@ that folder.
   source for selectors, so nobody has to open the page again – useful for pages behind a login or on stages the
   agents may only read.
 - **Comparable**: `[ref=…]` and hosts are removed, so a fresh `--keep` of the same page shows in `git diff` only what
-  really changed – also between stages (`pages/feat/login.yml` against `pages/test/login.yml`).
+  really changed – also between stages (`pages/feat07/login.yml` against `pages/test21/login.yml`).
 - **Safe**: never for production; on `ask` stages only with `--confirmed`, after a person checked that the
   page shows no real customer data. Content is redacted like every `cova browser` output.
 - `cova qa check` warns when a snapshot is older than 90 days.

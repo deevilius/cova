@@ -52,7 +52,7 @@ catalog. `npx cova new spec web banking/transfers/standing-order -p comdirect-we
 ## Run one domain
 
 ```sh
-npx cova run -p all -s test --domain trading
+npx cova run -p protrader,comdirect-web -s test21 --domain trading
 npx cova run -p comdirect-web --domain banking,investing -t @smoke
 ```
 

@@ -376,6 +376,35 @@ describe('COVA Studio', () => {
     expect(window.location.pathname).toBe('/connections');
   });
 
+  it('asks for the addresses of the test environments without a token', async () => {
+    mockApi({
+      '/api/connections': () =>
+        answer(200, {
+          services: [
+            {
+              service: 'environments',
+              title: 'Test environments',
+              purpose: 'the addresses',
+              fields: [{ variable: 'PROTRADER_URL', label: 'Protrader', placeholder: 'https://{env}/' }],
+              configured: false,
+            },
+          ],
+          store: { kind: 'file' },
+          settingsFile: 'x',
+        }),
+    });
+    window.history.replaceState(null, '', '/connections');
+    render(<App />);
+    const card = await screen.findByRole('region', { name: 'Test environments' });
+    expect(within(card).getByLabelText('Test environments Protrader')).toBeTruthy();
+    expect(
+      within(card)
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toEqual(['Save']);
+    expect(card.querySelector('input[type=password]')).toBeNull();
+  });
+
   it('shows what Jira answered', async () => {
     mockApi({
       '/api/connections': () =>

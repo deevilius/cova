@@ -6,3 +6,6 @@ export * from './selectEnvironments';
 export * from './tags';
 export * from './output';
 export * from './aiAccess';
+export * from './environmentCatalog';
+export * from './localSettings';
+export * from './addressPattern';

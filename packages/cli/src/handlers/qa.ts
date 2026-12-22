@@ -1,3 +1,4 @@
+import { environmentNames } from '@comdirect-qa/cova-core/config';
 import type { QaProblem } from '@comdirect-qa/cova-engine/commands/frontMatter.js';
 import { scanLibrary } from '@comdirect-qa/cova-engine/commands/library.js';
 import { checkQa, writeIndex } from '@comdirect-qa/cova-engine/commands/qa.js';
@@ -50,7 +51,7 @@ export const qaCommand: CommandHandler = async ({ subcommand: what, projects }) 
     }
   };
   for (const project of selected) {
-    const stages = (await loadEnvironments(project.root)).map((environment) => environment.name);
+    const stages = environmentNames(await loadEnvironments(project.root));
     if (what === 'index') {
       const changed = writeIndex(project.root, project.name, { stages });
       ok(`${project.name}: qa/README.md ${changed ? 'written' : 'up to date'}`);

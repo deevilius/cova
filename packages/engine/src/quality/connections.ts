@@ -1,5 +1,4 @@
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 
 import { type ConfluenceClient, confluenceSettings, createClient } from '@comdirect-qa/cova-confluence';
@@ -14,6 +13,12 @@ import {
   OctaneClient,
   octaneSettings,
 } from '@comdirect-qa/cova-integrations';
+import {
+  addressPatternProblem,
+  parseAddressExceptions,
+  readUserSettings,
+  userSettingsFile,
+} from '@comdirect-qa/cova-core/config';
 import { parse as parseDotenv } from 'dotenv';
 
 import { CliError } from '../output.js';
@@ -26,15 +31,15 @@ import { CliError } from '../output.js';
  * an answer of the server.
  */
 
-export type Service = 'jira' | 'octane' | 'jenkins' | 'confluence';
-export const SERVICES: Service[] = ['jira', 'octane', 'jenkins', 'confluence'];
+export type Service = 'environments' | 'jira' | 'octane' | 'jenkins' | 'confluence';
+export const SERVICES: Service[] = ['environments', 'jira', 'octane', 'jenkins', 'confluence'];
 
 export interface FieldSpec {
   variable: string;
   label: string;
   placeholder: string;
   /** What a value must look like. */
-  kind: 'url' | 'id' | 'text';
+  kind: 'url' | 'id' | 'text' | 'address-pattern' | 'address-exceptions';
   optional?: boolean;
 }
 
@@ -43,10 +48,43 @@ export interface ServiceSpec {
   /** What COVA uses the service for. */
   purpose: string;
   fields: FieldSpec[];
-  secret: { variable: string; label: string; help: string };
+  /** The personal token; without it the service has nothing to sign in to. */
+  secret?: { variable: string; label: string; help: string };
 }
 
 export const SERVICE_SPECS: Record<Service, ServiceSpec> = {
+  // read by comdirectEnvironments() of cova-comdirect (systems.ts), also without Studio
+  environments: {
+    title: 'Test environments',
+    purpose: 'the addresses of dev21, test00 and all others: {env} stands for the name of the environment',
+    fields: [
+      {
+        variable: 'COMDIRECT_WEB_URL',
+        label: 'Website',
+        placeholder: 'https://web.{env}.example.com/',
+        kind: 'address-pattern',
+      },
+      {
+        variable: 'COMDIRECT_API_URL',
+        label: 'API',
+        placeholder: 'https://api.{env}.example.com/',
+        kind: 'address-pattern',
+      },
+      {
+        variable: 'PROTRADER_URL',
+        label: 'Protrader',
+        placeholder: 'https://protrader.{env}.example.com/',
+        kind: 'address-pattern',
+      },
+      {
+        variable: 'COMDIRECT_URL_EXCEPTIONS',
+        label: 'Exceptions',
+        placeholder: 'protrader:test19=https://trader.example.com/',
+        kind: 'address-exceptions',
+        optional: true,
+      },
+    ],
+  },
   jira: {
     title: 'Jira',
     purpose: 'your tickets, their fix versions and requirements',
@@ -134,14 +172,14 @@ export interface ServiceState {
   title: string;
   purpose: string;
   fields: FieldState[];
-  secret: {
+  secret?: {
     variable: string;
     label: string;
     help: string;
     set: boolean;
     source?: Source | 'credential store';
   };
-  /** Every required field and the secret are there. */
+  /** Every required field and – where there is one – the secret are there. */
   configured: boolean;
 }
 
@@ -152,17 +190,24 @@ export interface ConnectionsInfo {
   settingsFile: string;
 }
 
-/** `%USERPROFILE%\.cova\settings.json`. */
-export function defaultSettingsFile(home = os.homedir()): string {
-  return path.join(home, '.cova', 'settings.json');
-}
-
 const URL_VALUE = /^https?:\/\/[^\s/?#]+[^\s]*$/i;
 const ID_VALUE = /^\d+$/;
 const TEXT_VALUE = /^[^\s"'`<>\\]{1,200}$/;
 
 /** A value of a field, or an error message for it. */
 export function checkFieldValue(field: FieldSpec, value: string): string | undefined {
+  if (field.kind === 'address-pattern') {
+    const problem = addressPatternProblem(value);
+    return problem && `${field.label}: ${problem}`;
+  }
+  if (field.kind === 'address-exceptions') {
+    try {
+      parseAddressExceptions(value);
+      return undefined;
+    } catch (error) {
+      return `${field.label}: ${(error as Error).message}`;
+    }
+  }
   const pattern = field.kind === 'url' ? URL_VALUE : field.kind === 'id' ? ID_VALUE : TEXT_VALUE;
   if (!pattern.test(value)) {
     return field.kind === 'url'
@@ -190,7 +235,7 @@ export class Connections {
 
   constructor(private readonly options: ConnectionsOptions) {
     this.env = options.env ?? process.env;
-    this.settingsFile = options.settingsFile ?? defaultSettingsFile();
+    this.settingsFile = options.settingsFile ?? userSettingsFile();
     this.storeInstance = options.store;
   }
 
@@ -200,18 +245,7 @@ export class Connections {
   }
 
   private settings(): Record<string, string> {
-    try {
-      const data = JSON.parse(fs.readFileSync(this.settingsFile, 'utf8')) as {
-        variables?: Record<string, unknown>;
-      };
-      return Object.fromEntries(
-        Object.entries(data.variables ?? {}).filter(
-          (entry): entry is [string, string] => typeof entry[1] === 'string',
-        ),
-      );
-    } catch {
-      return {};
-    }
+    return readUserSettings(this.settingsFile);
   }
 
   private dotenv(): Record<string, string> {
@@ -246,11 +280,23 @@ export class Connections {
         values[field.variable] = value;
       }
     }
-    const secret = this.lookup(spec.secret.variable).value ?? (await this.store.get(service));
-    if (secret) {
-      values[spec.secret.variable] = secret;
+    if (spec.secret) {
+      const secret = this.lookup(spec.secret.variable).value ?? (await this.store.get(service));
+      if (secret) {
+        values[spec.secret.variable] = secret;
+      }
     }
     return values;
+  }
+
+  private async secretState(service: Service, spec: NonNullable<ServiceSpec['secret']>) {
+    const fromVariables = this.lookup(spec.variable).source;
+    const stored = fromVariables ? false : Boolean(await this.store.get(service).catch(() => undefined));
+    return {
+      ...spec,
+      set: Boolean(fromVariables) || stored,
+      ...(fromVariables ? { source: fromVariables } : stored ? { source: 'credential store' as const } : {}),
+    };
   }
 
   /** The state of every service, without any secret. */
@@ -259,24 +305,14 @@ export class Connections {
     for (const service of SERVICES) {
       const spec = SERVICE_SPECS[service];
       const fields = spec.fields.map((field) => ({ ...field, ...this.lookup(field.variable) }));
-      const fromVariables = this.lookup(spec.secret.variable).source;
-      const stored = fromVariables ? false : Boolean(await this.store.get(service).catch(() => undefined));
-      const secret = {
-        ...spec.secret,
-        set: Boolean(fromVariables) || stored,
-        ...(fromVariables
-          ? { source: fromVariables }
-          : stored
-            ? { source: 'credential store' as const }
-            : {}),
-      };
+      const secret = spec.secret && (await this.secretState(service, spec.secret));
       services.push({
         service,
         title: spec.title,
         purpose: spec.purpose,
         fields,
-        secret,
-        configured: secret.set && fields.every((field) => field.optional || field.value),
+        ...(secret ? { secret } : {}),
+        configured: secret?.set !== false && fields.every((field) => field.optional || field.value),
       });
     }
     const file = this.store instanceof FileCredentialStore;
@@ -320,7 +356,7 @@ export class Connections {
     fs.writeFileSync(this.settingsFile, `${JSON.stringify({ variables: settings }, null, 2)}\n`, {
       mode: 0o600,
     });
-    if (secret !== undefined && secret.trim()) {
+    if (spec.secret && secret?.trim()) {
       await this.store.set(service, secret.trim());
     }
   }
@@ -354,6 +390,8 @@ export class Connections {
   /** Signs in to a service and says who the token belongs to. */
   async test(service: Service): Promise<string> {
     switch (service) {
+      case 'environments':
+        throw new CliError('Check the addresses with "cova doctor" or on the Checks screen.');
       case 'jira':
         return `signed in as ${await (await this.jira()).currentUser()}`;
       case 'octane': {
