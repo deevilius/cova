@@ -68,16 +68,23 @@ export default defineCovaConfig({
 });
 ```
 
+The same holds for `target/<stage>/results.json`, the JUnit XML and the texts of the Playwright report: messages, steps,
+console output, annotations, text attachments and the content of the page (`error-context.md`).
+
 Screenshots, traces and videos are **not** redacted – use test customers only, never real customer data.
 
-::: warning The Playwright report is not redacted
-Only the Serenity/JS report is redacted. The Playwright HTML report, its traces (`trace.zip`, with every network
-request including `Authorization` headers, cookies and form fields), videos, `target/<stage>/results.json` and the JUnit XML
-contain secrets in clear text. Treat them like credentials: don't share them outside the team, and restrict access to
-the build artifacts in Jenkins.
+::: warning Traces and videos show everything
+A trace (`trace.zip`) holds every network request including `Authorization` headers, cookies and form fields; a video shows
+what was typed. COVA therefore records neither on production and on shared stages (`ai: 'ask'` or `'blocked'` in the
+environment). For one diagnosis `npx cova run --stage <stage> -- --trace on` still does: treat that trace like a password
+and delete it afterwards. Traces of the other stages stay inside the team, too.
+
+What a test prints while it runs, and passwords written into a spec, are not redacted on the terminal and in the code
+view of the report.
 :::
 
 ## Playwright report
 
-The Playwright report adds traces (recorded on the first retry), videos of failed tests and the Playwright error
+The Playwright report adds traces (recorded on the first retry), videos of failed tests (neither on shared stages and
+production) and the Playwright error
 context, ideal for debugging a single failure.

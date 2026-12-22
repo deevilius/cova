@@ -93,8 +93,8 @@ describe('defineCovaConfig – secrets', () => {
     const json = JSON.stringify(config);
 
     expect(json).not.toContain('Geheim-pw-4711');
-    expect(json).toContain(`"variables":["${VARIABLE}"]`);
-    expect(json).toContain('"values":["public-demo"]');
+    expect(json).toContain(`"variables":["${VARIABLE}","COVA_PLAINTEXT_1"]`);
+    expect(JSON.stringify(config.reporter)).not.toContain('public-demo');
   });
 
   it('lets the reporter look up the secret values itself', () => {

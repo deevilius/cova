@@ -7,6 +7,13 @@ export const OUTPUT_DIR = 'target';
 export const DEFAULT_TRACE = 'on-first-retry';
 
 /**
+ * Whether a stage records no traces and videos: production, and shared stages where AI agents have to ask. For one
+ * diagnosis `cova run -- --trace on` still records one.
+ */
+export const isProtected = (environment: { ai: string; production?: boolean }): boolean =>
+  environment.production === true || environment.ai !== 'auto';
+
+/**
  * Name of the output folder of one run: the stage (`int`), or all stages of the run joined with `+`
  * (`int+abn`) when Playwright runs several stages at once. `cova run` always runs one stage at a time.
  */

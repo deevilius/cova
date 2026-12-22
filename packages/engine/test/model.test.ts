@@ -25,6 +25,8 @@ import * as prompts from '../src/ui/terminalPrompts.js';
 import { stripAnsi } from '../src/ui/theme.js';
 import type { ProjectInfo } from '../src/workspace.js';
 
+const verdict = { kind: 'unclear', reason: 'read the trace' } as const;
+
 const begin: CovaRunEvent = {
   type: 'begin',
   total: 3,
@@ -147,6 +149,7 @@ const red: RunRecord = {
         location: 'web/cart.spec.ts:9',
         project: 'int-chromium',
         error: 'Expected 2',
+        verdict,
         details: 'Expected 2\nReceived 3',
         trace: '/t/trace.zip',
       },
@@ -157,6 +160,7 @@ const red: RunRecord = {
         location: 'web/login.spec.ts:8',
         project: 'int-chromium',
         error: 'Timeout',
+        verdict,
       },
     ],
   }),
