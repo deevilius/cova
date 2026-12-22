@@ -1,9 +1,10 @@
+import type { Fetch, HttpClient } from '@comdirect-qa/cova-integrations';
+
 import {
   type Comment,
   type ConfluenceClient,
   type ConfluenceSettings,
-  type Fetch,
-  Http,
+  confluenceHttp,
   isCovaComment,
   notFound,
   type Page,
@@ -35,14 +36,14 @@ interface V2Results<T> {
 /** Confluence Cloud: REST API v2 with e-mail + API token (Basic). */
 export class CloudClient implements ConfluenceClient {
   readonly flavor = 'cloud' as const;
-  private readonly http: Http;
+  private readonly http: HttpClient;
   private readonly names = new Map<string, string>();
 
   constructor(
     private readonly settings: ConfluenceSettings,
     fetchImpl?: Fetch,
   ) {
-    this.http = new Http(settings, fetchImpl);
+    this.http = confluenceHttp(settings, fetchImpl);
   }
 
   private get wiki(): string {
@@ -52,20 +53,19 @@ export class CloudClient implements ConfluenceClient {
   async getPage(ref: PageRef): Promise<Page> {
     let page: V2Page | undefined;
     if ('id' in ref) {
-      page = await this.http.request<V2Page>(
+      page = await this.http.json<V2Page>(
         'GET',
         `${this.wiki}/api/v2/pages/${encodeURIComponent(ref.id)}?body-format=storage`,
-        undefined,
-        `Confluence page ${ref.id}`,
+        { what: `Confluence page ${ref.id}` },
       );
     } else {
-      const spaces = await this.http.request<V2Results<{ id: string }>>(
+      const spaces = await this.http.json<V2Results<{ id: string }>>(
         'GET',
         `${this.wiki}/api/v2/spaces?keys=${encodeURIComponent(ref.spaceKey)}`,
       );
       const spaceId = spaces.results[0]?.id;
       if (spaceId) {
-        const found = await this.http.request<V2Results<V2Page>>(
+        const found = await this.http.json<V2Results<V2Page>>(
           'GET',
           `${this.wiki}/api/v2/spaces/${spaceId}/pages?title=${encodeURIComponent(ref.title)}&body-format=storage`,
         );
@@ -87,7 +87,7 @@ export class CloudClient implements ConfluenceClient {
 
   private async spaceKey(spaceId: string): Promise<string | undefined> {
     try {
-      const space = await this.http.request<{ key?: string }>('GET', `${this.wiki}/api/v2/spaces/${spaceId}`);
+      const space = await this.http.json<{ key?: string }>('GET', `${this.wiki}/api/v2/spaces/${spaceId}`);
       return space.key;
     } catch {
       return undefined;
@@ -118,12 +118,7 @@ export class CloudClient implements ConfluenceClient {
     const all: V2Comment[] = [];
     let next: string | undefined = first;
     while (next) {
-      const page: V2Results<V2Comment> = await this.http.request(
-        'GET',
-        next,
-        undefined,
-        'Confluence comments',
-      );
+      const page: V2Results<V2Comment> = await this.http.json('GET', next, { what: 'Confluence comments' });
       all.push(...page.results);
       // v2 returns the next link relative to the site, e.g. /wiki/api/v2/…?cursor=…
       next = page._links?.next ? `${this.settings.baseUrl}${page._links.next}` : undefined;
@@ -149,7 +144,7 @@ export class CloudClient implements ConfluenceClient {
     }
     if (!this.names.has(accountId)) {
       try {
-        const user = await this.http.request<{ displayName?: string }>(
+        const user = await this.http.json<{ displayName?: string }>(
           'GET',
           `${this.wiki}/rest/api/user?accountId=${encodeURIComponent(accountId)}`,
         );
@@ -162,12 +157,10 @@ export class CloudClient implements ConfluenceClient {
   }
 
   async addComment(pageId: string, storage: string): Promise<PostedComment> {
-    const created = await this.http.request<V2Comment>(
-      'POST',
-      `${this.wiki}/api/v2/footer-comments`,
-      { pageId, body: { representation: 'storage', value: storage } },
-      'Posting the comment',
-    );
+    const created = await this.http.json<V2Comment>('POST', `${this.wiki}/api/v2/footer-comments`, {
+      what: 'Posting the comment',
+      body: { pageId, body: { representation: 'storage', value: storage } },
+    });
     return {
       id: created.id,
       url: created._links?.webui
@@ -177,10 +170,7 @@ export class CloudClient implements ConfluenceClient {
   }
 
   async currentUser(): Promise<string> {
-    const user = await this.http.request<{ displayName?: string }>(
-      'GET',
-      `${this.wiki}/rest/api/user/current`,
-    );
+    const user = await this.http.json<{ displayName?: string }>('GET', `${this.wiki}/rest/api/user/current`);
     return user.displayName ?? '?';
   }
 }

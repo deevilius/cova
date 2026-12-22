@@ -1,3 +1,5 @@
+import { type Fetch, HttpClient } from '@comdirect-qa/cova-integrations';
+
 import { ConfluenceError } from './errors.js';
 import { storageToText } from './convert.js';
 import { describeRef, type PageRef } from './pageRef.js';
@@ -114,76 +116,31 @@ export function isCovaComment(storage: string): boolean {
   return [COVA_COMMENT_TITLE, ...LEGACY_COVA_COMMENT_TITLES].some((title) => text.startsWith(title));
 }
 
-export type Fetch = typeof fetch;
-
-/** JSON over HTTP with the error messages a tester can act on. The token never appears in a message. */
-export class Http {
-  constructor(
-    private readonly settings: ConfluenceSettings,
-    private readonly fetchImpl: Fetch = fetch,
-  ) {}
-
-  get authorization(): string {
-    return this.settings.flavor === 'cloud'
-      ? `Basic ${Buffer.from(`${this.settings.email}:${this.settings.token}`).toString('base64')}`
-      : `Bearer ${this.settings.token}`;
-  }
-
-  /** `path` is relative to the base URL (`/rest/api/…`) or absolute. */
-  async request<T>(method: 'GET' | 'POST', path: string, body?: unknown, what = 'Confluence'): Promise<T> {
-    const url = /^https?:/.test(path) ? path : `${this.settings.baseUrl}${path}`;
-    let response: Response;
-    try {
-      response = await this.fetchImpl(url, {
-        method,
-        headers: {
-          Authorization: this.authorization,
-          Accept: 'application/json',
-          ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
-          // Server / Data Center: personal access tokens need no XSRF check for REST calls
-          'X-Atlassian-Token': 'no-check',
-        },
-        body: body === undefined ? undefined : JSON.stringify(body),
-      });
-    } catch (error) {
-      const cause = (error as { cause?: { code?: string; message?: string } }).cause;
-      const detail = cause?.code ?? cause?.message ?? (error as Error).message;
-      const certificate = /CERT|SELF_SIGNED|UNABLE_TO_VERIFY/i.test(String(detail));
-      throw new ConfluenceError(
-        `Cannot reach ${this.settings.baseUrl} (${detail}).` +
-          (certificate
-            ? ' The server certificate is not trusted: point NODE_EXTRA_CA_CERTS to the company CA file.'
-            : ' Check CONFLUENCE_URL, VPN and proxy (Node 24: NODE_USE_ENV_PROXY=1 uses HTTPS_PROXY).'),
-      );
-    }
-    if (!response.ok) {
-      throw new ConfluenceError(await this.describeError(response, what));
-    }
-    const text = await response.text();
-    return (text ? JSON.parse(text) : {}) as T;
-  }
-
-  private async describeError(response: Response, what: string): Promise<string> {
-    const hint: Record<number, string> = {
-      401:
-        this.settings.flavor === 'cloud'
-          ? 'check CONFLUENCE_EMAIL and CONFLUENCE_TOKEN (an Atlassian API token).'
-          : 'check CONFLUENCE_TOKEN (a personal access token from your Confluence profile).',
+/**
+ * The HTTP client of the integrations (time limit, proxy and certificate hints, tokens redacted) with the sign-in and
+ * the hints of Confluence.
+ */
+export function confluenceHttp(settings: ConfluenceSettings, fetchImpl?: Fetch): HttpClient {
+  const cloud = settings.flavor === 'cloud';
+  const basic = Buffer.from(`${settings.email}:${settings.token}`).toString('base64');
+  return new HttpClient({
+    service: 'Confluence',
+    baseUrl: settings.baseUrl,
+    headers: () => ({
+      Authorization: cloud ? `Basic ${basic}` : `Bearer ${settings.token}`,
+      // Server / Data Center: personal access tokens need no XSRF check for REST calls
+      'X-Atlassian-Token': 'no-check',
+    }),
+    secrets: [settings.token, ...(cloud ? [basic] : [])],
+    hints: {
+      401: cloud
+        ? 'check CONFLUENCE_EMAIL and CONFLUENCE_TOKEN (an Atlassian API token).'
+        : 'check CONFLUENCE_TOKEN (a personal access token from your Confluence profile).',
       403: 'your user may not do this – ask for the permission in the space (view / add comments).',
       404: 'not found – check the page id or URL; you may also lack the permission to see it.',
-    };
-    let message = '';
-    try {
-      const body = (await response.json()) as { message?: string; errors?: { title?: string }[] };
-      message = body.message ?? body.errors?.map((error) => error.title).join('; ') ?? '';
-    } catch {
-      // not JSON (e.g. a login page from a proxy)
-    }
-    return (
-      `${what}: HTTP ${response.status}${message ? ` – ${message}` : ''}` +
-      (hint[response.status] ? ` – ${hint[response.status]}` : '')
-    );
-  }
+    },
+    ...(fetchImpl ? { fetchImpl } : {}),
+  });
 }
 
 export function notFound(ref: PageRef): ConfluenceError {

@@ -1,4 +1,6 @@
-import { type ConfluenceClient, type ConfluenceSettings, confluenceSettings, type Fetch } from './client.js';
+import type { Fetch } from '@comdirect-qa/cova-integrations';
+
+import { type ConfluenceClient, type ConfluenceSettings, confluenceSettings } from './client.js';
 import { CloudClient } from './cloud.js';
 import { ServerClient } from './server.js';
 

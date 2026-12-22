@@ -31,6 +31,9 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage"
   },
+  "dependencies": {
+    "@comdirect-qa/cova-integrations": "^0.6.0"
+  },
   "devDependencies": {
     "@types/node": "^24.0.0",
     "vitest": "^5.1.2"

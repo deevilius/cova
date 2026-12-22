@@ -166,6 +166,20 @@ describe('ServerClient', () => {
     await expect(client.getPage({ id: '1' })).rejects.toThrow(/401.*personal access token/);
     await expect(client.getPage({ id: '2' })).rejects.toThrow(/404/);
   });
+
+  it('gives up after a time limit and never shows the token', async () => {
+    let signal: AbortSignal | null | undefined;
+    const impl: typeof fetch = async (_url, init) => {
+      signal = init?.signal;
+      throw Object.assign(new TypeError('fetch failed'), { cause: { message: 'proxy refused s3cret-pat' } });
+    };
+    const client = new ServerClient({ ...settings, token: 's3cret-pat' }, impl);
+    const failure = await client.currentUser().catch((error: Error) => error);
+    expect(signal).toBeInstanceOf(AbortSignal);
+    expect(failure).toMatchObject({ name: 'IntegrationError', service: 'Confluence' });
+    expect((failure as Error).message).toContain('Cannot reach https://wiki.example.com');
+    expect((failure as Error).message).not.toContain('s3cret-pat');
+  });
 });
 
 describe('CloudClient', () => {
