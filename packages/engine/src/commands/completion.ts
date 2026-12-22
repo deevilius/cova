@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { suggestedEnvironments } from '@comdirect-qa/cova-core/config';
 import { CliError } from '../output.js';
 import { loadEnvironments } from '../project.js';
 import { specKinds } from '../templates.js';
@@ -138,7 +139,7 @@ export function fileContext(cwd: string, words: string[]): CompletionContext {
       const names = await Promise.all(
         roots().map(async (root) => {
           try {
-            return (await loadEnvironments(root)).map((environment) => environment.name);
+            return suggestedEnvironments(await loadEnvironments(root)).map((environment) => environment.name);
           } catch {
             return [];
           }

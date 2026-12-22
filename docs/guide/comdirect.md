@@ -39,7 +39,9 @@ npx cova run -p protrader --stage test21  # any other number, without setting it
 npx cova run -p protrader --stage all     # test00 and test19, the listed ones
 ```
 
-Overviews and Studio list `test00` and `test19`. `settings` of `comdirectEnvironments` adds what else an environment
+Overviews and Studio offer a short list: `test00`, `test19` and your own. Enter your numbers once in Studio under
+**Connections › Test environments** (or as `COVA_TEAM` and `COVA_DEVELOPER`): team 21 adds `dev21` and `test21`,
+developer 07 adds `feat07`. For any other number choose **Other…** in the stage list and type the name. `settings` of `comdirectEnvironments` adds what else an environment
 needs, e.g. `databases`, for all of them or depending on the name.
 
 ### Addresses

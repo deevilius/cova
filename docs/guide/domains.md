@@ -56,6 +56,8 @@ npx cova run -p protrader,comdirect-web -s test21 --domain trading
 npx cova run -p comdirect-web --domain banking,investing -t @smoke
 ```
 
+In Studio, choose the domains under **Run tests**.
+
 Projects without tests of the domain are skipped, an unknown domain is an error. In Jenkins it is the build parameter
 `DOMAINS`.
 

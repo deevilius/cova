@@ -2,10 +2,12 @@ import type { ChildProcess } from 'node:child_process';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 
+import { environmentPatternLabel, findEnvironment } from '@comdirect-qa/cova-core/config';
 import { agentByName, agentNames, agents, agentsByGroup } from '@comdirect-qa/cova-engine/commands/agent.js';
 import { debugInvocation } from '@comdirect-qa/cova-engine/commands/debug.js';
 import { doctorItems, doctorVerdict } from '@comdirect-qa/cova-engine/commands/doctor.js';
-import { projectEnvironments } from '@comdirect-qa/cova-engine/commands/env.js';
+import { scanLibrary } from '@comdirect-qa/cova-engine/commands/library.js';
+import { summarizeEnvironments } from '@comdirect-qa/cova-engine/commands/env.js';
 import { init } from '@comdirect-qa/cova-engine/commands/init.js';
 import { projectOverview, type ProjectOverview, tagCounts } from '@comdirect-qa/cova-engine/commands/list.js';
 import { newEnvironment } from '@comdirect-qa/cova-engine/commands/newEnvironment.js';
@@ -16,6 +18,7 @@ import {
   type RunOptions,
   spawnPlaywright,
 } from '@comdirect-qa/cova-engine/commands/run.js';
+import { domainOfSpec } from '@comdirect-qa/cova-engine/domains.js';
 import { isJiraKey } from '@comdirect-qa/cova-engine/quality/jiraKeys.js';
 import { loadEnvironments } from '@comdirect-qa/cova-engine/project.js';
 import { commandLine, runProjectsMonitored } from '@comdirect-qa/cova-engine/runProjects.js';
@@ -44,11 +47,26 @@ export function runOptionsOf(request: RunRequest): RunOptions {
     ...(request.browsers.length ? { browsers: request.browsers.join(',') } : {}),
     ...(request.tags.length ? { tags: request.tags } : {}),
     ...(request.excludeTags.length ? { excludeTags: request.excludeTags } : {}),
+    ...(request.domains.length ? { domains: request.domains } : {}),
     ...(request.lastFailed ? { lastFailed: true } : {}),
     ...(request.target || request.targets
       ? { extraArgs: [...(request.target ? [request.target] : []), ...(request.targets ?? [])] }
       : {}),
   };
+}
+
+/** The domains that have tests, in the order and with the titles of the catalog. */
+function domainCounts({ project, catalog }: ProjectOverview): OverviewInfo['domains'] {
+  const counts = new Map<string, number>();
+  for (const { file } of catalog.tests) {
+    const domain = domainOfSpec(file);
+    if (domain) {
+      counts.set(domain, (counts.get(domain) ?? 0) + 1);
+    }
+  }
+  return scanLibrary(project.root, project.name).domains.flatMap(({ name, title }) =>
+    counts.has(name) ? [{ name, title, count: counts.get(name)! }] : [],
+  );
 }
 
 /** The tests of a project for the browser: Playwright's list plus browsers and tag counts. */
@@ -58,6 +76,7 @@ export function overviewInfo(overview: ProjectOverview): OverviewInfo {
     root: overview.project.root,
     browsers: overview.browsers,
     tags: tagCounts(overview.catalog.tests).map(([tag, count]) => ({ tag, count })),
+    domains: domainCounts(overview),
     tests: overview.catalog.tests,
   };
 }
@@ -187,9 +206,21 @@ export function workspaceServices(
       };
     },
 
-    stages: async (name) => {
+    stages: async (name, stage) => {
       const project = workspace().projects.find((candidate) => candidate.name === name);
-      return project ? projectEnvironments(project) : undefined;
+      if (!project) {
+        return undefined;
+      }
+      const environments = await loadEnvironments(project.root);
+      const others = environmentPatternLabel(environments);
+      if (stage !== undefined && !findEnvironment(environments, stage)) {
+        const known = others ?? environments.map((environment) => environment.name).join(', ');
+        throw new HttpError(404, `No stage "${stage}". Possible: ${known}.`);
+      }
+      return {
+        stages: summarizeEnvironments(name, environments, stage),
+        ...(others ? { others } : {}),
+      };
     },
 
     results: async () => {
@@ -208,7 +239,12 @@ export function workspaceServices(
 
     preview: async (name, query) => {
       const overview = await overviewOf(find(name));
-      return previewRun([overview], { env: query.stage, browsers: query.browsers, tags: query.tags });
+      return previewRun([overview], {
+        env: query.stage,
+        browsers: query.browsers,
+        tags: query.tags,
+        domains: query.domains,
+      });
     },
 
     doctor: async (name, stage, setup) => {

@@ -4,7 +4,6 @@ import type {
   ConnectionsInfo,
   Counts,
   DoctorReport,
-  EnvironmentSummary as StageInfo,
   FixVersion,
   JenkinsInfo,
   LibraryInfo,
@@ -17,6 +16,7 @@ import type {
   SavedFile,
   Service,
   SessionInfo,
+  StagesInfo,
   SyncStatus,
   TaskInfo,
   TaskSnapshot,
@@ -62,6 +62,7 @@ export type {
   Service,
   ServiceState,
   SessionInfo,
+  StagesInfo,
   SyncState,
   SyncStatus,
   TaskInfo,
@@ -89,6 +90,7 @@ export interface RunBody {
   stage: string;
   browsers?: string[];
   tags?: string[];
+  domains?: string[];
   lastFailed?: boolean;
   target?: string;
   targets?: string[];
@@ -156,15 +158,19 @@ const projectPath = (project: string, rest: string) => `/api/projects/${encodeUR
 
 export const api = {
   session: () => get<SessionInfo>('/api/session'),
-  stages: (project: string) => get<StageInfo[]>(`/api/projects/${encodeURIComponent(project)}/stages`),
+  stages: (project: string, stage?: string) =>
+    get<StagesInfo>(projectPath(project, `stages${stage ? `?${new URLSearchParams({ stage })}` : ''}`)),
   results: () => get<RunInfo[]>('/api/results'),
   overview: (project: string, refresh = false) =>
     get<OverviewInfo>(projectPath(project, `overview${refresh ? '?refresh=1' : ''}`)),
-  preview: (project: string, query: { stage: string; browsers: string[]; tags: string[] }) =>
+  preview: (
+    project: string,
+    query: { stage: string; browsers: string[]; tags: string[]; domains: string[] },
+  ) =>
     get<PreviewRow[]>(
       projectPath(
         project,
-        `preview?${new URLSearchParams({ stage: query.stage, browsers: query.browsers.join(','), tags: query.tags.join(',') })}`,
+        `preview?${new URLSearchParams({ stage: query.stage, browsers: query.browsers.join(','), tags: query.tags.join(','), domains: query.domains.join(',') })}`,
       ),
     ),
   doctor: (project: string, stage: string | undefined, setup: boolean) =>

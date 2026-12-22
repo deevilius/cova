@@ -1,4 +1,13 @@
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 
 import { api, ApiError, type SessionInfo, type StageInfo } from './api';
 
@@ -9,9 +18,16 @@ export interface Session {
   /** What people read for the project: its `cova.title`, else its folder name. */
   title: string | undefined;
   stage: StageInfo | undefined;
+  /** The stages to choose from. */
   stages: StageInfo[];
+  /** Set when the project knows more stages by their name, e.g. `devxx, featxx, testxx`. */
+  others: string | undefined;
   selectProject(name: string): void;
   selectStage(name: string): void;
+  /** Selects a stage that is not in the list; fails when the project doesn't know it. */
+  openStage(name: string): Promise<void>;
+  /** Reads the stages again, e.g. after new addresses or numbers. */
+  reloadStages(): void;
 }
 
 export type SessionState =
@@ -41,6 +57,10 @@ export function useSessionState(): SessionState {
   const [failure, setFailure] = useState<SessionState>();
   const [project, setProject] = useState<string>();
   const [stages, setStages] = useState<StageInfo[]>([]);
+  const [others, setOthers] = useState<string>();
+  const [generation, setGeneration] = useState(0);
+  // a ref: a new choice must not load the stages again
+  const wanted = useRef<string>(undefined);
   const [stageName, setStageName] = useState<string>();
 
   useEffect(() => {
@@ -62,19 +82,38 @@ export function useSessionState(): SessionState {
     );
   }, []);
 
+  wanted.current = stageName;
+
   useEffect(() => {
     if (!project) {
       return;
     }
     let current = true;
-    api.stages(project).then(
-      (loaded) => current && setStages(loaded),
-      () => current && setStages([]),
-    );
+    const load = async () => {
+      const loaded = await api.stages(project);
+      const name = wanted.current;
+      // a stage that was typed in before, e.g. test77
+      const typed =
+        name && loaded.others && !loaded.stages.some((s) => s.name === name)
+          ? await api.stages(project, name).then(
+              (found) => found.stages,
+              () => [],
+            )
+          : [];
+      return { stages: [...loaded.stages, ...typed], others: loaded.others };
+    };
+    load()
+      .catch(() => ({ stages: [], others: undefined }))
+      .then((loaded) => {
+        if (current) {
+          setStages(loaded.stages);
+          setOthers(loaded.others);
+        }
+      });
     return () => {
       current = false;
     };
-  }, [project]);
+  }, [project, generation]);
 
   const stage = stages.find((s) => s.name === stageName) ?? stages.find((s) => s.default) ?? stages[0];
 
@@ -87,8 +126,22 @@ export function useSessionState(): SessionState {
   const selectProject = useCallback((name: string) => {
     setProject(name);
     setStages([]);
-    setStageName(undefined);
+    // the stage stays chosen: test21 of the website and of Protrader belong together
   }, []);
+
+  const openStage = useCallback(
+    async (name: string) => {
+      if (!project) {
+        return;
+      }
+      const { stages: found } = await api.stages(project, name);
+      setStages((listed) => [...listed, ...found.filter((s) => !listed.some((l) => l.name === s.name))]);
+      setStageName(name);
+    },
+    [project],
+  );
+
+  const reloadStages = useCallback(() => setGeneration((value) => value + 1), []);
 
   return useMemo((): SessionState => {
     if (failure) {
@@ -100,9 +153,20 @@ export function useSessionState(): SessionState {
     const title = info.projects.find((p) => p.name === project)?.title ?? project;
     return {
       status: 'ready',
-      session: { info, project, title, stage, stages, selectProject, selectStage: setStageName },
+      session: {
+        info,
+        project,
+        title,
+        stage,
+        stages,
+        others,
+        selectProject,
+        selectStage: setStageName,
+        openStage,
+        reloadStages,
+      },
     };
-  }, [failure, info, project, stage, stages, selectProject]);
+  }, [failure, info, project, stage, stages, others, selectProject, openStage, reloadStages]);
 }
 
 export function SessionProvider({ session, children }: { session: Session; children: ReactNode }) {

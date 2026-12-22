@@ -285,7 +285,8 @@ nav {
   color: var(--muted);
 }
 
-.picker select {
+.picker select,
+.picker input {
   font: inherit;
   font-size: 14px;
   color: var(--text);
@@ -293,6 +294,15 @@ nav {
   border: 1px solid var(--border);
   border-radius: 999px;
   padding: 5px 12px;
+}
+
+.picker input {
+  width: 190px;
+}
+
+.picker .error {
+  max-width: 320px;
+  margin: 0;
 }
 
 .spacer {

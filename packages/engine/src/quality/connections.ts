@@ -39,7 +39,7 @@ export interface FieldSpec {
   label: string;
   placeholder: string;
   /** What a value must look like. */
-  kind: 'url' | 'id' | 'text' | 'address-pattern' | 'address-exceptions';
+  kind: 'url' | 'id' | 'text' | 'address-pattern' | 'address-exceptions' | 'number';
   optional?: boolean;
 }
 
@@ -56,8 +56,17 @@ export const SERVICE_SPECS: Record<Service, ServiceSpec> = {
   // read by comdirectEnvironments() of cova-comdirect (systems.ts), also without Studio
   environments: {
     title: 'Test environments',
-    purpose: 'the addresses of dev21, test00 and all others: {env} stands for the name of the environment',
+    purpose:
+      'your own environments in the stage list, and the addresses: {env} stands for the name of the environment',
     fields: [
+      { variable: 'COVA_TEAM', label: 'Team number', placeholder: '21', kind: 'number', optional: true },
+      {
+        variable: 'COVA_DEVELOPER',
+        label: 'Developer number',
+        placeholder: '07',
+        kind: 'number',
+        optional: true,
+      },
       {
         variable: 'COMDIRECT_WEB_URL',
         label: 'Website',
@@ -199,6 +208,9 @@ export function checkFieldValue(field: FieldSpec, value: string): string | undef
   if (field.kind === 'address-pattern') {
     const problem = addressPatternProblem(value);
     return problem && `${field.label}: ${problem}`;
+  }
+  if (field.kind === 'number') {
+    return /^\d{2}$/.test(value) ? undefined : `${field.label}: two digits like ${field.placeholder}`;
   }
   if (field.kind === 'address-exceptions') {
     try {

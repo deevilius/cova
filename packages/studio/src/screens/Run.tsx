@@ -22,6 +22,7 @@ export function commandFor(
   browsers: string[],
   tags: string[],
   lastFailed: boolean,
+  domains: string[] = [],
 ) {
   return [
     'cova run',
@@ -29,6 +30,7 @@ export function commandFor(
     `--stage ${stage}`,
     browsers.length ? `--browsers ${browsers.join(',')}` : '',
     ...tags.map((tag) => `--tag ${tag}`),
+    domains.length ? `--domain ${domains.join(',')}` : '',
     lastFailed ? '--last-failed' : '',
   ]
     .filter(Boolean)
@@ -42,6 +44,7 @@ export function Run() {
   const tasks = useTasks();
   const [browsers, setBrowsers] = useState<string[]>([]);
   const [tags, setTags] = useState<string[]>(info.last.tags ?? []);
+  const [domains, setDomains] = useState<string[]>([]);
   const [lastFailed, setLastFailed] = useState(false);
   const [preview, setPreview] = useState<PreviewRow>();
 
@@ -53,6 +56,7 @@ export function Run() {
         .filter((browser) => overview.browsers.includes(browser));
       setBrowsers(remembered?.length ? remembered : overview.browsers);
       // keep only tags this project has
+      setDomains((chosen) => chosen.filter((name) => overview.domains.some((entry) => entry.name === name)));
       setTags((chosen) => chosen.filter((tag) => overview.tags.some((entry) => entry.tag === tag)));
     }
   }, [overview, info.last.browsers]);
@@ -62,14 +66,14 @@ export function Run() {
       return;
     }
     let current = true;
-    api.preview(project, { stage: stage.name, browsers, tags }).then(
+    api.preview(project, { stage: stage.name, browsers, tags, domains }).then(
       (rows) => current && setPreview(rows[0]),
       () => current && setPreview(undefined),
     );
     return () => {
       current = false;
     };
-  }, [project, stage, overview, browsers, tags]);
+  }, [project, stage, overview, browsers, tags, domains]);
 
   const snapshot = tasks.snapshot;
   const showLive = snapshot?.task && (tasks.busy || snapshot.task.project === project);
@@ -88,6 +92,7 @@ export function Run() {
       stage: stage.name,
       browsers,
       tags,
+      ...(domains.length ? { domains } : {}),
       lastFailed: extra.lastFailed ?? lastFailed,
     });
 
@@ -127,6 +132,26 @@ export function Run() {
                 {overview.browsers.length === 0 ? <span className="muted">API tests only</span> : null}
               </div>
             </fieldset>
+            {overview.domains.length ? (
+              <fieldset>
+                <legend>
+                  Domains{' '}
+                  {domains.length === 0 ? <span className="muted">– none chosen: all tests</span> : null}
+                </legend>
+                <div className="chips">
+                  {overview.domains.map(({ name, title: label, count }) => (
+                    <label key={name} className={`chip${domains.includes(name) ? ' on' : ''}`}>
+                      <input
+                        type="checkbox"
+                        checked={domains.includes(name)}
+                        onChange={() => setDomains(toggle(domains, name))}
+                      />
+                      {label} <span className="muted">{count}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            ) : null}
             <fieldset>
               <legend>
                 Tags {tags.length === 0 ? <span className="muted">– none chosen: all tests</span> : null}
@@ -169,7 +194,9 @@ export function Run() {
                 <span className="muted">…</span>
               )}
             </div>
-            <code className="muted">{commandFor(project, stage.name, browsers, tags, lastFailed)}</code>
+            <code className="muted">
+              {commandFor(project, stage.name, browsers, tags, lastFailed, domains)}
+            </code>
           </div>
           <button
             type="submit"

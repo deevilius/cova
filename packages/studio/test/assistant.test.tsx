@@ -132,21 +132,23 @@ function mockApi(chat: ChatState | null, routes: Record<string, (call: Call) => 
             last: { project: 'saucedemo' },
           });
         case 'GET /api/projects/saucedemo/stages':
-          return answer(200, [
-            {
-              project: 'saucedemo',
-              name: 'local',
-              default: true,
-              baseUrl: 'https://x/',
-              apiUrl: 'https://x/',
-              roles: [],
-              onlyTags: [],
-              excludeTags: [],
-              production: false,
-              ai: 'auto',
-              placeholder: false,
-            },
-          ]);
+          return answer(200, {
+            stages: [
+              {
+                project: 'saucedemo',
+                name: 'local',
+                default: true,
+                baseUrl: 'https://x/',
+                apiUrl: 'https://x/',
+                roles: [],
+                onlyTags: [],
+                excludeTags: [],
+                production: false,
+                ai: 'auto',
+                placeholder: false,
+              },
+            ],
+          });
         case 'GET /api/agents':
           return answer(200, agents);
         case 'GET /api/chat':

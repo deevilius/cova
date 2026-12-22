@@ -61,7 +61,7 @@ git push origin --tags
 
 Search for `placeholder.invalid` and `TODO(work PC)`:
 
-- the addresses: enter the pattern of each system in Studio under **Connections › Test environments**, never in the
+- your numbers and the addresses: enter your team and developer number and the pattern of each system in Studio under **Connections › Test environments**, never in the
   repository ([comdirect](../guide/comdirect#addresses); `cova doctor` fails until done),
 - `CookieConsent.selector` in `packages/comdirect`, `LoginPage` of Protrader and the other selectors,
 - the health endpoint of the API in `projects/comdirect-api/spec/api/health.spec.ts`,

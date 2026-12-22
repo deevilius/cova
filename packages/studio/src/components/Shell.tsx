@@ -6,6 +6,7 @@ import { useChat } from '../chat';
 import { useTasks } from '../task';
 import { FilePanel } from './FilePanel';
 import { Logo } from './Logo';
+import { StagePicker } from './StagePicker';
 import { SyncBadge, SyncBanner } from './SyncBadge';
 
 /** Sidebar with the sections, header with project and stage, the screen in between. */
@@ -22,7 +23,7 @@ export function Shell({
   onOpenPalette: () => void;
   children: ReactNode;
 }) {
-  const { info, project, stage, stages, selectProject, selectStage } = useSession();
+  const { info, project, stage, selectProject } = useSession();
   const production = stage?.production ?? false;
   const { busy, snapshot } = useTasks();
   const chat = useChat();
@@ -68,22 +69,7 @@ export function Shell({
             ))}
           </select>
         </label>
-        <label className="picker">
-          <span>Stage</span>
-          <select
-            aria-label="Stage"
-            value={stage?.name ?? ''}
-            disabled={stages.length === 0}
-            onChange={(event) => selectStage(event.target.value)}
-          >
-            {stages.map((s) => (
-              <option key={s.name} value={s.name}>
-                {s.name}
-                {s.production ? ' (production)' : ''}
-              </option>
-            ))}
-          </select>
-        </label>
+        <StagePicker />
         {production ? (
           <div
             className="production-band"

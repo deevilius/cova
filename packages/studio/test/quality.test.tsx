@@ -125,7 +125,7 @@ function mockApi(routes: Record<string, (call: Call) => Response> = {}) {
             last: { project: 'saucedemo', stage: 'local' },
           });
         case 'GET /api/projects/saucedemo/stages':
-          return answer(200, []);
+          return answer(200, { stages: [] });
         case 'GET /api/projects/saucedemo/library':
           return answer(200, library);
         case 'GET /api/connections':
