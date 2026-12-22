@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from 'react';
 
+import { useAction } from '../action';
 import { api } from '../api';
 import { useSession } from '../session';
 
@@ -19,24 +20,15 @@ export function Create() {
   const [kind, setKind] = useState<Kind>('spec');
   const [fields, setFields] = useState<Record<string, string | boolean>>({ specKind: 'web' });
   const [result, setResult] = useState<{ created: string[]; hint?: string }>();
-  const [error, setError] = useState<string>();
-  const [busy, setBusy] = useState(false);
+  const { busy, error, run, clear } = useAction();
 
   const field = (name: string) => (typeof fields[name] === 'string' ? (fields[name] as string) : '');
   const set = (name: string, value: string | boolean) => setFields({ ...fields, [name]: value });
 
-  const submit = async (event: FormEvent) => {
+  const submit = (event: FormEvent) => {
     event.preventDefault();
-    setBusy(true);
-    setError(undefined);
     setResult(undefined);
-    try {
-      setResult(await api.create({ ...fields, kind, project }));
-    } catch (failure) {
-      setError((failure as Error).message);
-    } finally {
-      setBusy(false);
-    }
+    void run(async () => setResult(await api.create({ ...fields, kind, project })));
   };
 
   return (
@@ -57,7 +49,7 @@ export function Create() {
             onClick={() => {
               setKind(name);
               setResult(undefined);
-              setError(undefined);
+              clear();
             }}
           >
             {name === 'spec' ? 'Spec' : name === 'stage' ? 'Stage' : 'Project'}
@@ -65,7 +57,7 @@ export function Create() {
         ))}
       </div>
 
-      <form className="panel form" onSubmit={(event) => void submit(event)}>
+      <form className="panel form" onSubmit={submit}>
         {kind === 'spec' ? (
           <>
             <p className="muted">

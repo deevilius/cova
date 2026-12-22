@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
+import { useAction } from '../action';
 import { ago, syncApi, type SyncStatus } from '../api';
 import { openFile } from '../files';
 import { syncLabel, useSync } from '../sync';
@@ -19,7 +20,7 @@ export function SyncBadge() {
   const status = useSync();
   const [open, setOpen] = useState(false);
   const asking = status?.decided === false && !status.enabled;
-  const [busy, setBusy] = useState(false);
+  const { busy, error, run } = useAction();
   const [note, setNote] = useState<string>();
   const box = useRef<HTMLDivElement>(null);
 
@@ -40,16 +41,9 @@ export function SyncBadge() {
     return null;
   }
   const shown = open || asking;
-  const act = async (action: 'sync' | 'enable' | 'disable') => {
-    setBusy(true);
+  const act = (action: 'sync' | 'enable' | 'disable') => {
     setNote(undefined);
-    try {
-      await syncApi.act(action);
-    } catch (error) {
-      setNote((error as Error).message);
-    } finally {
-      setBusy(false);
-    }
+    return run(() => syncApi.act(action));
   };
 
   return (
@@ -104,7 +98,7 @@ export function SyncBadge() {
               </button>
             ) : null}
           </div>
-          {note ? <p className="muted small sync-note">{note}</p> : null}
+          {(note ?? error) ? <p className="muted small sync-note">{note ?? error}</p> : null}
           {status.enabled ? (
             <button type="button" className="link small" disabled={busy} onClick={() => void act('disable')}>
               Turn sync off (I use Git myself)

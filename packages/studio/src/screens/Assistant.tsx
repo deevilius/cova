@@ -1,5 +1,6 @@
 import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from 'react';
 
+import { useAction } from '../action';
 import {
   type AgentInfo,
   api,
@@ -47,23 +48,6 @@ const toolIcon: Record<ChatTool['status'], string> = {
   completed: '✔',
   failed: '✘',
 };
-
-function useAction() {
-  const [error, setError] = useState<string>();
-  const [busy, setBusy] = useState(false);
-  const run = async (work: () => Promise<unknown>) => {
-    setBusy(true);
-    setError(undefined);
-    try {
-      await work();
-    } catch (failure) {
-      setError((failure as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-  return { error, busy, run };
-}
 
 /** Agents: the COVA agents as a chat, with the guard rails, approvals and audit log of `cova ai`. */
 export function Assistant() {
