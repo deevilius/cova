@@ -4,7 +4,7 @@ import { useStartChat } from './hooks';
 /** Step 1: the analyst checks the business requirement – or the ticket when there is none. */
 export function Analyze({ detail }: { detail: TicketDetail }) {
   const { ticket } = detail;
-  const chat = useStartChat();
+  const chat = useStartChat(detail.ticket.key);
   return (
     <section className="panel" aria-labelledby="step-analyze">
       <h2 id="step-analyze">1 Analyze the requirement</h2>

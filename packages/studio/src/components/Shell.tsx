@@ -96,6 +96,14 @@ export function Shell({
           </select>
         </label>
         <StagePicker />
+        {info.practice ? (
+          <span
+            className="badge warn practice-badge"
+            title="Invented tickets, simulated Jira, Confluence, Octane and Jenkins, recorded agents. Nothing you do here changes a real system or the repository."
+          >
+            Practice data
+          </span>
+        ) : null}
         {production ? (
           <div
             className="production-band"
@@ -133,7 +141,7 @@ export function Shell({
           </a>
         ) : null}
         <SyncBadge />
-        <button type="button" className="ghost" onClick={onOpenPalette} aria-label="Open command palette">
+        <button type="button" className="ghost" onClick={onOpenPalette} title="Go to a screen">
           Search <kbd>Ctrl K</kbd>
         </button>
         <button

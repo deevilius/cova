@@ -14,6 +14,7 @@ import {
 import { isOpen, useChat } from '../chat';
 import { Markdown } from '../components/Markdown';
 import { FileLink, repoPath } from '../files';
+import { navigate } from '../routes';
 import { syncLabel, useSync } from '../sync';
 import { useSession } from '../session';
 import { useTasks } from '../task';
@@ -53,13 +54,21 @@ const toolIcon: Record<ChatTool['status'], string> = {
 export function Assistant() {
   const chat = useChat();
   return isOpen(chat) || chat?.status === 'ended' || chat?.status === 'failed' ? (
-    <ChatScreen chat={chat!} />
+    // a new chat starts with a fresh screen: the picker of the next step must not stay in front of it
+    <ChatScreen key={chat!.id} chat={chat!} />
   ) : (
     <AgentPicker />
   );
 }
 
-function AgentPicker({ preset }: { preset?: { agent: string; input: string } }) {
+interface Preset {
+  agent: string;
+  input: string;
+  /** The ticket the work belongs to. */
+  ticket?: string;
+}
+
+function AgentPicker({ preset }: { preset?: Preset }) {
   const { project } = useSession();
   const [agents, setAgents] = useState<AgentInfo[]>();
   const [chosen, setChosen] = useState<string | undefined>(preset?.agent);
@@ -83,6 +92,7 @@ function AgentPicker({ preset }: { preset?: { agent: string; input: string } }) 
         ...(input.trim() ? { input: input.trim() } : {}),
         ...(library ? { libraryCases: true } : {}),
         ...(library && gherkin ? { gherkin: true } : {}),
+        ...(preset?.ticket ? { ticket: preset.ticket } : {}),
       }),
     );
   };
@@ -205,7 +215,7 @@ function AgentCard({
 function ChatScreen({ chat }: { chat: ChatState }) {
   const action = useAction();
   const [text, setText] = useState('');
-  const [next, setNext] = useState<{ agent: string; input: string }>();
+  const [next, setNext] = useState<Preset>();
   const end = useRef<HTMLDivElement>(null);
   const open = isOpen(chat);
 
@@ -243,6 +253,20 @@ function ChatScreen({ chat }: { chat: ChatState }) {
         <div>
           <h1>{chat.title}</h1>
           <p className="muted">
+            {chat.ticket ? (
+              <>
+                <a
+                  href={`/tickets/${chat.ticket}`}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    navigate(`/tickets/${chat.ticket}`);
+                  }}
+                >
+                  {chat.ticket}
+                </a>{' '}
+                ·{' '}
+              </>
+            ) : null}
             {chat.project ? `${chat.project} · ` : ''}
             <span className={`status ${chat.status}`} role="status">
               {statusText[chat.status]}
@@ -536,13 +560,7 @@ function FieldInput({
   }
 }
 
-function Summary({
-  chat,
-  onNext,
-}: {
-  chat: ChatState;
-  onNext: (next: { agent: string; input: string }) => void;
-}) {
+function Summary({ chat, onNext }: { chat: ChatState; onNext: (next: Preset) => void }) {
   const { stage, info } = useSession();
   const tasks = useTasks();
   const sync = useSync();
@@ -580,7 +598,7 @@ function Summary({
           : 'Review the changes in Git before you commit – AI-assisted commits are marked by the git hooks.'}
       </p>
       <dl className="facts">
-        {chat.sessionId ? (
+        {chat.sessionId && !info.practice ? (
           <div className="fact">
             <dt>Continue in the terminal</dt>
             <dd className="mono">copilot --resume={chat.sessionId}</dd>
@@ -611,12 +629,29 @@ function Summary({
                 key={step.label}
                 type="button"
                 className="primary"
-                onClick={() => onNext({ agent: shortcutOf(step.agent), input: step.input })}
+                onClick={() =>
+                  onNext({
+                    agent: shortcutOf(step.agent),
+                    input: step.input,
+                    ...(chat.ticket ? { ticket: chat.ticket } : {}),
+                  })
+                }
               >
                 {step.label}
               </button>
             ),
           )}
+        </div>
+      ) : null}
+      {chat.ticket ? (
+        <div className="actions start">
+          <button
+            type="button"
+            className={chat.next?.length ? 'ghost' : 'primary'}
+            onClick={() => navigate(`/tickets/${chat.ticket}`)}
+          >
+            Back to {chat.ticket}
+          </button>
         </div>
       ) : null}
       {tasks.error ? <p className="error">{tasks.error}</p> : null}

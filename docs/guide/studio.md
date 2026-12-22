@@ -13,7 +13,11 @@ Studio from there – and opens the app window. The terminal of the shortcut sta
 npx cova                   # opens COVA Studio in its own window (same as: npx cova app)
 npx cova app --no-window   # opens it in a tab of your normal browser instead
 npx cova app --no-open     # only prints the sign-in link
+npx cova app --demo        # practice mode: invented tickets, simulated Jira, Confluence, Octane, Jenkins
 ```
+
+No access to Jira or Octane yet, or something to show? The [practice mode](practice.md) has invented tickets, recorded
+agents and exercises.
 
 **Close the window** to stop COVA Studio, or press <kbd>Ctrl</kbd>+<kbd>C</kbd> in the terminal. The window has a
 browser profile of its own (`%USERPROFILE%\.cova\studio-window`), so your normal browser, its tabs and extensions are

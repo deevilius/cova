@@ -34,6 +34,7 @@ import { rawRepoFile, readRepoFile, saveRepoFile } from './files.js';
 import { HttpError, optionalString, requiredString } from './http.js';
 import { parseCreateRequest, parseRunRequest, parseTracePath, type RunRequest } from './requests.js';
 import { qualityServices } from './quality.js';
+import type { Connections } from '@comdirect-qa/cova-engine/quality/connections.js';
 import { SyncManager } from './sync.js';
 import { TaskRunner } from './tasks.js';
 
@@ -92,7 +93,7 @@ export function workspaceServices(
   version: string,
   publish: (type: string, data: unknown) => void = () => {},
   chatBackend?: ChatBackend,
-  options: { sync?: SyncManager | boolean } = {},
+  options: { sync?: SyncManager | boolean; connections?: Connections; practice?: boolean } = {},
 ): StudioServices {
   const root = initial.root;
   // re-read on every call, so a project created from the app shows up at once
@@ -146,7 +147,12 @@ export function workspaceServices(
   };
 
   return {
-    quality: qualityServices({ root, workspace, find }),
+    quality: qualityServices({
+      root,
+      workspace,
+      find,
+      ...(options.connections ? { connections: options.connections } : {}),
+    }),
     files: {
       read: (file) => readRepoFile(root, file),
       raw: (file) => rawRepoFile(root, file),
@@ -193,6 +199,7 @@ export function workspaceServices(
         version,
         workspace: path.basename(current.root),
         root: current.root,
+        ...(options.practice ? { practice: true as const } : {}),
         projects: current.projects.map(({ name, title, description, octane }) => ({
           name,
           ...(title ? { title } : {}),

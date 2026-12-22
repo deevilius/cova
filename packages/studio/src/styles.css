@@ -15,12 +15,12 @@
   --surface-2: #e7e9e9;
   --border: #dadddf;
   --text: #0b1e25;
-  --muted: #606d71;
+  --muted: #55626a;
   --accent: #0b1e25;
   --accent-soft: #fffcb3;
   --passed: #147823;
   --failed: #c2410c;
-  --flaky: #a16207;
+  --flaky: #854d0e;
   --skipped: #64748b;
   --danger: #b91c1c;
   --danger-soft: #fee2e2;
@@ -54,6 +54,10 @@
 
 * {
   box-sizing: border-box;
+}
+
+a {
+  color: var(--accent);
 }
 
 body {
@@ -1414,6 +1418,7 @@ legend {
 }
 
 .badge.result.failed {
+  background: var(--danger-soft);
   color: var(--danger);
 }
 
@@ -2641,4 +2646,41 @@ legend {
 input[type='checkbox'],
 input[type='radio'] {
   accent-color: var(--accent);
+}
+
+/* own fields of a project, a service somebody is asked to connect, the practice mode */
+
+.required {
+  color: var(--danger);
+}
+
+.choices {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.choices legend {
+  padding: 0;
+}
+
+.connection.wanted {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.practice-badge {
+  flex-shrink: 0;
+}
+
+.practice-hint {
+  margin-bottom: 16px;
+}
+
+.practice-hint p:last-child {
+  margin-bottom: 0;
+}
+
+.panel > .plain + button {
+  margin-top: 12px;
 }

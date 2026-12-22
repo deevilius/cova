@@ -5,6 +5,7 @@ import { bodyOf, emptyCase, emptyFilter, filterCases, KINDS, type LibraryFilter,
 import { CapabilityOptions } from '../components/CapabilityOptions';
 import { CaseBadges } from '../components/CaseBadges';
 import { DocTopic } from '../components/DocTopic';
+import { navigate } from '../routes';
 import { useSession } from '../session';
 import { CaseDetail } from './library/CaseDetail';
 import { CaseEditor } from './library/CaseEditor';
@@ -166,7 +167,24 @@ export function Library() {
           </div>
           <div className="split">
             <div className="test-list" aria-label="Test cases">
-              {groups.length === 0 ? <p className="muted">No case matches.</p> : null}
+              {library.cases.length === 0 ? (
+                <div className="notice">
+                  <p>
+                    <strong>No test case yet.</strong> Start from a ticket: an agent drafts its cases, you
+                    review them. Or write the first one yourself with “New case”.
+                  </p>
+                  <button type="button" className="ghost" onClick={() => navigate('/')}>
+                    Go to My tickets
+                  </button>
+                </div>
+              ) : groups.length === 0 ? (
+                <p className="muted">
+                  No case matches.{' '}
+                  <button type="button" className="link" onClick={() => setFilter(emptyFilter)}>
+                    Clear the filter
+                  </button>
+                </p>
+              ) : null}
               {groups.map(([capability, cases], index) => (
                 <section key={capability} aria-label={capability}>
                   {cases[0]!.domain !== groups[index - 1]?.[1][0]?.domain ? (

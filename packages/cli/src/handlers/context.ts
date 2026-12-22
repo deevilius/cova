@@ -43,6 +43,7 @@ export interface CliValues {
   open?: boolean;
   window?: boolean;
   port?: string;
+  demo?: boolean;
   release?: string;
 }
 

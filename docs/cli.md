@@ -5,7 +5,7 @@ with `npx cova` – or set up [tab completion](#completion), which also makes `c
 
 ```
 cova                     COVA Studio, the web app on 127.0.0.1 (same as cova app)
-cova app      [--no-window] [--no-open] [--port <port>]
+cova app      [--demo] [--no-window] [--no-open] [--port <port>]
 cova run      [-s <stages>] [-b <browsers>] [-t <tags>] [--exclude-tag <tags>] [--domain <domains>] [--last-failed] [--dry-run] [-- <playwright args>]
 cova browse   [<words…>] [-t <tags>]
 cova debug    [<spec>[:line]] [-s <stage>] [-b <browser>]

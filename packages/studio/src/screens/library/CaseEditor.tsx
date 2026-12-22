@@ -71,6 +71,25 @@ export function CaseEditor({
     </label>
   );
 
+  type Need = LibraryInfo['definition']['fields'][number]['required'];
+  const isNeeded = (required: Need) =>
+    Array.isArray(required) ? required.includes(body.status) : required === true;
+  /** ` (required)`, or the statuses that need it – the server refuses the case without it. */
+  const need = (required: Need) => {
+    return isNeeded(required) ? (
+      <span className="required"> (required)</span>
+    ) : Array.isArray(required) ? (
+      <span className="muted"> (required when {required.join(' or ')})</span>
+    ) : null;
+  };
+  const toggle = (key: string, value: string) => {
+    const chosen = own[key]!.split(',')
+      .map((entry) => entry.trim())
+      .filter(Boolean);
+    const next = chosen.includes(value) ? chosen.filter((entry) => entry !== value) : [...chosen, value];
+    setOwn({ ...own, [key]: next.join(', ') });
+  };
+
   const ownSections = sections.filter((section) => section.own);
 
   const save = (event: FormEvent) => {
@@ -161,13 +180,15 @@ export function CaseEditor({
       {area('preconditions', headingOf('preconditions', 'Preconditions'), 'one per line', 3)}
       {area('steps', headingOf('steps', 'Steps'), 'one per line, in order', 5)}
       {area('expectedResults', headingOf('expectedResults', 'Expected results'), 'one per line', 3)}
-      {ownSections.map(({ key, heading, description }) => (
+      {ownSections.map(({ key, heading, description, required }) => (
         <label key={key} className="field">
           <span>
-            {heading} <span className="muted">– {description ?? 'one per line'}</span>
+            {heading}
+            {need(required)} <span className="muted">– {description ?? 'one per line'}</span>
           </span>
           <textarea
             rows={3}
+            required={isNeeded(required)}
             value={own[key]}
             onChange={(event) => setOwn({ ...own, [key]: event.target.value })}
           />
@@ -188,26 +209,57 @@ export function CaseEditor({
           <input value={text.tags} onChange={(event) => setText({ ...text, tags: event.target.value })} />
         </label>
       </div>
-      {fields.map(({ key, label, description, list, values }) => (
-        <label key={key} className="field">
-          <span>
-            {label}
-            {description || list ? (
-              <span className="muted"> – {description ?? 'separated by commas'}</span>
-            ) : null}
-          </span>
-          {values && !list ? (
-            <select value={own[key]} onChange={(event) => setOwn({ ...own, [key]: event.target.value })}>
-              <option value="">–</option>
-              {withCurrent(values, own[key] || values[0]!).map((value) => (
-                <option key={value}>{value}</option>
+      {fields.map(({ key, label, description, list, values, required }) =>
+        values && list ? (
+          <fieldset key={key} className="field choices">
+            <legend>
+              {label}
+              {need(required)}
+              {description ? <span className="muted"> – {description}</span> : null}
+            </legend>
+            {[...new Set([...values, ...own[key]!.split(',').map((entry) => entry.trim())])]
+              .filter(Boolean)
+              .map((value) => (
+                <label key={value} className="check">
+                  <input
+                    type="checkbox"
+                    checked={own[key]!.split(',').some((entry) => entry.trim() === value)}
+                    onChange={() => toggle(key, value)}
+                  />
+                  {value}
+                </label>
               ))}
-            </select>
-          ) : (
-            <input value={own[key]} onChange={(event) => setOwn({ ...own, [key]: event.target.value })} />
-          )}
-        </label>
-      ))}
+          </fieldset>
+        ) : (
+          <label key={key} className="field">
+            <span>
+              {label}
+              {need(required)}
+              {description || list ? (
+                <span className="muted"> – {description ?? 'separated by commas'}</span>
+              ) : null}
+            </span>
+            {values ? (
+              <select
+                value={own[key]}
+                required={isNeeded(required)}
+                onChange={(event) => setOwn({ ...own, [key]: event.target.value })}
+              >
+                <option value="">–</option>
+                {withCurrent(values, own[key] || values[0]!).map((value) => (
+                  <option key={value}>{value}</option>
+                ))}
+              </select>
+            ) : (
+              <input
+                value={own[key]}
+                required={isNeeded(required)}
+                onChange={(event) => setOwn({ ...own, [key]: event.target.value })}
+              />
+            )}
+          </label>
+        ),
+      )}
       {error ? <p className="error">{error}</p> : null}
       <div className="actions start">
         <button type="submit" className="primary" disabled={busy}>

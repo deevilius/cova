@@ -1,6 +1,7 @@
 import type { FailedTest, RunInfo, StageInfo } from '../api';
 import { Deck, resultsPath } from '../components/Deck';
 import { MyTickets } from '../components/MyTickets';
+import { PracticeHint } from '../components/PracticeHint';
 import { SetupHint } from '../components/SetupHint';
 import { navigate } from '../routes';
 import { useSession } from '../session';
@@ -11,7 +12,7 @@ import { testId } from './Results';
 
 /** Start screen: the last run and the next ticket around the core, my Jira tickets, what failed or is unstable. */
 export function Home() {
-  const { project, title, stage } = useSession();
+  const { info, project, title, stage } = useSession();
   const tasks = useTasks();
   const tickets = useMyTickets();
   const { runs, error } = useResults(tasks.snapshot?.task?.endedAt);
@@ -26,7 +27,7 @@ export function Home() {
   return (
     <div className="screen home">
       <h1 className="visually-hidden">{title ?? project ?? 'No project'}</h1>
-      <SetupHint />
+      {info.practice ? <PracticeHint /> : <SetupHint />}
       <Deck
         stage={stage}
         last={last}

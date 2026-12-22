@@ -1,6 +1,7 @@
-import { type FormEvent, useEffect, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 
 import { useAction } from '../action';
+import { useSearch } from '../routes';
 import { useSession } from '../session';
 import { api, type ConnectionsInfo, type ServiceState } from '../api';
 
@@ -11,7 +12,23 @@ const SOURCE: Record<string, string> = {
   'credential store': 'in the credential store',
 };
 
-function ServiceCard({ state, onSaved }: { state: ServiceState; onSaved: (info: ConnectionsInfo) => void }) {
+function ServiceCard({
+  state,
+  wanted,
+  onSaved,
+}: {
+  state: ServiceState;
+  /** The tester came here to connect this service. */
+  wanted: boolean;
+  onSaved: (info: ConnectionsInfo) => void;
+}) {
+  const card = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (wanted) {
+      card.current?.scrollIntoView?.({ block: 'center' });
+      card.current?.querySelector<HTMLInputElement>('input:not(:disabled)')?.focus();
+    }
+  }, [wanted]);
   const editable = (field: ServiceState['fields'][number]) =>
     field.source !== 'environment' && field.source !== '.env';
   const [values, setValues] = useState<Record<string, string>>(() =>
@@ -43,7 +60,7 @@ function ServiceCard({ state, onSaved }: { state: ServiceState; onSaved: (info: 
   const secretFixed = token?.source === 'environment' || token?.source === '.env';
 
   return (
-    <section className="panel connection" aria-label={state.title}>
+    <section ref={card} className={`panel connection${wanted ? ' wanted' : ''}`} aria-label={state.title}>
       <div className="title-row">
         <h2>{state.title}</h2>
         <span className={`badge ${state.configured ? 'ok' : 'subtle'}`}>
@@ -134,6 +151,7 @@ function ServiceCard({ state, onSaved }: { state: ServiceState; onSaved: (info: 
 export function Connections() {
   const [info, setInfo] = useState<ConnectionsInfo>();
   const [error, setError] = useState<string>();
+  const wanted = useSearch().get('service');
 
   useEffect(() => {
     api.connections().then(setInfo, (failure: Error) => setError(failure.message));
@@ -154,7 +172,12 @@ export function Connections() {
       {info ? (
         <div className="connections">
           {info.services.map((state) => (
-            <ServiceCard key={state.service} state={state} onSaved={setInfo} />
+            <ServiceCard
+              key={state.service}
+              state={state}
+              wanted={state.service === wanted}
+              onSaved={setInfo}
+            />
           ))}
         </div>
       ) : !error ? (

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { api, nextStep, type TicketDetail } from '../api';
+import { Failure } from '../components/Failure';
 import { navigate, useSearch } from '../routes';
 import { useSession } from '../session';
 import { Analyze } from './ticket/Analyze';
@@ -23,7 +24,7 @@ export function ticketKey(path: string): string | undefined {
 export function Ticket({ path }: { path: string }) {
   const key = ticketKey(path);
   const [detail, setDetail] = useState<TicketDetail>();
-  const [error, setError] = useState<string>();
+  const [error, setError] = useState<Error>();
   const [version, setVersion] = useState(0);
 
   useEffect(() => {
@@ -34,7 +35,7 @@ export function Ticket({ path }: { path: string }) {
     setError(undefined);
     api.ticket(key).then(
       (result) => current && setDetail(result),
-      (failure: Error) => current && setError(failure.message),
+      (failure: Error) => current && setError(failure),
     );
     return () => {
       current = false;
@@ -59,7 +60,7 @@ export function Ticket({ path }: { path: string }) {
     return (
       <div className="screen">
         <h1>{key}</h1>
-        <p className="error">{error}</p>
+        <Failure error={error} />
       </div>
     );
   }
@@ -96,13 +97,17 @@ function Workspace({ detail, reload }: { detail: TicketDetail; reload: () => voi
   const numberOf = (step: Step) => steps.indexOf(step) + 1;
   const next = nextStep(ticket.progress);
   const done = (step: Step) =>
-    step === 'Design'
-      ? ticket.progress.cases > 0
-      : step === 'Publish'
-        ? ticket.progress.forOctane > 0 && ticket.progress.inOctane === ticket.progress.forOctane
-        : step === 'Automate'
-          ? ticket.progress.automated > 0
-          : false;
+    step === 'Analyze'
+      ? detail.clarified
+      : step === 'Design'
+        ? ticket.progress.cases > 0 && ticket.progress.drafts === 0
+        : step === 'Publish'
+          ? ticket.progress.forOctane > 0 &&
+            ticket.progress.inOctane === ticket.progress.forOctane &&
+            !detail.cases.some((testCase) => testCase.usesOctane && testCase.drift)
+          : step === 'Automate'
+            ? ticket.progress.automated > 0
+            : false;
 
   return (
     <div className="screen ticket">

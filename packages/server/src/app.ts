@@ -2,8 +2,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { CliError } from '@comdirect-qa/cova-engine/output.js';
+import type { StudioServices } from './api.js';
 import { claimInstance } from './instance.js';
 import { eventLogger, type Log, openLog } from './log.js';
+import { type Practice, practiceRoot, startPractice } from './practice/index.js';
 import { workspaceServices } from './services.js';
 import { startStudioServer, type StudioServer } from './server.js';
 import { style } from '@comdirect-qa/cova-engine/ui/theme.js';
@@ -27,7 +29,12 @@ export function findStudio(cwd = process.cwd()): string | undefined {
 /** Starts COVA Studio for the workspace of `cwd` without blocking – for `cova app` and for tests. */
 export async function startStudio(
   version: string,
-  { cwd = process.cwd(), port, log = () => {} }: { cwd?: string; port?: number; log?: Log } = {},
+  {
+    cwd = process.cwd(),
+    port,
+    log = () => {},
+    demo = false,
+  }: { cwd?: string; port?: number; log?: Log; demo?: boolean } = {},
 ): Promise<StudioServer> {
   const workspace = findWorkspace(cwd);
   if (!workspace) {
@@ -40,29 +47,50 @@ export async function startStudio(
     );
   }
   const logEvent = eventLogger(log);
-  return startStudioServer({
+  const practice = demo ? await startPractice(workspace.root) : undefined;
+  const server = startStudioServer({
     root,
     onError: (error, request) => log(`error in ${request}: ${error.stack ?? error.message}`),
-    services: (hub) =>
-      workspaceServices(
-        workspace,
-        version,
-        (type, data) => {
-          logEvent(type, data);
-          hub.publish(type, data);
-        },
-        undefined,
-        { sync: true },
-      ),
+    services: (hub) => {
+      const publish = (type: string, data: unknown) => {
+        logEvent(type, data);
+        hub.publish(type, data);
+      };
+      return practice
+        ? practiceServices(practice, version, publish)
+        : workspaceServices(workspace, version, publish, undefined, { sync: true });
+    },
     port,
   });
+  // a port that is taken: nothing would close the simulated services
+  server.catch(() => practice?.close());
+  return server;
+}
+
+/** The services of the practice mode: the same as always, on the practice workspace and without Git sync. */
+function practiceServices(
+  practice: Practice,
+  version: string,
+  publish: (type: string, data: unknown) => void,
+): StudioServices {
+  const services = workspaceServices(practice.workspace, version, publish, practice.agents, {
+    connections: practice.connections,
+    practice: true,
+  });
+  return {
+    ...services,
+    dispose: async () => {
+      await services.dispose?.();
+      await practice.close();
+    },
+  };
 }
 
 /**
  * `cova app` (and `cova` without a command): serves COVA Studio on 127.0.0.1 and opens it in its own app window of
  * Edge or Chrome – no tabs, no address bar, like a desktop app. Closing the window stops the server; without such
  * a browser (or with `window: false`) the app opens in a normal tab and stops with Ctrl+C. When Studio already runs
- * for this workspace, that one is opened instead of a second one.
+ * for this workspace, that one is opened instead of a second one. With `demo`, it is the practice mode (decision 0012).
  */
 export async function app(
   version: string,
@@ -70,9 +98,12 @@ export async function app(
     open = !process.env.CI,
     port,
     window: asWindow = true,
-  }: { open?: boolean; port?: number; window?: boolean } = {},
+    demo = false,
+  }: { open?: boolean; port?: number; window?: boolean; demo?: boolean } = {},
 ): Promise<number> {
-  const root = findWorkspace(process.cwd())?.root;
+  const workspace = findWorkspace(process.cwd())?.root;
+  // the practice mode has its own record and log, so it runs next to the real Studio
+  const root = workspace && demo ? practiceRoot(workspace) : workspace;
   const claim = root ? await claimInstance(root) : undefined;
   if (claim && 'running' in claim) {
     const { url, loginUrl } = claim.running;
@@ -91,7 +122,7 @@ export async function app(
 
   let server: StudioServer;
   try {
-    server = await startStudio(version, { port, log });
+    server = await startStudio(version, { port, log, demo });
   } catch (error) {
     lock?.release();
     throw error;
@@ -104,6 +135,11 @@ export async function app(
       window ? '(close the window or press Ctrl+C to stop)' : '(Ctrl+C to stop)',
     )}`,
   );
+  if (demo) {
+    console.log(
+      style.dim('Practice mode: invented tickets, simulated Jira, Confluence, Octane and Jenkins.'),
+    );
+  }
   if (open && !window) {
     openInBrowser(server.loginUrl);
   } else if (!open) {

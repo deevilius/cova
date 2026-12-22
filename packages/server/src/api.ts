@@ -7,6 +7,7 @@ import type { DoctorItem } from '@comdirect-qa/cova-engine/commands/doctor.js';
 import type { TestCase } from '@comdirect-qa/cova-engine/commands/list.js';
 import type { RunSummary } from '@comdirect-qa/cova-engine/commands/summary.js';
 import { isUserError } from '@comdirect-qa/cova-engine/output.js';
+import { NotConnectedError } from '@comdirect-qa/cova-engine/quality/connections.js';
 import type { QualityServices } from './quality.js';
 import type { HistoryEntry } from '@comdirect-qa/cova-engine/ui/history.js';
 import type { PreviewRow } from '@comdirect-qa/cova-engine/ui/preview.js';
@@ -40,6 +41,8 @@ export interface SessionInfo {
   workspace: string;
   /** The workspace root – for "open in VS Code" links. */
   root: string;
+  /** Set in the practice mode (`cova app --demo`): invented data, simulated services, recorded agents. */
+  practice?: true;
   projects: Array<{ name: string; title?: string; description?: string; octane?: false }>;
   /** Project and stage of the last session (shared with the CLI wizards). */
   last: { project?: string; stage?: string; browsers?: string; tags?: string[] };
@@ -406,6 +409,8 @@ export async function handleApi(
       sendJson(response, error.status, { error: error.message, ...error.extra }, headers);
     } else if (error instanceof TaskBusy) {
       sendJson(response, 409, { error: error.message, running: error.running }, headers);
+    } else if (error instanceof NotConnectedError) {
+      sendJson(response, 409, { error: error.message, connect: error.service }, headers);
     } else if (isUserError(error)) {
       // a remote tool (Jira, Octane, Jenkins, Confluence) that failed is a bad gateway, not a bad request
       const remote = ['IntegrationError', 'ConfluenceError'].includes(error.name);

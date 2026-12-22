@@ -30,7 +30,7 @@ export function Design({ detail, reload }: { detail: TicketDetail; reload: () =>
   const { project, title } = useSession();
   const { ticket } = detail;
   const [style, setStyle] = useStyle(ticket.key);
-  const chat = useStartChat();
+  const chat = useStartChat(detail.ticket.key);
   const { error, run } = useAction();
 
   const review = (testCase: Case) =>
@@ -68,7 +68,6 @@ export function Design({ detail, reload }: { detail: TicketDetail; reload: () =>
               input: designSource(detail),
               libraryCases: true,
               ...(style === 'gherkin' ? { gherkin: true } : {}),
-              ticket: ticket.key,
             })
           }
         >

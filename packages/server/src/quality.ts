@@ -2,6 +2,7 @@ import {
   BUILT_IN_SECTIONS,
   type CaseKind,
   type CasePriority,
+  type Required,
   type TestCaseDefinition,
 } from '@comdirect-qa/cova-core/rules';
 import type { Build, FixVersion, RequirementPage, TestSummary } from '@comdirect-qa/cova-integrations';
@@ -62,27 +63,37 @@ export interface CaseDefinitionInfo {
     description?: string;
     list: boolean;
     values?: string[];
+    required?: Required;
   }>;
   /** All sections in their order; the project's own ones have `own: true`. */
-  sections: Array<{ key: string; heading: string; description?: string; numbered: boolean; own: boolean }>;
+  sections: Array<{
+    key: string;
+    heading: string;
+    description?: string;
+    numbered: boolean;
+    own: boolean;
+    required?: Required;
+  }>;
 }
 
 function definitionInfo({ kinds, priorities, fields, sections }: TestCaseDefinition): CaseDefinitionInfo {
   return {
     kinds,
     priorities,
-    fields: fields.map(({ key, label, description, list, values }) => ({
+    fields: fields.map(({ key, label, description, list, values, required }) => ({
       key,
       label: label ?? key,
       ...(description ? { description } : {}),
       list: list === true,
       ...(values ? { values } : {}),
+      ...(required ? { required } : {}),
     })),
-    sections: sections.map(({ key, heading, description, numbered }) => ({
+    sections: sections.map(({ key, heading, description, numbered, required }) => ({
       key,
       heading,
       ...(description ? { description } : {}),
       numbered: numbered === true,
+      ...(required ? { required } : {}),
       own: !(BUILT_IN_SECTIONS as readonly string[]).includes(key),
     })),
   };
@@ -149,6 +160,8 @@ export interface TicketDetail {
   ticket: MyTicket;
   /** The description in Jira wiki markup. */
   description: string;
+  /** The requirement review ended without open questions. */
+  clarified: boolean;
   cases: Array<TicketCase & { project: string; drift: boolean; local?: CaseResult }>;
   /** Which cases to automate – scored by requirements/automation-criteria.md and cova.rules.ts; the tester decides. */
   automation: AutomationSuggestion[];
@@ -423,6 +436,7 @@ export function qualityServices(options: {
       return {
         ticket: myTicket(issue, requirements, all),
         description: issue.description,
+        clarified,
         cases: mine.map((testCase) => {
           const local = perProject.get(testCase.project)?.results.get(testCase.id);
           return {

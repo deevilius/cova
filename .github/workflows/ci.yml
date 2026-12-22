@@ -69,6 +69,30 @@ jobs:
       - run: npm run build
       - run: npm run test:unit
       - run: node scripts/smoke-studio.mjs
+      - run: npx playwright install chromium
+      - run: npm run test:studio
+
+  # COVA Studio in a real browser against the practice mode (docs/guide/practice.md): no network needed
+  studio:
+    name: COVA Studio in the browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:studio
+      - uses: actions/upload-artifact@v4
+        if: ${{ failure() }}
+        with:
+          name: studio-traces
+          path: target/studio-e2e
+          retention-days: 7
 
   # early warning for the next Node.js LTS: informative only, until the engines in package.json include it
   verify-next-node:

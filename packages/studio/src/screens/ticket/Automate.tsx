@@ -7,7 +7,7 @@ import { automationRequest } from './prompts';
 /** COVA suggests which cases to automate, the tester decides, the planner plans. */
 export function Automate({ detail, number }: { detail: TicketDetail; number: number }) {
   const { project } = useSession();
-  const chat = useStartChat();
+  const chat = useStartChat(detail.ticket.key);
   const { chosen, toggle } = useSelection(() =>
     detail.automation.filter((entry) => entry.suggested).map((entry) => entry.id),
   );
