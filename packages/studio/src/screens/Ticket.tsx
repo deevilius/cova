@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { api, nextStep, type TicketDetail } from '../api';
-import { navigate } from '../routes';
+import { navigate, useSearch } from '../routes';
 import { useSession } from '../session';
 import { Analyze } from './ticket/Analyze';
 import { Automate } from './ticket/Automate';
@@ -74,8 +74,19 @@ export function Ticket({ path }: { path: string }) {
   return <Workspace detail={detail} reload={() => setVersion((value) => value + 1)} />;
 }
 
+/** `?step=publish` – the button of a next step on Home – scrolls to that step. */
+function useStepInView(): void {
+  const step = useSearch().get('step');
+  useEffect(() => {
+    if (step && allSteps.some((candidate) => candidate.toLowerCase() === step)) {
+      document.getElementById(`step-${step}`)?.closest('section')?.scrollIntoView?.({ block: 'start' });
+    }
+  }, [step]);
+}
+
 function Workspace({ detail, reload }: { detail: TicketDetail; reload: () => void }) {
   const { ticket } = detail;
+  useStepInView();
   const { info, project } = useSession();
   // without cases yet, the chosen project decides – that is where the new cases go
   const octane = detail.cases.length

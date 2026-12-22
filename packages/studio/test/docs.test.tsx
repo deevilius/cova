@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { App } from '../src/App';
 import { DocMarkdown } from '../src/components/DocMarkdown';
-import { forgetSetupChecks } from '../src/components/Welcome';
+import { forgetSetupChecks } from '../src/useFirstSteps';
 import {
   docImages,
   docPage,
@@ -32,7 +32,7 @@ const service = (name: string, configured: boolean) => ({
   configured,
 });
 
-function mockApi(doctor: unknown, connections: unknown) {
+function mockApi(doctor: unknown, connections: unknown, sync?: unknown) {
   const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input);
     if (url === '/api/session') {
@@ -68,6 +68,9 @@ function mockApi(doctor: unknown, connections: unknown) {
     }
     if (url === '/api/connections') {
       return answer(200, connections);
+    }
+    if (url === '/api/sync' && sync) {
+      return answer(200, sync);
     }
     if (url === '/api/results') {
       return answer(200, []);
@@ -276,31 +279,79 @@ describe('docs rendering', () => {
   });
 });
 
-describe('welcome on Home', () => {
+describe('getting started', () => {
+  const sync = {
+    enabled: true,
+    decided: true,
+    state: 'synced',
+    base: 'main',
+    ahead: 0,
+    conflicts: [],
+    outside: [],
+  };
+  const someConnections = {
+    ...allConnections,
+    services: allConnections.services.map((s, i) => ({ ...s, configured: i < 2 })),
+  };
+
   it('ticks the first steps from the real state and links into the docs', async () => {
-    mockApi({ items: [], problems: 0, warnings: 2 }, allConnections);
+    mockApi({ items: [], problems: 0, warnings: 2 }, allConnections, sync);
+    window.history.replaceState(null, '', '/start');
     render(<App />);
     expect(await screen.findByRole('heading', { name: 'Welcome to COVA Studio' })).toBeTruthy();
+    expect(screen.getByText('COVA · Comdirect Validation Engine')).toBeTruthy();
     expect(await screen.findByText('no problems, 2 warnings')).toBeTruthy();
     expect(await screen.findByText('4 of 4 configured')).toBeTruthy();
-    expect(screen.getAllByLabelText('done')).toHaveLength(2);
+    expect(await screen.findByText('sync is on')).toBeTruthy();
+    expect(screen.getAllByLabelText('done')).toHaveLength(3);
+    expect(screen.getByText('3 of 3')).toBeTruthy();
 
     const links = screen.getByRole('navigation', { name: 'Documentation' });
-    fireEvent.click(within(links).getByRole('link', { name: 'CLI' }));
+    fireEvent.click(within(links).getByRole('link', { name: /^CLI/ }));
     expect(window.location.pathname).toBe('/docs/cli');
   });
 
-  it('points to setup and connections while something is missing', async () => {
-    mockApi(
-      { items: [], problems: 2, warnings: 0 },
-      { ...allConnections, services: allConnections.services.map((s, i) => ({ ...s, configured: i < 2 })) },
-    );
+  it('asks about Git there and points to setup and connections while something is missing', async () => {
+    const fetchMock = mockApi({ items: [], problems: 2, warnings: 0 }, someConnections, {
+      ...sync,
+      enabled: false,
+      decided: false,
+      state: 'off',
+    });
+    window.history.replaceState(null, '', '/start');
     render(<App />);
     expect(await screen.findByText('2 problems')).toBeTruthy();
     expect(await screen.findByText('2 of 4 configured')).toBeTruthy();
-    expect(screen.queryAllByLabelText('done')).toHaveLength(0);
-    fireEvent.click(screen.getByRole('button', { name: 'Check setup →' }));
+    expect(screen.queryByRole('dialog', { name: 'Sync' })).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'I use Git myself' }));
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/sync',
+        expect.objectContaining({ body: '{"action":"disable"}' }),
+      ),
+    );
+    fireEvent.click(
+      within(screen.getByRole('region', { name: 'First steps' })).getByRole('button', {
+        name: 'Check setup',
+      }),
+    );
     expect(window.location.pathname).toBe('/setup');
+  });
+
+  it('hints at open steps on Home until they are done or the hint is hidden', async () => {
+    mockApi({ items: [], problems: 2, warnings: 0 }, someConnections, sync);
+    const first = render(<App />);
+    expect(await screen.findByText('2 steps still open.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Getting started' }));
+    expect(window.location.pathname).toBe('/start');
+    act(() => navigate('/'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Hide the setup hint' }));
+    expect(screen.queryByText('Setup not finished')).toBeNull();
+
+    first.unmount();
+    render(<App />);
+    await screen.findByRole('region', { name: 'Overview' });
+    expect(screen.queryByText('Setup not finished')).toBeNull();
   });
 
   it('stays quiet when the checks fail', async () => {
@@ -314,6 +365,7 @@ describe('welcome on Home', () => {
         return fallback(url);
       }),
     );
+    window.history.replaceState(null, '', '/start');
     render(<App />);
     expect(await screen.findByText('could not check: down')).toBeTruthy();
     expect(await screen.findByText('could not read: down')).toBeTruthy();

@@ -23,6 +23,7 @@ const Library = lazy(() => import('./screens/Library').then((module) => ({ defau
 const Results = lazy(() => import('./screens/Results').then((module) => ({ default: module.Results })));
 const Run = lazy(() => import('./screens/Run').then((module) => ({ default: module.Run })));
 const Setup = lazy(() => import('./screens/Setup').then((module) => ({ default: module.Setup })));
+const Start = lazy(() => import('./screens/Start').then((module) => ({ default: module.Start })));
 const Tests = lazy(() => import('./screens/Tests').then((module) => ({ default: module.Tests })));
 const Ticket = lazy(() => import('./screens/Ticket').then((module) => ({ default: module.Ticket })));
 
@@ -114,6 +115,8 @@ function ScreenOf({ path }: { path: string }) {
       return <Results />;
     case '/tests':
       return <Tests />;
+    case '/start':
+      return <Start />;
     case '/setup':
       return <Setup />;
     case '/create':

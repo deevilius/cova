@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 
 import { navigate, routeOf, type Section, sections } from '../routes';
 import { useSession } from '../session';
@@ -29,10 +29,21 @@ export function Shell({
   const chat = useChat();
   const route = routeOf(path);
   const current = route?.parent ?? route?.path;
+  // narrow windows only: the sidebar slides in over the page
+  const [menu, setMenu] = useState(false);
+  useEffect(() => setMenu(false), [path]);
+  useEffect(() => {
+    if (!menu) {
+      return;
+    }
+    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && setMenu(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [menu]);
 
   return (
-    <div className={`shell${production ? ' production' : ''}`}>
-      <aside className="sidebar" aria-label="Navigation">
+    <div className={`shell${production ? ' production' : ''}${menu ? ' menu-open' : ''}`}>
+      <aside id="sidebar" className="sidebar" aria-label="Navigation">
         <a
           className="brand"
           href="/"
@@ -51,10 +62,23 @@ export function Shell({
             <NavSection key={section.title} section={section} current={current} />
           ))}
         </nav>
-        <div className="sidebar-footer">v{info.version}</div>
+        <div className="sidebar-footer">
+          Comdirect Validation Engine
+          <br />v{info.version}
+        </div>
       </aside>
+      {menu ? <div className="menu-backdrop" aria-hidden="true" onClick={() => setMenu(false)} /> : null}
 
       <header className="header">
+        <button
+          type="button"
+          className="ghost menu-button"
+          aria-expanded={menu}
+          aria-controls="sidebar"
+          onClick={() => setMenu(!menu)}
+        >
+          Menu
+        </button>
         <label className="picker">
           <span>Project</span>
           <select

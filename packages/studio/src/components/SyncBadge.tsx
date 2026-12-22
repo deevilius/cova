@@ -40,7 +40,6 @@ export function SyncBadge() {
   if (!status) {
     return null;
   }
-  const shown = open || asking;
   const act = (action: 'sync' | 'enable' | 'disable') => {
     setNote(undefined);
     return run(() => syncApi.act(action));
@@ -51,14 +50,14 @@ export function SyncBadge() {
       <button
         type="button"
         className={`sync-badge ${status.state}`}
-        aria-expanded={shown}
+        aria-expanded={open}
         aria-label={`Sync: ${syncLabel(status)}`}
         onClick={() => setOpen(!open)}
       >
         <span className="sync-dot" aria-hidden="true" />
         {syncLabel(status)}
       </button>
-      {shown ? (
+      {open ? (
         <div className="sync-popover" role="dialog" aria-label="Sync">
           <SyncDetails status={status} />
           <div className="actions start">

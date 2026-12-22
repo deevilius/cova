@@ -1,6 +1,6 @@
 # CLI
 
-`@comdirect-qa/cova-cli` provides the `cova` command (COVA – comdirect validation engine). In the repository, run it
+`@comdirect-qa/cova-cli` provides the `cova` command (COVA – Comdirect Validation Engine). In the repository, run it
 with `npx cova` – or set up [tab completion](#completion), which also makes `cova` available without `npx`.
 
 ```

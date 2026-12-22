@@ -14,7 +14,7 @@ One branch everybody shares – `main` – and a short branch for every piece of
 
 ## Testers: no Git needed
 
-Studio asks once: _"Do you use Git yourself?"_ Answer **No**, and from then on:
+**Getting started** in Studio asks: _"Do you use Git yourself?"_ Click **Keep my work synced**, and from then on:
 
 1. Your copy of COVA stays on the latest `main` – Studio and every `cova` start update it.
 2. In a ticket's workspace click **Work on QA-123**. Studio saves what you were doing, switches to the branch

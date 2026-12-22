@@ -1,55 +1,33 @@
-import { useEffect, useState } from 'react';
-
-import { api, type ConnectionsInfo, type FixVersion, type MyTicketsInfo, nextStep, plural } from '../api';
+import { type MyTicket, nextStep, plural } from '../api';
 import { navigate } from '../routes';
+import type { MyTicketsState } from '../useMyTickets';
+
+/** What the button of a ticket's next step says. */
+const stepLabel: Record<ReturnType<typeof nextStep>, string> = {
+  Design: 'Design test cases',
+  Publish: 'Publish to Octane',
+  Automate: 'Choose automation',
+  Verify: 'Verify results',
+};
+
+/** Opens the ticket's workspace at its next lifecycle step. */
+export function NextStepButton({ ticket, className }: { ticket: MyTicket; className: string }) {
+  const step = nextStep(ticket.progress);
+  return (
+    <button
+      type="button"
+      className={className}
+      aria-label={`${stepLabel[step]}: ${ticket.key}`}
+      onClick={() => navigate(`/tickets/${ticket.key}?step=${step.toLowerCase()}`)}
+    >
+      {stepLabel[step]}
+    </button>
+  );
+}
 
 /** The tester's Jira tickets – assigned or as test lead – with their FA and how far they are along the lifecycle. */
-export function MyTickets() {
-  const [jira, setJira] = useState<'unknown' | 'configured' | 'missing'>('unknown');
-  const [versions, setVersions] = useState<FixVersion[]>([]);
-  const [fixVersion, setFixVersion] = useState('');
-  const [info, setInfo] = useState<MyTicketsInfo>();
-  const [error, setError] = useState<string>();
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    api.connections().then(
-      (connections: ConnectionsInfo) => {
-        const state = connections.services.find((service) => service.service === 'jira');
-        setJira(state?.configured ? 'configured' : 'missing');
-      },
-      () => setJira('configured'), // let the ticket call say what is wrong
-    );
-  }, []);
-
-  useEffect(() => {
-    if (jira !== 'configured') {
-      return;
-    }
-    api.fixVersions().then(
-      (result) => setVersions(result.versions.filter((version) => !version.released)),
-      () => setVersions([]), // no default Jira project: no filter
-    );
-  }, [jira]);
-
-  useEffect(() => {
-    if (jira !== 'configured') {
-      return;
-    }
-    let current = true;
-    setLoading(true);
-    setError(undefined);
-    api
-      .myTickets(fixVersion || undefined)
-      .then(
-        (result) => current && setInfo(result),
-        (failure: Error) => current && setError(failure.message),
-      )
-      .finally(() => current && setLoading(false));
-    return () => {
-      current = false;
-    };
-  }, [jira, fixVersion]);
+export function MyTickets({ tickets }: { tickets: MyTicketsState }) {
+  const { jira, versions, fixVersion, setFixVersion, info, error, loading } = tickets;
 
   return (
     <section className="panel my-tickets" aria-labelledby="my-tickets">
@@ -72,10 +50,8 @@ export function MyTickets() {
       </div>
       {jira === 'missing' ? (
         <p className="muted">
-          Connect Jira to see the tickets assigned to you or with you as test lead.{' '}
-          <button type="button" className="link" onClick={() => navigate('/connections')}>
-            Set up Jira →
-          </button>
+          The tickets assigned to you or with you as test lead appear here once Jira is connected. You can
+          already run tests and use the regression library.
         </p>
       ) : null}
       {error ? <p className="error">{error}</p> : null}
@@ -88,62 +64,64 @@ export function MyTickets() {
         </p>
       ) : null}
       {info && info.tickets.length > 0 ? (
-        <table className="table tickets" aria-label="My tickets">
-          <thead>
-            <tr>
-              <th>Ticket</th>
-              <th>Status</th>
-              <th>Business requirement</th>
-              <th>Test cases</th>
-              <th>Next step</th>
-            </tr>
-          </thead>
-          <tbody>
-            {info.tickets.map((ticket) => (
-              <tr key={ticket.key}>
-                <td>
-                  <a
-                    href={`/tickets/${ticket.key}`}
-                    onClick={(event) => {
-                      event.preventDefault();
-                      navigate(`/tickets/${ticket.key}`);
-                    }}
-                  >
-                    {ticket.key}
-                  </a>{' '}
-                  {ticket.summary}
-                  {ticket.type ? <span className="muted"> · {ticket.type}</span> : null}
-                </td>
-                <td>{ticket.status}</td>
-                <td>
-                  {ticket.requirements.length > 0 ? (
-                    ticket.requirements.map((page) => (
-                      <a key={page.url} href={page.url} target="_blank" rel="noopener noreferrer">
-                        {page.title}
-                      </a>
-                    ))
-                  ) : (
-                    <span className="muted">{ticket.epic ? `none linked in ${ticket.epic}` : 'none'}</span>
-                  )}
-                </td>
-                <td>
-                  {ticket.progress.cases === 0 ? (
-                    <span className="muted">none yet</span>
-                  ) : (
-                    [
-                      plural(ticket.progress.cases, 'case'),
-                      ...(ticket.progress.forOctane ? [`${ticket.progress.inOctane} in Octane`] : []),
-                      `${ticket.progress.automated} automated`,
-                    ].join(' · ')
-                  )}
-                </td>
-                <td>
-                  <span className="badge subtle">{nextStep(ticket.progress)}</span>
-                </td>
+        <div className="table-scroll">
+          <table className="table tickets" aria-label="My tickets">
+            <thead>
+              <tr>
+                <th>Ticket</th>
+                <th>Status</th>
+                <th>Business requirement</th>
+                <th>Test cases</th>
+                <th>Next step</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {info.tickets.map((ticket) => (
+                <tr key={ticket.key}>
+                  <td>
+                    <a
+                      href={`/tickets/${ticket.key}`}
+                      onClick={(event) => {
+                        event.preventDefault();
+                        navigate(`/tickets/${ticket.key}`);
+                      }}
+                    >
+                      {ticket.key}
+                    </a>{' '}
+                    {ticket.summary}
+                    {ticket.type ? <span className="muted"> · {ticket.type}</span> : null}
+                  </td>
+                  <td>{ticket.status}</td>
+                  <td>
+                    {ticket.requirements.length > 0 ? (
+                      ticket.requirements.map((page) => (
+                        <a key={page.url} href={page.url} target="_blank" rel="noopener noreferrer">
+                          {page.title}
+                        </a>
+                      ))
+                    ) : (
+                      <span className="muted">{ticket.epic ? `none linked in ${ticket.epic}` : 'none'}</span>
+                    )}
+                  </td>
+                  <td>
+                    {ticket.progress.cases === 0 ? (
+                      <span className="muted">none yet</span>
+                    ) : (
+                      [
+                        plural(ticket.progress.cases, 'case'),
+                        ...(ticket.progress.forOctane ? [`${ticket.progress.inOctane} in Octane`] : []),
+                        `${ticket.progress.automated} automated`,
+                      ].join(' · ')
+                    )}
+                  </td>
+                  <td>
+                    <NextStepButton ticket={ticket} className="ghost next-step" />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       ) : null}
     </section>
   );
