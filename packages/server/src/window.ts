@@ -32,7 +32,7 @@ export function browserCandidates(
     'chromium',
     'chromium-browser',
   ];
-  const dirs = (env.PATH ?? '').split(path.delimiter).filter(Boolean);
+  const dirs = (env.PATH ?? '').split(path.posix.delimiter).filter(Boolean);
   return names.flatMap((name) => dirs.map((dir) => path.posix.join(dir, name)));
 }
 
