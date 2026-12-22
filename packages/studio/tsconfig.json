@@ -9,5 +9,5 @@
     "declaration": false,
     "types": ["vite/client"]
   },
-  "include": ["src", "test", "e2e", "playwright.config.ts"]
+  "include": ["src", "test", "e2e"]
 }

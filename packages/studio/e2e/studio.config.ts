@@ -5,8 +5,8 @@ import { defineConfig } from '@playwright/test';
  * clients, simulated Jira, Confluence, Octane and Jenkins. Run with: npm run test:studio (after npm run build).
  */
 export default defineConfig({
-  testDir: 'e2e',
-  outputDir: '../../target/studio-e2e',
+  testDir: '.',
+  outputDir: '../../../target/studio-e2e',
   // one practice workspace and one Studio at a time
   workers: 1,
   fullyParallel: false,
