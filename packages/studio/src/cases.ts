@@ -1,9 +1,8 @@
-import type { CaseBody, CaseKind, CasePriority, CaseStatus, LibraryCase, LibraryInfo } from './api';
+import type { CaseBody, CaseKind, CaseStatus, LibraryCase, LibraryInfo } from './api';
 
 /** The test cases of a regression library as the screens use them: values, filter and the body to save. */
 
 export const KINDS: CaseKind[] = ['manual', 'automated', 'both'];
-export const PRIORITIES: CasePriority[] = ['low', 'medium', 'high', 'critical'];
 export const STATUSES: CaseStatus[] = ['draft', 'reviewed', 'published', 'obsolete'];
 
 export interface LibraryFilter {
@@ -53,12 +52,12 @@ export function filterCases(library: LibraryInfo, filter: LibraryFilter): Array<
 }
 
 /** The form of a new case. */
-export function emptyCase(capability: string): CaseBody {
+export function emptyCase(capability: string, { kinds, priorities }: LibraryInfo['definition']): CaseBody {
   return {
     title: '',
     capability,
-    kind: 'manual',
-    priority: 'medium',
+    kind: kinds.includes('manual') ? 'manual' : kinds[0]!,
+    priority: priorities.includes('medium') ? 'medium' : priorities[0]!,
     regression: true,
     status: 'draft',
     specs: [],
@@ -87,5 +86,7 @@ export function bodyOf(testCase: LibraryCase): CaseBody {
     steps: testCase.steps,
     expectedResults: testCase.expectedResults,
     ...(testCase.gherkin ? { gherkin: testCase.gherkin } : {}),
+    ...(testCase.fields ? { fields: testCase.fields } : {}),
+    ...(testCase.sections ? { sections: testCase.sections } : {}),
   };
 }

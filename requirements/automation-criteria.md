@@ -31,4 +31,4 @@ applied. **The tester decides** – the suggestion only preselects.
 | already automated                                                     | excluded     | `specs` of the case                                                                        |
 
 The words are a start: a case the rules misjudge is the tester's call. Change weights, threshold and words in the
-front matter above.
+front matter above; a single project overrides them with `automation` in its `cova.rules.ts` (docs/guide/rules.md).

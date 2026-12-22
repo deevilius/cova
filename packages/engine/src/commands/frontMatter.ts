@@ -12,6 +12,8 @@ export interface QaProblem {
   /** Relative to the project, forward slashes. */
   file: string;
   message: string;
+  /** The rule behind it, to change in `cova.rules.ts`; missing: COVA needs it this way. */
+  rule?: string;
 }
 
 /** A line without its comment – but a `#` inside a quoted value stays. */

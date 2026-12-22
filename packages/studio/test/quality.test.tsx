@@ -32,12 +32,26 @@ const testCase = (fields: Partial<LibraryCase> = {}): LibraryCase => ({
   ...fields,
 });
 
+/** The standard test case, as the server describes it. */
+const standardDefinition: LibraryInfo['definition'] = {
+  kinds: ['manual', 'automated', 'both'],
+  priorities: ['low', 'medium', 'high', 'critical'],
+  fields: [],
+  sections: [
+    { key: 'preconditions', heading: 'Preconditions', numbered: false, own: false },
+    { key: 'steps', heading: 'Steps', numbered: true, own: false },
+    { key: 'expectedResults', heading: 'Expected results', numbered: false, own: false },
+    { key: 'gherkin', heading: 'Gherkin', numbered: false, own: false },
+  ],
+};
+
 const library: LibraryInfo = {
   project: 'saucedemo',
   exists: true,
   usesOctane: true,
   prefix: 'SHOP',
   nextId: 'SHOP-TC-0003',
+  definition: standardDefinition,
   domains: [
     { name: 'shop', title: 'Shop' },
     { name: 'payment', title: 'Payment' },
@@ -202,6 +216,54 @@ describe('test library', () => {
       steps: ['Add the backpack', 'Pay'],
       jira: ['SHOP-101'],
       specs: ['spec/web/cart.spec.ts#adds a product'],
+    });
+  });
+
+  it('shows and saves the fields and sections a project adds to its cases', async () => {
+    const definition: LibraryInfo['definition'] = {
+      ...standardDefinition,
+      priorities: ['high', 'critical'],
+      fields: [
+        { key: 'risk', label: 'Risk class', list: false, values: ['A', 'B'] },
+        { key: 'requirement', label: 'FA', description: 'number of the FA', list: true },
+      ],
+      sections: [
+        ...standardDefinition.sections.map((section) =>
+          section.key === 'steps' ? { ...section, heading: 'Schritte' } : section,
+        ),
+        { key: 'cleanup', heading: 'Clean-up', numbered: false, own: true },
+      ],
+    };
+    const calls = mockApi({
+      'GET /api/projects/saucedemo/library': () =>
+        answer(200, {
+          ...library,
+          definition,
+          cases: [testCase({ fields: { risk: 'A' }, sections: { cleanup: ['empty the cart'] } })],
+        }),
+      'POST /api/projects/saucedemo/library/cases': () => answer(202, { id: 'SHOP-TC-0001', file: 'f' }),
+    });
+    open('/library');
+    fireEvent.click(await screen.findByText('A customer can add a product to the cart'));
+    const detail = await screen.findByRole('article');
+    expect(within(detail).getByRole('heading', { name: 'Schritte' })).toBeTruthy();
+    expect(within(detail).getByText('Risk class')).toBeTruthy();
+    expect(within(detail).getByText('empty the cart')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    const form = screen.getByRole('form', { name: 'Edit test case' });
+    const options = within(form).getByRole<HTMLSelectElement>('combobox', { name: 'Priority' }).options;
+    expect([...options].map((option) => option.value)).toEqual(['high', 'critical']);
+    fireEvent.change(within(form).getByRole('combobox', { name: /Risk class/ }), { target: { value: 'B' } });
+    fireEvent.change(within(form).getByRole('textbox', { name: /^FA/ }), { target: { value: 'FA-1, FA-2' } });
+    fireEvent.change(within(form).getByRole('textbox', { name: /Clean-up/ }), {
+      target: { value: 'empty the cart\nlog out' },
+    });
+    fireEvent.click(within(form).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(calls.some((call) => call.url.endsWith('/library/cases'))).toBe(true));
+    expect(calls.find((call) => call.url.endsWith('/library/cases'))?.body).toMatchObject({
+      fields: { risk: 'B', requirement: ['FA-1', 'FA-2'] },
+      sections: { cleanup: ['empty the cart', 'log out'] },
     });
   });
 

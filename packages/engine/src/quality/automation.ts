@@ -3,6 +3,7 @@ import path from 'node:path';
 
 import type { LibraryCase } from '../commands/library.js';
 import { frontMatterList, frontMatterText, parseFrontMatter } from '../commands/frontMatter.js';
+import { loadRules } from '../rules.js';
 
 /** The criteria file, relative to the repository root. */
 export const AUTOMATION_CRITERIA_FILE = 'requirements/automation-criteria.md';
@@ -41,8 +42,15 @@ export const DEFAULT_AUTOMATION_CRITERIA: AutomationCriteria = {
   judgement: ['layout', 'looks', 'readab', 'understandab', 'explor', 'visual', 'appearance'],
 };
 
-/** The criteria of `requirements/automation-criteria.md`; what it does not set keeps its default. */
-export function loadAutomationCriteria(root: string): AutomationCriteria {
+/**
+ * The criteria for a project: `requirements/automation-criteria.md` of the repository, then `automation` in
+ * `cova.rules.ts`. What neither sets keeps its default.
+ */
+export function loadAutomationCriteria(root: string, projectRoot = root): AutomationCriteria {
+  return { ...criteriaFile(root), ...loadRules(projectRoot).automation };
+}
+
+function criteriaFile(root: string): AutomationCriteria {
   const file = path.join(root, AUTOMATION_CRITERIA_FILE);
   const parsed = fs.existsSync(file) ? parseFrontMatter(fs.readFileSync(file, 'utf8')) : undefined;
   if (!parsed) {

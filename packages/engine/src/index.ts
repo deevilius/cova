@@ -73,4 +73,5 @@ export {
   type TestCase as LibraryTestCase,
   type TestCaseContent,
 } from './commands/library.js';
+export { loadRules, RULES_FILE } from './rules.js';
 export { checkQa, scanQa, type QaProblem, type QaScan } from './commands/qa.js';

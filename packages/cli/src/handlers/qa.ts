@@ -2,6 +2,7 @@ import { environmentNames } from '@comdirect-qa/cova-core/config';
 import type { QaProblem } from '@comdirect-qa/cova-engine/commands/frontMatter.js';
 import { scanLibrary } from '@comdirect-qa/cova-engine/commands/library.js';
 import { checkQa, writeIndex } from '@comdirect-qa/cova-engine/commands/qa.js';
+import { renderRules, rulesInfo } from '@comdirect-qa/cova-engine/commands/rules.js';
 import { fail, ok, warn } from '@comdirect-qa/cova-engine/output.js';
 import { loadEnvironments } from '@comdirect-qa/cova-engine/project.js';
 import { scanReleases } from '@comdirect-qa/cova-engine/quality/release.js';
@@ -35,13 +36,21 @@ export function checkReleases(root: string, projects: ProjectInfo[]): QaProblem[
   return problems;
 }
 
-/** `cova qa check|index`: the test artefacts in `qa/` of the selected projects (docs/decisions/0002). */
-export const qaCommand: CommandHandler = async ({ subcommand: what, projects }) => {
+/**
+ * `cova qa check|index`: the test artefacts in `qa/` of the selected projects (docs/decisions/0002);
+ * `cova qa rules`: the rules they are checked with (docs/guide/rules.md).
+ */
+export const qaCommand: CommandHandler = async ({ subcommand: what, projects, values }) => {
   let errors = 0;
   const selected = await projects(true, { all: true });
+  if (what === 'rules') {
+    const infos = selected.map((project) => rulesInfo(project));
+    console.log(values.json ? JSON.stringify(infos, null, 2) : infos.map(renderRules).join('\n\n'));
+    return 0;
+  }
   const report = (prefix: string, problems: QaProblem[]) => {
     for (const problem of problems) {
-      const text = `${prefix}${problem.file}: ${problem.message}`;
+      const text = `${prefix}${problem.file}: ${problem.message}${problem.rule ? ` (${problem.rule})` : ''}`;
       if (problem.level === 'error') {
         errors++;
         fail(text);

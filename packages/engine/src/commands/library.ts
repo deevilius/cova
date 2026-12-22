@@ -3,6 +3,25 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import {
+  CASE_KINDS,
+  CASE_PRIORITIES,
+  CASE_STATUSES,
+  type CaseKind,
+  type CasePriority,
+  type CaseStatus,
+  type CaseSubject,
+  checkDefinition,
+  parseGherkin,
+  type ResolvedRules,
+  resolveRules,
+  runRules,
+  type StandardRuleId,
+  TEST_CASE_FIELDS,
+  type TestCaseDefinition,
+} from '@comdirect-qa/cova-core/rules';
+
+import { loadRules } from '../rules.js';
+import {
   frontMatterList,
   frontMatterText,
   parseFrontMatter,
@@ -30,33 +49,20 @@ import {
 export const LIBRARY_DIR = 'library';
 export const CAPABILITIES_FILE = 'capabilities.yml';
 export const TEST_CASE_TYPE = 'test-case';
-export const TEST_CASE_STATUSES = ['draft', 'reviewed', 'published', 'obsolete'] as const;
-export const TEST_CASE_KINDS = ['manual', 'automated', 'both'] as const;
-export const TEST_CASE_PRIORITIES = ['low', 'medium', 'high', 'critical'] as const;
+export const TEST_CASE_STATUSES = CASE_STATUSES;
+export const TEST_CASE_KINDS = CASE_KINDS;
+export const TEST_CASE_PRIORITIES = CASE_PRIORITIES;
 /** The same form as `testCase()` of `@comdirect-qa/cova-core` accepts. */
 export const TEST_CASE_ID = /^([A-Z][A-Z0-9]*)-TC-(\d{4,})$/;
 const PREFIX = /^[A-Z][A-Z0-9]*$/;
 const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const KNOWN_FIELDS = new Set([
-  'type',
-  'id',
-  'title',
-  'capability',
-  'kind',
-  'priority',
-  'regression',
-  'octane',
-  'octaneHash',
-  'specs',
-  'status',
-  'tags',
-  'jira',
-  'created',
-]);
 
-export type TestCaseStatus = (typeof TEST_CASE_STATUSES)[number];
-export type TestCaseKind = (typeof TEST_CASE_KINDS)[number];
-export type TestCasePriority = (typeof TEST_CASE_PRIORITIES)[number];
+export type TestCaseStatus = CaseStatus;
+export type TestCaseKind = CaseKind;
+export type TestCasePriority = CasePriority;
+
+/** The rules without any `cova.rules.ts`. */
+const STANDARD = resolveRules();
 
 /** `spec/web/shop/cart/cart.spec.ts#lets a customer …`: a spec file of the project and, optionally, the title of a test in it. */
 export interface SpecLink {
@@ -72,6 +78,8 @@ export interface TestCaseContent {
   steps: string[];
   expectedResults: string[];
   gherkin?: string;
+  /** The project's own sections (`testCase.sections` in `cova.rules.ts`), by key. */
+  sections?: Record<string, string[]>;
 }
 
 export interface TestCase extends TestCaseContent {
@@ -87,6 +95,8 @@ export interface TestCase extends TestCaseContent {
   /** Free-form extra tags and Jira keys, e.g. for a case that was born from a ticket. */
   tags: string[];
   jira: string[];
+  /** The project's own front matter fields (`testCase.fields` in `cova.rules.ts`). */
+  fields?: Record<string, string | string[]>;
 }
 
 /** A business domain, e.g. `banking`: the first folder below `spec/<kind>/`, `src/screenplay/` and `qa/library/`. */
@@ -144,6 +154,8 @@ export interface LibraryScan {
   domains: Domain[];
   capabilities: Capability[];
   cases: LibraryCase[];
+  /** What a test case of the project looks like. */
+  definition: TestCaseDefinition;
   problems: QaProblem[];
 }
 
@@ -405,15 +417,6 @@ export function parseSpecLink(link: string): SpecLink {
 export const formatSpecLink = (link: SpecLink): string =>
   link.test ? `${link.file}#${link.test}` : link.file;
 
-const SECTIONS: Record<string, 'preconditions' | 'steps' | 'expectedResults' | 'gherkin'> = {
-  preconditions: 'preconditions',
-  precondition: 'preconditions',
-  steps: 'steps',
-  'expected results': 'expectedResults',
-  'expected result': 'expectedResults',
-  gherkin: 'gherkin',
-};
-
 /** Items of a Markdown section: list entries (`-`, `*`, `1.`); a line below an entry continues it. */
 function items(section: string): string[] {
   const result: string[] = [];
@@ -430,27 +433,39 @@ function items(section: string): string[] {
   return result;
 }
 
-/** The sections `## Preconditions`, `## Steps`, `## Expected results` and `## Gherkin` of a case body. */
+type TestCaseBody = Pick<
+  TestCaseContent,
+  'preconditions' | 'steps' | 'expectedResults' | 'gherkin' | 'sections'
+>;
+
+/** The sections of a case body: `## Preconditions`, `## Steps` …, as the definition of the project names them. */
 export function parseTestCaseBody(
   body: string,
-): Pick<TestCaseContent, 'preconditions' | 'steps' | 'expectedResults' | 'gherkin'> {
-  const result: Pick<TestCaseContent, 'preconditions' | 'steps' | 'expectedResults' | 'gherkin'> = {
-    preconditions: [],
-    steps: [],
-    expectedResults: [],
-  };
+  definition: TestCaseDefinition = STANDARD.testCase,
+): TestCaseBody {
+  const result: TestCaseBody = { preconditions: [], steps: [], expectedResults: [] };
+  const keyOf = new Map(
+    definition.sections.flatMap(({ key, heading, aliases }) =>
+      [heading, ...aliases].map((text) => [text.toLowerCase(), key] as const),
+    ),
+  );
   const parts = body.split(/^##[ \t]+(.+?)[ \t]*$/m);
   for (let index = 1; index < parts.length; index += 2) {
-    const name = SECTIONS[parts[index]!.toLowerCase()];
+    const key = keyOf.get(parts[index]!.toLowerCase());
     const content = parts[index + 1] ?? '';
-    if (name === 'gherkin') {
+    if (key === 'gherkin') {
       const fenced = /```[\w-]*\r?\n([\s\S]*?)\r?\n```/.exec(content);
       const gherkin = (fenced ? fenced[1]! : content).trim();
       if (gherkin) {
         result.gherkin = gherkin;
       }
-    } else if (name) {
-      result[name] = items(content);
+    } else if (key === 'preconditions' || key === 'steps' || key === 'expectedResults') {
+      result[key] = items(content);
+    } else if (key) {
+      const values = items(content);
+      if (values.length > 0) {
+        result.sections = { ...result.sections, [key]: values };
+      }
     }
   }
   return result;
@@ -458,10 +473,14 @@ export function parseTestCaseBody(
 
 /**
  * Content hash of a case – what is published to Octane: title, priority, preconditions, steps, expected results and
- * Gherkin. Whitespace differences do not count. 16 hex characters.
+ * Gherkin, and the project's own sections if there are any. Whitespace differences do not count. 16 hex characters.
  */
 export function testCaseHash(content: TestCaseContent): string {
   const normal = (value: string) => value.replace(/\s+/g, ' ').trim();
+  const own = Object.entries(content.sections ?? {})
+    .filter(([, values]) => values.length > 0)
+    .sort(([a], [b]) => (a < b ? -1 : 1))
+    .map(([key, values]) => [key, ...values.map(normal)]);
   const canonical = JSON.stringify([
     normal(content.title),
     content.priority,
@@ -469,6 +488,8 @@ export function testCaseHash(content: TestCaseContent): string {
     content.steps.map(normal),
     content.expectedResults.map(normal),
     normal(content.gherkin ?? ''),
+    // only then, so the hashes of cases without own sections stay as they are
+    ...(own.length > 0 ? [own] : []),
   ]);
   return crypto.createHash('sha256').update(canonical).digest('hex').slice(0, 16);
 }
@@ -478,15 +499,18 @@ const oneOf = <T extends string>(values: readonly T[], value: string | undefined
 
 /**
  * A test case file: its fields and what is wrong with them on their own (messages without file name). Checks that
- * need other files – folder, unique id, capabilities, spec files – are in {@link scanLibrary}.
+ * need other files – folder, unique id, capabilities, spec files – are in {@link scanLibrary}. What COVA needs to
+ * work with a case is always checked; everything else comes from the rules of the project (`cova.rules.ts`).
  */
-export function parseTestCase(text: string): {
+export function parseTestCase(
+  text: string,
+  rules: ResolvedRules = STANDARD,
+): {
   testCase?: TestCase;
   problems: Array<Omit<QaProblem, 'file'>>;
 } {
   const problems: Array<Omit<QaProblem, 'file'>> = [];
   const error = (message: string) => problems.push({ level: 'error', message });
-  const warning = (message: string) => problems.push({ level: 'warning', message });
   const parsed = parseFrontMatter(text);
   if (!parsed) {
     error('has no front matter (--- type: test-case … ---)');
@@ -494,8 +518,9 @@ export function parseTestCase(text: string): {
   }
   const { data, body } = parsed;
   const field = (key: string) => frontMatterText(data, key);
+  const ownFields = rules.testCase.fields.map(({ key }) => key);
   for (const key of Object.keys(data)) {
-    if (!KNOWN_FIELDS.has(key)) {
+    if (!TEST_CASE_FIELDS.includes(key) && !ownFields.includes(key)) {
       error(`front matter: unknown field "${key}"`);
     }
   }
@@ -546,58 +571,74 @@ export function parseTestCase(text: string): {
       );
     }
   }
-  const sections = parseTestCaseBody(body);
-  const content = { title, priority: priority ?? '', ...sections };
-  const done = status === 'reviewed' || status === 'published';
-  if ((kind === 'automated' || kind === 'both') && done && specs.length === 0) {
-    error(`kind ${kind} and status ${status} need the automated test in specs: [spec/…#<test title>]`);
-  }
-  if ((kind === 'manual' || kind === 'both') && done) {
-    if (sections.steps.length === 0) {
-      error(`kind ${kind} and status ${status} need ## Steps`);
-    }
-    if (sections.expectedResults.length === 0) {
-      error(`kind ${kind} and status ${status} need ## Expected results`);
-    }
-  }
-  if (kind === 'manual' && specs.length > 0) {
-    warning('kind manual but specs are linked – set kind: both or remove the specs');
-  }
-  if (status === 'published' && !octane) {
-    warning('status published but no octane id – publish it to Octane from COVA Studio');
-  }
-  if (octane && !octaneHash) {
-    warning('octane id without octaneHash – publish it again to record the content hash');
-  }
-  if (octaneHash && problems.every((problem) => problem.level !== 'error')) {
-    const hash = testCaseHash(content);
-    if (hash !== octaneHash) {
-      warning(
-        `changed since the last publish to Octane (hash ${hash}, Octane ${octaneHash}) – publish it again`,
-      );
-    }
-  }
-  if (problems.some((problem) => problem.level === 'error')) {
+  if (problems.length > 0) {
+    // the fields themselves are wrong: the rules would only repeat it
     return { problems };
   }
-  return {
-    testCase: {
-      id,
-      title,
-      capability,
-      kind: kind as TestCaseKind,
-      priority: priority as TestCasePriority,
-      regression: regression === 'true',
-      status: status as TestCaseStatus,
-      specs,
-      ...(octane ? { octane } : {}),
-      ...(octaneHash ? { octaneHash } : {}),
-      tags: frontMatterList(data, 'tags'),
-      jira: frontMatterList(data, 'jira'),
-      ...sections,
-    },
-    problems,
+  const fields = Object.fromEntries(
+    ownFields.flatMap((key) => {
+      const value = data[key];
+      return value === undefined || value.length === 0 ? [] : [[key, value]];
+    }),
+  );
+  const testCase: TestCase = {
+    id,
+    title,
+    capability,
+    kind: kind as TestCaseKind,
+    priority: priority as TestCasePriority,
+    regression: regression === 'true',
+    status: status as TestCaseStatus,
+    specs,
+    ...(octane ? { octane } : {}),
+    ...(octaneHash ? { octaneHash } : {}),
+    tags: frontMatterList(data, 'tags'),
+    jira: frontMatterList(data, 'jira'),
+    ...(Object.keys(fields).length > 0 ? { fields } : {}),
+    ...parseTestCaseBody(body, rules.testCase),
   };
+  problems.push(...checkTestCase(testCase, rules));
+  return problems.some((problem) => problem.level === 'error') ? { problems } : { testCase, problems };
+}
+
+/** What the definition and the rules of a project say about a case. */
+function checkTestCase(testCase: TestCase, rules: ResolvedRules): Array<Omit<QaProblem, 'file'>> {
+  const subject: CaseSubject = testCase;
+  return [
+    ...checkDefinition(subject, rules.testCase).map((message) => ({ level: 'error' as const, message })),
+    ...runRules(rules, 'case', subject),
+    ...(testCase.gherkin ? runRules(rules, 'gherkin', parseGherkin(testCase.gherkin, subject)) : []),
+    ...publishProblems(testCase, rules),
+  ];
+}
+
+/** Whether the case still is what Octane has. */
+function publishProblems(testCase: TestCase, rules: ResolvedRules): Array<Omit<QaProblem, 'file'>> {
+  if (testCase.octane && !testCase.octaneHash) {
+    return ruled(
+      rules,
+      'library/published-hash',
+      'octane id without octaneHash – publish it again to record the content hash',
+    );
+  }
+  const hash = testCaseHash(testCase);
+  return testCase.octaneHash && testCase.octaneHash !== hash
+    ? ruled(
+        rules,
+        'library/changed-since-publish',
+        `changed since the last publish to Octane (hash ${hash}, Octane ${testCase.octaneHash}) – publish it again`,
+      )
+    : [];
+}
+
+/** A finding of a rule COVA checks itself, at the level the project gave it. */
+export function ruled(
+  rules: ResolvedRules,
+  rule: StandardRuleId,
+  message: string,
+): Array<Omit<QaProblem, 'file'>> {
+  const level = rules.rules.get(rule)!.level;
+  return level === 'off' ? [] : [{ level, rule, message }];
 }
 
 const yamlValue = (value: string) =>
@@ -608,7 +649,10 @@ const yamlValue = (value: string) =>
       : `'${value}'`;
 
 /** A test case file from its fields – for "new case" and "publish to Octane" (writes `octane`, `octaneHash`). */
-export function renderTestCase(testCase: TestCase): string {
+export function renderTestCase(
+  testCase: TestCase,
+  definition: TestCaseDefinition = STANDARD.testCase,
+): string {
   const lines = [
     '---',
     `type: ${TEST_CASE_TYPE}`,
@@ -624,6 +668,12 @@ export function renderTestCase(testCase: TestCase): string {
     ...testCase.specs.map((spec) => `  - ${yamlValue(formatSpecLink(spec))}`),
     ...(testCase.tags.length > 0 ? [`tags: [${testCase.tags.map(yamlValue).join(', ')}]`] : []),
     ...(testCase.jira.length > 0 ? [`jira: [${testCase.jira.map(yamlValue).join(', ')}]`] : []),
+    ...definition.fields.flatMap(({ key }) => {
+      const value = testCase.fields?.[key];
+      return value === undefined || value.length === 0
+        ? []
+        : [`${key}: ${Array.isArray(value) ? `[${value.map(yamlValue).join(', ')}]` : yamlValue(value)}`];
+    }),
     `status: ${testCase.status}`,
     '---',
     '',
@@ -636,11 +686,16 @@ export function renderTestCase(testCase: TestCase): string {
       lines.push(...values.map((value, index) => `${numbered ? `${index + 1}.` : '-'} ${value}`), '');
     }
   };
-  section('Preconditions', testCase.preconditions);
-  section('Steps', testCase.steps, true);
-  section('Expected results', testCase.expectedResults);
-  if (testCase.gherkin) {
-    lines.push('## Gherkin', '', '```gherkin', testCase.gherkin, '```', '');
+  for (const { key, heading, numbered } of definition.sections) {
+    if (key === 'gherkin') {
+      if (testCase.gherkin) {
+        lines.push(`## ${heading}`, '', '```gherkin', testCase.gherkin, '```', '');
+      }
+    } else if (key === 'preconditions' || key === 'steps' || key === 'expectedResults') {
+      section(heading, testCase[key], numbered);
+    } else if (testCase.sections?.[key]?.length) {
+      section(heading, testCase.sections[key], numbered);
+    }
   }
   return lines.join('\n');
 }
@@ -719,15 +774,19 @@ function folderProblem(
 /** The test library of a project in `qa/library/`: capabilities, cases and every problem. */
 export function scanLibrary(root: string, project: string): LibraryScan {
   const dir = path.join(root, 'qa', LIBRARY_DIR);
+  const rules = loadRules(root);
   const scan: LibraryScan = {
     exists: fs.existsSync(dir),
     prefix: defaultPrefix(project),
     domains: [],
     capabilities: [],
     cases: [],
+    definition: rules.testCase,
     problems: [],
   };
   const problems = scan.problems;
+  const report = (rule: StandardRuleId, file: string, message: string) =>
+    problems.push(...ruled(rules, rule, message).map((problem) => ({ ...problem, file })));
   const relative = (file: string) => slash(path.relative(root, file));
   const capabilitiesFile = path.join(dir, CAPABILITIES_FILE);
   let domainOf: Map<string, string> | undefined;
@@ -779,7 +838,7 @@ export function scanLibrary(root: string, project: string): LibraryScan {
       }
       files.add(base);
       const text = fs.readFileSync(path.join(root, file), 'utf8');
-      const { testCase, problems: own } = parseTestCase(text);
+      const { testCase, problems: own } = parseTestCase(text, rules);
       problems.push(...own.map((problem) => ({ ...problem, file })));
       if (!testCase) {
         continue;
@@ -824,15 +883,14 @@ export function scanLibrary(root: string, project: string): LibraryScan {
             message: `front matter: ${spec.file} has no test titled "${spec.test}"`,
           });
         } else if (testCase.status !== 'obsolete' && !testCaseIdsInSource(source).includes(testCase.id)) {
-          problems.push({
-            level: 'warning',
+          report(
+            'library/spec-names-case',
             file,
-            message: `${spec.file} does not name this case – add annotation: [testCase('${testCase.id}')] to the test`,
-          });
+            `${spec.file} does not name this case – add annotation: [testCase('${testCase.id}')] to the test`,
+          );
         }
       }
-      const content = { title: testCase.title, priority: testCase.priority, ...parseTestCaseBody(text) };
-      scan.cases.push({ ...testCase, domain, file, hash: testCaseHash(content) });
+      scan.cases.push({ ...testCase, domain, file, hash: testCaseHash(testCase) });
     }
   }
 
@@ -858,13 +916,13 @@ export function scanLibrary(root: string, project: string): LibraryScan {
           });
         }
       } else if (testCase.status === 'obsolete') {
-        problems.push({ level: 'warning', file: spec, message: `testCase('${id}') is obsolete` });
+        report('library/no-obsolete-case', spec, `testCase('${id}') is obsolete`);
       } else if (!testCase.specs.some((link) => link.file === spec)) {
-        problems.push({
-          level: 'warning',
-          file: testCase.file,
-          message: `${spec} names this case – add it to specs: [${spec}#<test title>]`,
-        });
+        report(
+          'library/case-lists-spec',
+          testCase.file,
+          `${spec} names this case – add it to specs: [${spec}#<test title>]`,
+        );
       }
     }
   }

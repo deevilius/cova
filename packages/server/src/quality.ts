@@ -1,3 +1,9 @@
+import {
+  BUILT_IN_SECTIONS,
+  type CaseKind,
+  type CasePriority,
+  type TestCaseDefinition,
+} from '@comdirect-qa/cova-core/rules';
 import type { Build, FixVersion, RequirementPage, TestSummary } from '@comdirect-qa/cova-integrations';
 
 import {
@@ -45,6 +51,64 @@ export interface LibraryCaseInfo extends LibraryCase {
   local?: CaseResult;
 }
 
+/** The definition of a test case for the browser: values as JSON, checks stay on the server. */
+export interface CaseDefinitionInfo {
+  kinds: CaseKind[];
+  priorities: CasePriority[];
+  /** The project's own front matter fields. */
+  fields: Array<{
+    key: string;
+    label: string;
+    description?: string;
+    list: boolean;
+    values?: string[];
+  }>;
+  /** All sections in their order; the project's own ones have `own: true`. */
+  sections: Array<{ key: string; heading: string; description?: string; numbered: boolean; own: boolean }>;
+}
+
+function definitionInfo({ kinds, priorities, fields, sections }: TestCaseDefinition): CaseDefinitionInfo {
+  return {
+    kinds,
+    priorities,
+    fields: fields.map(({ key, label, description, list, values }) => ({
+      key,
+      label: label ?? key,
+      ...(description ? { description } : {}),
+      list: list === true,
+      ...(values ? { values } : {}),
+    })),
+    sections: sections.map(({ key, heading, description, numbered }) => ({
+      key,
+      heading,
+      ...(description ? { description } : {}),
+      numbered: numbered === true,
+      own: !(BUILT_IN_SECTIONS as readonly string[]).includes(key),
+    })),
+  };
+}
+
+/** A map of texts or lists from the form, e.g. the project's own fields; undefined when it was not sent. */
+function valueMap(body: Record<string, unknown>, key: string): Record<string, string | string[]> | undefined {
+  const value = body[key];
+  if (value === undefined) {
+    return undefined;
+  }
+  const valid =
+    typeof value === 'object' &&
+    value !== null &&
+    !Array.isArray(value) &&
+    Object.values(value).every(
+      (entry) =>
+        typeof entry === 'string' ||
+        (Array.isArray(entry) && entry.every((item) => typeof item === 'string')),
+    );
+  if (!valid) {
+    throw new HttpError(400, `${key} must be a map of texts or lists.`);
+  }
+  return value as Record<string, string | string[]>;
+}
+
 export interface LibraryInfo {
   project: string;
   exists: boolean;
@@ -53,6 +117,8 @@ export interface LibraryInfo {
   domains: Domain[];
   capabilities: Capability[];
   cases: LibraryCaseInfo[];
+  /** What a test case of the project looks like (`testCase` in cova.rules.ts), for the form. */
+  definition: CaseDefinitionInfo;
   problems: QaProblem[];
   /** `false`: the project is not connected to Octane, nothing is published. */
   usesOctane: boolean;
@@ -84,7 +150,7 @@ export interface TicketDetail {
   /** The description in Jira wiki markup. */
   description: string;
   cases: Array<TicketCase & { project: string; drift: boolean; local?: CaseResult }>;
-  /** Which cases to automate – scored by requirements/automation-criteria.md; the tester decides. */
+  /** Which cases to automate – scored by requirements/automation-criteria.md and cova.rules.ts; the tester decides. */
   automation: AutomationSuggestion[];
   /** Link to an Octane test: replace `{id}`; undefined while Octane is not set up. */
   octaneLink?: string;
@@ -210,6 +276,7 @@ export function qualityServices(options: {
           drift: changedSincePublish(testCase),
           ...(results.get(testCase.id) ? { local: results.get(testCase.id) } : {}),
         })),
+        definition: definitionInfo(library.definition),
         problems: library.problems,
         usesOctane: usesOctane(project),
         ...(link ? { octaneLink: link } : {}),
@@ -220,6 +287,8 @@ export function qualityServices(options: {
       const project = find(name);
       const id = optionalString(body, 'id');
       const gherkin = optionalString(body, 'gherkin');
+      const fields = valueMap(body, 'fields');
+      const sections = valueMap(body, 'sections');
       const draft: CaseDraft = {
         ...(id ? { id } : {}),
         title: requiredString(body, 'title'),
@@ -235,6 +304,14 @@ export function qualityServices(options: {
         steps: stringList(body, 'steps'),
         expectedResults: stringList(body, 'expectedResults'),
         ...(gherkin ? { gherkin } : {}),
+        ...(fields ? { fields } : {}),
+        ...(sections
+          ? {
+              sections: Object.fromEntries(
+                Object.entries(sections).map(([key, values]) => [key, [values].flat()]),
+              ),
+            }
+          : {}),
       };
       try {
         return saveCase(project, draft);
@@ -328,7 +405,6 @@ export function qualityServices(options: {
         library.cases.map((testCase) => ({ ...testCase, project, usesOctane: usesOctane(info) })),
       );
       const mine = all.filter((testCase) => testCase.jira.includes(key) && testCase.status !== 'obsolete');
-      const criteria = loadAutomationCriteria(root);
       const clarified = reviewClarified(root, [
         key,
         ...requirements.map((page) => pageIdOf(page.url)).filter((id): id is string => Boolean(id)),
@@ -336,7 +412,11 @@ export function qualityServices(options: {
       const perProject = new Map(
         projects.map(({ project, info }) => [
           project,
-          { screenplay: screenplayCapabilities(info.root), results: caseResults(info.root) },
+          {
+            screenplay: screenplayCapabilities(info.root),
+            results: caseResults(info.root),
+            criteria: loadAutomationCriteria(root, info.root),
+          },
         ]),
       );
       const link = await octaneLink();
@@ -359,7 +439,7 @@ export function qualityServices(options: {
               screenplay: perProject.get(testCase.project)?.screenplay ?? new Set(),
               clarified,
             },
-            criteria,
+            perProject.get(testCase.project)?.criteria,
           ),
         ),
         ...(link ? { octaneLink: link } : {}),

@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import type { TestCaseDefinition } from '@comdirect-qa/cova-core/rules';
 import {
   type OctaneClient,
   type OctaneResultRun,
@@ -15,6 +16,7 @@ import {
 
 import { type LibraryCase, renderTestCase, testCaseHash } from '../commands/library.js';
 import { CliError } from '../output.js';
+import { loadRules } from '../rules.js';
 import type { ReportTest } from './results.js';
 
 /**
@@ -41,7 +43,11 @@ export function octaneKindOf(testCase: Pick<LibraryCase, 'kind'>): OctaneTestKin
 }
 
 /** The description text of a case in Octane. */
-export function octaneDescription(project: string, testCase: LibraryCase): string {
+export function octaneDescription(
+  project: string,
+  testCase: LibraryCase,
+  definition?: TestCaseDefinition,
+): string {
   const list = (title: string, values: string[], numbered = false) =>
     values.length
       ? [title, ...values.map((value, index) => `${numbered ? `${index + 1}.` : '-'} ${value}`), '']
@@ -50,6 +56,9 @@ export function octaneDescription(project: string, testCase: LibraryCase): strin
     ...list('Preconditions:', testCase.preconditions),
     ...(octaneKindOf(testCase) === 'automated' ? list('Steps:', testCase.steps, true) : []),
     ...(octaneKindOf(testCase) === 'automated' ? list('Expected results:', testCase.expectedResults) : []),
+    ...(definition?.sections ?? []).flatMap(({ key, heading, numbered }) =>
+      list(`${heading}:`, testCase.sections?.[key] ?? [], numbered),
+    ),
     ...list(
       'Automated by:',
       testCase.specs.map((spec) => (spec.test ? `${spec.file} – ${spec.test}` : spec.file)),
@@ -71,13 +80,14 @@ export function octaneSteps(testCase: LibraryCase): OctaneStep[] {
 export function octaneInputOf(
   project: string,
   testCase: LibraryCase,
+  definition?: TestCaseDefinition,
 ): { kind: OctaneTestKind; input: OctaneTestInput } {
   const kind = octaneKindOf(testCase);
   return {
     kind,
     input: {
       name: octaneName(testCase),
-      description: textToHtml(octaneDescription(project, testCase)),
+      description: textToHtml(octaneDescription(project, testCase, definition)),
       comment: `COVA ${testCase.id} (${testCase.hash})`,
       ...(kind === 'manual'
         ? { steps: octaneSteps(testCase) }
@@ -109,7 +119,8 @@ export async function publishCase(
       `${testCase.id} is ${testCase.status} – only a reviewed case goes to Octane (status: reviewed, merged by a pull request).`,
     );
   }
-  const { kind, input } = octaneInputOf(project, testCase);
+  const definition = loadRules(projectRoot).testCase;
+  const { kind, input } = octaneInputOf(project, testCase, definition);
   let test: OctaneTest;
   if (testCase.octane) {
     const current = await octane.getTest(testCase.octane);
@@ -126,7 +137,10 @@ export async function publishCase(
   const file = path.join(projectRoot, testCase.file);
   fs.writeFileSync(
     file,
-    renderTestCase({ ...testCase, octane: test.id, octaneHash: testCaseHash(testCase), status: 'published' }),
+    renderTestCase(
+      { ...testCase, octane: test.id, octaneHash: testCaseHash(testCase), status: 'published' },
+      definition,
+    ),
   );
   return { id: test.id, created: !testCase.octane, url: test.url, file: testCase.file };
 }

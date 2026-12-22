@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { describeDefinition, describeRules } from '@comdirect-qa/cova-core/rules';
 import { AuditLog, recordAiChanges } from '@comdirect-qa/cova-engine/ai/audit.js';
 import { type AutoApproveRules, loadAutoApproveRules } from '@comdirect-qa/cova-engine/ai/autoApprove.js';
 import { GuardedEvents } from '@comdirect-qa/cova-engine/ai/guardrails.js';
@@ -30,6 +31,7 @@ import {
   permissionChoices,
   shellCommand,
 } from '@comdirect-qa/cova-engine/ai/toolCalls.js';
+import { loadRules } from '@comdirect-qa/cova-engine/rules.js';
 import type { ProjectInfo } from '@comdirect-qa/cova-engine/workspace.js';
 import { HttpError } from './http.js';
 
@@ -156,6 +158,7 @@ export function libraryCasesPrompt(
   { gherkin = false, ticket }: { gherkin?: boolean; ticket?: string } = {},
 ): string {
   const library = scanLibrary(project.root, project.name);
+  const rules = loadRules(project.root);
   const firstId = nextTestCaseId(
     library.prefix,
     library.cases.map((testCase) => testCase.id),
@@ -179,10 +182,17 @@ export function libraryCasesPrompt(
       : []),
     ...(gherkin
       ? [
-          'Also write a "## Gherkin" section in every case: one fenced ```gherkin block with one Scenario that follows',
-          'the steps and expected results – Given/When/Then in business language, no selectors or technical details.',
+          'Also write a "## Gherkin" section in every case: one fenced ```gherkin block that follows the steps and',
+          'expected results – Given/When/Then in business language, no selectors or technical details.',
         ]
       : []),
+    '',
+    'Rules of the project for a test case (cova.rules.ts) – where they differ from the guide, they win:',
+    ...[
+      ...describeDefinition(rules.testCase),
+      ...describeRules(rules, gherkin ? ['case', 'gherkin'] : ['case']),
+    ].map((rule) => `- ${rule}`),
+    '',
     `When done, run "npx cova qa check -p ${project.name}" and list the cases you wrote.`,
   ].join('\n');
 }

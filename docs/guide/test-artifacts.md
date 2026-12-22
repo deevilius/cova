@@ -109,7 +109,7 @@ npx cova qa check -p all         # front matter, links, evidence sizes, page age
 ```
 
 `npm run verify` (pre-push, Jenkins, GitHub Actions) runs `cova qa check -p all`, so a broken link or a missing
-field stops the build. Path rules for the agents: `.github/instructions/qa.instructions.md`.
+field stops the build. Which rules apply, and how to change them: [Rules](rules.md). Path rules for the agents: `.github/instructions/qa.instructions.md`.
 
 ## Moving an existing project
 
