@@ -56,5 +56,6 @@ To change `packages/*` with Copilot, pick the **cova-framework** agent – the d
 When you change a convention, change these together so they stay in sync:
 
 - the rulebook `.github/copilot-instructions.md` and the matching `.github/instructions/*.instructions.md`
-- the ESLint rule that enforces it (if it can be checked mechanically)
+- the rule that enforces it, if it can be checked mechanically: `packages/core/src/rules/standard/` for test artefacts,
+  `eslint/cova-rules` for code – or only its level in `cova.rules.ts` ([docs/guide/rules.md](docs/guide/rules.md))
 - the reference code in `projects/demo`

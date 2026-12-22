@@ -18,7 +18,7 @@ cova ai       plan | write | heal | review | check | explore  [<text>] [--print 
 cova ai       audit [<log file>]  |  commits [<base>] [--strict]
 cova docs     [<topic>]
 
-cova qa       check | index
+cova qa       check | index | rules [--json]
 cova ui       [-s <stages>] [-b <browsers>]
 cova record   [<path>] [-s <stage>] [-b <browser>]
 cova browser  [-s=<session>] <playwright-cli command> [args] [--confirmed]
@@ -322,7 +322,11 @@ publish to Octane and a spec that does not name its case are warnings. It also c
 ```sh
 npx cova qa check -p all
 npx cova qa index -p demo
+npx cova qa rules -p demo
 ```
+
+`rules` lists the rules that apply to a project with their level and limits, and the file that set them; most of them can
+be changed in `cova.rules.ts` – see [Rules](./guide/rules.md).
 
 ## octane
 

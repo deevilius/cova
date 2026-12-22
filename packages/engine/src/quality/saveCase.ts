@@ -14,6 +14,7 @@ import {
   type TestCase,
 } from '../commands/library.js';
 import { CliError } from '../output.js';
+import { loadRules } from '../rules.js';
 
 /** The fields of a library case as somebody typed them, not checked yet. */
 export interface CaseDraft {
@@ -33,6 +34,9 @@ export interface CaseDraft {
   steps: string[];
   expectedResults: string[];
   gherkin?: string;
+  /** The project's own fields and sections; left out: a changed case keeps what it has. */
+  fields?: Record<string, string | string[]>;
+  sections?: Record<string, string[]>;
 }
 
 /** Why a case was not saved: the project has no library, the id is not in it, or a field is wrong. */
@@ -86,6 +90,8 @@ export function saveCase(
     throw new SaveCaseError('invalid', 'A case becomes published by "Publish to Octane", not by hand.');
   }
   const { gherkin } = draft;
+  const fields = draft.fields ?? existing?.fields;
+  const sections = draft.sections ?? existing?.sections;
   const testCase: TestCase = {
     id:
       existing?.id ??
@@ -108,9 +114,12 @@ export function saveCase(
     steps: draft.steps,
     expectedResults: draft.expectedResults,
     ...(gherkin ? { gherkin } : {}),
+    ...(fields ? { fields } : {}),
+    ...(sections ? { sections } : {}),
   };
-  const text = renderTestCase(testCase);
-  const errors = parseTestCase(text).problems.filter((problem) => problem.level === 'error');
+  const rules = loadRules(project.root);
+  const text = renderTestCase(testCase, rules.testCase);
+  const errors = parseTestCase(text, rules).problems.filter((problem) => problem.level === 'error');
   if (errors.length) {
     throw new SaveCaseError('invalid', errors.map((problem) => problem.message).join('; '));
   }

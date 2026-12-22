@@ -13,7 +13,7 @@
   "scripts": {
     "build": "tsc -b tsconfig.build.json && npm run build -w @comdirect-qa/cova-studio",
     "build:clean": "tsc -b tsconfig.build.json --clean",
-    "typecheck": "npm run typecheck --workspaces --if-present",
+    "typecheck": "tsc -p tsconfig.rules.json && npm run typecheck --workspaces --if-present",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -41,6 +41,7 @@
     "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.16.0",
     "husky": "^9.1.7",
+    "jiti": "^2.7.0",
     "lint-staged": "^16.4.0",
     "prettier": "^3.6.0",
     "typescript": "~6.0.3",

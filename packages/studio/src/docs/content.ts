@@ -104,6 +104,7 @@ export const docsNav: DocNavGroup[] = [
       { text: 'Test artefacts', slug: 'guide/test-artifacts' },
       { text: 'Domains and use cases', slug: 'guide/domains' },
       { text: 'Test library', slug: 'guide/test-library' },
+      { text: 'Rules', slug: 'guide/rules' },
       { text: 'Releases and Octane', slug: 'guide/releases' },
     ],
   },

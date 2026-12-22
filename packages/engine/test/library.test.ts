@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
+import { resolveRules } from '@comdirect-qa/cova-core/rules';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { parseSimpleYaml } from '../src/commands/frontMatter.js';
@@ -265,7 +266,13 @@ describe('test case files', () => {
 
   it('parses a valid case', () => {
     const { testCase, problems } = parseTestCase(caseFile({ octane: '4711', jira: '[SHOP-12]' }));
-    expect(problems).toEqual([{ level: 'warning', message: expect.stringContaining('without octaneHash') }]);
+    expect(problems).toEqual([
+      {
+        level: 'warning',
+        rule: 'library/published-hash',
+        message: expect.stringContaining('without octaneHash'),
+      },
+    ]);
     expect(testCase).toMatchObject({
       id: 'SHOP-TC-0001',
       capability: 'cart',
@@ -322,7 +329,11 @@ describe('test case files', () => {
     );
     expect(parseTestCase(caseFile({ specs: '[]', status: 'draft' })).problems).toEqual([]);
     expect(parseTestCase(caseFile({ kind: 'both' }, '\n## Steps\n\n- x\n')).problems).toEqual([
-      { level: 'error', message: 'kind both and status reviewed need ## Expected results' },
+      {
+        level: 'error',
+        message: 'kind both and status reviewed need ## Expected results',
+        rule: 'case/manual-needs-expected-results',
+      },
     ]);
     expect(
       parseTestCase(caseFile({ kind: 'manual', specs: '[]' }, '')).problems.map((p) => p.message),
@@ -331,7 +342,11 @@ describe('test case files', () => {
       'kind manual and status reviewed need ## Expected results',
     ]);
     expect(parseTestCase(caseFile({ kind: 'manual' })).problems).toEqual([
-      { level: 'warning', message: 'kind manual but specs are linked – set kind: both or remove the specs' },
+      {
+        level: 'warning',
+        rule: 'case/manual-without-spec',
+        message: 'kind manual but specs are linked – set kind: both or remove the specs',
+      },
     ]);
   });
 
@@ -339,6 +354,7 @@ describe('test case files', () => {
     expect(parseTestCase(caseFile({ status: 'published' })).problems).toEqual([
       {
         level: 'warning',
+        rule: 'case/published-has-octane-id',
         message: 'status published but no octane id – publish it to Octane from COVA Studio',
       },
     ]);
@@ -358,6 +374,7 @@ describe('test case files', () => {
     expect(changed.problems).toEqual([
       {
         level: 'warning',
+        rule: 'library/changed-since-publish',
         message: expect.stringMatching(/^changed since the last publish to Octane \(hash \w+, Octane \w+\)/),
       },
     ]);
@@ -455,6 +472,7 @@ describe('scanLibrary', () => {
       domains: [],
       capabilities: [],
       cases: [],
+      definition: resolveRules().testCase,
       problems: [],
     });
   });

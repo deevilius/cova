@@ -2,6 +2,7 @@ import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 
 import cova from './eslint/cova-rules/index.mjs';
+import { projectRules } from './eslint/cova-rules/projectRules.mjs';
 
 export default tseslint.config(
   {
@@ -92,8 +93,6 @@ export default tseslint.config(
     },
   },
   // COVA conventions of the test projects (eslint/cova-rules): enforced mechanically instead of only as prose rules.
-  {
-    files: ['projects/**/*.{ts,mts,cts,js,mjs,cjs}'],
-    ...cova.configs.recommended,
-  },
+  // Levels and tags come from cova.rules.ts of the repository and of each project (docs/guide/rules.md).
+  ...projectRules(import.meta.dirname, cova),
 );

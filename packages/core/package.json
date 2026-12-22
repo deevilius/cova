@@ -32,6 +32,10 @@
       "types": "./dist/reporting/index.d.ts",
       "default": "./dist/reporting/index.js"
     },
+    "./rules": {
+      "types": "./dist/rules/index.d.ts",
+      "default": "./dist/rules/index.js"
+    },
     "./oracle": {
       "types": "./dist/screenplay/database/oracle/index.d.ts",
       "default": "./dist/screenplay/database/oracle/index.js"

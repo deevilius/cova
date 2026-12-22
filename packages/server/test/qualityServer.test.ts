@@ -106,6 +106,36 @@ describe('qualityServices', () => {
     expect((await quality.saveCase('shop', caseBody)).id).toBe('SHOP-TC-0002');
   });
 
+  it('tells the form what a case of the project looks like and saves it', async () => {
+    fs.writeFileSync(
+      path.join(project.root, 'cova.rules.ts'),
+      `import { defineRules } from '@comdirect-qa/cova-core/rules';
+       export default defineRules({ testCase: {
+         fields: { risk: { label: 'Risk class', values: ['A', 'B'], required: true } },
+         sections: { cleanup: { heading: 'Clean-up' } } } });`,
+    );
+    const { definition } = await quality.library('shop');
+    expect(definition.fields).toEqual([
+      { key: 'risk', label: 'Risk class', list: false, values: ['A', 'B'] },
+    ]);
+    expect(definition.sections.filter(({ own }) => own)).toEqual([
+      { key: 'cleanup', heading: 'Clean-up', numbered: false, own: true },
+    ]);
+    await expect(quality.saveCase('shop', caseBody)).rejects.toThrow('risk is missing');
+    await expect(quality.saveCase('shop', { ...caseBody, fields: ['A'] })).rejects.toMatchObject({
+      status: 400,
+    });
+    await quality.saveCase('shop', {
+      ...caseBody,
+      fields: { risk: 'A' },
+      sections: { cleanup: ['log out'] },
+    });
+    expect((await quality.library('shop')).cases[0]).toMatchObject({
+      fields: { risk: 'A' },
+      sections: { cleanup: ['log out'] },
+    });
+  });
+
   it('refuses what a case must not be', async () => {
     await expect(quality.saveCase('shop', { ...caseBody, capability: 'nope' })).rejects.toMatchObject({
       status: 400,

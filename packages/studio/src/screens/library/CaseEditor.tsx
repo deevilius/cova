@@ -9,7 +9,7 @@ import {
   type CaseStatus,
   type LibraryInfo,
 } from '../../api';
-import { KINDS, PRIORITIES, STATUSES } from '../../cases';
+import { STATUSES } from '../../cases';
 import { CapabilityOptions } from '../../components/CapabilityOptions';
 
 const toLines = (text: string) =>
@@ -44,6 +44,18 @@ export function CaseEditor({
     tags: initial.tags.join(', '),
     jira: initial.jira.join(', '),
   });
+  const { fields, sections, kinds, priorities } = library.definition;
+  const [own, setOwn] = useState<Record<string, string>>(() =>
+    Object.fromEntries([
+      ...fields.map(({ key }) => [key, [initial.fields?.[key] ?? []].flat().join(', ')] as const),
+      ...sections.map(({ key }) => [key, (initial.sections?.[key] ?? []).join('\n')] as const),
+    ]),
+  );
+  const headingOf = (key: string, fallback: string) =>
+    sections.find((section) => section.key === key)?.heading ?? fallback;
+  // a value the project no longer allows stays visible until somebody changes it
+  const withCurrent = <T extends string>(values: T[], current: T) =>
+    values.includes(current) ? values : [current, ...values];
   const { busy, error, run } = useAction();
   const set = <K extends keyof CaseBody>(key: K, value: CaseBody[K]) => setBody({ ...body, [key]: value });
   const area = (key: keyof typeof text, label: string, hint: string, rows = 4) => (
@@ -59,6 +71,8 @@ export function CaseEditor({
     </label>
   );
 
+  const ownSections = sections.filter((section) => section.own);
+
   const save = (event: FormEvent) => {
     event.preventDefault();
     void run(async () => {
@@ -70,6 +84,23 @@ export function CaseEditor({
         specs: toLines(text.specs),
         tags: toList(text.tags),
         jira: toList(text.jira),
+        ...(fields.length > 0
+          ? {
+              fields: Object.fromEntries(
+                fields.map(({ key, list }) => [
+                  key,
+                  list
+                    ? own[key]!.split(',')
+                        .map((value) => value.trim())
+                        .filter(Boolean)
+                    : own[key]!.trim(),
+                ]),
+              ),
+            }
+          : {}),
+        ...(ownSections.length > 0
+          ? { sections: Object.fromEntries(ownSections.map(({ key }) => [key, toLines(own[key]!)])) }
+          : {}),
       });
       onSaved(saved.id);
     });
@@ -92,7 +123,7 @@ export function CaseEditor({
         <label className="field">
           <span>Kind</span>
           <select value={body.kind} onChange={(event) => set('kind', event.target.value as CaseKind)}>
-            {KINDS.map((kind) => (
+            {withCurrent(kinds, initial.kind).map((kind) => (
               <option key={kind}>{kind}</option>
             ))}
           </select>
@@ -103,7 +134,7 @@ export function CaseEditor({
             value={body.priority}
             onChange={(event) => set('priority', event.target.value as CasePriority)}
           >
-            {PRIORITIES.map((priority) => (
+            {withCurrent(priorities, initial.priority).map((priority) => (
               <option key={priority}>{priority}</option>
             ))}
           </select>
@@ -127,9 +158,21 @@ export function CaseEditor({
         />
         Part of the regression set
       </label>
-      {area('preconditions', 'Preconditions', 'one per line', 3)}
-      {area('steps', 'Steps', 'one per line, in order', 5)}
-      {area('expectedResults', 'Expected results', 'one per line', 3)}
+      {area('preconditions', headingOf('preconditions', 'Preconditions'), 'one per line', 3)}
+      {area('steps', headingOf('steps', 'Steps'), 'one per line, in order', 5)}
+      {area('expectedResults', headingOf('expectedResults', 'Expected results'), 'one per line', 3)}
+      {ownSections.map(({ key, heading, description }) => (
+        <label key={key} className="field">
+          <span>
+            {heading} <span className="muted">– {description ?? 'one per line'}</span>
+          </span>
+          <textarea
+            rows={3}
+            value={own[key]}
+            onChange={(event) => setOwn({ ...own, [key]: event.target.value })}
+          />
+        </label>
+      ))}
       {area('specs', 'Automated by', 'spec/web/shop/cart/cart.spec.ts#test title, one per line', 2)}
       <div className="form-row">
         <label className="field">
@@ -145,6 +188,26 @@ export function CaseEditor({
           <input value={text.tags} onChange={(event) => setText({ ...text, tags: event.target.value })} />
         </label>
       </div>
+      {fields.map(({ key, label, description, list, values }) => (
+        <label key={key} className="field">
+          <span>
+            {label}
+            {description || list ? (
+              <span className="muted"> – {description ?? 'separated by commas'}</span>
+            ) : null}
+          </span>
+          {values && !list ? (
+            <select value={own[key]} onChange={(event) => setOwn({ ...own, [key]: event.target.value })}>
+              <option value="">–</option>
+              {withCurrent(values, own[key] || values[0]!).map((value) => (
+                <option key={value}>{value}</option>
+              ))}
+            </select>
+          ) : (
+            <input value={own[key]} onChange={(event) => setOwn({ ...own, [key]: event.target.value })} />
+          )}
+        </label>
+      ))}
       {error ? <p className="error">{error}</p> : null}
       <div className="actions start">
         <button type="submit" className="primary" disabled={busy}>

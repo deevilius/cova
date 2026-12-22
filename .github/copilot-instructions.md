@@ -26,6 +26,7 @@ identifiers, test titles, comments, documentation, QA artefacts and generated te
 | `projects/<name>/qa/`                            | test artefacts: `features/<f>/plan.md`, `sessions/<date>-<area>/report.md`, `pages/`, `library/<domain>/<capability>/<ID>.md` (regression cases, linked with `testCase(...)`) |
 | `projects/demo`                                  | **the reference** (Demoprojekt) – real, passing web, accessibility and API tests of two public demo applications (SauceDemo, restful-booker)                                  |
 | `requirements/catalog.md`                        | criteria catalog for `cova ai check` (Confluence requirement review)                                                                                                          |
+| `cova.rules.ts`, `projects/<name>/cova.rules.ts` | rules for test cases, Gherkin, plans and specs (`docs/guide/rules.md`); only a person changes them, `npx cova qa rules -p <name>` lists them                                  |
 | `docs/guide/`                                    | user guide (`writing-tests.md`, `web.md`, `api.md`, `environments.md`, …)                                                                                                     |
 | `docs/decisions/`, `docs/specs/`                 | design decisions (ADRs) and feature specs of the framework itself                                                                                                             |
 

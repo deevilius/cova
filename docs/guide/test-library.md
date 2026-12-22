@@ -142,6 +142,9 @@ npx cova qa check -p demo
 | case changed since the last publish (`octaneHash` ≠ content hash)                  | warning |
 | linked spec does not call `testCase('<ID>')`, or a spec names an unlisted case     | warning |
 
+Levels, limits, additional fields and sections, and the checks of the Gherkin are set in `cova.rules.ts`, see
+[Rules](rules.md).
+
 ## For the Studio server
 
 The parsing and validation are pure functions of `@comdirect-qa/cova-cli` (`packages/engine/src/commands/library.ts`):

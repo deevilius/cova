@@ -114,6 +114,9 @@ export function CaseDetail({
             ['Regression', testCase.regression ? 'yes' : 'no'],
             ...(testCase.jira.length ? [['Jira', testCase.jira.join(', ')]] : []),
             ...(testCase.tags.length ? [['Tags', testCase.tags.join(', ')]] : []),
+            ...library.definition.fields
+              .filter(({ key }) => testCase.fields?.[key]?.length)
+              .map(({ key, label }) => [label, [testCase.fields![key]!].flat().join(', ')]),
             ...(testCase.local
               ? [
                   [
@@ -130,9 +133,20 @@ export function CaseDetail({
           </div>
         ))}
       </dl>
-      <Lines title="Preconditions" values={testCase.preconditions} />
-      <Lines title="Steps" values={testCase.steps} numbered />
-      <Lines title="Expected results" values={testCase.expectedResults} />
+      {library.definition.sections.map(({ key, heading, numbered, own }) =>
+        key === 'gherkin' ? null : (
+          <Lines
+            key={key}
+            title={heading}
+            values={
+              (own
+                ? testCase.sections?.[key]
+                : testCase[key as 'preconditions' | 'steps' | 'expectedResults']) ?? []
+            }
+            numbered={numbered}
+          />
+        ),
+      )}
       {testCase.gherkin ? (
         <section>
           <h3>Gherkin</h3>

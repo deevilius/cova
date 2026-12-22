@@ -346,8 +346,8 @@ export const commandSpecs: CommandSpec[] = [
     group: 'more',
     summary:
       'check the test artefacts in qa/ (plans, sessions, page snapshots, test library) and write their index',
-    usage: ['check', 'index'],
-    options: [],
+    usage: ['check', 'index', 'rules [--json]'],
+    options: [option.json],
     subcommands: [
       {
         name: 'check',
@@ -360,8 +360,13 @@ export const commandSpecs: CommandSpec[] = [
         usage: 'index',
         summary: 'write qa/README.md from the plans, sessions, page snapshots and library cases',
       },
+      {
+        name: 'rules',
+        usage: 'rules [--json]',
+        summary: 'the rules that apply to a project – from COVA and cova.rules.ts',
+      },
     ],
-    examples: ['cova qa check -p all', 'cova qa index -p demo'],
+    examples: ['cova qa check -p all', 'cova qa index -p demo', 'cova qa rules -p demo'],
   },
   {
     name: 'octane',

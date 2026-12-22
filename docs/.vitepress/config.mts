@@ -41,6 +41,7 @@ const guide: DefaultTheme.SidebarItem[] = [
       { text: 'Test artefacts', link: '/guide/test-artifacts' },
       { text: 'Domains and use cases', link: '/guide/domains' },
       { text: 'Test library', link: '/guide/test-library' },
+      { text: 'Rules', link: '/guide/rules' },
       { text: 'Releases and Octane', link: '/guide/releases' },
     ],
   },

@@ -38,6 +38,8 @@ projects/<p>/qa/
   `draft`; never set `published` yourself.
 - An automated case and its test point at each other: `specs:` in the case, `annotation: [testCase('<id>')]` (from
   `@comdirect-qa/cova-core`) on the `it(...)`. Steps in business language, no selectors.
+- A project may add fields and sections, or change limits, in `cova.rules.ts`: `npx cova qa rules -p <p>` lists what
+  applies and wins over this file. Never change `cova.rules.ts` or `rules/` yourself – propose it to the user.
 - Evidence is committed next to the file in `assets/` and linked relatively. Never link `target/` – it is
   git-ignored. At most 500 KB per file: crop screenshots to what matters.
 - Page snapshots only through `cova browser snapshot --keep <page>`, never written by hand, never of production, no

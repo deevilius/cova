@@ -393,6 +393,14 @@ describe('libraryCasesPrompt', () => {
     expect(prompt).toContain('Given/When/Then');
   });
 
+  it('names the rules of the project, those for Gherkin only when wanted', () => {
+    expect(libraryCasesPrompt(project, 'SHOP-42')).toContain('- Steps are in business language');
+    expect(libraryCasesPrompt(project, 'SHOP-42')).not.toContain('- A scenario has at most');
+    expect(libraryCasesPrompt(project, 'SHOP-42', { gherkin: true })).toContain(
+      '- A scenario has at most 10 steps.',
+    );
+  });
+
   it('asks before inventing capabilities', () => {
     const empty = { name: 'blank', root: path.join(root, 'projects', 'blank') } as ProjectInfo;
     const prompt = libraryCasesPrompt(empty, 'a description');

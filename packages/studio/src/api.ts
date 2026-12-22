@@ -113,6 +113,9 @@ export interface CaseBody {
   steps: string[];
   expectedResults: string[];
   gherkin?: string;
+  /** The project's own fields and sections (`testCase` in cova.rules.ts). */
+  fields?: Record<string, string | string[]>;
+  sections?: Record<string, string[]>;
 }
 
 /** An error answer of the API; `status` 401 means the browser is not signed in, 409 a confirmation is missing. */

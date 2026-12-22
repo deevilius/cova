@@ -69,7 +69,7 @@ export function projectFiles(options: ProjectOptions): Record<string, string> {
           noEmit: true,
           types: ['node'],
         },
-        include: ['playwright.config.ts', 'environments', 'src', 'spec'],
+        include: ['playwright.config.ts', 'cova.rules.ts', 'rules', 'environments', 'src', 'spec'],
       },
       null,
       2,

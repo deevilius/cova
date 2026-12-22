@@ -1,6 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { type ResolvedRules, type RuleScope, runRules } from '@comdirect-qa/cova-core/rules';
+
+import { loadRules } from '../rules.js';
 import {
   type FrontMatter,
   frontMatterList as list,
@@ -8,7 +11,7 @@ import {
   parseFrontMatter,
   type QaProblem,
 } from './frontMatter.js';
-import { type LibraryScan, renderLibrarySection, scanLibrary } from './library.js';
+import { type LibraryScan, renderLibrarySection, ruled, scanLibrary } from './library.js';
 
 export { type FrontMatter, type FrontMatterValue, parseFrontMatter, type QaProblem } from './frontMatter.js';
 
@@ -31,10 +34,6 @@ export const QA_DIR = 'qa';
 export const INDEX_FILE = 'README.md';
 export const PLAN_STATUSES = ['draft', 'reviewed', 'implemented', 'obsolete'] as const;
 export const SESSION_STATUSES = ['open', 'triaged'] as const;
-/** Pictures and other evidence larger than this do not belong in git. */
-export const MAX_ASSET_BYTES = 500 * 1024;
-/** Page snapshots older than this get a warning: take a fresh one. */
-export const PAGE_WARN_DAYS = 90;
 /** Page snapshots younger than this may be used for selectors without opening the page (rulebook MUST 6). */
 export const PAGE_FRESH_DAYS = 30;
 
@@ -101,7 +100,13 @@ export function countFindings(body: string): number {
 }
 
 /** Problems in the body of an artefact: evidence left in `target/`, links to files that are not there, big assets. */
-function checkBody(root: string, file: string, body: string, problems: QaProblem[]): void {
+function checkBody(
+  root: string,
+  file: string,
+  body: string,
+  problems: QaProblem[],
+  rules: ResolvedRules,
+): void {
   const links = [...body.matchAll(/!?\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)].map((match) => match[1]!);
   if (/target\/playwright-cli\//.test(body) || links.some((link) => /(?:^|\/)target\//.test(link))) {
     problems.push({
@@ -123,14 +128,17 @@ function checkBody(root: string, file: string, body: string, problems: QaProblem
   }
   const assets = path.join(dir, 'assets');
   if (fs.existsSync(assets)) {
+    const maxKb = rules.rules.get('artefact/evidence-size')!.options.maxKb as number;
     for (const asset of fs.readdirSync(assets)) {
       const size = fs.statSync(path.join(assets, asset)).size;
-      if (size > MAX_ASSET_BYTES) {
-        problems.push({
-          level: 'error',
-          file: slash(path.relative(root, path.join(assets, asset))),
-          message: `${Math.round(size / 1024)} KB – evidence may be at most ${MAX_ASSET_BYTES / 1024} KB (crop or compress it)`,
-        });
+      if (size > maxKb * 1024) {
+        const message = `${Math.round(size / 1024)} KB – evidence may be at most ${maxKb} KB (crop or compress it)`;
+        problems.push(
+          ...ruled(rules, 'artefact/evidence-size', message).map((problem) => ({
+            ...problem,
+            file: slash(path.relative(root, path.join(assets, asset))),
+          })),
+        );
       }
     }
   }
@@ -139,7 +147,7 @@ function checkBody(root: string, file: string, body: string, problems: QaProblem
 function checkFrontMatter(
   file: string,
   data: FrontMatter,
-  expected: { type: string; id: string; statuses: readonly string[]; required: string[] },
+  expected: { type: string; id: string; statuses: readonly string[] },
   problems: QaProblem[],
 ): void {
   const error = (message: string) => problems.push({ level: 'error', file, message });
@@ -153,14 +161,23 @@ function checkFrontMatter(
   if (!status || !expected.statuses.includes(status)) {
     error(`front matter: status must be one of ${expected.statuses.join(', ')}`);
   }
-  for (const key of expected.required) {
-    if (!text(data, key)) {
-      error(`front matter: ${key} is missing`);
-    }
-  }
 }
 
-function scanPlans(root: string, project: string, problems: QaProblem[]): TestPlan[] {
+/** The rules of the project for a plan or a report. */
+function checkRules(
+  rules: ResolvedRules,
+  scope: RuleScope,
+  file: string,
+  subject: { folder: string; title: string; data: FrontMatter; body: string },
+): QaProblem[] {
+  const { folder, title, data, body } = subject;
+  return runRules(rules, scope, { folder, title, fields: data, body }).map((problem) => ({
+    ...problem,
+    file,
+  }));
+}
+
+function scanPlans(root: string, project: string, problems: QaProblem[], rules: ResolvedRules): TestPlan[] {
   const features = path.join(root, QA_DIR, 'features');
   const plans: TestPlan[] = [];
   for (const folder of directories(features)) {
@@ -190,7 +207,6 @@ function scanPlans(root: string, project: string, problems: QaProblem[]): TestPl
         type: 'test-plan',
         id: `${project}/${folder}`,
         statuses: PLAN_STATUSES,
-        required: ['source', 'created'],
       },
       problems,
     );
@@ -203,18 +219,13 @@ function scanPlans(root: string, project: string, problems: QaProblem[]): TestPl
         problems.push({ level: 'error', file, message: `front matter: spec ${spec} does not exist` });
       }
     }
-    if (text(data, 'status') === 'implemented' && specs.length === 0) {
-      problems.push({
-        level: 'error',
-        file,
-        message: 'status implemented needs the spec files in specs: [...]',
-      });
-    }
-    checkBody(root, file, body, problems);
+    const planTitle = title(body, folder).replace(/^Test plan:\s*/i, '');
+    problems.push(...checkRules(rules, 'plan', file, { folder, title: planTitle, data, body }));
+    checkBody(root, file, body, problems, rules);
     plans.push({
       folder,
       file,
-      title: title(body, folder).replace(/^Test plan:\s*/i, ''),
+      title: planTitle,
       status: text(data, 'status') ?? '?',
       source: text(data, 'source') ?? '',
       specs,
@@ -223,7 +234,7 @@ function scanPlans(root: string, project: string, problems: QaProblem[]): TestPl
   return plans;
 }
 
-function scanSessions(root: string, project: string, problems: QaProblem[]): Session[] {
+function scanSessions(root: string, project: string, problems: QaProblem[], rules: ResolvedRules): Session[] {
   const dir = path.join(root, QA_DIR, 'sessions');
   const sessions: Session[] = [];
   for (const folder of directories(dir)) {
@@ -253,7 +264,6 @@ function scanSessions(root: string, project: string, problems: QaProblem[]): Ses
         type: 'exploration',
         id: `${project}/${folder}`,
         statuses: SESSION_STATUSES,
-        required: ['date', 'charter'],
       },
       problems,
     );
@@ -264,11 +274,13 @@ function scanSessions(root: string, project: string, problems: QaProblem[]): Ses
         message: `front matter: date must be ${name[1]}, as in the folder name`,
       });
     }
-    checkBody(root, file, body, problems);
+    const sessionTitle = title(body, folder).replace(/^Exploration:\s*/i, '');
+    problems.push(...checkRules(rules, 'session', file, { folder, title: sessionTitle, data, body }));
+    checkBody(root, file, body, problems, rules);
     sessions.push({
       folder,
       file,
-      title: title(body, folder).replace(/^Exploration:\s*/i, ''),
+      title: sessionTitle,
       date: text(data, 'date') ?? name?.[1] ?? '?',
       status: text(data, 'status') ?? '?',
       charter: text(data, 'charter') ?? '',
@@ -304,9 +316,11 @@ function scanPages(
   stages: string[] | undefined,
   now: Date,
   problems: QaProblem[],
+  rules: ResolvedRules,
 ): PageSnapshot[] {
   const dir = path.join(root, QA_DIR, 'pages');
   const pages: PageSnapshot[] = [];
+  const maxDays = rules.rules.get('artefact/page-age')!.options.maxDays as number;
   for (const stage of directories(dir)) {
     if (stages && !stages.includes(stage)) {
       problems.push({
@@ -337,12 +351,9 @@ function scanPages(
       const captured = header.captured ?? '';
       if (!DATE.test(captured)) {
         problems.push({ level: 'error', file, message: 'has no "# captured: yyyy-mm-dd" line' });
-      } else if (ageInDays(captured, now) > PAGE_WARN_DAYS) {
-        problems.push({
-          level: 'warning',
-          file,
-          message: `captured ${ageInDays(captured, now)} days ago – take a fresh snapshot`,
-        });
+      } else if (ageInDays(captured, now) > maxDays) {
+        const message = `captured ${ageInDays(captured, now)} days ago – take a fresh snapshot`;
+        problems.push(...ruled(rules, 'artefact/page-age', message).map((problem) => ({ ...problem, file })));
       }
       pages.push({ stage, page: name.slice(0, -4), file, url: header.url ?? '', captured });
     }
@@ -372,9 +383,10 @@ export function scanQa(
       }
     }
   }
-  const plans = scanPlans(root, project, problems);
-  const sessions = scanSessions(root, project, problems);
-  const pages = scanPages(root, options.stages, options.now ?? new Date(), problems);
+  const rules = loadRules(root);
+  const plans = scanPlans(root, project, problems, rules);
+  const sessions = scanSessions(root, project, problems, rules);
+  const pages = scanPages(root, options.stages, options.now ?? new Date(), problems, rules);
   const library = scanLibrary(root, project);
   problems.push(...library.problems);
   return { plans, sessions, pages, library, problems };

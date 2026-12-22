@@ -64,7 +64,7 @@ export function Library() {
               const first = library.capabilities.find(
                 (entry) => !filter.domain || entry.domain === filter.domain,
               );
-              setEditing(emptyCase(filter.capability || first?.name || ''));
+              setEditing(emptyCase(filter.capability || first?.name || '', library.definition));
             }}
           >
             New case
