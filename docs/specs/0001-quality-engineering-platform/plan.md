@@ -125,6 +125,40 @@ before AI reads logs or prepares batches.
 | Write access to Nexus | one repository                                          |
 | Signed app            | the Edge window with its own icon                       |
 
+## AI costs
+
+**An estimate, not a measurement** (December 2026): COVA does not show its AI usage yet. Assumed is a mid-range model at
+about $2 per million input tokens and $10 per million output tokens; a top model costs about twice as much. The prices
+come from a [third-party overview](https://www.cloudzero.com/blog/github-copilot-cost/) and have to be checked against
+the price list of GitHub.
+
+| Task                             | Cost       |
+| -------------------------------- | ---------- |
+| Ask a question                   | $0.05–0.20 |
+| Check a requirement              | $0.05–0.20 |
+| Draft the test cases of a ticket | $0.30–1    |
+| Review a test pull request       | $0.20–0.50 |
+| Repair a test                    | $0.50–2    |
+| Build a test, with the browser   | $1–4       |
+
+| Role                | Typical month                                          | Usage per person | Proposed budget |
+| ------------------- | ------------------------------------------------------ | ---------------- | --------------- |
+| Test analyst        | 10 requirement checks, 10 test designs, many questions | $10–20           | $50             |
+| Automation engineer | 15 tests built, 15 repaired, 20 reviews                | $40–100          | $100            |
+| AI expert           | long sessions every day, work on the framework         | $100–200         | $150            |
+
+A team of 20 (15 test analysts, 4 automation engineers, 1 AI expert) would use roughly $600 a month, about $30 per
+person. The functions of waves 3 to 7, such as the open assistant and the evaluation set, are not included.
+
+- **Billing**: Copilot [charges by usage](https://docs.github.com/en/copilot/concepts/billing/usage-based-billing-for-organizations-and-enterprises);
+  one credit is $0.01. An Enterprise licence includes 3,900 credits per person and month in a shared pool. A personal
+  budget counts usage from that pool as well. The licence itself is not part of the figures above.
+- **What drives the costs**: the model, long chats and browser sessions. Start a new chat for every task and reuse
+  building blocks before exploring the application.
+- **In the pilot**: start with the proposed budgets, compare them with the Copilot billing after the first monthly
+  release and adjust them. Figures are reported per role or team, never per person.
+- **To clarify with IT**: does AI stop when a budget is used up, or does it continue at extra cost?
+
 ## Splitting the repositories
 
 [Decision 0008](../../decisions/0008-branching.md) keeps everything in one repository until several teams use COVA. That
