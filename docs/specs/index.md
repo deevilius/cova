@@ -7,6 +7,12 @@ Feature specs for changes to the framework itself (`packages/*`, the CLI, the ru
 One folder per feature: `docs/specs/NNNN-<feature-kebab>/spec.md` (next free number), optionally `plan.md` (how:
 files, steps) and `tasks.md` (checklist). Decisions the spec needs go to [decisions](../decisions/index.md).
 
+## All specs
+
+| Spec                                                            | Status | Folder                                          |
+| --------------------------------------------------------------- | ------ | ----------------------------------------------- |
+| 0001 – COVA as a quality engineering platform (vision and plan) | draft  | `docs/specs/0001-quality-engineering-platform/` |
+
 ## Template
 
 ```markdown

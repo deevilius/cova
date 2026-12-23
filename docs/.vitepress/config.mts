@@ -75,7 +75,14 @@ const guide: DefaultTheme.SidebarItem[] = [
     text: 'Contributing',
     items: [
       { text: 'Decisions (ADRs)', link: '/decisions/' },
-      { text: 'Feature specs', link: '/specs/' },
+      {
+        text: 'Feature specs',
+        link: '/specs/',
+        items: [
+          { text: '0001 – Vision', link: '/specs/0001-quality-engineering-platform/spec' },
+          { text: '0001 – Plan', link: '/specs/0001-quality-engineering-platform/plan' },
+        ],
+      },
       { text: 'Branching', link: '/contributing/branching' },
       { text: 'Releasing', link: '/contributing/releasing' },
       { text: 'Workstation & Jenkins setup', link: '/contributing/workstation-setup' },
